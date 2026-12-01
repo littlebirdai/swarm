@@ -18,6 +18,9 @@ import {
   writeRows,
 } from "./fixture";
 
+import type { SahPoolStatic } from "../../store/persistence/sqlite/driver";
+import { pagerSpills, rotationOperations } from "./opfs-rotation-worker";
+
 const moduleUrl = "/sqlite/index.mjs";
 let sqlite: Sqlite3Static;
 let pool: SAHPoolUtil;
@@ -55,14 +58,16 @@ function transaction(action: () => void) {
 }
 
 export const operations = {
+  ...rotationOperations,
   async open() {
     const { default: init }: typeof import("@sqlite.org/sqlite-wasm") =
       await import(moduleUrl);
     sqlite = await init();
-    pool = await sqlite.installOpfsSAHPoolVfs({
+    pool = await (sqlite as SahPoolStatic).installOpfsSAHPoolVfs({
       directory: "/storage-bench",
       initialCapacity: 8,
       preserveOnInitFailure: true,
+      forceReinitIfPreviouslyFailed: true,
     });
     db = new pool.OpfsSAHPoolDb("/cache.sqlite3");
     const journal = db.selectValue("PRAGMA journal_mode=DELETE");
@@ -169,29 +174,7 @@ export const operations = {
           body: row.body.repeat(16),
         })),
     );
-    const { wasm, capi } = sqlite;
-    check(db.pointer, "SQLite crash fixture has no connection");
-    const current = wasm.alloc(4);
-    const highwater = wasm.alloc(4);
-    try {
-      const status = capi.sqlite3_db_status(
-        db.pointer,
-        capi.SQLITE_DBSTATUS_CACHE_SPILL,
-        current,
-        highwater,
-        0,
-      );
-      check(
-        status === capi.SQLITE_OK,
-        "Could not read SQLite pager spill count",
-      );
-      const spills = wasm.peek32(current);
-      check(spills > 0, "Crash fixture did not spill dirty database pages");
-      return spills;
-    } finally {
-      wasm.dealloc(highwater);
-      wasm.dealloc(current);
-    }
+    return pagerSpills(sqlite, db.pointer);
   },
   size() {
     return {

@@ -1,5 +1,19 @@
-# SQLite cache write recovery
+# SQLite worker ownership
 
-The `cacheOwner` record stores the cursor fence. Each writer reads the fence before it writes. A partial batch saves the fence with the rows that it can store. After a rollback, the writer makes a separate attempt to save the fence. If that attempt fails, it keeps the fence in memory and retries on the next write.
+The window resolves the token and reads the IndexedDB owner record under
+`codecast-cache-owner`. The window checks the owner and the published epoch
+again before it serves through an owner or a peer worker.
 
-The worker layer will handle a database that stays unwritable until the host closes. On `write-failed`, it must start a new cache epoch before another host uses the cache.
+A rotation takes the source epoch lock after all windows on that epoch stop
+their workers. The copy worker checks the entire file and rewrites the
+scope cursor rows before the window publishes the new epoch. Copied epochs
+retain the source lineage. An empty epoch starts a new lineage.
+
+The connection reports account clears, attachment changes and stops to its
+caller. The caller owns the flush buffer, memory cache and hydration. The
+owner journal adapter takes the database and row decoders from the durable
+journal. The reset adapter takes protected rows and pending edits from the
+caller.
+
+See [the cache design](../../../../../docs/architecture/sqlite-client-cache.md)
+for the state tables, lock order and recovery paths.

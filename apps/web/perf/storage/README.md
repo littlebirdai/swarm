@@ -33,3 +33,13 @@ The 150,000-row fixture includes 148,600 events, 1,200 sessions, and 200 message
 - **File size** reports the Chromium/Electron IndexedDB LevelDB files, the SQLite logical database size, and the total logical file sizes in the OPFS pool.
 
 The JSON contains raw samples and nearest-rank p50 and p95 values. Browser availability and runtime failures appear in the same report.
+
+## OPFS rotation checks
+
+The runner checks three cases before timing the benchmark. Each case uses a real worker and a real OPFS sync access handle pool on an isolated browser origin.
+
+- Copy after termination and read the committed row from the target file.
+- Force dirty pages to spill into the source file, terminate the writer, and copy the hot rollback journal. Verify that recovery restores the committed rows.
+- Copy a current and a stale scope cursor. Run `quick_check` on the target and verify that the current cursor names the target generation and the stale cursor is absent.
+
+The runner prints a pass or fail for each case before recording the benchmark result.

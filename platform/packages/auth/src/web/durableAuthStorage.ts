@@ -24,17 +24,25 @@ export type DurableAuthStorage = {
   subscribeWrites: (listener: AuthStorageWriteListener) => () => void;
 };
 
-export type AuthStorageWriteListener = (key: string | null, value: string | null) => void;
+export type AuthStorageWriteListener = (
+  key: string | null,
+  value: string | null,
+  source?: "own" | "sibling",
+) => void;
 
 export function createDurableAuthStorage(params: { dbName: string }): DurableAuthStorage {
   const DB_NAME = params.dbName;
   let cachedDB: IDBDatabase | null = null;
   let dbOpenPromise: Promise<IDBDatabase> | null = null;
   const writeListeners = new Set<AuthStorageWriteListener>();
+  let clearRevision = 0;
+  const writeRevisions = new Map<string, number>();
   // `key === null` mirrors a native storage event for clear(): every key gone.
-  function notifyWrite(key: string | null, value: string | null): void {
+  function notifyWrite(key: string | null, value: string | null, source: "own" | "sibling" = "own"): void {
+    if (key === null) clearRevision++;
+    else writeRevisions.set(key, (writeRevisions.get(key) ?? 0) + 1);
     for (const listener of writeListeners) {
-      try { listener(key, value); } catch (error) { console.error("[auth storage] write listener failed", error); }
+      try { listener(key, value, source); } catch (error) { console.error("[auth storage] write listener failed", error); }
     }
   }
 
@@ -138,9 +146,10 @@ export function createDurableAuthStorage(params: { dbName: string }): DurableAut
     const errors: unknown[] = [];
     for (const key of keys) {
       try { localStorage.removeItem(key); } catch (error) { errors.push(error); }
-      notifyWrite(key, null);
     }
-    try { await idbRemoveMany(keys); } catch (error) { errors.push(error); }
+    const removing = idbRemoveMany(keys);
+    for (const key of keys) notifyWrite(key, null);
+    try { await removing; } catch (error) { errors.push(error); }
     if (errors.length > 0) {
       throw new AggregateError(errors, "Failed to purge durable authentication residue");
     }
@@ -168,10 +177,17 @@ export function createDurableAuthStorage(params: { dbName: string }): DurableAut
           return v;
         }
       } catch {}
+      const before = writeRevisions.get(key);
+      const beforeClear = clearRevision;
       return idbGet(key).then((v) => {
+        try {
+          const local = localStorage.getItem(key);
+          if (local !== null) return local;
+        } catch {}
+        if (before !== writeRevisions.get(key) || beforeClear !== clearRevision) return null;
         if (v !== null) {
           try { localStorage.setItem(key, v); } catch {}
-          notifyWrite(key, v);
+          notifyWrite(key, v, "sibling");
         }
         return v;
       });
@@ -183,7 +199,6 @@ export function createDurableAuthStorage(params: { dbName: string }): DurableAut
     },
     removeItem(key: string): void {
       try { localStorage.removeItem(key); } catch {}
-      notifyWrite(key, null);
       // The auth library removes the refresh token from storage BEFORE making
       // the server call. If that call fails (network blip), the token is lost
       // forever. Keep the IDB copy as a safety net; it gets overwritten on
@@ -191,6 +206,7 @@ export function createDurableAuthStorage(params: { dbName: string }): DurableAut
       if (!key.includes("RefreshToken")) {
         idbRemove(key);
       }
+      notifyWrite(key, null);
     },
     clear(): void {
       localStorage.clear();

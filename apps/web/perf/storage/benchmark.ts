@@ -25,6 +25,7 @@ import {
   type MemoryCheckpoint,
   type MemoryStats,
 } from "./samples";
+import { checkOpfsRotation } from "./opfs-rotation";
 import { startWorker } from "./worker-client";
 import type { sampleWorkerHeap } from "./worker-heap";
 
@@ -366,6 +367,7 @@ async function benchmark() {
     Number.isSafeInteger(sampleCount) && sampleCount > 0 && sampleCount <= 50,
     "Invalid trial count",
   );
+  await checkOpfsRotation((message) => post("/progress", message));
   const peer = openPeer();
   try {
     await peer.reply("ready");
