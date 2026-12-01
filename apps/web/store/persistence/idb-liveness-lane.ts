@@ -34,6 +34,16 @@ export type LivenessLaneDeps = {
 };
 let lane: LivenessLaneDeps | null = null;
 
+export function forgetLivenessRows(
+  rows: Iterable<{ collection: string; id: string }>,
+) {
+  for (const { collection, id } of rows) {
+    const held = livenessRows.get(collection);
+    held?.delete(id);
+    if (held?.size === 0) livenessRows.delete(collection);
+  }
+}
+
 export function connectLivenessLane(deps: LivenessLaneDeps) {
   lane = deps;
 }

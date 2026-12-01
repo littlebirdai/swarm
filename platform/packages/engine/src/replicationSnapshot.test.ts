@@ -162,3 +162,41 @@ describe("bounded replication snapshots", () => {
     expect(inbox.onSnapshot({ hostId: "h", seq: 3 })).toEqual({ action: "apply", messages: [] });
   });
 });
+
+it("holds unrelated tees until the scope removal publishes", () => {
+  const p = port();
+  const state = { rows: rows(2) };
+  const host = createReplicationHost({ hostId: "h", channel: p.channel, getState: () => state, replicatedKeys: keys, isCollectionKey: isCollection, applyUpdates: () => {} });
+  try {
+    const release = host.holdTee();
+    host.tee([{ op: "replace", path: ["theme"], value: "dark" }], { ...state, theme: "dark" });
+    const removal: ReplicationUpdate = { key: "rows", kind: "scopeRemoval", scope: "project:p", ids: ["0"], reason: "evicted", cursor: null };
+    expect(p.posted).toEqual([]);
+    host.publish([removal]);
+    release();
+    expect(p.posted.filter((msg) => msg.type === "update").map((msg) => msg.updates)).toEqual([
+      [removal],
+      [{ key: "theme", value: "dark", hasValue: true }],
+    ]);
+  } finally {
+    host.stop();
+  }
+});
+
+it("a replica snapshot omits deferred rows and reports the reason", () => {
+  const p = port();
+  const state = { rows: rows(2) };
+  const removal: ReplicationUpdate = { key: "rows", kind: "scopeRemoval", scope: "project:p", ids: ["0"], reason: "evicted", cursor: null };
+  const host = createReplicationHost({ hostId: "h", channel: p.channel, getState: () => state, replicatedKeys: keys, isCollectionKey: isCollection, applyUpdates: () => {},
+    snapshotOmit: (_key, id) => id === "0", snapshotRemovals: () => [removal],
+  });
+  try {
+    p.deliver({ type: "hello", from: "f", snapshotRequest: "r1" });
+    expect(p.posted.filter((msg) => msg.type === "snapshotChunk").flatMap((msg) => msg.updates)).toEqual([
+      { key: "rows", upserts: [state.rows["1"]] },
+      removal,
+    ]);
+  } finally {
+    host.stop();
+  }
+});

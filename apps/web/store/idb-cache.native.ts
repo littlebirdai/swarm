@@ -1,3 +1,5 @@
+import { nativeScopeCommitStorage } from "./persistence/native-scope-commit";
+import { createNativeOutbox } from "./persistence/native-outbox";
 import { forwardCacheStorage } from "./persistence/storage-bindings";
 import type { OutboxEntry } from "@platform/engine";
 import type { CachedConversation, CacheStorage } from "./persistence/storage";
@@ -925,64 +927,24 @@ function writeNativeConversationMessages(
 // in-flight calls read the same stale array and the second clobbers the first.
 // We chain every mutation onto a single tail promise to enforce ordering.
 
-async function readOutbox(): Promise<OutboxEntry[]> {
-  if (!Storage) return [];
-  const raw = await Storage.getItem(OUTBOX_KEY);
-  if (raw == null) return [];
-  return JSON.parse(raw) as OutboxEntry[];
-}
-
-let _outboxQueue: Promise<unknown> = Promise.resolve();
-
-function mutateOutbox(transform: (entries: OutboxEntry[]) => OutboxEntry[]) {
-  if (!Storage) return;
-  _outboxQueue = _outboxQueue
-    .then(() => readOutbox())
-    .then((entries) =>
-      Storage.setItem(OUTBOX_KEY, JSON.stringify(transform(entries))),
-    )
-    .catch(() => {});
-}
-
-function enqueueNativeDispatch(entry: OutboxEntry) {
-  if (
-    principalSource &&
-    (!entry.accountId || entry.accountId !== outboxAccountId())
-  )
-    return;
-  mutateOutbox((entries) => [
-    ...entries.filter((e) => e.id !== entry.id),
-    entry,
-  ]);
-}
-
-function removeNativeDispatch(id: string) {
-  mutateOutbox((entries) => entries.filter((e) => e.id !== id));
-}
-
-export async function loadOutboxStrict(): Promise<OutboxEntry[]> {
-  await _outboxQueue;
-  if (!Storage) throw new Error("Outbox storage unavailable");
-  const accountId = outboxAccountId();
-  if (principalSource && !accountId)
-    throw new Error("Outbox owner unavailable");
-  const rows = await readOutbox();
-  if (accountId !== outboxAccountId()) throw new Error("Outbox owner changed");
-  if (!principalSource) return rows.sort((a, b) => a.ts - b.ts);
-  const diskOwner = diskOwnerSync();
-  return rows
-    .filter((row) => (row.accountId ?? diskOwner) === accountId)
-    .map((row) => ({ ...row, accountId: accountId ?? undefined }))
-    .sort((a, b) => a.ts - b.ts);
-}
-
-async function loadNativeOutbox(): Promise<OutboxEntry[]> {
-  try {
-    return await loadOutboxStrict();
-  } catch {
-    return [];
-  }
-}
+const nativeOutbox = createNativeOutbox(
+  Storage,
+  OUTBOX_KEY,
+  () => principalSource !== null,
+  nativeOutboxAccountId,
+  diskOwnerSync,
+);
+const { enqueueNativeDispatch, removeNativeDispatch, loadNativeOutbox } =
+  nativeOutbox;
+export const { loadOutboxStrict } = nativeOutbox;
+export const { loadScopeRecords, writeScopeCommit } = nativeScopeCommitStorage(
+  Storage,
+  storageKeys,
+  loadOutboxStrict,
+  flushNativePersistence,
+  () => readCachePrincipal().principal,
+  lastPersisted,
+);
 
 export const nativeCachedRows = {
   keys: storageKeys,
@@ -1126,7 +1088,7 @@ async function purgeLocalCacheNow(keep: string | null): Promise<void> {
   // Nothing queued for the cache being purged may land after the delete.
   writes.clearScheduled();
   await writes.settleInflight();
-  await _outboxQueue.catch(() => {});
+  await nativeOutbox.outboxQueue().catch(() => {});
   lastPersisted.clear();
   droppedLegacyBlobs.clear();
   const keepPrefix = keep ? `${PENDING_INPUT_PREFIX}${keep}:` : null;

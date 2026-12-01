@@ -243,6 +243,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/persistence/sqlite/store-runtime.ts:detach": IDB,
   "store/persistence/sqlite/storage-health.ts:listeners": IDB,
   "store/followerPersistence.ts:replicated": "transient",
+  "store/persistence/shared-outbox.ts:active": "window",
   "store/persistence/idb-liveness-lane.ts:lane": IDB,
   "store/cache-events.ts:REPORTED": CONSTANT,
   "store/idb-collection-diff.ts:snapshotDrops": DISK_LEDGER,
@@ -659,6 +660,10 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("../../../hooks/use-sync-change-feed")>(
       "../../../hooks/use-sync-change-feed",
     ).__changeFeedSimSlots() as SlotSeam,
+  "store/persistence/shared-outbox.ts": () =>
+    load<typeof import("../../persistence/shared-outbox")>(
+      "../../persistence/shared-outbox",
+    ).sharedOutboxWindowSlots() as SlotSeam,
   "hooks/reconcileCrawl.ts": () =>
     load<typeof import("../../../hooks/reconcileCrawl")>(
       "../../../hooks/reconcileCrawl",

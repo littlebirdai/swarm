@@ -1,0 +1,178 @@
+import { expect, test } from "bun:test";
+import { getFunctionName } from "convex/server";
+import { createScopeLogFreshness } from "../store/scope-log-freshness";
+import { type ScopeRowChange } from "../store/scope-replay-rows";
+import {
+  initialScope,
+  transitionScope,
+  type ScopeEvent,
+} from "../store/scope-sync-state";
+import { createScopeReplay } from "./scope-replay";
+
+const scope = "user:viewer";
+
+function harness(
+  initialCursor: number | null,
+  read: (name: string, args: Record<string, unknown>) => unknown,
+) {
+  let entry = initialScope;
+  let cursor = initialCursor;
+  let authReady = true;
+  let counter = 0;
+  const requests: Array<[string, Record<string, unknown>]> = [];
+  const commits: ScopeRowChange[][] = [];
+  const freshness = createScopeLogFreshness();
+  const controller = new AbortController();
+  const transition = (key: string, event: ScopeEvent) => {
+    expect(key).toBe(scope);
+    entry = transitionScope(entry, event);
+  };
+  const nextAttempt = () => `1.${++counter}`;
+  const replay = createScopeReplay(
+    {
+      async query(
+        ref: Parameters<typeof getFunctionName>[0],
+        args: Record<string, unknown>,
+      ) {
+        const name = getFunctionName(ref);
+        requests.push([name, args]);
+        return read(name, args);
+      },
+    },
+    {
+      entry: () => entry,
+      cursor: () => cursor,
+      transition,
+      nextAttempt,
+      held: () => ({}),
+      subscribed: () => new Set([scope]),
+      viewer: () => "viewer",
+      authReady: () => authReady,
+      async commit(input) {
+        expect(input.current()).toBe(true);
+        commits.push(input.rows);
+        if (input.cursor !== undefined) cursor = input.cursor;
+        freshness.record(
+          input.rows.map((row) => `${row.collection}:${row.id}`),
+          input.attempt,
+        );
+        transition(input.scope, input.event);
+      },
+      revoke: async (key) =>
+        transition(key, { type: "MISSING_IN_SWEEP", now: Date.now() }),
+      lifecycle: async () => {},
+      freshness,
+    },
+    controller.signal,
+  );
+  transition(scope, { type: "SUBSCRIBE", now: 0, teamId: null });
+  transition(scope, {
+    type: "HEAD",
+    cursor,
+    position: 2,
+    floor: 0,
+    v: 1,
+    attempt: nextAttempt(),
+  });
+  return {
+    requests,
+    commits,
+    replay,
+    entry: () => entry,
+    cursor: () => cursor,
+    setAuth: (value: boolean) => {
+      authReady = value;
+    },
+    stop: () => controller.abort(),
+  };
+}
+
+async function until(predicate: () => boolean) {
+  const deadline = Date.now() + 500;
+  while (!predicate()) {
+    if (Date.now() > deadline)
+      throw new Error("Scope replay did not reach the expected state");
+    await Bun.sleep(1);
+  }
+}
+
+test("cold replay sends snapshot then settle and stamps after the complete set", async () => {
+  const h = harness(null, (name, args) => {
+    if (name === "syncLog:scopeSnapshot")
+      return {
+        status: "ok",
+        v: 1,
+        attempt: args.attempt,
+        snapshotPosition: 1,
+        windowFloor: null,
+        pages: [{ table: "tasks", rows: [{ _id: "task", user_id: "viewer" }] }],
+        next: null,
+        done: true,
+      };
+    if (name === "syncLog:scopeSettle")
+      return {
+        status: "ok",
+        v: 1,
+        attempt: args.attempt,
+        last: true,
+        head: 2,
+        actions: [],
+        nextFrom: 1,
+        pending: [],
+        lifecycle: [],
+      };
+    throw new Error(`Unexpected ${name}`);
+  });
+  try {
+    h.replay.wake(scope);
+    await until(() => h.entry().state === "live");
+    expect(h.requests.map(([name]) => name)).toEqual([
+      "syncLog:scopeSnapshot",
+      "syncLog:scopeSettle",
+    ]);
+    expect(h.requests[1][1]).toMatchObject({ anchor: 1, from: 1 });
+    expect(h.commits).toEqual([
+      [
+        {
+          collection: "tasks",
+          id: "task",
+          row: { _id: "task", user_id: "viewer" },
+        },
+      ],
+      [
+        {
+          collection: "tasks",
+          id: "task",
+          row: { _id: "task", user_id: "viewer" },
+        },
+      ],
+    ]);
+    expect(h.cursor()).toBe(2);
+  } finally {
+    h.stop();
+  }
+});
+
+test("an unauthenticated range parks without advancing and is resent on the auth level", async () => {
+  let ranges = 0;
+  const h = harness(1, (name) => {
+    expect(name).toBe("syncLog:getRange");
+    if (++ranges === 1) return { status: "unauthenticated" };
+    return { actions: [], hasMore: false, nextFrom: 2 };
+  });
+  try {
+    h.setAuth(false);
+    h.replay.wake(scope);
+    await until(() => h.entry().authWait);
+    expect(h.entry().fails).toBe(0);
+    expect(h.cursor()).toBe(1);
+    expect(h.commits).toEqual([]);
+    h.setAuth(true);
+    h.replay.wake(scope);
+    await until(() => h.entry().state === "live");
+    expect(h.requests.map(([, args]) => args.from)).toEqual([1, 1]);
+    expect(h.cursor()).toBe(2);
+  } finally {
+    h.stop();
+  }
+});

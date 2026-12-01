@@ -574,4 +574,9 @@ export type PlatformStoreInternals = {
   _isOutboxProtectionReady?: () => boolean;
   _seedOutboxProtection?: (load: OutboxLoadFn) => Promise<boolean>;
   _setProtectionReady?: (onReady: (() => void) | null) => void;
+  _setProtectionReleased?: (callback: ((rowKeys: readonly string[]) => void) | null) => void;
+  _trackOutboxEntry?: (id: string, rowKeys: readonly string[]) => void;
+  _untrackOutboxEntry?: (id: string) => void;
+  _scopeOutboxKeys?: (entry: OutboxEntry) => string[];
+  _setWriteGuard?: (guard: ((action: string, args: readonly unknown[], targets: readonly string[]) => string | null) | null) => void;
 };

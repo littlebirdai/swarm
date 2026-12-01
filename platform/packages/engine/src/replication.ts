@@ -23,7 +23,10 @@ export type ReplicationUpdate = {
   upserts?: any[];
   /** Collection keys: row ids removed by this write. */
   removes?: string[];
-  kind?: "authoritativeRemoval";
+  kind?: "authoritativeRemoval" | "scopeRemoval";
+  scope?: string;
+  reason?: "deleted" | "moved" | "evicted" | "revoked";
+  cursor?: number | null;
   ids?: string[];
   /** Non-collection keys: the whole new value. */
   value?: any;
@@ -170,6 +173,7 @@ export function* snapshotBatches(
   replicatedKeys: readonly string[],
   isCollectionKey: (key: string) => boolean,
   maxRows = 256,
+  omit?: (key: string, id: string) => boolean,
 ): Generator<ReplicationUpdate[]> {
   let batch: ReplicationUpdate[] = [];
   let count = 0;
@@ -179,6 +183,7 @@ export function* snapshotBatches(
     if (isCollectionKey(key)) {
       let upserts: any[] = [];
       for (const id in value) {
+        if (omit?.(key, id)) continue;
         upserts.push(value[id]);
         count++;
         if (count === maxRows) {

@@ -72,6 +72,13 @@ export class CommitGateVetoError extends Error {
   }
 }
 
+export class RowRemovedError extends Error {
+  constructor(readonly action: string, readonly rowKey: string) {
+    super(`"${action}" cannot write to removed row ${rowKey}`);
+    this.name = "RowRemovedError";
+  }
+}
+
 export const PRE_BIND_WRITE_CAP = 256;
 
 export class PreBindQueueFullError extends DispatchNotWiredError {
@@ -184,14 +191,20 @@ function runCommitEffects(key: string, effects: Array<() => void>): void {
   }
 }
 
-export function action<T extends (...args: any[]) => any>(fn: T): T {
+const ACTION_TARGETS = Symbol("action targets");
+type ActionTargets = { targets: (state: any, ...args: any[]) => string[] };
+type WriteGuard = (action: string, args: readonly unknown[], targets: readonly string[]) => string | null;
+
+export function action<T extends (...args: any[]) => any>(fn: T, opts?: ActionTargets): T {
   (fn as any)[ACTION_FLAG] = true;
+  if (opts) (fn as any)[ACTION_TARGETS] = opts.targets;
   return fn;
 }
 
 /** Like action(), but returns a Promise that resolves to the server dispatch result. */
-export function asyncAction<T extends (...args: any[]) => any>(fn: T): T {
+export function asyncAction<T extends (...args: any[]) => any>(fn: T, opts?: ActionTargets): T {
   (fn as any)[ASYNC_ACTION_FLAG] = true;
+  if (opts) (fn as any)[ACTION_TARGETS] = opts.targets;
   return fn;
 }
 
@@ -201,8 +214,9 @@ export function asyncAction<T extends (...args: any[]) => any>(fn: T): T {
  * dispatch binding. The exact command id is persisted with that entry, and the
  * original promise resolves from the durable server receipt after replay.
  */
-export function receiptAsyncAction<T extends (...args: any[]) => any>(fn: T): T {
+export function receiptAsyncAction<T extends (...args: any[]) => any>(fn: T, opts?: ActionTargets): T {
   (fn as any)[ASYNC_ACTION_FLAG] = true;
+  if (opts) (fn as any)[ACTION_TARGETS] = opts.targets;
   (fn as any)[RECEIPT_ASYNC_ACTION_FLAG] = true;
   return fn;
 }
@@ -1081,6 +1095,20 @@ export function mutativeMiddleware(
     let outboxSeed: Promise<boolean> | undefined;
     let outboxSeedSettled = false;
     let onProtectionReady: (() => void) | null = null;
+    let onProtectionReleased: ((keys: readonly string[]) => void) | null = null;
+    const seedingRetirements = new Set<string>();
+    const untrackOutboxEntry = (id: string) => {
+      if (outboxSeed) seedingRetirements.add(id);
+      const keys = activeOutboxRowsById.get(id);
+      activeOutboxRowsById.delete(id);
+      if (keys?.size && onProtectionReleased) {
+        const callback = onProtectionReleased;
+        const epoch = outboxSeedEpoch;
+        queueMicrotask(() => {
+          if (outboxSeedEpoch === epoch && callback === onProtectionReleased) callback([...keys]);
+        });
+      }
+    };
     const seedOutboxProtection = (load: OutboxLoadFn): Promise<boolean> => {
       if (!protectOutboxRows || outboxSeedSettled) return Promise.resolve(true);
       if (outboxSeed) return outboxSeed;
@@ -1088,14 +1116,17 @@ export function mutativeMiddleware(
       outboxSeed = Promise.resolve().then(load).then((entries) => {
         if (outboxSeedEpoch !== epoch) return false;
         for (const entry of entries) {
-          if (retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
+          if (seedingRetirements.has(entry.id) || retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
           trackOutboxRows(entry.id, extractOutboxRowKeys(entry));
         }
         outboxSeedSettled = true;
         onProtectionReady?.();
         return true;
       }, () => false).finally(() => {
-        if (outboxSeedEpoch === epoch) outboxSeed = undefined;
+        if (outboxSeedEpoch === epoch) {
+          outboxSeed = undefined;
+          seedingRetirements.clear();
+        }
       });
       return outboxSeed;
     };
@@ -1275,8 +1306,10 @@ export function mutativeMiddleware(
       enqueued: Promise<unknown> | null,
       accountId?: string,
     ) => {
-      activeOutboxRowsById.delete(id);
-      if (retirePreBindWrite(id)) return;
+      if (retirePreBindWrite(id)) {
+        untrackOutboxEntry(id);
+        return;
+      }
       retiredOutboxIds.add(id);
       if (draining) retiredSinceDrainLoad.add(id);
       parkedOutboxIds.delete(id);
@@ -1293,6 +1326,7 @@ export function mutativeMiddleware(
       }
       if (draining) retiredSinceDrainLoad.add(id);
       retiredOutboxIds.delete(id);
+      untrackOutboxEntry(id);
     };
 
     const receiptWaiterFor = (entryId: string): ReceiptWaiter => {
@@ -2324,6 +2358,13 @@ export function mutativeMiddleware(
     // locks, police the view, commit, persist, tee, and hand the outbox half
     // to enqueueDispatch. Every write path shares it: a wrapped creator, and
     // an undo replay, which supplies its own recipe under a target's name.
+    let writeGuard: WriteGuard | null = null;
+    const refusedTarget = (key: string, args: readonly unknown[], additional: readonly string[] = []) => {
+      if (!writeGuard) return null;
+      const targets = rawCreators[key]?.[ACTION_TARGETS]?.(get(), ...args) ?? [];
+      return writeGuard(key, args, [...targets, ...additional]);
+    };
+
     const runAction = (
       key: string,
       flags: ActionFlags,
@@ -2333,6 +2374,14 @@ export function mutativeMiddleware(
     ): any => {
       const isAct = flags.act;
       const isAsyncAct = flags.asyncAct;
+      if (isAct || isAsyncAct) {
+        const refused = refusedTarget(key, actionArgs);
+        if (refused !== null) {
+          const error = new RowRemovedError(key, refused);
+          if (isAsyncAct) return Promise.reject(error);
+          throw error;
+        }
+      }
       {
         const state = get();
         const accountId = isAct || isAsyncAct ? platformConfig.outboxAccountId?.() : undefined;
@@ -2351,6 +2400,17 @@ export function mutativeMiddleware(
           );
         } finally {
           commitEffectFrames.pop();
+        }
+        if ((isAct || isAsyncAct) && writeGuard && patches.length) {
+          const rows = patches.flatMap(({ path }) => path.length >= 2
+            ? [`${String(path[0])}:${String(path[1])}`]
+            : []);
+          const refused = refusedTarget(key, actionArgs, rows);
+          if (refused !== null) {
+            const error = new RowRemovedError(key, refused);
+            if (isAsyncAct) return Promise.reject(error);
+            throw error;
+          }
         }
         if (opts?.vet && !opts.vet({ state, nextState, patches })) return undefined;
         const dispatchPatches = patches;
@@ -2478,6 +2538,7 @@ export function mutativeMiddleware(
           get,
           runAction,
           rawCreator: (name) => rawCreators[name],
+          permitsWrite: (name, args, rows) => refusedTarget(name, args, rows) === null,
           flagsOf,
           shape: {
             declaredKind: (key) => maps.syncKindOf?.(key) ?? platformConfig.syncRegistry?.[key]?.kind,
@@ -2560,6 +2621,7 @@ export function mutativeMiddleware(
       outboxSeed = undefined;
       outboxSeedSettled = false;
       activeOutboxRowsById.clear();
+      seedingRetirements.clear();
       markOutboxDirty();
     };
 
@@ -2580,6 +2642,7 @@ export function mutativeMiddleware(
       outboxSeedSettled = false;
       inFlightOutboxIds.clear();
       activeOutboxRowsById.clear();
+      seedingRetirements.clear();
       dispatchBinding = null;
       outboxEnqueueFn = null;
       outboxRemoveFn = null;
@@ -2645,6 +2708,16 @@ export function mutativeMiddleware(
     wrapped._setProtectionReady = (onReady: (() => void) | null) => {
       onProtectionReady = onReady;
     };
+
+    wrapped._setWriteGuard = (guard: WriteGuard | null) => { writeGuard = guard; };
+    wrapped._setProtectionReleased = (callback: ((keys: readonly string[]) => void) | null) => {
+      onProtectionReleased = callback;
+    };
+    wrapped._trackOutboxEntry = (id: string, rows: readonly string[]) => {
+      trackOutboxRows(id, new Set(rows));
+    };
+    wrapped._untrackOutboxEntry = untrackOutboxEntry;
+    wrapped._scopeOutboxKeys = (entry: OutboxEntry) => [...extractOutboxRowKeys(entry)];
 
     // Police raw setState (writes from outside action()/sync()): the guarded
     // fields obey the same declare-or-revert rule as store actions. The

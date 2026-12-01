@@ -34,6 +34,7 @@ export {
   OutboxGaveUpError,
   DispatchNotWiredError,
   CommitGateVetoError,
+  RowRemovedError,
   PreBindQueueFullError,
   PreBindAccountUnknownError,
   PreBindWriteDiscardedError,

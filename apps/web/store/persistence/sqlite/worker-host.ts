@@ -1,3 +1,5 @@
+import { ScopeCommitFailure } from "../../scope-commit";
+import type { SqliteWorkerPayloads } from "./protocol";
 import { UnreadableCopy } from "./opfs-copy";
 import type { Patch } from "mutative";
 import { noteSnapshotSync } from "../../idb-collection-diff";
@@ -110,6 +112,8 @@ function isValidFlushConversations(value: unknown): boolean {
 const VALID_OPS = new Set<string>([
   "ping",
   "loadCache",
+  "loadScopeRecords",
+  "writeScopeCommit",
   "writePatches",
   "flushBatch",
   "loadConversationMessages",
@@ -137,7 +141,29 @@ function hasValidPatchEnvelope(payload: Record<string, unknown>): boolean {
 
 function hasValidPayload(op: SqliteWorkerOp, payload: unknown): boolean {
   if (!isPlainObject(payload)) return false;
-  if (op === "ping" || op === "readDocDetailRefs") return true;
+  if (op === "ping" || op === "readDocDetailRefs" || op === "loadScopeRecords")
+    return true;
+  if (op === "writeScopeCommit") {
+    const commit = payload.commit;
+    return (
+      isPlainObject(commit) &&
+      typeof commit.scope === "string" &&
+      ["page", "delta", "settle", "evicted", "revoked", "metadata"].includes(
+        String(commit.mode),
+      ) &&
+      Array.isArray(commit.rows) &&
+      commit.rows.every(
+        (row) =>
+          isPlainObject(row) &&
+          typeof row.collection === "string" &&
+          typeof row.id === "string" &&
+          (row.row === null ||
+            (isPlainObject(row.row) && row.row._id === row.id)),
+      ) &&
+      Array.isArray(payload.protectedRows) &&
+      payload.protectedRows.every((key) => typeof key === "string")
+    );
+  }
   if (op === "loadCache") {
     if (
       payload.keys !== undefined &&
@@ -364,9 +390,14 @@ export function createSqliteWorkerHost(
 
     const isRead =
       req.op === "loadCache" ||
+      req.op === "loadScopeRecords" ||
       req.op === "loadConversationMessages" ||
       req.op === "readDocDetailRefs";
     try {
+      if (req.op === "loadScopeRecords") {
+        respondOk(await cache.loadScopeRecords(currentEpochId));
+        return;
+      }
       if (req.op === "loadCache") {
         const payload = req.payload as {
           keys?: readonly string[];
@@ -394,7 +425,19 @@ export function createSqliteWorkerHost(
       const write = async () => {
         pendingWriteError = null;
         let writeResult: unknown = undefined;
-        if (req.op === "flushBatch") {
+        if (req.op === "writeScopeCommit") {
+          const payload =
+            req.payload as SqliteWorkerPayloads["writeScopeCommit"];
+          writeResult = storage.writeScopeCommit(
+            payload.commit,
+            currentEpochId,
+            new Set(payload.protectedRows),
+            () =>
+              req.epochId === currentEpochId &&
+              canWorkerHostServeQueued(state) &&
+              !isWorkerHostClosed(state),
+          );
+        } else if (req.op === "flushBatch") {
           const payload = req.payload as SqliteFlushBatchPayload;
           if (payload.snapshotDrops) {
             for (const [key, ids] of Object.entries(payload.snapshotDrops)) {
@@ -453,6 +496,13 @@ export function createSqliteWorkerHost(
       });
       respondOk(writeResult);
     } catch (error) {
+      if (
+        error instanceof ScopeCommitFailure &&
+        error.reason === "delta_refused"
+      ) {
+        respondErr("scope-delta-refused", error.message);
+        return;
+      }
       if (!isRead) {
         if (isQuotaError(error)) {
           respondErr("quota-exceeded", String(error));

@@ -1,4 +1,17 @@
 import { stripScopeCursors } from "./sync-meta";
+import {
+  decodeScopeRecords,
+  mergeScopeRecords,
+  scopeCursorPrefix,
+  scopeDeferralsKey,
+  scopeTombstoneKey,
+  splitProtectedRemovals,
+  ScopeCommitFailure,
+  type ScopeCursor,
+  type ScopeDeferral,
+  type ScopeDiskCommit,
+  type ScopeTombstone,
+} from "../../scope-commit";
 import type { Patch } from "mutative";
 import {
   COLLECTION_RETENTION,
@@ -78,6 +91,59 @@ export function collectionStorage(db: SqliteDriver) {
     }
     const persisted = key === "syncMeta" ? stripScopeCursors(value) : value;
     putMeta.run(key, encode(persisted, key));
+  }
+  const scopeRecordRows = db.prepare<{ key: string; value: string }>(
+    "SELECT key, value FROM meta WHERE key LIKE 'synclog:v1:%' OR key IN ('scopeTombstones', 'scopeDeferredRemovals')",
+  );
+  function loadScopeRecords(generationId: string) {
+    return decodeScopeRecords(
+      scopeRecordRows
+        .all()
+        .map(({ key, value }) => ({ key, value: JSON.parse(value) })),
+      generationId,
+    );
+  }
+  function writeScopeCommit(
+    commit: ScopeDiskCommit,
+    generationId: string,
+    protectedRows: ReadonlySet<string>,
+  ) {
+    const cursorKey = scopeCursorPrefix + commit.scope;
+    if (commit.mode === "delta") {
+      const prior = getMeta(cursorKey) as ScopeCursor | undefined;
+      if (prior?.generationId !== generationId)
+        throw new ScopeCommitFailure("delta_refused");
+    }
+    const result = splitProtectedRemovals(commit, protectedRows);
+    for (const { collection, id, row } of result.rows) {
+      if (!Object.hasOwn(WEB_COLLECTION_INDEXES, collection))
+        throw new ScopeCommitFailure("storage");
+      if (row) writeRow(collection, id, row);
+      else deleteRow.run(collection, id);
+    }
+    if (Object.keys(result.deferrals).length)
+      setMeta(
+        scopeDeferralsKey,
+        mergeScopeRecords(
+          getMeta(scopeDeferralsKey) as Record<string, ScopeDeferral>,
+          result.deferrals,
+        ),
+      );
+    if (commit.tombstone !== undefined)
+      setMeta(
+        scopeTombstoneKey,
+        mergeScopeRecords(
+          getMeta(scopeTombstoneKey) as Record<string, ScopeTombstone>,
+          { [commit.scope]: commit.tombstone },
+        ),
+      );
+    if (commit.cursor !== undefined) {
+      setMeta(
+        cursorKey,
+        commit.cursor === null ? undefined : { ...commit.cursor, generationId },
+      );
+    }
+    return result;
   }
   function load(
     keys: readonly string[] | undefined,
@@ -270,6 +336,8 @@ export function collectionStorage(db: SqliteDriver) {
   return {
     getMeta,
     setMeta,
+    loadScopeRecords,
+    writeScopeCommit,
     load,
     write,
     deleteDocDetails,

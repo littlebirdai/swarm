@@ -1,3 +1,8 @@
+import type {
+  ScopeCommitResult,
+  ScopeDiskCommit,
+  ScopeRecords,
+} from "../../scope-commit";
 import type { Patch } from "mutative";
 import type { CachedConversation } from "../storage";
 
@@ -178,6 +183,7 @@ export type WorkerSpawner = (
 ) => WorkerHandle;
 
 export type SqliteErrorCode =
+  | "scope-delta-refused"
   | "epoch-mismatch"
   | "owner-mismatch"
   | "write-failed"
@@ -211,6 +217,8 @@ export type SqliteFlushBatchPayload = {
 
 export type SqliteWorkerPayloads = {
   ping: Record<string, never>;
+  loadScopeRecords: Record<string, never>;
+  writeScopeCommit: { commit: ScopeDiskCommit; protectedRows: string[] };
   loadCache: {
     keys?: readonly string[];
     context?: Record<string, unknown>;
@@ -235,6 +243,8 @@ export type SqliteWorkerPayloads = {
 
 export type SqliteWorkerResults = {
   ping: { ok: true; workerId: string; epochId: string };
+  loadScopeRecords: ScopeRecords | null;
+  writeScopeCommit: ScopeCommitResult;
   loadCache: Record<string, any> | null;
   writePatches: void;
   flushBatch: void;

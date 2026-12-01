@@ -1,3 +1,7 @@
+export {
+  loadScopeRecords,
+  writeScopeCommit,
+} from "./persistence/dexie-scope-commit";
 export { loadOutboxStrict } from "./persistence/outbox";
 
 import { authPrincipal } from "../lib/authPrincipal";

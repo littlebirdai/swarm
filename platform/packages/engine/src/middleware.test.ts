@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 import {
   action,
   asyncAction,
@@ -150,6 +150,9 @@ function makeHarness(opts?: {
       sendNote: asyncAction(function (this: any, id: string) {
         this.items[id] = { _id: id, title: "note" };
       }),
+      updateHeld: action(function (this: any, id: string) {
+        if (this.items[id]) this.items[id].title = "new";
+      }, { targets: (_state, id: string) => [`items:${id}`] }),
       pokeAsync: asyncAction(function (this: any, id: string) {
         this.items[id] = { _id: id };
       }),
@@ -1120,4 +1123,23 @@ describe("commitGate", () => {
     expect(h.state.items[SERVER_ID]).toBeUndefined();
     expect(teed.flat()).toContainEqual({ op: "remove", path: ["items", SERVER_ID] });
   });
+});
+
+test("a removed action target refuses before a zero-patch draft can dispatch", () => {
+  const h = makeHarness();
+  h.wrapped._setWriteGuard((_action: string, _args: unknown[], keys: string[]) =>
+    keys.includes(`items:${SERVER_ID}`) ? `items:${SERVER_ID}` : null,
+  );
+  expect(() => h.wrapped.updateHeld(SERVER_ID)).toThrow("cannot write to removed row");
+  expect(h.outbox.size).toBe(0);
+});
+
+test("a removed target found in patches refuses an async action before commit", async () => {
+  const h = makeHarness();
+  h.wrapped._setWriteGuard((_action: string, _args: unknown[], keys: string[]) =>
+    keys.includes(`items:${SERVER_ID}`) ? `items:${SERVER_ID}` : null,
+  );
+  await expect(h.wrapped.pokeAsync(SERVER_ID)).rejects.toThrow("cannot write to removed row");
+  expect(h.wrapped.items[SERVER_ID]).toBeUndefined();
+  expect(h.outbox.size).toBe(0);
 });

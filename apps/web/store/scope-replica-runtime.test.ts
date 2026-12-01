@@ -1,0 +1,102 @@
+import { expect, test } from "bun:test";
+import { createScopeReplicaRuntime } from "./scope-replica-runtime";
+import {
+  mergeScopeRecords,
+  splitProtectedRemovals,
+  type ScopeRecords,
+} from "./scope-commit";
+import type { ScopeEntry } from "./scope-sync-state";
+
+function replica() {
+  let records: ScopeRecords = { cursors: {}, tombstones: {}, deferred: {} };
+  const scopeMachine: Record<string, ScopeEntry> = {};
+  const order: string[] = [];
+  const runtime = createScopeReplicaRuntime(
+    {
+      read: () => ({ records, scopeMachine }),
+      rows: () => ({}),
+      viewer: () => "viewer",
+      current: () => true,
+      canPersist: () => true,
+      readProtection: () => new Set(),
+      async write(input) {
+        order.push("persist");
+        return splitProtectedRemovals(input, new Set());
+      },
+      apply({ scope, next, disk, changes }) {
+        order.push("apply");
+        scopeMachine[scope] = next;
+        if (disk.tombstone !== undefined)
+          records.tombstones = mergeScopeRecords(records.tombstones, {
+            [scope]: disk.tombstone,
+          });
+        if (disk.cursor !== undefined)
+          records.cursors = mergeScopeRecords(records.cursors, {
+            [scope]: disk.cursor,
+          });
+        records.deferred = mergeScopeRecords(
+          records.deferred,
+          changes.deferrals,
+        );
+      },
+      async load() {
+        return records;
+      },
+      restore(nextRecords, entries) {
+        records = nextRecords;
+        Object.assign(scopeMachine, entries);
+      },
+      async loadOutboxStrict() {
+        return [];
+      },
+      reconcileOutbox() {},
+      holdTee() {
+        order.push("hold");
+        return () => {
+          order.push("release");
+        };
+      },
+      publish(updates) {
+        if (updates.length) order.push("publish");
+      },
+    },
+    1,
+  );
+  return { runtime, order, records: () => records };
+}
+
+test("team removal tombstones the directory and its children and clear denial waits for authorized heads", async () => {
+  const { runtime, order, records } = replica();
+  for (const scope of ["dir:team", "project:project", "channel:channel"])
+    runtime.transition(scope, { type: "SUBSCRIBE", now: 1, teamId: "team" });
+  order.length = 0;
+  await runtime.removeTeam("team");
+  expect(Object.keys(records().tombstones)).toEqual([
+    "dir:team",
+    "project:project",
+    "channel:channel",
+  ]);
+  expect(order).toEqual(
+    Array.from({ length: 3 }, () => [
+      "hold",
+      "persist",
+      "apply",
+      "release",
+    ]).flat(),
+  );
+  runtime.addTeam("team");
+  expect(runtime.entry("project:project").tombstoned).toBe(true);
+  expect(records().tombstones["project:project"]).toBeDefined();
+  runtime.transition("project:project", {
+    type: "SUBSCRIBE",
+    now: 2,
+    teamId: "team",
+  });
+  await runtime.handleHead("project:project", { v: 1, position: 0, floor: 0 });
+  expect(runtime.entry("project:project")).toMatchObject({
+    tombstoned: false,
+    state: "live",
+  });
+  expect(records().tombstones["project:project"]).toBeUndefined();
+  expect(records().cursors["project:project"]).toEqual({ position: 0, v: 1 });
+});

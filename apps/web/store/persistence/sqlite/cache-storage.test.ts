@@ -649,3 +649,48 @@ test.each(["direct", "worker flush"] as const)(
     }
   },
 );
+test("scope records back deltas only in the generation that committed the full set", async () => {
+  using sqlite = new Database(":memory:");
+  const store = createSqliteCache(sqlite, authPrincipal);
+  const scope = "project:one";
+  const current = () => true;
+  const noProtection = new Set<string>();
+  const seed = {
+    scope,
+    mode: "settle" as const,
+    cursor: { position: 4, v: 1 },
+    rows: [
+      {
+        collection: "tasks" as const,
+        id: "held",
+        row: { _id: "held", short_id: "ct-1" },
+      },
+    ],
+  };
+  store.writeScopeCommit(seed, "g1", noProtection, current);
+  const next = {
+    scope,
+    mode: "delta" as const,
+    cursor: { position: 5, v: 1 },
+    rows: [{ collection: "tasks" as const, id: "held", row: null }],
+  };
+  expect(() =>
+    store.writeScopeCommit(next, "g2", noProtection, current),
+  ).toThrow("delta_refused");
+  expect((await store.loadCache(["tasks"]))?.tasks).toEqual({
+    held: { _id: "held", short_id: "ct-1" },
+  });
+  expect((await store.loadScopeRecords("g2"))?.cursors).toEqual({});
+  expect((await store.loadScopeRecords("g1"))?.cursors[scope]).toEqual({
+    position: 4,
+    v: 1,
+    generationId: "g1",
+  });
+  store.writeScopeCommit(next, "g1", new Set(["tasks:held"]), current);
+  expect(
+    (await store.loadScopeRecords("g1"))?.deferred["tasks:held"],
+  ).toMatchObject({ scope, reason: "pruned" });
+  expect((await store.loadCache(["tasks"]))?.tasks).toEqual({
+    held: { _id: "held", short_id: "ct-1" },
+  });
+});

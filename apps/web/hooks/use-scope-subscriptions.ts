@@ -1,3 +1,4 @@
+import { watchSharedOutbox } from "../store/persistence/shared-outbox";
 import type { PlatformStoreInternals } from "@platform/engine";
 import { loadOutboxStrict } from "../store/idb-cache";
 import { useCallback, useMemo, useRef } from "react";
@@ -377,6 +378,28 @@ function attachScopeGraceTimer(initialExpiry: number | null): () => void {
   };
 }
 
+function startScopeProtection() {
+  const store = useInboxStore.getState() as ReturnType<
+    typeof useInboxStore.getState
+  > &
+    PlatformStoreInternals;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  const seed = async () => {
+    if (await store._seedOutboxProtection?.(loadOutboxStrict)) return;
+    if (!stopped) retry = setTimeout(seed, 1000);
+  };
+  store._setProtectionReady?.(() => {
+    useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
+  });
+  void seed();
+  return () => {
+    stopped = true;
+    clearTimeout(retry);
+    store._setProtectionReady?.(null);
+  };
+}
+
 export function useScopeSubscriptions(opts?: {
   enabled?: boolean;
   onChunkWake?: (
@@ -393,34 +416,30 @@ export function useScopeSubscriptions(opts?: {
   const enabled = opts?.enabled ?? true;
   const isSyncHost = useIsSyncHost();
   const hydrated = useInboxStore((s) => s.clientStateInitialized);
-  const hasUser = useInboxStore((s) => !!s.currentUser?._id);
-  const active = enabled && isSyncHost && hydrated && hasUser;
+  const principal = useInboxStore((s) => s.currentUser?._id);
+  const active = enabled && isSyncHost && hydrated && !!principal;
 
   const inputsSig = useInboxStore((s) => (active ? scopeInputsSig(s) : ""));
   const chunks = useInboxStore((s) => s.scopeSubscriptions.chunks);
 
+  useWatchEffect(
+    () => (active ? startScopeProtection() : undefined),
+    [active, principal],
+  );
   useWatchEffect(() => {
-    if (!active) return;
+    if (!hydrated || !principal) return;
     const store = useInboxStore.getState() as ReturnType<
       typeof useInboxStore.getState
     > &
       PlatformStoreInternals;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    let stopped = false;
-    const seed = async () => {
-      if (await store._seedOutboxProtection?.(loadOutboxStrict)) return;
-      if (!stopped) retry = setTimeout(seed, 1000);
-    };
-    store._setProtectionReady?.(() => {
-      useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
+    const { _scopeOutboxKeys, _trackOutboxEntry, _untrackOutboxEntry } = store;
+    if (!_scopeOutboxKeys || !_trackOutboxEntry || !_untrackOutboxEntry) return;
+    return watchSharedOutbox(String(principal), {
+      keyOf: _scopeOutboxKeys,
+      track: _trackOutboxEntry,
+      untrack: _untrackOutboxEntry,
     });
-    void seed();
-    return () => {
-      stopped = true;
-      clearTimeout(retry);
-      store._setProtectionReady?.(null);
-    };
-  }, [active]);
+  }, [hydrated, principal]);
 
   useWatchEffect(() => {
     if (!active) return;

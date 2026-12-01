@@ -1,3 +1,9 @@
+import {
+  ensureScopeFence,
+  ScopeCommitFailure,
+  type ScopeDiskCommit,
+  type splitProtectedRemovals,
+} from "../../scope-commit";
 import type { AuthPrincipalTracker } from "@platform/auth/web";
 import { recordCacheEvent } from "../../cache-events";
 import type { CacheStorage } from "../storage";
@@ -16,6 +22,15 @@ export type SqliteCacheStorage = Omit<
   | "loadPaintCache"
   | "loadPaintCacheSync"
 > & {
+  loadScopeRecords(
+    generationId: string,
+  ): Promise<import("../../scope-commit").ScopeRecords | null>;
+  writeScopeCommit(
+    input: ScopeDiskCommit,
+    generationId: string,
+    protectedRows: ReadonlySet<string>,
+    fence: () => boolean,
+  ): ReturnType<typeof splitProtectedRemovals>;
   flushBatch(batch: SqliteFlushBatchPayload): void;
   readCachedDocDetails(): Promise<CachedDocDetailRef[]>;
   deleteInvalidatedDocDetails(
@@ -116,6 +131,26 @@ export function createSqliteCache(
       return read((afterCommit) =>
         collections.load(keys, context, readOnly ? undefined : afterCommit),
       );
+    },
+    loadScopeRecords(generationId) {
+      return read(() => collections.loadScopeRecords(generationId));
+    },
+    writeScopeCommit(input, generationId, protectedRows, fence) {
+      if (readOnly || hydrating || purging)
+        throw new ScopeCommitFailure("storage");
+      const current = () =>
+        principal !== null && auth.current() === principal && fence();
+      ensureScopeFence(current);
+      return transact(() => {
+        ensureScopeFence(current);
+        const result = collections.writeScopeCommit(
+          input,
+          generationId,
+          protectedRows,
+        );
+        ensureScopeFence(current);
+        return result;
+      });
     },
     setHydrating(value) {
       hydrating = value;

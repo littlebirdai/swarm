@@ -1,0 +1,272 @@
+import type { OutboxEntry } from "@platform/engine";
+import type { ReplicationUpdate } from "@platform/engine";
+import {
+  createScopeCommitQueue,
+  type ScopeCommitResult,
+  type ScopeDeferral,
+  type ScopeDiskCommit,
+  type ScopeRecords,
+} from "./scope-commit";
+import { createScopeLogFreshness } from "./scope-log-freshness";
+import {
+  scopeRowKey,
+  type HeldScopeRows,
+  type ScopeRowChange,
+} from "./scope-replay-rows";
+import { scopeRemovalRows } from "./scope-removals";
+import {
+  initialScope,
+  isSubscribed,
+  transitionScope,
+  type ScopeEntry,
+  type ScopeEvent,
+} from "./scope-sync-state";
+
+type ScopeReplicaState = {
+  scopeMachine: Record<string, ScopeEntry>;
+  records: ScopeRecords;
+};
+
+type ScopeReplicaWrite = {
+  scope: string;
+  next: ScopeEntry;
+  disk: ScopeDiskCommit;
+  changes: ScopeCommitResult;
+};
+
+type ScopeReplicaPorts = {
+  read(): ScopeReplicaState;
+  rows(): HeldScopeRows;
+  apply(write: ScopeReplicaWrite): void;
+  restore(records: ScopeRecords, machine: Record<string, ScopeEntry>): void;
+  viewer(): string;
+  current(): boolean;
+  canPersist(): boolean;
+  readProtection(rows: ScopeDiskCommit["rows"]): ReadonlySet<string>;
+  write(
+    input: ScopeDiskCommit,
+    fence: () => boolean,
+  ): Promise<ScopeCommitResult>;
+  load(fence: () => boolean): Promise<ScopeRecords>;
+  loadOutboxStrict(): Promise<OutboxEntry[]>;
+  reconcileOutbox(entries: OutboxEntry[]): void;
+  holdTee?(): () => void;
+  publish?(updates: ReplicationUpdate[]): void;
+  refreshDeferrals?(keys: readonly string[]): void;
+};
+
+function scopeRemovedUpdates(commit: ScopeDiskCommit): ReplicationUpdate[] {
+  const removals = Map.groupBy(
+    commit.rows.filter((row) => row.row === null),
+    (row) => row.collection,
+  );
+  return [...removals].map(([key, rows]) => ({
+    key,
+    kind: "scopeRemoval",
+    ids: rows.map((row) => row.id),
+    scope: commit.scope,
+    reason:
+      commit.mode === "revoked"
+        ? "revoked"
+        : commit.mode === "evicted"
+          ? "evicted"
+          : "deleted",
+    cursor: commit.cursor?.position ?? null,
+  }));
+}
+
+export function createScopeReplicaRuntime(
+  ports: ScopeReplicaPorts,
+  epoch: number,
+) {
+  const commitInOrder = createScopeCommitQueue();
+  const freshness = createScopeLogFreshness();
+  let counter = 0;
+
+  function entry(scope: string) {
+    return ports.read().scopeMachine[scope] ?? initialScope;
+  }
+
+  function cursor(scope: string) {
+    return ports.read().records.cursors[scope]?.position ?? null;
+  }
+
+  function transition(scope: string, event: ScopeEvent) {
+    const previous = entry(scope);
+    const next = transitionScope(previous, event);
+    if (next !== previous)
+      ports.apply({
+        scope,
+        next,
+        disk: { scope, mode: "metadata", rows: [] },
+        changes: { rows: [], deferrals: {} },
+      });
+  }
+
+  function subscribed() {
+    return new Set(
+      Object.entries(ports.read().scopeMachine)
+        .filter(([, state]) => isSubscribed(state) && !state.tombstoned)
+        .map(([scope]) => scope),
+    );
+  }
+
+  async function commit(
+    scope: string,
+    event: ScopeEvent,
+    disk: ScopeDiskCommit,
+    current: () => boolean,
+  ) {
+    return commitInOrder(disk, {
+      current: () => ports.current() && current(),
+      canPersist: ports.canPersist,
+      readProtection: () => ports.readProtection(disk.rows),
+      holdTee: ports.holdTee,
+      write: ports.write,
+      apply(changes) {
+        const next = transitionScope(entry(scope), event);
+        if (ports.canPersist()) ports.publish?.(scopeRemovedUpdates(disk));
+        ports.apply({ scope, next, disk, changes });
+        if (
+          "attempt" in event &&
+          (disk.mode === "page" ||
+            disk.mode === "delta" ||
+            disk.mode === "settle")
+        )
+          freshness.record(disk.rows.map(scopeRowKey), event.attempt);
+      },
+      refreshDeferrals: ports.refreshDeferrals,
+    });
+  }
+
+  async function remove(
+    scope: string,
+    event: "EVICT" | "SCOPE_REMOVED" | "MISSING_IN_SWEEP",
+  ) {
+    const prior = entry(scope);
+    if (!isSubscribed(prior)) return;
+    const change =
+      event === "EVICT"
+        ? ({ type: event } as const)
+        : { type: event, now: Date.now() };
+    const next = transitionScope(prior, change);
+    const disk: ScopeDiskCommit = {
+      scope,
+      mode: event === "EVICT" ? "evicted" : "revoked",
+      cursor: null,
+      rows: scopeRemovalRows(ports.rows(), scope, subscribed(), ports.viewer()),
+      ...(next.tombstoned
+        ? { tombstone: { denyUntil: next.denyUntil, teamId: next.teamId } }
+        : {}),
+    };
+    await commit(scope, change, disk, () => entry(scope) === prior);
+  }
+
+  async function removeTeam(team: string) {
+    const affected = Object.entries(ports.read().scopeMachine).filter(
+      ([, state]) => state.teamId === team && isSubscribed(state),
+    );
+    for (const [scope] of affected) await remove(scope, "SCOPE_REMOVED");
+  }
+
+  function addTeam(team: string) {
+    for (const [scope, state] of Object.entries(ports.read().scopeMachine)) {
+      if (state.teamId === team) transition(scope, { type: "CLEAR_DENIAL" });
+    }
+  }
+
+  async function handleHead(
+    scope: string,
+    head: { position: number; floor: number; v: number },
+  ) {
+    const prior = entry(scope);
+    const event = {
+      type: "HEAD",
+      ...head,
+      cursor: cursor(scope),
+      attempt: `${epoch}.${++counter}`,
+    } as const;
+    const next = transitionScope(prior, event);
+    const clearTombstone = prior.tombstoned && !next.tombstoned;
+    const initialize = event.cursor === null && next.state === "live";
+    if (clearTombstone || initialize) {
+      await commit(
+        scope,
+        event,
+        {
+          scope,
+          mode: "metadata",
+          rows: [],
+          ...(clearTombstone ? { tombstone: null } : {}),
+          ...(initialize ? { cursor: { position: 0, v: head.v } } : {}),
+        },
+        () => entry(scope) === prior,
+      );
+    } else transition(scope, event);
+  }
+
+  async function restore() {
+    const records = await ports.load(ports.current);
+    if (!ports.current()) return;
+    const outbox = await ports.loadOutboxStrict();
+    if (!ports.current()) return;
+    ports.reconcileOutbox(outbox);
+    const scopes = new Set([
+      ...Object.keys(records.cursors),
+      ...Object.keys(records.tombstones),
+    ]);
+    const machine = Object.fromEntries(
+      [...scopes].map((scope) => [
+        scope,
+        transitionScope(initialScope, {
+          type: "HYDRATED_FROM_DISK",
+          tombstone: records.tombstones[scope],
+        }),
+      ]),
+    );
+    ports.restore(records, machine);
+  }
+
+  function hasDeferral(rowKey: string): ScopeDeferral | undefined {
+    return ports.read().records.deferred[rowKey];
+  }
+
+  async function commitRows(input: {
+    scope: string;
+    cursor?: number;
+    rows: ScopeRowChange[];
+    mode: "page" | "delta" | "settle";
+    event: ScopeEvent;
+    current: () => boolean;
+  }) {
+    await commit(
+      input.scope,
+      input.event,
+      {
+        scope: input.scope,
+        mode: input.mode,
+        rows: input.rows,
+        ...(input.cursor === undefined
+          ? {}
+          : { cursor: { position: input.cursor, v: entry(input.scope).v } }),
+      },
+      input.current,
+    );
+  }
+
+  return {
+    entry,
+    cursor,
+    subscribed,
+    transition,
+    freshness,
+    handleHead,
+    commitRows,
+    remove,
+    addTeam,
+    removeTeam,
+    restore,
+    hasDeferral,
+    nextAttempt: () => `${epoch}.${++counter}`,
+  };
+}
