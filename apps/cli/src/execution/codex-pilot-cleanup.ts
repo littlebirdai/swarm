@@ -1,3 +1,4 @@
+import { CodexPilotLeaseBusy } from "./codex-pilot-delivery.js";
 import { basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
@@ -235,7 +236,7 @@ export async function closeOwnedProvider(
       : outcome?.status === "closed";
   let stopped = !session || (await confirmed());
   if (!stopped && session?.terminate && !shutdown) {
-    for (const wait of [5_000, 30_000]) {
+    for (const wait of [1_000, 5_000, 30_000]) {
       await cleanup("process group termination", () => session.terminate());
       const deadline = performance.now() + wait;
       while (!(stopped = await confirmed()) && performance.now() < deadline) {
@@ -506,7 +507,28 @@ export async function startOwnedPilotSession(
     }
     return started;
   } catch (error) {
-    await onClose().catch(() => {});
+    try {
+      await onClose();
+    } catch (closeError) {
+      const failure = structuredFailure(
+        ownedFailureCode(profile.agent, "START_AMBIGUOUS"),
+        error,
+      );
+      return {
+        result: {
+          state: "ambiguous",
+          failure: {
+            ...failure,
+            details: {
+              closeError:
+                closeError instanceof Error
+                  ? closeError.message
+                  : String(closeError),
+            },
+          },
+        },
+      };
+    }
     if (error instanceof Error && error.name === "WorktreeWaitError")
       return {
         result: {
@@ -710,4 +732,62 @@ export class OwnedPilotLeaseRenewal {
     this.signal.abort();
     clearTimeout(this.timer);
   }
+}
+
+export function makeOwnedLeaseRenewal(input: {
+  claim: ClaimGrant;
+  stopping: () => boolean;
+  progress: () => number;
+  session: () => ProviderOwnedSession | undefined;
+  options: PilotOptions;
+  edge: Parameters<typeof renewOwnedPilotLease>[0]["edge"];
+  renewed: (deadline: number) => void;
+  close: () => Promise<void>;
+}): Parameters<OwnedPilotLeaseRenewal["schedule"]>[0] {
+  const { claim, stopping, progress, session, options, edge, renewed, close } =
+    input;
+  return {
+    claim,
+    duration: claim.lease_ms,
+    stopping,
+    log: options.log,
+    snapshot: () => ({
+      session: session(),
+      streamProgress: progress(),
+      display: options.display,
+      currentProgress: progress,
+      edge,
+    }),
+    renewed,
+    failed: (error) => {
+      options.log(`[owned-codex] lease renewal failed: ${String(error)}`);
+      void close().catch(() => {});
+    },
+  };
+}
+
+export async function claimPilotWithDeadline(
+  binding: ReadyBinding,
+  edge: Parameters<typeof claimOwnedPilotRun>[1],
+  onClaim: (claim: ClaimGrant, deadline: number) => void,
+) {
+  const started = performance.now();
+  const claim = await claimOwnedPilotRun(
+    binding,
+    edge,
+    (delay) => new CodexPilotLeaseBusy(delay),
+  );
+  onClaim(claim, started + claim.lease_ms);
+  return claim;
+}
+
+export function startPilotEventWriter(
+  deps: Parameters<typeof writeOwnedPilotEvents>[0],
+  close: () => Promise<void>,
+) {
+  const writer = writeOwnedPilotEvents(deps).catch((error) => {
+    deps.options.log(`[owned-codex] event writer stopped: ${String(error)}`);
+  });
+  void writer.then(close).catch(() => {});
+  return writer;
 }

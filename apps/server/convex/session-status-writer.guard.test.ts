@@ -290,11 +290,11 @@ test("conversation db.patch calls never write status or unexpected dynamic paylo
     "accountSwitch.ts acknowledgeBlocked convId: dynamic(BLOCKED_FLAG_CLEAR)",
     "accountSwitch.ts dismissSkippedWorkers conv._id: dynamic(BLOCKED_FLAG_CLEAR)",
     "anchors.ts provisionStandingAgent conversationId: dynamic(markers)",
+    "approvalDecisions.ts registerRun conversationId: dynamic(launchFields)",
     'conversationForks.ts makeForkCtx id as Id<"conversations">: dynamic(patch)',
     "conversationMetadata.ts setConversationIcon args.conversation_id: dynamic(patch)",
     "conversationMetadata.ts updateProjectPath conversation._id: dynamic(patch)",
     "conversationMetadata.ts updateSessionId args.conversation_id: dynamic(patch)",
-    "conversationStatus.ts setSessionError convId: dynamic(safetyPatch)",
     "conversationStatus.ts updateGitState convId: dynamic(next)",
     "devices.ts claimConversation convId: dynamic(await unparkForMove(ctx, conv, device))",
     "devices.ts setConversationOwner args.conversation_id: dynamic(await unparkForMove(ctx, conv, device))",
@@ -353,5 +353,22 @@ test("moved inbox placement and thread pin patches go through the status writer"
     "sessionControl.ts reconfigureSessionDefinition args.conversation_id: dynamic(patch)",
     "sessionControl.ts switchSessionAgent conv._id: dynamic(patch)",
     "sessionGoals.ts performGoalControl goal._id: dynamic(GOAL_RESUME_RESET)",
+  ]);
+});
+
+test("epoch and recovery writers are confined to their transitions", () => {
+  const files = [...new Bun.Glob("**/*.ts").scanSync(import.meta.dir)].filter(
+    (file) =>
+      !file.startsWith("_generated/") && !/\.(test|testkit|d)\.ts$/u.test(file),
+  );
+  const fields =
+    /^(?:current_epoch|pending_recovery_mint|restart_request_ids)$/u;
+  expect(
+    files.flatMap((file) => directPatches(file, fields, false)).sort(),
+  ).toEqual([
+    "lib/execution-binding.state.ts setCurrentExecutionEpoch head._id: current_epoch",
+    "lib/fenced-session-resume.state.ts requestOwnedResume head._id: pending_recovery_mint",
+    "lib/fenced-session-resume.state.ts requestOwnedResume head._id: restart_request_ids",
+    "lib/owned-epoch.state.ts mintExecutionEpoch head._id: pending_recovery_mint",
   ]);
 });

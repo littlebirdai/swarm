@@ -824,7 +824,11 @@ export class ExecutionCoordinator {
     } catch {
       // A lost response is not permission to publish or create another runtime.
     }
-    if (!published.accepted && published.reason === "conversation-stopped") {
+    if (
+      !published.accepted &&
+      (published.reason === "conversation-stopped" ||
+        published.reason === "safety")
+    ) {
       const current = journal;
       await abandonStoppedStart(driver, binding, () => {
         journal = this.transitionJournal(current, "stopped", { binding });

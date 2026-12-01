@@ -71,12 +71,10 @@ test(
       const [started] = f.launches();
       expect(started).toBeDefined();
 
-      runtime.forgetConversation(f.conversationId);
-      await runtime.processWorkUpdate([]);
+      f.publishWork([]);
       await pollUntil(() => !alive(started!.pid), "killed owned process exits");
 
-      await runtime.processWorkUpdate([]);
-      await runtime.processWorkUpdate([]);
+      f.publishWork([]);
       expect(f.launches()).toHaveLength(1);
     } finally {
       await f.dispose();

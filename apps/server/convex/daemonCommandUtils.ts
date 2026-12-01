@@ -1,6 +1,8 @@
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import {
+  currentOwnedBinding,
+  ownedLiveTurn,
+} from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
-import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import type { Doc, Id } from "./_generated/dataModel";
 import { commandsSession } from "@codecast/inbox/inboxProjection";
@@ -244,25 +246,31 @@ export async function enqueueHibernateSession(
   ctx: DbCtx,
   conv: Pick<
     Doc<"conversations">,
-    "_id" | "user_id" | "session_id" | "owner_device_id"
+    | "_id"
+    | "user_id"
+    | "session_id"
+    | "owner_device_id"
+    | "execution_protocol_state"
   >,
   requestId?: string,
 ): Promise<{ deduplicated: boolean; command_id: Id<"daemon_commands"> }> {
   if (requestId !== undefined) validateSessionCommandRequestId(requestId);
-  if (!conv.session_id || !conv.owner_device_id)
+  const owned = await currentOwnedBinding(ctx, conv);
+  if (!conv.owner_device_id || (!owned && !conv.session_id))
     throw new Error("Session has no confirmed owning device");
-  const managed = await ctx.db
-    .query("managed_sessions")
-    .withIndex("by_conversation_id", (q: any) =>
-      q.eq("conversation_id", conv._id),
+  if (!owned) {
+    const managed = await ctx.db
+      .query("managed_sessions")
+      .withIndex("by_conversation_id", (q: any) =>
+        q.eq("conversation_id", conv._id),
+      )
+      .first();
+    if (
+      !managed ||
+      managed.session_id !== conv.session_id ||
+      managed.user_id !== conv.user_id
     )
-    .first();
-  if (
-    !managed ||
-    managed.session_id !== conv.session_id ||
-    managed.user_id !== conv.user_id
-  ) {
-    throw new Error("Managed session identity changed or is unavailable");
+      throw new Error("Managed session identity changed or is unavailable");
   }
   if (requestId !== undefined) {
     const existing = await findSessionCommandByRequest(
@@ -347,37 +355,7 @@ export async function insertEscapeCommand(
   conv: Doc<"conversations">,
   args: { pressed_at?: number; request_id?: string; release_queued?: boolean },
 ): Promise<void> {
-  let run: number | undefined;
-  let fencingToken: string | null | undefined;
-  let turn: string | null | undefined;
-  if (conv.execution_protocol_state === "fenced") {
-    const head = await executionHead(ctx, conv._id);
-    const binding =
-      head?.current_epoch !== undefined
-        ? await executionBinding(ctx, conv._id, head.current_epoch)
-        : null;
-    if (binding?.required_capabilities.includes(STEER_BATON_CAPABILITY)) {
-      run = head!.current_epoch;
-      if (binding.state === "ready" && binding.claim_id) {
-        const lease = await ctx.db
-          .query("run_leases")
-          .withIndex("by_conversation_claim", (q: any) =>
-            q.eq("conversation_id", conv._id).eq("claim_id", binding.claim_id),
-          )
-          .unique();
-        fencingToken = lease?.fencing_token ?? null;
-      } else {
-        fencingToken = null;
-      }
-      const projection = await ctx.db
-        .query("run_turn_projections")
-        .withIndex("by_conversation_run", (q: any) =>
-          q.eq("conversation_id", conv._id).eq("run", head!.current_epoch),
-        )
-        .unique();
-      turn = projection?.open_turn?.id ?? null;
-    }
-  }
+  const owned = await ownedLiveTurn(ctx, conv, Date.now());
   await ctx.db.insert("daemon_commands", {
     user_id: conv.user_id,
     command: "escape",
@@ -387,9 +365,13 @@ export async function insertEscapeCommand(
       conversation_id: conv._id,
       ...(args.pressed_at !== undefined ? { pressed_at: args.pressed_at } : {}),
       ...(args.release_queued ? { release_queued: true } : {}),
-      ...(run !== undefined ? { run } : {}),
-      ...(fencingToken !== undefined ? { fencing_token: fencingToken } : {}),
-      ...(turn !== undefined ? { turn } : {}),
+      ...(owned
+        ? {
+            run: owned.run,
+            fencing_token: owned.fencingToken,
+            turn: owned.turn?.id ?? null,
+          }
+        : {}),
     }),
     created_at: Date.now(),
   });
@@ -410,6 +392,22 @@ export async function stopAndSendForUser(
   requestId?: string,
 ): Promise<{ interrupted: boolean }> {
   const conv = await requireSessionCommandTarget(ctx, userId, conversationId);
+  const owned = await ownedLiveTurn(ctx, conv, Date.now());
+  if (owned) {
+    await enqueuePendingMessage(ctx, conv, userId, {
+      content,
+      client_id: clientId,
+      human: true,
+      queue: owned.turn !== null,
+    });
+    if (!owned.turn) return { interrupted: false };
+    await insertEscapeCommand(ctx, conv, {
+      pressed_at: pressedAt,
+      request_id: requestId,
+      release_queued: true,
+    });
+    return { interrupted: true };
+  }
   await enqueuePendingMessage(ctx, conv, userId, {
     content,
     client_id: clientId,

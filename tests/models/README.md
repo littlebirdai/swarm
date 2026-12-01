@@ -180,15 +180,13 @@ suppression of release after an in-scope stale response.
 
 ### OwnedSessionLifecycle
 
-Twenty-three traces cover 40 of 40 model actions, and 35 actions drive code.
+Twenty-three traces cover 40 of 40 model actions, and 37 actions drive code.
 Every trace comes from a configuration with every guard on.
 `apps/server/convex/owned-lifecycle-replay.test.ts` replays them on the Convex
 testkit, with a second device for the move, and compares the stop state, the
 epochs, the binding, the lease, the message, the open turn, the prompt, the
 takeover, the restart generation and boot reconciliation after each step.
-Daemon-only actions are listed in `modelOnlyActions`. A trace that crosses a
-defect the build pass must fix runs as `test.failing`;
-`docs/architecture/owned-session-lifecycle.md` section 8.3 lists them.
+Daemon-only actions are listed in `modelOnlyActions`.
 
 ### Delivery
 

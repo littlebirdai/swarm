@@ -60,6 +60,12 @@ export function deliveryFence({
 
 type PilotPermit = Extract<PermitsNextResponse, { status: "permit" }>;
 
+export class CodexPilotLeaseBusy extends Error {
+  constructor(readonly retryAfterMs: number) {
+    super("The owned pilot could not claim the run: busy");
+  }
+}
+
 export class CodexPilotLeaseLost extends Error {}
 
 export class CodexPilotApprovalHookRefusal extends Error {}
@@ -577,6 +583,7 @@ export class CodexPilotDelivery {
     prepareText: (text: string) => Promise<string>,
     signal: AbortSignal,
     sendNew: boolean,
+    stopAfterStep: () => boolean = () => false,
   ): Promise<boolean> {
     const service = await this.ensureService();
     const fence: PermitsNextRequest = { v: 1, ...deliveryFence(claim) };
@@ -588,7 +595,11 @@ export class CodexPilotDelivery {
       prepareText,
     };
     this.context = ctx;
-    for (let count = 0; count < 1024 && !signal.aborted; count++) {
+    for (
+      let count = 0;
+      count < 1024 && !signal.aborted && !stopAfterStep();
+      count++
+    ) {
       const outcome = await service.deliverNext(fence, { sendNew }, signal);
 
       if (

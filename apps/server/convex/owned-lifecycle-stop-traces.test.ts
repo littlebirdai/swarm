@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import {
   afterEach,
   beforeEach,
@@ -43,7 +44,7 @@ type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
 
 async function setupOwnedSession() {
   const f = await setupRunLease();
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -65,14 +66,15 @@ async function setupOwnedSession() {
 }
 
 function listWork(f: Fixture) {
-  return f.t.query(api.executionBindings.listExecutionWork, {
-    owner_device_id: machine,
-    daemon_boot_id: boot,
-    protocol_version: 1,
-    capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
-    api_token: f.bearer,
-    owned_agents: ["codex"],
-  });
+  return f.t
+    .query(api.executionBindings.listExecutionWork, {
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      protocol_version: 1,
+      capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+      api_token: f.bearer,
+    })
+    .then(({ work }) => work);
 }
 
 function kill(f: Fixture, markCompleted = true) {
@@ -157,7 +159,7 @@ test("T02 observed: a replayed pre-kill proven-no-effect settle is duplicate whi
   });
 });
 
-test("T03 observed: Escape on a parked or killed owned session still inserts an escape command carrying the released lease token", async () => {
+test("T03 observed: Escape on a parked or killed owned session stamps a null fencing token", async () => {
   const f = await setupOwnedSession();
   const grant = await f.claim("t03-parked");
   if (grant.status !== "granted") throw new Error("Expected a grant");
@@ -177,7 +179,7 @@ test("T03 observed: Escape on a parked or killed owned session still inserts an 
   expect(JSON.parse(escapes[0]!.args)).toMatchObject({
     conversation_id: f.conversation,
     run: 1,
-    fencing_token: grant.fencing_token,
+    fencing_token: null,
     turn: null,
   });
 
@@ -194,12 +196,12 @@ test("T03 observed: Escape on a parked or killed owned session still inserts an 
   expect(JSON.parse(escapes[0]!.args)).toMatchObject({
     conversation_id: k.conversation,
     run: 1,
-    fencing_token: killedGrant.fencing_token,
+    fencing_token: null,
     turn: null,
   });
 });
 
-test("T04 observed: a second kill keeps inbox_killed_at, inserts another kill_session, and bumps pending_kill_generation again", async () => {
+test("T04 observed: a second kill keeps inbox_killed_at, keeps the same kill generation and queues no legacy command", async () => {
   const f = await setupOwnedSession();
   await kill(f);
   const first = await f.t.run(({ db }) => db.get(f.conversation));
@@ -210,8 +212,8 @@ test("T04 observed: a second kill keeps inbox_killed_at, inserts another kill_se
   await kill(f);
   const second = await f.t.run(({ db }) => db.get(f.conversation));
   expect(second?.inbox_killed_at).toBe(first?.inbox_killed_at);
-  expect(second?.pending_kill_generation).toBe(2);
-  expect(await commands(f, "kill_session")).toHaveLength(2);
+  expect(second?.pending_kill_generation).toBe(1);
+  expect(await commands(f, "kill_session")).toHaveLength(0);
 });
 
 async function removeQueuedRows(f: Fixture, keep: Id<"pending_messages">) {
@@ -362,10 +364,10 @@ for (const openPrompt of [false, true]) {
     });
     const conv = await f.t.run(({ db }) => db.get(f.conversation));
     const card = await f.t.run(({ db }) => sessionStartOf(db, f.conversation));
-    expect(conv?.inbox_dismissed_at).toBe(closedAt);
-    expect(conv?.inbox_stashed_at).toBeUndefined();
-    expect(card?.execution_stopped).toBe(true);
-    expect(await listWork(f)).toEqual([]);
+    expect(conv?.inbox_dismissed_at).toBeUndefined();
+    expect(conv?.inbox_stashed_at).toBe(closedAt);
+    expect(card?.execution_stopped).toBe(false);
+    expect(await listWork(f)).toHaveLength(1);
   });
 }
 
@@ -418,13 +420,13 @@ describe("prompt and takeover traces", () => {
     setSystemTime();
   });
 
-  test("T12 observed: kill leaves a pending edge prompt answer unfinished", async () => {
+  test("T12 observed: kill finishes the pending edge prompt answer", async () => {
     const f = await edgePromptFixture();
     const id = await f.answer();
     await kill(f);
     const rows = await f.rows();
     expect(rows).toMatchObject([{ _id: id }]);
-    expect(rows[0]?.finished_at).toBeUndefined();
+    expect(rows[0]?.finished_at).toBeDefined();
   });
 
   test("T14 observed: deleting a session kills it, deletes the conversation, and the scheduled purge removes its execution rows", async () => {
@@ -540,7 +542,7 @@ test("T15 observed: making an owned session private leaves its binding, lease, a
   expect(await listWork(f)).toEqual(workBefore);
 });
 
-test("T16 observed: stop-and-send on a killed owned session queues the message but leaves the session stopped", async () => {
+test("T16 observed: stop-and-send on a killed owned session revives the session and makes the message pending", async () => {
   const f = await setupOwnedSession();
   await kill(f);
   const result = await asUser(f.t, f.owner).mutation(
@@ -558,9 +560,9 @@ test("T16 observed: stop-and-send on a killed owned session queues the message b
   expect(sent).toMatchObject({ status: "pending" });
   const conv = await f.t.run(({ db }) => db.get(f.conversation));
   const card = await f.t.run(({ db }) => sessionStartOf(db, f.conversation));
-  expect(conv?.inbox_killed_at).toBeGreaterThan(0);
-  expect(card?.execution_stopped).toBe(true);
-  expect(await listWork(f)).toEqual([]);
+  expect(conv?.inbox_killed_at).toBeUndefined();
+  expect(card?.execution_stopped).toBe(false);
+  expect(await listWork(f)).toHaveLength(1);
 });
 
 test("T19 observed: a safety-blocked owned session leaves work and claimNextDeliveryInDb answers busy safety", async () => {
@@ -596,7 +598,7 @@ test("T19 observed: a safety-blocked owned session leaves work and claimNextDeli
   ).rejects.toThrow("edge-delivery-unavailable");
 });
 
-test("T14 observed: deleting a session while its binding is starting makes the later publishReadyBinding throw CONVERSATION_NOT_FOUND and leaves the binding starting", async () => {
+test("T14 observed: deleting a session while its binding is starting refuses the ready report as conversation-stopped", async () => {
   const f = await setupOwnedSession();
   await f.t.run(({ db }) =>
     db.patch(f.binding, {
@@ -640,7 +642,7 @@ test("T14 observed: deleting a session while its binding is starting makes the l
       applied_configuration_revision: 1,
       capabilities: caps,
     }),
-  ).rejects.toThrow("CONVERSATION_NOT_FOUND");
+  ).resolves.toMatchObject({ accepted: false, reason: "conversation-stopped" });
   expect((await f.t.run(({ db }) => db.get(f.binding)))?.state).toBe(
     "starting",
   );

@@ -142,6 +142,41 @@ function linkAction<T extends { machine: string; boot: string }>(
   });
 }
 
+function parseQuarantineConfirmation(body: unknown): EdgeParseResult<{
+  machine: string;
+  boot: string;
+  session: string;
+  run: number;
+  runtime_id: string;
+}> {
+  const input = body as Record<string, unknown> | null;
+  const parsed = parseCommandsNextRequest({
+    v: input?.v,
+    machine: input?.machine,
+    boot: input?.boot,
+  });
+  if (!parsed.ok) return parsed;
+  const { session, run, runtime_id } = input!;
+  if (
+    typeof session !== "string" ||
+    !session ||
+    typeof run !== "number" ||
+    !Number.isSafeInteger(run) ||
+    run < 1 ||
+    typeof runtime_id !== "string" ||
+    !runtime_id
+  )
+    return {
+      ok: false,
+      error: new EdgeParseError(
+        "invalid_value",
+        "session",
+        "invalid quarantined runtime address",
+      ),
+    };
+  return { ok: true, value: { ...parsed.value, session, run, runtime_id } };
+}
+
 function parseRetirementConfirmation(
   body: unknown,
 ): EdgeParseResult<{ machine: string; boot: string; retirement_id: string }> {
@@ -449,6 +484,16 @@ export function registerEdgeRoutes(http: HttpRouter) {
     ),
   });
   http.route({
+    path: "/edge/v1/runtime.quarantine-stopped",
+    method: "POST",
+    handler: workAction(parseQuarantineConfirmation, (ctx, bearer, address) =>
+      ctx.runMutation(internal.edgeOwnedLaunch.confirmQuarantinedStopped, {
+        ...address,
+        bearer,
+      }),
+    ),
+  });
+  http.route({
     path: "/edge/v1/worktree-retirement.confirm",
     method: "POST",
     handler: workAction(
@@ -519,6 +564,7 @@ export function registerEdgeRoutes(http: HttpRouter) {
               move_id: body.move_id,
               run: body.run,
               daemon_boot_id: body.boot,
+              parked: body.parked,
               runtime_id: body.runtime,
               fencing_token: body.fencing_token,
             },

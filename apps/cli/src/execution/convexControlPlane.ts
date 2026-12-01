@@ -297,6 +297,20 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     throw new Error("Invalid boot registration reply");
   }
 
+  async confirmAmbiguousStartStopped(
+    request: EnsureBindingRequest,
+    operationId: string,
+  ) {
+    return this.transport.executionControlMutation("disposePreReadyBinding", {
+      ...startFenceWire(request),
+      operation_id: operationId,
+      expected_state: "start-ambiguous",
+      inspection: "proven-no-effect",
+      evidence:
+        "Owned process and worktree records have no live runtime for this epoch",
+    });
+  }
+
   async claimStart(request: ClaimStartRequest): Promise<StartClaimResult> {
     return parseStartClaim(
       await this.transport.executionControlMutation("claimExecutionStart", {

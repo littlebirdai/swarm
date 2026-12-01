@@ -1,5 +1,6 @@
+import { releaseQueuedRows } from "../../pendingMessageWrites";
 import { settleCard } from "../approval-card.state";
-import { fencedApprovalRunId } from "../approval-run.state";
+import { endApprovalRun, fencedApprovalRunId } from "../approval-run.state";
 import { bindingHasBatonCapability } from "./baton-capabilities.rules";
 import { retainTerminalEvents } from "./terminal-events.state";
 import type {
@@ -53,7 +54,10 @@ async function previousEventSeq(ctx: Db, binding: Epoch) {
   return prior?.last_event_seq ?? 0;
 }
 
-function turnProjection(ctx: Db, binding: Epoch) {
+function turnProjection(
+  ctx: Db,
+  binding: Pick<Epoch, "conversation_id" | "epoch">,
+) {
   return ctx.db
     .query("run_turn_projections")
     .withIndex("by_conversation_run", (q) =>
@@ -92,11 +96,12 @@ export async function seedEventRun(
 
 export async function activateEventRun(ctx: Db, binding: Epoch, now: number) {
   const cursor = await eventCursor(ctx, binding.conversation_id, binding.epoch);
-  if (cursor) return cursor.last_event_seq;
+  if (cursor) return cursor;
 
   const base = await previousEventSeq(ctx, binding);
   const fields = runFields(binding);
-  await ctx.db.insert("run_event_cursors", { ...fields, last_event_seq: base });
+  const sequence = { last_event_seq: base, base_event_seq: base };
+  await ctx.db.insert("run_event_cursors", { ...fields, ...sequence });
   await ctx.db.insert("run_turn_projections", {
     ...fields,
     status: "active",
@@ -105,28 +110,43 @@ export async function activateEventRun(ctx: Db, binding: Epoch, now: number) {
     open_turn: null,
     received_at: now,
   });
-  return base;
+  return sequence;
 }
 
-export async function clearEventTurn(
+async function clearRunTakeover(
   ctx: Db,
-  binding: Epoch,
+  conversationId: Id<"conversations">,
+  epoch: number,
+  turns?: ReadonlySet<string>,
+) {
+  const claim = await findClaim(ctx.db, { kind: "steer", id: conversationId });
+  if (
+    claim?.takeover?.run === epoch &&
+    (!turns || turns.has(claim.takeover.turn))
+  ) {
+    await ctx.db.patch(claim._id, { takeover: undefined });
+  }
+}
+
+export async function endExecutionRun(
+  ctx: Db,
+  conversationId: Id<"conversations">,
+  epoch: number,
+  reason: string,
   now: number,
   bootReset = false,
 ) {
-  const row = await turnProjection(ctx, binding);
+  const row = await turnProjection(ctx, {
+    conversation_id: conversationId,
+    epoch,
+  });
   if (
     row &&
-    (row.turn_ids.length > 0 ||
+    (row.open_turn ||
+      row.turn_ids.length > 0 ||
       (bootReset && row.projection_version !== TURN_PROJECTION_VERSION))
   ) {
-    await recordBatonEnd(
-      ctx.db,
-      binding.conversation_id,
-      row.open_turn,
-      null,
-      now,
-    );
+    await recordBatonEnd(ctx.db, conversationId, row.open_turn, null, now);
     await ctx.db.patch(row._id, {
       open_turn: null,
       turn_ids: [],
@@ -134,6 +154,10 @@ export async function clearEventTurn(
       ...(bootReset ? { projection_version: TURN_PROJECTION_VERSION } : {}),
     });
   }
+  await clearRunTakeover(ctx, conversationId, epoch);
+  await endApprovalRun(ctx, conversationId, reason, {
+    runId: fencedApprovalRunId(epoch),
+  });
 }
 
 type OpenTurn = NonNullable<Doc<"run_turn_projections">["open_turn"]>;
@@ -335,8 +359,9 @@ async function finishApprovalTurn(
   binding: Doc<"execution_bindings">,
   suffix: readonly CanonicalEvent[],
   now: number,
+  endedTurn?: string,
 ) {
-  const turns = new Set<string>();
+  const turns = new Set<string>(endedTurn ? [endedTurn] : []);
   const prompts = new Map<string, Set<string>>();
   for (const event of suffix) {
     if (!event.turn) continue;
@@ -348,6 +373,10 @@ async function finishApprovalTurn(
     }
   }
   if (turns.size === 0 && prompts.size === 0) return;
+  if (turns.size) {
+    await clearRunTakeover(ctx, binding.conversation_id, binding.epoch, turns);
+    await releaseQueuedRows(ctx, binding.conversation_id);
+  }
 
   const runId = fencedApprovalRunId(binding.epoch);
   const cards = await ctx.db
@@ -425,7 +454,6 @@ export async function appendRunEvents(
   if (conflict !== undefined)
     return { session, status: "conflict", seq: conflict };
 
-  if (leaseId) await finishApprovalTurn(ctx, binding, suffix, now);
   const row = await turnProjection(ctx, binding);
   if (
     !row ||
@@ -506,6 +534,13 @@ export async function appendRunEvents(
         };
       }
     }
+    if (leaseId) {
+      const endedTurn =
+        before.open_turn?.id !== open_turn?.id
+          ? before.open_turn?.id
+          : undefined;
+      await finishApprovalTurn(ctx, binding, suffix, now, endedTurn);
+    }
     const after = {
       projection_version,
       ...projection,
@@ -545,6 +580,7 @@ export async function appendRunEvents(
     await ctx.db.insert("run_event_cursors", {
       ...runFields(binding),
       last_event_seq: through_seq,
+      base_event_seq: base,
     });
 
   return { session, status: "appended", through_seq };

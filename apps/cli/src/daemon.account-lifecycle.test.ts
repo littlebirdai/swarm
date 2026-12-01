@@ -68,6 +68,8 @@ function harness() {
     ownerRead: async () => {},
     kill: async (_conversation: string, _session?: string) => {},
     enqueue: async (_conversation: string) => {},
+    restartOwned: async (_conversation: string, _sendContinue: boolean) =>
+      false,
   };
   const acquireResume = gate.acquireResume.bind(gate);
   gate.acquireResume = (agent) => {
@@ -93,6 +95,10 @@ function harness() {
       await hooks.ownerRead();
       return { ownerDeviceId: state.owner, ownerOnline: true };
     },
+    restartOwnedSessionForAccount: (
+      conversation: string,
+      sendContinue: boolean,
+    ) => hooks.restartOwned(conversation, sendContinue),
     enqueueUserMessage: async (conversation: string) => {
       events.push(`enqueue:${conversation}`);
       await hooks.enqueue(conversation);
@@ -100,6 +106,7 @@ function harness() {
   };
   const deps = {
     accountLifecycleGate: gate,
+    ownsProcessExecutionConversation: () => false,
     resumeInFlight,
     resumeInFlightStarted,
     resumeSessionCache,
@@ -605,4 +612,17 @@ test("production resume releases the account gate at spawn, before the readiness
   expect(poll).toBeGreaterThan(grace);
   expect(source).toContain("export const CLAUDE_SPAWN_CREDENTIAL_GRACE_MS");
   expect(resumeSource).toContain("onProcessSpawned:");
+});
+
+test("account switching routes a parked or starting owned session through the server before continuing", async () => {
+  const h = harness();
+  h.hooks.restartOwned = async (conversation, sendContinue) => {
+    h.events.push(`owned:${conversation}:${sendContinue}`);
+    return true;
+  };
+  const result = await h.switchAccount({ conversation_ids: ["owned"] });
+  expect(h.events).toContain("owned:owned:true");
+  expect(h.events).toContain("enqueue:owned");
+  expect(h.events).not.toContain("kill:owned");
+  expect(JSON.parse(result.result!)).toMatchObject({ killed: 1, continued: 1 });
 });

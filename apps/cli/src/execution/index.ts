@@ -37,3 +37,26 @@ export const interruptProcessExecutionConversation = (
   id: string,
   req: OwnedInterruptRequest,
 ) => processRuntime?.interruptConversation(id, req) ?? Promise.resolve(null);
+
+export function processExecutionHasWorkInFlight() {
+  return [...(processRuntime?.ownedPilot?.children.values() ?? [])].some(
+    (child) => child.hasWorkInFlight,
+  );
+}
+
+export function stopProcessExecutionForUpgrade() {
+  if (!processRuntime) return;
+  return Promise.race([processRuntime.stop(), Bun.sleep(5_000)]);
+}
+
+export function parkProcessExecutionConversation(id: string) {
+  return processRuntime?.parkOwnedConversation(id);
+}
+
+export function ownsProcessExecutionConversation(id: string) {
+  const pilot = processRuntime?.ownedPilot;
+  return Boolean(
+    pilot?.children.activeForConversation(id) ||
+    pilot?.registry.hasConversation(id),
+  );
+}

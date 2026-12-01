@@ -1,6 +1,5 @@
 ---- MODULE OwnedSessionLifecycle ----
-(* State x event model of one owned (fenced) session. It follows
-   docs/architecture/owned-session-lifecycle.md. The server part holds the
+(* State x event model of one owned (fenced) session. The server part holds the
    conversation stop state, the binding of the current epoch, the admission
    epoch, the run lease, one human message, one prompt, one takeover, the
    restart requests, the device move, boot reconciliation and the account

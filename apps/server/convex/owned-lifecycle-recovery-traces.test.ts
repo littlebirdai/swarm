@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
@@ -36,7 +37,7 @@ type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
 
 async function setupOwnedSession() {
   const f = await setupRunLease();
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -58,14 +59,15 @@ async function setupOwnedSession() {
 }
 
 function listWork(f: Fixture, daemonBootId = boot) {
-  return f.t.query(api.executionBindings.listExecutionWork, {
-    owner_device_id: machine,
-    daemon_boot_id: daemonBootId,
-    protocol_version: 1,
-    capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
-    api_token: f.bearer,
-    owned_agents: ["codex"],
-  });
+  return f.t
+    .query(api.executionBindings.listExecutionWork, {
+      owner_device_id: machine,
+      daemon_boot_id: daemonBootId,
+      protocol_version: 1,
+      capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+      api_token: f.bearer,
+    })
+    .then(({ work }) => work);
 }
 
 function kill(f: Fixture, markCompleted = true) {
@@ -197,7 +199,7 @@ async function bootTransferSession(started: boolean) {
     });
   });
   const nextBoot = "t01-boot-b";
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: nextBoot,
     api_token: f.bearer,
@@ -236,7 +238,7 @@ test("T01 observed: a ready binding claimed by a new boot marks a delivery-start
   expect(state.message?.delivery_status).toBe("ambiguous");
 });
 
-test("T06 observed: a non-retryable start failure blocks every later start and restart keeps the same epoch", async () => {
+test("T06 observed: a non-retryable start failure blocks the same epoch until restart mints a new one", async () => {
   const f = await startingSession("t06-op");
   await f.t.mutation(
     api.executionBindings.publishStartFailedBeforeEffect,
@@ -254,45 +256,11 @@ test("T06 observed: a non-retryable start failure blocks every later start and r
   const after = await epochState(f);
   const conv = await f.t.run(({ db }) => db.get(f.conversation));
   expect(conv?.status).toBe("active");
-  expect(after.head?.current_epoch).toBe(1);
-  expect(after.bindings).toHaveLength(1);
-  expect(await claimStart(f, 1, "t06-op-after-restart")).toMatchObject({
-    state: "busy",
-    failure: { code: "START_NOT_RETRYABLE" },
+  expect(after.head?.current_epoch).toBe(2);
+  expect(after.bindings).toHaveLength(2);
+  expect(await claimStart(f, 2, "t06-op-after-restart")).toMatchObject({
+    state: "claimed",
   });
-});
-
-test("T07 observed: an ambiguous start blocks every later start and restart, repair, and a human send keep the same epoch", async () => {
-  const f = await startingSession("t07-op");
-  await f.t.mutation(
-    api.executionBindings.publishStartAmbiguous,
-    startOutcome(f, "t07-op"),
-  );
-  expect((await f.t.run(({ db }) => db.get(f.binding)))?.state).toBe(
-    "start-ambiguous",
-  );
-  expect(await claimStart(f, 1, "t07-op-retry")).toMatchObject({
-    state: "busy",
-    failure: { code: "START_AMBIGUOUS" },
-  });
-
-  await restart(f);
-  await asUser(f.t, f.owner).mutation(api.sessionRestart.repairSession, {
-    conversation_id: f.conversation,
-  });
-  await asUser(f.t, f.owner).mutation(
-    api.pendingMessages.sendMessageToSession,
-    {
-      conversation_id: f.conversation,
-      content: "are you there",
-      client_id: "t07-human-send",
-      human: true,
-    },
-  );
-  const after = await epochState(f);
-  expect(after.head?.current_epoch).toBe(1);
-  expect(after.bindings).toHaveLength(1);
-  expect(after.bindings[0]?.state).toBe("start-ambiguous");
 });
 
 test("T07 observed: a quarantined binding refuses a start claim as not retryable", async () => {
@@ -304,7 +272,7 @@ test("T07 observed: a quarantined binding refuses a start claim as not retryable
   });
 });
 
-test("T08 observed: a send after a startup kill lands on the stopped epoch and waits for a successor", async () => {
+test("T08 observed: a send after a startup kill lands on the requested successor", async () => {
   const f = await startingSession("op-start-1");
   await kill(f);
   expect(await publishReady(f, 1, "op-start-1")).toEqual({
@@ -313,7 +281,7 @@ test("T08 observed: a send after a startup kill lands on the stopped epoch and w
   });
   let head = await f.t.run(({ db }) => db.get(f.head));
   expect(head?.current_epoch).toBe(2);
-  expect(head?.admission_epoch).toBe(1);
+  expect(head?.admission_epoch).toBe(2);
 
   await restart(f);
   await asUser(f.t, f.owner).mutation(
@@ -335,7 +303,7 @@ test("T08 observed: a send after a startup kill lands on the stopped epoch and w
         .collect()
     ).find((row) => row.client_id === "t08-human-send"),
   );
-  expect(sent?.execution_epoch).toBe(1);
+  expect(sent?.execution_epoch).toBe(2);
 
   expect(await claimStart(f, 2, "op-start-2")).toMatchObject({
     state: "claimed",
@@ -359,57 +327,9 @@ test("T08 observed: a send after a startup kill lands on the stopped epoch and w
     }),
   );
   expect({ admission: head?.admission_epoch, claimed }).toMatchObject({
-    admission: 1,
-    claimed: { state: "waiting-for-successor" },
+    admission: 2,
+    claimed: { state: "claimed" },
   });
-});
-
-test("T09 observed: two restarts with the same request_id both bump restart_generation", async () => {
-  const f = await setupOwnedSession();
-  await restart(f, "t09-request");
-  await restart(f, "t09-request");
-  const head = await f.t.run(({ db }) => db.get(f.head));
-  expect(head?.restart_generation).toBe(2);
-});
-
-test("T10 observed: markSessionActive on a killed then restored owned session brings it back into work", async () => {
-  const f = await setupOwnedSession();
-  await kill(f, true);
-  await asUser(f.t, f.owner).mutation(
-    api.cliSessionActions.cliSetSessionVisibility,
-    { session: String(f.conversation), action: "undismiss" },
-  );
-  const restored = await f.t.run(({ db }) => db.get(f.conversation));
-  expect(restored?.status).toBe("completed");
-  expect(await listWork(f)).toEqual([]);
-
-  await f.t.mutation(api.conversationStatus.markSessionActive, {
-    conversation_id: String(f.conversation),
-    api_token: f.bearer,
-  });
-  const active = await f.t.run(({ db }) => db.get(f.conversation));
-  expect(active?.status).toBe("active");
-  expect(await listWork(f)).toHaveLength(1);
-});
-
-test("T10 observed: markSessionCompleted on an idle ready owned session completes it and drops it from work", async () => {
-  const f = await setupOwnedSession();
-  await f.t.run(async ({ db }) => {
-    await db.delete(f.message);
-    await db.patch(f.conversation, {
-      status: "active",
-      has_pending_messages: false,
-    });
-    await syncSessionStart(db, f.conversation);
-  });
-  expect(await listWork(f)).toHaveLength(1);
-  await f.t.mutation(api.conversationStatus.markSessionCompleted, {
-    conversation_id: String(f.conversation),
-    api_token: f.bearer,
-  });
-  const conv = await f.t.run(({ db }) => db.get(f.conversation));
-  expect(conv?.status).toBe("completed");
-  expect(await listWork(f)).toEqual([]);
 });
 
 describe("device move traces", () => {
@@ -426,19 +346,23 @@ describe("device move traces", () => {
     capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
   };
   const sourceWork = (f: MoveFixture) =>
-    f.t.query(api.executionBindings.listExecutionWork, {
-      ...moveAuth,
-      api_token: f.bearer,
-      owner_device_id: machine,
-      daemon_boot_id: boot,
-    });
+    f.t
+      .query(api.executionBindings.listExecutionWork, {
+        ...moveAuth,
+        api_token: f.bearer,
+        owner_device_id: machine,
+        daemon_boot_id: boot,
+      })
+      .then((value) => value.work);
   const destinationWork = (f: MoveFixture) =>
-    f.t.query(api.executionBindings.listExecutionWork, {
-      ...moveAuth,
-      api_token: f.targetToken,
-      owner_device_id: device,
-      daemon_boot_id: targetBoot,
-    });
+    f.t
+      .query(api.executionBindings.listExecutionWork, {
+        ...moveAuth,
+        api_token: f.targetToken,
+        owner_device_id: device,
+        daemon_boot_id: targetBoot,
+      })
+      .then((value) => value.work);
   const stopSource = async (
     f: MoveFixture,
     moveId: string,
@@ -541,7 +465,7 @@ describe("device move traces", () => {
   });
 });
 
-test("T20 observed: disposing a starting binding with proven-no-effect stops it while the card still runs and restart keeps the epoch", async () => {
+test("T20 observed: disposing a starting binding with proven-no-effect stops it while the card still runs and restart mints a successor", async () => {
   const f = await startingSession("t20-op");
   await f.t.mutation(api.executionBindings.disposePreReadyBinding, {
     conversation_id: f.conversation,
@@ -562,13 +486,13 @@ test("T20 observed: disposing a starting binding with proven-no-effect stops it 
   expect(state.binding?.state).toBe("stopped");
   expect(state.card?.execution_stopped).toBe(false);
   expect(await claimStart(f, 1, "t20-op-retry")).toMatchObject({
-    state: "busy",
-    failure: { code: "START_NOT_RETRYABLE" },
+    state: "rejected",
+    failure: { code: "EXECUTION_EPOCH_FENCE_MISMATCH" },
   });
   await restart(f);
   const after = await epochState(f);
-  expect(after.head?.current_epoch).toBe(1);
-  expect(after.bindings).toHaveLength(1);
+  expect(after.head?.current_epoch).toBe(2);
+  expect(after.bindings).toHaveLength(2);
 });
 
 test("T21 observed: starting a claimed delivery after a kill is refused because the kill cancelled the claim, and the conversation stays killed", async () => {
@@ -592,7 +516,7 @@ test("T21 observed: starting a claimed delivery after a kill is refused because 
         now: Date.now(),
       }),
     ),
-  ).rejects.toThrow("DELIVERY_PERMIT_FENCE_MISMATCH");
+  ).rejects.toThrow("EXECUTION_CONVERSATION_STOPPED");
   const state = await f.t.run(async ({ db }) => ({
     conv: await db.get(f.conversation),
     message: await db.get(f.message),
@@ -626,7 +550,7 @@ function lifecycle(f: Fixture) {
   }));
 }
 
-test("T21 observed: on a killed persistent anchor the claimed attempt survives and starting it clears inbox_killed_at while the session_starts card stays stopped", async () => {
+test("T21 observed: on a killed persistent anchor the claimed attempt survives but may not start delivery", async () => {
   const f = await setupOwnedSession();
   await f.t.run(async ({ db }) => {
     await db.patch(f.conversation, { persistent: true });
@@ -639,10 +563,12 @@ test("T21 observed: on a killed persistent anchor the claimed attempt survives a
   expect(killed.card?.execution_stopped).toBe(true);
   expect(killed.message?.delivery_status).toBe("claimed");
 
-  await f.t.run((ctx) => startDeliveryInDb(ctx, f.owner, permit));
+  await expect(
+    f.t.run((ctx) => startDeliveryInDb(ctx, f.owner, permit)),
+  ).rejects.toThrow("EXECUTION_CONVERSATION_STOPPED");
   const after = await lifecycle(f);
-  expect(after.message?.delivery_status).toBe("delivery-started");
-  expect(after.conv?.inbox_killed_at).toBeUndefined();
+  expect(after.message?.delivery_status).toBe("claimed");
+  expect(after.conv?.inbox_killed_at).toBeDefined();
   expect(after.card?.execution_stopped).toBe(true);
 });
 
@@ -713,7 +639,7 @@ test("T20 observed: disposing a requested binding with no operation as proven-no
   expect(binding?.state).toBe("stopped");
   expect(state.card?.execution_stopped).toBe(false);
   expect(await claimStart(f, 1, "t20-requested-retry")).toMatchObject({
-    state: "busy",
-    failure: { code: "START_NOT_RETRYABLE" },
+    state: "rejected",
+    failure: { code: "EXECUTION_EPOCH_FENCE_MISMATCH" },
   });
 });

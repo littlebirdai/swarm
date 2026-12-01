@@ -19,6 +19,7 @@ import {
   type DeliverySettleRequest,
   type PermitsNextResponse,
 } from "@codecast/edge-contract";
+import type { AccountLifecycleGate } from "../accountLifecycleGate.js";
 import type { RetryQueue } from "../retryQueue.js";
 import type { SyncService } from "../syncService.js";
 import { DeliveryEchoLedger } from "../deliveryEchoLedger.js";
@@ -41,7 +42,10 @@ export type ClaudeVersionFixture =
   | "hang"
   | "init-too-old";
 
-export function claudeFixture(version: ClaudeVersionFixture = "match") {
+export function claudeFixture(
+  version: ClaudeVersionFixture = "match",
+  accountLifecycleGate?: AccountLifecycleGate,
+) {
   const directory = mkdtempSync(join(tmpdir(), "owned-claude-"));
   let fake = join(directory, "claude.ts");
   copyFileSync(
@@ -98,6 +102,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
       },
     ],
   });
+  let updateWork: ((value: unknown) => void) | undefined;
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
       const runnable =
@@ -109,8 +114,11 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
         pendingWorktreeRetirements: [],
       };
     },
-    subscribeExecutionControlQuery() {
-      return () => {};
+    subscribeExecutionControlQuery(_name, _args, onUpdate) {
+      updateWork = onUpdate;
+      return () => {
+        if (updateWork === onUpdate) updateWork = undefined;
+      };
     },
     async executionControlMutation(name, args) {
       if (name === "startExecutionDaemonBoot") return { boot_number: 1 };
@@ -254,6 +262,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
   function launch(bootId: string) {
     const pilot = createCodexOwnedPilot({
       siteUrl: "https://claude.invalid",
+      accountLifecycleGate,
       bearer: "fixture-bearer",
       command: () => ["/usr/bin/false"],
       permissions: () => ({
@@ -382,6 +391,8 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
     writes,
     launch,
     item,
+    publishWork: (work: readonly ReturnType<typeof item>[]) =>
+      updateWork?.({ work, pendingWorktreeRetirements: [] }),
     binding: () => ready,
     downgrade() {
       const replacement = join(directory, "replacement-claude.ts");

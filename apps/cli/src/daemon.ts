@@ -1177,6 +1177,8 @@ import {
   assertLegacyDeliveryEnvelope,
   type createCodexOwnedPilot,
   forgetProcessExecutionConversation,
+  processExecutionHasWorkInFlight,
+  stopProcessExecutionForUpgrade,
 } from "./execution/index.js";
 import { startFencedExecutionRuntime } from "./execution/drivers/start-fenced-runtime.js";
 import { providerKeySourcePrefix } from "./providerKeyLaunch.js";
@@ -27457,18 +27459,24 @@ export async function runHibernationPass(
   }
   // Both knobs off is the shipping default: no tmux call, no log line, nothing.
   if (policy.maxLive <= 0 && policy.idleMs <= 0 && !policy.memory) return 0;
-  if (!hasTmux()) return 0;
+  const ownedParked = policy.memory
+    ? await memoryParking.parkOwnedUnderPressure(io.ownedPilot, policy.memory)
+    : 0;
+  if (!hasTmux()) return ownedParked;
   const candidates = await collectHibernationCandidates(io);
-  if (candidates === null) return 0; // tmux unreachable: no facts, so no kills
-  if (candidates.length === 0) return 0;
+  if (candidates === null) return ownedParked; // tmux unreachable: no facts, so no kills
+  if (candidates.length === 0) return ownedParked;
 
-  return runHibernationSelection(candidates, policy, hibernationRetryAt, {
-    now: io.now,
-    preview: (cand) => previewHibernation(cand, io),
-    attempt: (cand) => attemptHibernation(cand, io),
-    report: (message, skips) =>
-      reaperLog(`${message}, skipped: ${summarizeReapSkips(skips)}`, false),
-  });
+  return (
+    ownedParked +
+    (await runHibernationSelection(candidates, policy, hibernationRetryAt, {
+      now: io.now,
+      preview: (cand) => previewHibernation(cand, io),
+      attempt: (cand) => attemptHibernation(cand, io),
+      report: (message, skips) =>
+        reaperLog(`${message}, skipped: ${summarizeReapSkips(skips)}`, false),
+    }))
+  );
 }
 
 // Reads the last ~64KB of a file as UTF-8 without loading the whole thing --
@@ -34041,6 +34049,18 @@ function requestLaunchdRestart(): boolean {
 // mechanism, and ownership is read from launchd itself — never from the
 // environment, which self-spawned children inherit.
 function restartDaemonProcess(reason: string): void {
+  const drain = /^(?:forced update|event-loop timers stalled)/u.test(reason)
+    ? undefined
+    : stopProcessExecutionForUpgrade();
+  if (drain)
+    void drain.then(
+      () => finishDaemonRestart(reason),
+      () => finishDaemonRestart(reason),
+    );
+  else finishDaemonRestart(reason);
+}
+
+function finishDaemonRestart(reason: string): void {
   const job = readLaunchdDaemonJob();
   const managed = job.pid !== null && job.pid === process.pid;
   log(
@@ -35109,7 +35129,7 @@ async function checkSourceChanged(): Promise<void> {
         `[SOURCE] daemon code changed on disk (${sourceRestartState.bootId} -> ${next.state.pendingId}); restarting once it holds still`,
       );
     sourceRestartState = next.state;
-    if (!next.restart) return;
+    if (!next.restart || processExecutionHasWorkInFlight()) return;
     // A tree mid-edit can fail to load; never restart into code that does not build.
     const out = fs.mkdtempSync(path.join(CONFIG_DIR, "tmp-daemon-check-"));
     try {
@@ -35140,6 +35160,7 @@ async function checkSourceChanged(): Promise<void> {
         { mode: 0o600 },
       );
     } catch {}
+    if (processExecutionHasWorkInFlight()) return;
     logLifecycle(
       "source_change_restart",
       `${sourceRestartState.bootId} -> ${observed}`,
@@ -35176,6 +35197,7 @@ async function checkDiskVersionMismatch(): Promise<void> {
     )
       return;
     const diskVersion = pkg.version;
+    if (processExecutionHasWorkInFlight()) return;
     if (diskVersion !== daemonVersion) {
       // A version bump that did not touch daemon code is not worth a restart:
       // this daemon may hold hundreds of live panes. Read the build id stamped
@@ -40173,6 +40195,7 @@ async function main(): Promise<void> {
   }
   const startedFenced = await startFencedExecutionRuntime({
     transport: syncService,
+    accountLifecycleGate,
     ownerDeviceId: deviceId(),
     configDir: CONFIG_DIR,
     siteUrl: resolveSiteUrl({ ...config, convex_url: convexUrl }),

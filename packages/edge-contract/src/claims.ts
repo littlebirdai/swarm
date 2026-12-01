@@ -37,6 +37,7 @@ const claimResponse = response(
       lease_ms: positiveInteger,
       last_pane_instance: count,
       last_event_seq: optional(count),
+      base_event_seq: optional(count),
     }),
     busy: responseObject({
       v: readV1,
@@ -81,13 +82,30 @@ export const parseRenewResponse = parser(renewResponse);
 export const parseReleaseRequest = parser(releaseRequest);
 export const parseReleaseResponse = parser(releaseResponse);
 
-const moveSourceStoppedRequest = object({
+const readMoveSourceStoppedRequest = object({
   v: readV1,
-  ...fence,
+  ...claimScope,
   move_id: nonEmptyString,
   boot: nonEmptyString,
-  runtime: nonEmptyString,
+  parked: optional(boolean),
+  runtime: optional(nonEmptyString),
+  fencing_token: optional(nonEmptyString),
 });
+const moveSourceStoppedRequest: Reader<
+  ReturnType<typeof readMoveSourceStoppedRequest>
+> = (value, path) => {
+  const request = readMoveSourceStoppedRequest(value, path);
+  const valid = request.parked
+    ? !request.runtime && !request.fencing_token
+    : Boolean(request.runtime && request.fencing_token);
+  if (!valid)
+    throw new EdgeParseError(
+      "invalid_value",
+      path,
+      "expected parked or leased source proof",
+    );
+  return request;
+};
 const moveSourceStoppedResponse = response(
   responseObject({
     v: readV1,

@@ -1,3 +1,5 @@
+import { applyOwnedDisposalProof } from "./lib/owned-epoch.state";
+import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import { v } from "convex/values";
 import { internalMutation } from "./functions";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
@@ -50,6 +52,50 @@ export const confirmWorktreeRetired = internalMutation({
     )
       return stale;
     if (row) await ctx.db.delete(id);
+    return { v: 1, status: "recorded" } as const;
+  },
+});
+
+export const confirmQuarantinedStopped = internalMutation({
+  args: {
+    ...fence,
+    session: v.string(),
+    run: v.number(),
+    runtime_id: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const stale = { v: 1, status: "stale" } as const;
+    const auth = await verifyDeviceApiToken(ctx, args.bearer);
+    if (!auth || auth.deviceId !== args.machine) return stale;
+    const id = ctx.db.normalizeId("conversations", args.session);
+    if (!id) return stale;
+    const [boot, conversation, head, binding] = await Promise.all([
+      registeredDaemonBoot(ctx, auth.userId, args.machine),
+      ctx.db.get(id),
+      executionHead(ctx, id),
+      executionBinding(ctx, id, args.run),
+    ]);
+    if (
+      !conversation ||
+      !head ||
+      !binding ||
+      boot?.daemon_boot_id !== args.boot ||
+      boot.reconciled_at === undefined ||
+      binding.owner_user_id !== auth.userId ||
+      binding.owner_device_id !== args.machine ||
+      binding.daemon_boot_id !== args.boot ||
+      binding.runtime_id !== args.runtime_id ||
+      binding.state !== "quarantined" ||
+      (head.current_epoch !== args.run &&
+        head.orphan_warning_epoch !== args.run &&
+        binding.quarantine_stopped_at === undefined)
+    )
+      return stale;
+    if (binding.quarantine_stopped_at === undefined) {
+      const now = Date.now();
+      await ctx.db.patch(binding._id, { quarantine_stopped_at: now });
+      await applyOwnedDisposalProof(ctx, conversation, head, binding, now);
+    }
     return { v: 1, status: "recorded" } as const;
   },
 });

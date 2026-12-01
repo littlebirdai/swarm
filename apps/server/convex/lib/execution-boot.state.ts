@@ -1,3 +1,8 @@
+import {
+  applyOwnedDisposalProof,
+  hasOwnedDisposalProof,
+} from "./owned-epoch.state";
+import { executionBinding } from "./execution-binding.state";
 import { ConvexError } from "convex/values";
 import {
   OWNED_AGENTS,
@@ -165,7 +170,30 @@ export async function markDaemonReconciled(
 ): Promise<boolean> {
   const row = await registeredDaemonBoot(ctx, userId, device);
   if (!row || row.daemon_boot_id !== bootId) return false;
-  if (row.reconciled_at === undefined)
-    await ctx.db.patch(row._id, { reconciled_at: now });
+  if (row.reconciled_at !== undefined) return true;
+  await ctx.db.patch(row._id, { reconciled_at: now });
+  const heads = await ctx.db
+    .query("conversation_execution_heads")
+    .withIndex("by_owner_state", (q: any) =>
+      q.eq("owner_user_id", userId).eq("protocol_state", "fenced"),
+    )
+    .collect();
+  for (const head of heads) {
+    const conversation = await ctx.db.get(head.conversation_id);
+    if (conversation?.owner_device_id !== device) continue;
+    for (const epoch of new Set([
+      head.current_epoch,
+      head.orphan_warning_epoch,
+    ])) {
+      if (epoch === undefined) continue;
+      const binding = await executionBinding(ctx, head.conversation_id, epoch);
+      if (
+        binding?.owner_device_id === device &&
+        binding.daemon_boot_id !== bootId &&
+        (await hasOwnedDisposalProof(ctx, binding))
+      )
+        await applyOwnedDisposalProof(ctx, conversation, head, binding, now);
+    }
+  }
   return true;
 }

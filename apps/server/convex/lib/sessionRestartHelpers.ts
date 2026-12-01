@@ -1,4 +1,4 @@
-import { requestOwnedResume } from "./fenced-session-resume.state";
+import { currentOwnedBinding } from "./owned-live-turn.rules";
 import { requestOwnedRunStop } from "./execution-binding.state";
 import { endApprovalRun } from "./approval-run.state";
 import { heartbeatsFor } from "./sessionHeartbeat";
@@ -268,7 +268,6 @@ export async function enqueueKillAndResume(
     agent_type?: string;
     fork_status?: string;
     fork_daemon_args?: string;
-    execution_protocol_state?: string;
   },
   // requestId: the client's id for this restart (store restartSession).
   // It lands on the resume row, the one whose outcome IS the restart's, so the
@@ -463,6 +462,12 @@ export async function killConversation(
   // session_id the client passes along. Address the command to the RUNNER's
   // daemon (conv.user_id) — an owner's kill must reach the machine actually
   // running the session; ghost rows fall back to the caller.
+  if (
+    conv?.execution_stopped &&
+    conv.inbox_killed_at !== undefined &&
+    (await currentOwnedBinding(ctx, conv))
+  )
+    return { existed: true, canceled_schedules: 0, canceled_messages: 0 };
   const owned =
     conv?.execution_protocol_state &&
     (await requestOwnedRunStop(

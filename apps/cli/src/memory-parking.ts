@@ -60,6 +60,11 @@ export type OwnedParkingProcess = {
   ownsThread(id: string): boolean;
   getProcessId?(): number | undefined;
   getProcessIds?(): readonly number[];
+  parkingCandidates?(): readonly {
+    id: string;
+    pid: number;
+    park(): Promise<boolean>;
+  }[];
 };
 
 export function* parkingMemoryRoots(
@@ -67,7 +72,13 @@ export function* parkingMemoryRoots(
   owned?: OwnedParkingProcess,
 ): Iterable<ParkingMemoryRoot> {
   for (const [id, agent] of sessions)
-    yield [owned?.ownsThread(id) ? null : id, agent];
+    if (!owned?.parkingCandidates || !owned.ownsThread(id))
+      yield [owned?.ownsThread(id) ? null : id, agent];
+  const candidates = owned?.parkingCandidates?.();
+  if (candidates) {
+    for (const { id, pid } of candidates) yield [id, { pid }];
+    return;
+  }
   const pids = owned?.getProcessIds
     ? owned.getProcessIds()
     : owned?.getProcessId
@@ -191,4 +202,21 @@ export function interlock(
       ? `server-parking-${result.reason}`
       : "server-parking-interlock";
   };
+}
+
+export async function parkOwnedUnderPressure(
+  owned: OwnedParkingProcess | undefined,
+  memory: ParkingMemory,
+) {
+  let reclaimed = 0;
+  let parked = 0;
+  for (const candidate of owned?.parkingCandidates?.() ?? []) {
+    if (reclaimed >= memoryParkingTarget(memory)) break;
+    const rss = memory.rssBySession.get(candidate.id);
+    if (rss && (await candidate.park().catch(() => false))) {
+      reclaimed += rss;
+      parked++;
+    }
+  }
+  return parked;
 }

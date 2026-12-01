@@ -1,9 +1,9 @@
+import type { PilotOptions } from "./codex-pilot-settings.js";
 import type { ClaimGrant } from "@codecast/edge-client";
 import type { ProviderOwnedSession } from "@codecast/provider-adapter";
 import { decideEscape, type EscapeSkipReason } from "../escapeInterrupt.js";
 import { OwnedOpenError } from "./codex-pilot-settings.js";
-import type { EnsureBindingRequest } from "./types.js";
-import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
+import { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
 import type { ExecutionWorkItem } from "./work-feed-parser.js";
 
@@ -95,7 +95,7 @@ export function activeChildKeys(
   const keys = new Set<string>();
   for (const item of work) {
     for (const work of item.bindings)
-      if (!ENDED_BINDING_STATES.has(work.state))
+      if (!work.disposal && !ENDED_BINDING_STATES.has(work.state))
         keys.add(ownedChildKey(item.conversationId, work.request.target.epoch));
     if (item.pendingIntent)
       keys.add(
@@ -178,8 +178,7 @@ export class CodexOwnedChildren {
       } else {
         const restarting =
           !existing.closed && restartGeneration > existing.restartGeneration;
-        if (restarting) existing.gracefulRestart = true;
-        await existing.close();
+        await existing.close(restarting ? "restart" : "stop");
         if (this.isStopped()) return { kind: "parked" };
         if (restarting) singleClaimAttempt = false;
       }
@@ -209,6 +208,12 @@ export class CodexOwnedChildren {
         singleClaimAttempt,
       ),
     };
+  }
+
+  hasOlderChild(id: string, epoch: number) {
+    return [...this.children.values()].some(
+      (child) => child.conversationId === id && child.epoch < epoch,
+    );
   }
 
   values(): IterableIterator<CodexOwnedPilot> {
@@ -264,12 +269,19 @@ export class CodexOwnedChildren {
     return child;
   }
 
-  async retain(active: ReadonlySet<string>): Promise<void> {
-    await Promise.all(
-      [...this.children]
-        .filter(([key]) => !active.has(key))
-        .map(([, child]) => child.close()),
-    );
+  async retain(
+    active: ReadonlySet<string>,
+    present?: ReadonlySet<string>,
+  ): Promise<void> {
+    try {
+      await Promise.all(
+        [...this.children]
+          .filter(([key]) => !active.has(key))
+          .map(([, child]) => child.close()),
+      );
+    } finally {
+      if (present) this.registry.retainConversations(present);
+    }
   }
 
   async closeConversation(conversationId: string): Promise<void> {
@@ -286,50 +298,26 @@ export class CodexOwnedChildren {
     if (child && !child.claimed) await child.close();
   }
 
-  async resume<T>(input: {
-    request: EnsureBindingRequest;
-    generation: number;
-    deliverySequence: number;
-    wake: (pilot: CodexOwnedPilot, singleClaim?: boolean) => T;
-    acquire: () => CodexOwnedPilot | undefined;
-  }): Promise<{ kind: "parked" } | { kind: "defer"; notBeforeMs: number } | T> {
-    if (this.isStopped()) return { kind: "parked" };
-    const { conversationId, epoch } = input.request.target;
-    const existing = this.get(conversationId, epoch);
-    if (existing) {
-      if (!existing.closed) return input.wake(existing);
-      if (
-        input.generation <= existing.parkState.resumeGeneration &&
-        input.deliverySequence <= existing.parkState.deliverySequence
-      )
-        return { kind: "parked" };
-      await existing.close();
-      if (this.isStopped()) return { kind: "parked" };
-    }
-    const decision = this.registry.wakeDecision(
-      conversationId,
-      epoch,
-      input.generation,
-      input.deliverySequence,
-      Date.now(),
-    );
-    if (decision.kind !== "wake") return decision;
-    const pilot = input.acquire();
-    return pilot
-      ? input.wake(pilot, decision.singleClaimAttempt)
-      : { kind: "parked" };
-  }
-
   ownsThread(threadId: string): boolean {
     return [...this.children.values()].some((pilot) =>
       pilot.ownsThread(threadId),
     );
   }
 
-  processIds(): number[] {
-    return [...this.children.values()].flatMap((pilot) =>
+  parkingCandidates() {
+    return [...this.children.values()].flatMap((child) => {
+      const pid = child.getProcessId();
+      return child.conversationId && pid
+        ? [{ id: child.conversationId, pid, park: () => child.parkIfIdle() }]
+        : [];
+    });
+  }
+
+  processIds(parentPid?: number): number[] {
+    const childPids = [...this.children.values()].flatMap((pilot) =>
       pilot.getProcessIds(),
     );
+    return parentPid === undefined ? childPids : [parentPid, ...childPids];
   }
 }
 
@@ -369,6 +357,17 @@ export class ParkedPilotRegistry {
 
   get(conversationId: string, epoch: number): ParkRecord | undefined {
     return this.parked.get(parkKey(conversationId, epoch));
+  }
+
+  hasConversation(id: string) {
+    return [...this.parked.values()].some(
+      (record) => record.conversationId === id,
+    );
+  }
+
+  retainConversations(present: ReadonlySet<string>) {
+    for (const [key, record] of this.parked)
+      if (!present.has(record.conversationId)) this.parked.delete(key);
   }
 
   private put(key: string, record: ParkRecord): void {
@@ -498,3 +497,48 @@ const defaultMaxParkEntries = 1024;
 const maxParkBackoffMs = 5 * 60_000;
 
 const baseParkBackoffMs = 2_000;
+
+export function createCodexOwnedPilot(
+  options: PilotOptions,
+): CodexOwnedPilot | undefined {
+  if (!options.bearer) {
+    options.log("[owned-codex] pilot requires daemon auth");
+    return;
+  }
+  return new CodexOwnedPilot(undefined, options);
+}
+
+export type OwnedPilotExecutionState =
+  | { phase: "open" }
+  | { phase: "closing" | "stuck" | "closed"; reason: "stop" | "restart" };
+
+export type OwnedPilotExecutionEvent =
+  | { phase: "closing"; reason: "stop" | "restart" }
+  | { phase: "stuck" | "closed" };
+
+export function transitionOwnedPilotExecution(
+  state: OwnedPilotExecutionState,
+  event: OwnedPilotExecutionEvent,
+): OwnedPilotExecutionState {
+  if (state.phase === "closed") return state;
+  if (state.phase === "open") {
+    if (event.phase === "closing") return event;
+    return event.phase === "stuck" ? { phase: "stuck", reason: "stop" } : state;
+  }
+  return event.phase === "closing"
+    ? state
+    : { phase: event.phase, reason: state.reason };
+}
+
+export class OwnedPilotExecution {
+  private state: OwnedPilotExecutionState = { phase: "open" };
+  get closed() {
+    return this.state.phase !== "open";
+  }
+  get restarting() {
+    return this.state.phase !== "open" && this.state.reason === "restart";
+  }
+  apply(event: OwnedPilotExecutionEvent) {
+    this.state = transitionOwnedPilotExecution(this.state, event);
+  }
+}

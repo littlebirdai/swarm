@@ -138,9 +138,11 @@ export async function executionWorkFor(
       ? [move.next_epoch]
       : [
           ...new Set(
-            [head.current_epoch, head.pending_epoch].filter(
-              Number.isSafeInteger,
-            ),
+            [
+              head.current_epoch,
+              head.pending_epoch,
+              head.orphan_warning_epoch,
+            ].filter(Number.isSafeInteger),
           ),
         ];
     const bindings = [];
@@ -185,16 +187,49 @@ export async function executionWorkFor(
         binding.state === "ready" ||
         binding.state === "stopped" ||
         binding.state === "quarantined";
+      const needsProof =
+        currentBoot &&
+        binding.daemon_boot_id === args.daemon_boot_id &&
+        (binding.epoch === head.orphan_warning_epoch ||
+          (binding.epoch === head.current_epoch &&
+            (head.pending_recovery_mint ||
+              (await ctx.db
+                .query("pending_messages")
+                .withIndex("by_conversation_epoch_delivery", (q) =>
+                  q
+                    .eq("conversation_id", conversationId)
+                    .eq("execution_epoch", binding.epoch)
+                    .eq("delivery_status", "pending"),
+                )
+                .filter((q) => q.eq(q.field("status"), "pending"))
+                .first()) !== null))) &&
+        (binding.state === "start-ambiguous" ||
+          (binding.state === "quarantined" &&
+            !binding.pre_ready_disposition &&
+            binding.quarantine_stopped_at === undefined));
+      if (binding.epoch === head.orphan_warning_epoch && !needsProof) continue;
       bindings.push({
         state: binding.state,
         daemonBootMatch: binding.daemon_boot_id === args.daemon_boot_id,
         request: executionRequestWire(binding),
+        ...(needsProof
+          ? {
+              disposal: "needs-proof" as const,
+              operationId: binding.operation_id,
+              suspectedRuntimeId:
+                binding.suspected_runtime_id ?? binding.runtime_id,
+            }
+          : {}),
         ...(hasRuntimeEvidence && !binding.pre_ready_disposition
           ? { binding: bindingEvidenceWire(binding) }
           : {}),
       });
     }
-    const intent = move ? undefined : head.successor_intent;
+    const intent =
+      move ||
+      head.successor_intent?.expected_current_epoch !== head.current_epoch
+        ? undefined
+        : head.successor_intent;
     const pendingIntent =
       intent?.status === "pending" &&
       intent.owner_device_id === device &&

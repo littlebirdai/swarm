@@ -1,3 +1,4 @@
+import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { hasPendingApproval } from "./lib/approval-input.rules";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";
@@ -266,6 +267,12 @@ export const restartSession = mutation({
     // Daemon commands are polled by the RUNNER's daemon — for a second-party
     // owner restarting a session run by another account, address the commands
     // to the runner, not the caller (same routing as dispatch.resumeSession).
+    const owned = await requestOwnedResume(ctx, conv, {
+      restart: true,
+      requestId: args.request_id,
+      restored,
+    });
+    if (owned) return owned;
     await enqueueKillAndResume(ctx, conv.user_id, conv, {
       requestId: args.request_id,
       cause: "restart",
@@ -297,6 +304,13 @@ export const repairSession = mutation({
       throw new Error("No session to repair");
 
     // Runner-routed for the same reason as restartSession above.
+    const owned = await requestOwnedResume(ctx, conv, {
+      restart: true,
+      repair: true,
+      requestId: args.request_id,
+      restored,
+    });
+    if (owned) return owned;
     await enqueueKillAndResume(ctx, conv.user_id, conv, {
       forceReconstitute: true,
       requestId: args.request_id,

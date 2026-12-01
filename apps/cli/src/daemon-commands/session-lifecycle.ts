@@ -1,3 +1,4 @@
+import { parkProcessExecutionConversation } from "../execution/index.js";
 import {
   cancelBackendSwitch,
   backendSwitchHeld,
@@ -103,6 +104,14 @@ export async function handleSessionLifecycleCommand(
         typeof parsed.conversation_id === "string"
           ? parsed.conversation_id
           : undefined;
+      const owned =
+        conversationId && parkProcessExecutionConversation(conversationId);
+      if (owned) {
+        const parked = await owned;
+        commandOutcome.result = JSON.stringify({ parked });
+        if (!parked) commandOutcome.error = "The owned session is busy";
+        break;
+      }
       if (!sessionId) {
         commandOutcome.error = "Missing session_id";
         break;

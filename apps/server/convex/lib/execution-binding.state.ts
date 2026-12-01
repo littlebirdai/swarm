@@ -1,10 +1,14 @@
+import { endExecutionRun } from "./edge/runEvents";
 import { endApprovalRun, fencedApprovalRunId } from "./approval-run.state";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import {
   ownedRuntimeHandle,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { requireNoDeviceMove } from "./edge/device-move.state";
+import {
+  abortOwnedMoveOnStop,
+  requireNoDeviceMove,
+} from "./edge/device-move.state";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   fail,
@@ -39,7 +43,10 @@ export async function setCurrentExecutionEpoch(
       runId: fencedApprovalRunId(head.current_epoch),
     });
   }
-  await ctx.db.patch(head._id, { current_epoch: epoch });
+  await ctx.db.patch(head._id, {
+    current_epoch: epoch,
+    successor_intent: undefined,
+  });
 }
 
 export async function insertFencedExecutionHead(
@@ -211,7 +218,7 @@ export async function fencedMessages(
   );
 }
 
-async function pendingRowsByStatus(
+export async function pendingRowsByStatus(
   ctx: DbCtx,
   conversationId: Id<"conversations">,
 ): Promise<Doc<"pending_messages">[]> {
@@ -448,12 +455,15 @@ export async function requestOwnedRunStop(
   if (!head || head.protocol_state !== "fenced") return false;
   const conversation = retireWorktree ? await ctx.db.get(conversationId) : null;
   let owned = false;
+  if (head.successor_intent)
+    await ctx.db.patch(head._id, { successor_intent: undefined });
   for (const epoch of [head.current_epoch, head.pending_epoch]) {
     if (epoch === undefined) continue;
     const binding = await executionBinding(ctx, conversationId, epoch);
     if (!binding?.required_capabilities.includes(STEER_BATON_CAPABILITY))
       continue;
     owned = true;
+    await endExecutionRun(ctx, conversationId, epoch, "kill", Date.now());
     if (
       !retireWorktree ||
       (!binding.isolation?.isolated && !binding.isolation?.worktree_name)
@@ -486,5 +496,7 @@ export async function requestOwnedRunStop(
         epoch,
       });
   }
+  if (owned && head.device_move)
+    await abortOwnedMoveOnStop(ctx, head, Date.now());
   return owned;
 }

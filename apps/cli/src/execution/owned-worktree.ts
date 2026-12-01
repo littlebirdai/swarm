@@ -156,10 +156,7 @@ function update(
   });
 }
 
-async function finishRetirement(
-  loc: Location,
-  row: WorktreeLock,
-): Promise<void> {
+async function finishRetirement(loc: Location, row: WorktreeLock) {
   const { releaseSessionWorktree } = await import("../worktreeGc.js");
   const cwd = loc.root
     ? (gitWorktreePath(loc.root, loc.directory, loc.key)?.cwd ?? loc.cwd)
@@ -180,6 +177,7 @@ async function finishRetirement(
   )
     throw new WorktreeWaitError(verdict.reason);
   await update(loc, { kind: "discard", expected: row }, defaultBootId);
+  return verdict;
 }
 
 export async function retireOwnedWorktree(input: {
@@ -187,7 +185,7 @@ export async function retireOwnedWorktree(input: {
   conversationId: string;
   epoch: number;
   worktreeName: string;
-}): Promise<void> {
+}) {
   const { projectPath, conversationId, epoch, worktreeName: name } = input;
   if (!isValidWorktreeName(name))
     throw new Error(`Invalid worktree name: ${name}`);
@@ -199,7 +197,9 @@ export async function retireOwnedWorktree(input: {
     defaultBootId,
   );
   const row = readWorktreeLock(loc.file);
-  if (next && row?.phase === "retiring") await finishRetirement(loc, row);
+  if (!next || row?.phase !== "retiring")
+    throw new WorktreeWaitError("Retirement lock changed");
+  return finishRetirement(loc, row);
 }
 
 export async function releaseOwnedWorktreeOccupancy(
@@ -717,4 +717,45 @@ export async function resolveOwnedWorkingDirectory(
   log: (message: string) => void = () => {},
 ): Promise<string> {
   return (await resolveOwnedWorktree(request, log)).cwd;
+}
+
+export async function stopUntrackedOwnedEpoch(
+  request: EnsureBindingRequest,
+): Promise<boolean> {
+  if (!processLockDirectory) return false;
+  const { conversationId, epoch, projectPath, isolation } = request.target;
+  const process = processLocation(conversationId)!;
+  const worktree =
+    isolation?.isolated || isolation?.worktreeName
+      ? location(projectPath, isolation.worktreeName ?? `cc-${conversationId}`)
+      : undefined;
+  const locations = worktree ? [process, worktree] : [process];
+  for (const loc of locations) {
+    const row = readWorktreeLock(loc.file);
+    if (!row && fs.existsSync(loc.file)) return false;
+    if (
+      !row ||
+      row.conversationId !== conversationId ||
+      row.holder !== "conversation"
+    )
+      continue;
+    const entry = row.epochs.find(
+      (entry) => entry.epoch === epoch && epochAlive(row, entry),
+    );
+    if (!entry) continue;
+    for (const delay of [1_000, 5_000, 30_000]) {
+      if (!epochAlive(row, entry)) break;
+      killOwnedGroup(entry.pid!, entry.pidStart!);
+      const deadline = performance.now() + delay;
+      while (epochAlive(row, entry) && performance.now() < deadline)
+        await Bun.sleep(50);
+    }
+    if (epochAlive(row, entry)) return false;
+    await update(
+      loc,
+      { kind: "release", conversationId, epoch },
+      defaultBootId,
+    );
+  }
+  return true;
 }

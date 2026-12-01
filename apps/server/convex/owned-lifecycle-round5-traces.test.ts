@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
@@ -31,7 +32,7 @@ const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
 
 async function setupOwnedSession() {
   const f = await setupRunLease();
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -83,7 +84,7 @@ async function deletedWhileStarting(operationId: string) {
   return f;
 }
 
-test("T64 observed: after deleting a conversation whose binding is starting, a start failure report throws CONVERSATION_NOT_FOUND", async () => {
+test("T64 observed: after deleting a conversation whose binding is starting, a start failure report is refused", async () => {
   const f = await deletedWhileStarting("t64-failed");
   await expect(
     f.t.mutation(api.executionBindings.publishStartFailedBeforeEffect, {
@@ -98,13 +99,13 @@ test("T64 observed: after deleting a conversation whose binding is starting, a s
       failure_retryable: false,
       api_token: f.bearer,
     }),
-  ).rejects.toThrow("CONVERSATION_NOT_FOUND");
+  ).resolves.toEqual({ accepted: false });
   expect((await f.t.run(({ db }) => db.get(f.binding)))?.state).toBe(
     "starting",
   );
 });
 
-test("T64 observed: after deleting a conversation whose binding is starting, disposing the binding throws CONVERSATION_NOT_FOUND", async () => {
+test("T64 observed: after deleting a conversation whose binding is starting, a disposition report is refused", async () => {
   const f = await deletedWhileStarting("t64-dispose");
   await expect(
     f.t.mutation(api.executionBindings.disposePreReadyBinding, {
@@ -119,13 +120,13 @@ test("T64 observed: after deleting a conversation whose binding is starting, dis
       evidence: "no process was started",
       api_token: f.bearer,
     }),
-  ).rejects.toThrow("CONVERSATION_NOT_FOUND");
+  ).resolves.toEqual({ accepted: false });
   expect((await f.t.run(({ db }) => db.get(f.binding)))?.state).toBe(
     "starting",
   );
 });
 
-test("T65 observed: a fast turn started and ended in one append batch leaves its pending answer and recorded takeover in place", async () => {
+test("T65 observed: a fast turn started and ended in one append batch finishes the pending answer and clears the takeover", async () => {
   const f = await setupOwnedSession();
   const grant = await f.claim("t65-claim");
   if (grant.status !== "granted") throw new Error("Expected a grant");
@@ -143,7 +144,8 @@ test("T65 observed: a fast turn started and ended in one append batch leaves its
       actor_user_id: f.owner,
       device_id: machine,
       boot,
-      answer: { behavior: "allow" },
+      request_key: "t65-request",
+      answer: { type: "allow" },
     });
     const claim = await db.insert("claims", {
       conversation_id: f.conversation,
@@ -193,8 +195,8 @@ test("T65 observed: a fast turn started and ended in one append batch leaves its
       .unique(),
   }));
   expect(state.projection?.open_turn).toBeNull();
-  expect(state.answer?.finished_at).toBeUndefined();
-  expect(state.claim?.takeover).toMatchObject({ turn, state: "recorded" });
+  expect(state.answer?.finished_at).toBeDefined();
+  expect(state.claim?.takeover).toBeUndefined();
 });
 
 test("T66 observed: renewing a live owned lease writes the managed session heartbeat", async () => {

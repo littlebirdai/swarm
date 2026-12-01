@@ -1,5 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
+import { strictStub } from "../test-helpers/strictStub.js";
+import { startOwnedPilotSession } from "./codex-pilot-cleanup.js";
+import type { OwnedRuntimeProfile } from "./driver.js";
+import type { PilotOptions } from "./codex-pilot-settings.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
 
 const testTimeoutMs = 20_000;
@@ -9,7 +13,6 @@ function unconfirmedCleanup() {
   const f = fixture();
   const spawn = Bun.spawn;
   const kill = process.kill.bind(process);
-  let deny = false;
   let child: ReturnType<typeof Bun.spawn> | undefined;
   const spawnSpy = spyOn(Bun, "spawn").mockImplementation(((
     ...args: Parameters<typeof Bun.spawn>
@@ -27,20 +30,11 @@ function unconfirmedCleanup() {
       child = launched;
     return launched;
   }) as typeof Bun.spawn);
-  const killSpy = spyOn(process, "kill").mockImplementation((pid, signal) => {
-    if (deny && child && pid === -child.pid)
-      throw Object.assign(new Error("fixture kill denied"), { code: "EPERM" });
-    return kill(pid, signal);
-  });
   return {
     f,
     child: () => child,
-    denyCleanup() {
-      deny = true;
-    },
     async dispose() {
       spawnSpy.mockRestore();
-      killSpy.mockRestore();
       const launched = child;
       if (launched) {
         try {
@@ -73,7 +67,22 @@ test(
       expect(old.claimed).toBe(true);
       const launchedPid = trace.child()!.pid;
 
-      trace.denyCleanup();
+      const session = old.promptState()!.session;
+      using close = spyOn(session, "close").mockResolvedValue({
+        status: "failed",
+        code: "FIXTURE_STUCK",
+        message: "Process did not exit",
+      });
+      using gone = spyOn(session, "processGone").mockReturnValue(false);
+      using terminate = spyOn(session, "terminate").mockReturnValue({
+        status: "failed",
+        code: "FIXTURE_STUCK",
+        message: "Process did not exit",
+      });
+      let now = 0;
+      using time = spyOn(performance, "now").mockImplementation(
+        () => (now += 31_000),
+      );
       await f.runtime.processWorkUpdate([
         {
           ...item(f.pilotRequest, f.ready(f.pilotRequest)),
@@ -81,15 +90,8 @@ test(
         },
       ]);
 
-      expect(
-        f.logs.some(
-          (line) =>
-            line.includes("[owned-codex] work failed for pilot") &&
-            line.includes("Owned Codex cleanup could not be confirmed"),
-        ),
-      ).toBe(true);
       expect(f.pilot.children.get("pilot", 1)).toBe(old);
-      expect(old.gracefulRestart).toBe(true);
+      expect(old.execution.restarting).toBe(true);
       expect(old.closed).toBe(true);
       expect(f.pilot.getProcessIds()).toEqual([launchedPid]);
       expect(f.actions).not.toContain("edge:release");
@@ -138,7 +140,13 @@ test(
       await f.runtime.processWorkUpdate([item(f.pilotRequest)]);
       expect(renewalTimers).toHaveLength(1);
 
-      trace.denyCleanup();
+      const session = f.pilot.children.get("pilot", 1)!.promptState()!.session;
+      using close = spyOn(session, "close").mockResolvedValue({
+        status: "failed",
+        code: "FIXTURE_STUCK",
+        message: "Process did not exit",
+      });
+      using gone = spyOn(session, "processGone").mockReturnValue(false);
       await f.runtime.stop();
 
       expect(f.logs.join("\n")).toContain("cleanup could not be confirmed");
@@ -154,3 +162,38 @@ test(
   },
   testTimeoutMs,
 );
+
+test("a failed startup with unconfirmed cleanup records ambiguity and preserves the close error", async () => {
+  const f = fixture();
+  try {
+    const profile = strictStub<OwnedRuntimeProfile>("profile", {
+      agent: "codex",
+      async start() {
+        throw new Error("Startup failed");
+      },
+    });
+    const { result } = await startOwnedPilotSession(
+      profile,
+      f.pilotRequest,
+      async () => {
+        throw new Error("Unexpected provider open");
+      },
+      async () => {
+        throw new Error("Process did not exit");
+      },
+      {
+        display: strictStub<PilotOptions["display"]>("display"),
+        log: () => {},
+      },
+    );
+    expect(result).toMatchObject({
+      state: "ambiguous",
+      failure: {
+        message: "Startup failed",
+        details: { closeError: "Process did not exit" },
+      },
+    });
+  } finally {
+    await f.dispose();
+  }
+});

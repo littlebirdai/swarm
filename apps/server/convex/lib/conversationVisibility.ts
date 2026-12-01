@@ -1,3 +1,5 @@
+import { canSendProductMessage } from "../pendingMessages";
+import { transitionPromptAnswer } from "./edge/prompt-answer.state";
 // The one write of a conversation's visibility fields (CLAUDE.md "Workspace
 // access vs routing"): it patches the row, drops the session from a role its
 // team can no longer see, records the authority event and rewrites the stored
@@ -36,6 +38,7 @@ export async function patchConversationVisibility(
     team_id?: Id<"teams">;
     is_private?: boolean;
     auto_shared?: boolean;
+    execution_protocol_state?: "fenced" | "legacy-quiescing";
     team_visibility?: string;
   },
   updates: Record<string, any>,
@@ -75,6 +78,29 @@ export async function patchConversationVisibility(
     conversation: after,
     detail: { before: pick(conversation), after: pick(after) },
   });
+  if (after.execution_protocol_state === "fenced") {
+    const answers = await ctx.db
+      .query("edge_prompt_answers")
+      .withIndex("by_conversation_actor", (q: any) =>
+        q.eq("conversation_id", conversation._id),
+      )
+      .filter((q: any) => q.eq(q.field("finished_at"), undefined))
+      .collect();
+    for (const answer of answers) {
+      if (
+        answer.actor_user_id.startsWith("system:") ||
+        answer.actor_user_id === after.user_id
+      )
+        continue;
+      const answerer = ctx.db.normalizeId("users", answer.actor_user_id);
+      if (!answerer || !(await canSendProductMessage(ctx, answerer, after)))
+        await transitionPromptAnswer(ctx, {
+          kind: "finish",
+          answer,
+          now: Date.now(),
+        });
+    }
+  }
   await invalidateForConversation(ctx, after);
   await refreshViewingAccess(ctx, after);
   // A decision's team is routing (lib/decisionTeam.ts): it follows the conversation to its new team.

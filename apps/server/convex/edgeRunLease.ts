@@ -418,8 +418,9 @@ export const confirmMoveSourceStop = internalMutation({
     move_id: v.string(),
     run: v.number(),
     daemon_boot_id: v.string(),
-    runtime_id: v.string(),
-    fencing_token: v.string(),
+    runtime_id: v.optional(v.string()),
+    fencing_token: v.optional(v.string()),
+    parked: v.optional(v.boolean()),
   },
   handler: async (ctx, args): Promise<"recorded" | "duplicate"> => {
     const conversationId = ctx.db.normalizeId(

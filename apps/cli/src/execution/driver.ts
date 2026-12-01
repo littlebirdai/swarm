@@ -505,3 +505,10 @@ export class OwnedProfileSet {
     return gate.checking;
   }
 }
+
+export function requireOwnedProfile(
+  profile: OwnedRuntimeProfile | undefined,
+): OwnedRuntimeProfile {
+  if (!profile) throw new Error("Owned pilot has no runtime profile");
+  return profile;
+}

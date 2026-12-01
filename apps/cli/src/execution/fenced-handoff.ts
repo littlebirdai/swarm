@@ -5,6 +5,7 @@ import {
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { isOwnedBinding, type RuntimeDriverRegistry } from "./driver.js";
 import type {
+  BindingWork as FeedBindingWork,
   ExecutionWorkItem,
   WorktreeRetirement,
 } from "./work-feed-parser.js";
@@ -172,8 +173,12 @@ export async function handOffToSuccessor(
 }
 
 export type OwnedLaunchEdge = (
-  operation: "boot.reconciled" | "worktree-retirement.confirm",
-  body: Record<string, string | number>,
+  operation:
+    | "boot.reconciled"
+    | "worktree-retirement.confirm"
+    | "runtime.quarantine-stopped"
+    | "move.source-stopped",
+  body: Record<string, string | number | boolean>,
 ) => Promise<void>;
 
 export async function retireOwnedWorktrees(input: {
@@ -218,6 +223,32 @@ export async function retireOwnedWorktrees(input: {
   return handled.every(Boolean);
 }
 
+export async function stopOwnedMoveSource(
+  item: ExecutionWorkItem,
+  pilot: CodexOwnedPilot | undefined,
+  edge: OwnedLaunchEdge | undefined,
+) {
+  if (!item.moveSource || !pilot) return;
+  const { moveId, epoch } = item.moveSource;
+  const binding = item.bindings.find(
+    ({ binding }) => binding?.epoch === epoch,
+  )?.binding;
+  if (!binding) return;
+  if (pilot.children.get(item.conversationId, epoch)) {
+    await pilot.stopSourceForMove(binding, moveId);
+    return;
+  }
+  const park = pilot.registry.get(item.conversationId, epoch);
+  if (!edge || park?.failures !== 0) return;
+  await edge("move.source-stopped", {
+    v: 1,
+    session: item.conversationId,
+    run: epoch,
+    move_id: moveId,
+    boot: binding.daemonBootId,
+    parked: true,
+  });
+}
 export async function prepareOwnedHandoff(input: {
   item: ExecutionWorkItem;
   bootId: string;
@@ -306,6 +337,7 @@ export async function processExecutionItems(
       try {
         await handle(item);
       } catch (error) {
+        if (isStoppedConversationError(error)) return;
         const owned = item.bindings.some(
           ({ request, binding }) =>
             request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
@@ -316,6 +348,36 @@ export async function processExecutionItems(
       }
     }),
   );
+}
+
+export async function proveStoppedRuntime(input: {
+  work: FeedBindingWork;
+  pilot?: CodexOwnedPilot;
+  controlPlane: ConvexExecutionControlPlane;
+  edge?: OwnedLaunchEdge;
+}): Promise<boolean> {
+  const { work, pilot, controlPlane, edge } = input;
+  const { request, operationId, suspectedRuntimeId } = work;
+  if (!work.daemonBootMatch) return false;
+  const { conversationId, epoch } = request.target;
+  await pilot?.children.get(conversationId, epoch)?.close();
+  const { stopUntrackedOwnedEpoch } = await import("./owned-worktree.js");
+  if (!(await stopUntrackedOwnedEpoch(request))) return false;
+  if (work.state === "start-ambiguous" && operationId) {
+    await controlPlane.confirmAmbiguousStartStopped(request, operationId);
+    return true;
+  }
+  if (work.state !== "quarantined" || !suspectedRuntimeId || !edge)
+    return false;
+  await edge("runtime.quarantine-stopped", {
+    v: 1,
+    machine: request.ownerDeviceId,
+    boot: request.daemonBootId,
+    session: conversationId,
+    run: epoch,
+    runtime_id: suspectedRuntimeId,
+  });
+  return true;
 }
 
 export async function readyWorkBindings(input: {
@@ -385,4 +447,56 @@ export function drainFencedRuntimeWork(
     binding,
     request,
   );
+}
+
+export class DeferredExecutionWakes {
+  private readonly wakes = new Map<
+    string,
+    {
+      notBeforeMs: number;
+      item: ExecutionWorkItem;
+      timer: ReturnType<typeof setTimeout>;
+    }
+  >();
+
+  constructor(
+    private readonly stopped: () => boolean,
+    private readonly process: (item: ExecutionWorkItem) => void,
+  ) {}
+
+  keys() {
+    return this.wakes.keys();
+  }
+  get(id: string) {
+    return this.wakes.get(id);
+  }
+
+  cancel(id: string) {
+    clearTimeout(this.wakes.get(id)?.timer);
+    this.wakes.delete(id);
+  }
+
+  schedule(item: ExecutionWorkItem, notBeforeMs: number) {
+    if (this.stopped()) return;
+    const id = item.conversationId;
+    const existing = this.wakes.get(id);
+    if (existing?.notBeforeMs === notBeforeMs) {
+      existing.item = item;
+      return;
+    }
+    this.cancel(id);
+    const entry = {
+      item,
+      notBeforeMs,
+      timer: setTimeout(
+        () => {
+          if (this.stopped() || this.wakes.get(id) !== entry) return;
+          this.wakes.delete(id);
+          this.process(entry.item);
+        },
+        Math.max(0, notBeforeMs - Date.now()),
+      ).unref(),
+    };
+    this.wakes.set(id, entry);
+  }
 }

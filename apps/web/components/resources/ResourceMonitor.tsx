@@ -249,6 +249,7 @@ export function ResourceMonitor({
   actionsDisabledReason,
   sampleNotice,
   openOffload,
+  openMachine,
 }: ResourceMonitorProps) {
   const reporting = machines.filter((m) => m.snapshot || m.online);
   const defaultMachine =
@@ -260,9 +261,15 @@ export function ResourceMonitor({
       ?.deviceId ??
     reporting[0]?.deviceId ??
     "all";
-  const [machineId, setMachineId] = React.useState<string>(defaultMachine);
+  const [machineId, setMachineId] = React.useState(
+    openMachine ?? defaultMachine,
+  );
   React.useEffect(() => {
-    if (machineId !== "all" && !machines.some((m) => m.deviceId === machineId))
+    if (
+      machines.length &&
+      machineId !== "all" &&
+      !machines.some((m) => m.deviceId === machineId)
+    )
       setMachineId(defaultMachine);
   }, [machines, machineId, defaultMachine]);
   const [groupBy, setGroupBy] = React.useState<GroupBy>("session");

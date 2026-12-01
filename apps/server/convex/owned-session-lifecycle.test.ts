@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
@@ -23,7 +24,7 @@ const ownedHandle =
 
 async function setupOwnedSession() {
   const f = await setupRunLease();
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -48,14 +49,15 @@ function listWork(
   f: Awaited<ReturnType<typeof setupRunLease>>,
   daemonBootId = boot,
 ) {
-  return f.t.query(api.executionBindings.listExecutionWork, {
-    owner_device_id: machine,
-    daemon_boot_id: daemonBootId,
-    protocol_version: 1,
-    capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
-    api_token: f.bearer,
-    owned_agents: ["codex"],
-  });
+  return f.t
+    .query(api.executionBindings.listExecutionWork, {
+      owner_device_id: machine,
+      daemon_boot_id: daemonBootId,
+      protocol_version: 1,
+      capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+      api_token: f.bearer,
+    })
+    .then(({ work }) => work);
 }
 
 test("killing an owned session removes it from executionWorkFor and refuses run lease claims", async () => {
@@ -78,7 +80,7 @@ test("killing an owned session removes it from executionWorkFor and refuses run 
   expect(leaseAttempt.status).toBe("stale");
 
   const nextBoot = "daemon-boot-after-restart";
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: nextBoot,
     api_token: f.bearer,
@@ -367,7 +369,7 @@ test("claimExecutionStart and publishReadyBinding refuse stopped conversations",
   });
 
   const nextBoot = "boot-after-stop";
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: nextBoot,
     api_token: f.bearer,

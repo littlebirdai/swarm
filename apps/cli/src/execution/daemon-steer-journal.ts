@@ -4,6 +4,7 @@ import {
   fsyncSync,
   openSync,
   readFileSync,
+  readdirSync,
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -145,4 +146,25 @@ function createSteerJournal(
       );
     },
   };
+}
+
+export function pruneSteerJournal(
+  directory: string,
+  session: string,
+  run: number,
+) {
+  const prefix = createHash("sha256").update(session).digest("hex") + ".";
+  let entries: string[];
+  try {
+    entries = readdirSync(directory);
+  } catch (error) {
+    if (isMissing(error)) return;
+    throw error;
+  }
+  for (const entry of entries) {
+    if (!entry.startsWith(prefix) || !entry.endsWith(".steer")) continue;
+    const epoch = Number(entry.slice(prefix.length, -".steer".length));
+    if (Number.isSafeInteger(epoch) && epoch > 0 && epoch < run)
+      removeJournal(join(directory, entry), directory);
+  }
 }

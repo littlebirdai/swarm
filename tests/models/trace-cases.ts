@@ -223,11 +223,5 @@ export const modelOnlyActions: Record<
 > = {
   Lease: ["Finished", "OutOfTokens"],
   Delivery: ["Apply", "DaemonRestarts", "Done", "Parked"],
-  OwnedSessionLifecycle: [
-    "BootReconcile",
-    "DaemonCrash",
-    "OrphanExit",
-    "ReapOldChild",
-    "SwitchBegin",
-  ],
+  OwnedSessionLifecycle: ["OrphanExit", "ReapOldChild", "SwitchBegin"],
 };

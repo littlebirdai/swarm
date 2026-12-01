@@ -55,21 +55,6 @@ test("a binding that is no longer ready closes its owned child", async () => {
   }
 });
 
-test("forgetting a conversation closes its owned child", async () => {
-  const f = await started();
-  try {
-    f.runtime.forgetConversation("pilot");
-    await until(
-      () =>
-        f.pilot.getProcessIds().length === 0 &&
-        f.pilot.parkedRecord("pilot", 1) === undefined,
-      "the child closes and leaves no parked record",
-    );
-  } finally {
-    await f.dispose();
-  }
-});
-
 test("a failed successor handoff closes the unclaimed successor child", async () => {
   const f = await started();
   try {

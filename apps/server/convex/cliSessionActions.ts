@@ -1,3 +1,6 @@
+import { verifyDeviceApiToken } from "@platform/auth/convex";
+import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
+import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { isClosedSession } from "@codecast/inbox/closedSession";
 import { noteWriteCause } from "./lifecycleEvents";
@@ -27,6 +30,7 @@ import { checkConversationAccess } from "./privacy";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import {
   enqueueKillAndResume,
+  killConversation,
   resolveCommandableSession,
   sessionCommandResult,
 } from "./lib/sessionRestartHelpers";
@@ -553,5 +557,35 @@ export const cliRenameSession = mutation({
       title,
       previous_title: previous,
     };
+  },
+});
+
+export const restartOwnedSessionForAccount = mutation({
+  args: {
+    conversation_id: v.id("conversations"),
+    api_token: v.string(),
+    send_continue: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const auth = await verifyDeviceApiToken(ctx, args.api_token);
+    const conversation = await ctx.db.get(args.conversation_id);
+    if (
+      !auth ||
+      !conversation ||
+      conversation.user_id !== auth.userId ||
+      conversation.owner_device_id !== auth.deviceId
+    )
+      return false;
+    const owned = await currentOwnedBinding(ctx, conversation);
+    if (owned?.binding.requested_agent !== "claude") return false;
+    if (args.send_continue)
+      await killConversation(
+        ctx,
+        auth.userId,
+        { conversation_id: conversation._id },
+        { keepWorkspace: true, cause: "switch_account" },
+      );
+    else await requestOwnedResume(ctx, conversation, { restart: true });
+    return true;
   },
 });

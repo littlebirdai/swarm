@@ -95,9 +95,7 @@ test("killing an owned conversation during a device move queues its source workt
     conversation_id: f.conversation,
     mark_completed: true,
   });
-  expect((await f.read()).head?.device_move?.move_id).toBe(
-    move.address.move_id,
-  );
+  expect((await f.read()).head?.device_move).toBeUndefined();
   await f.t.run(async ({ db }) => {
     expect(await db.get(f.conversation)).toMatchObject({
       execution_stopped: true,
@@ -112,6 +110,39 @@ test("killing an owned conversation during a device move queues its source workt
       }),
     ]);
     expect(await db.query("daemon_commands").collect()).toEqual([]);
+  });
+});
+
+test("a destination finishing startup after an owned stop receives a clean stop refusal", async () => {
+  const f = await fixture();
+  const token = await f.lease();
+  const move = await f.record();
+  await move.prepare();
+  await move.stop(token);
+  expect(await move.begin()).toMatchObject({ state: "claimed" });
+  expect((await f.read()).destination?.state).toBe("starting");
+  await f.t.run(async ({ db }) => {
+    const binding = (await db.get(f.binding))!;
+    await db.patch(f.binding, {
+      required_capabilities: [
+        ...binding.required_capabilities,
+        STEER_BATON_CAPABILITY,
+      ],
+    });
+  });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  expect(await move.ready()).toEqual({
+    accepted: false,
+    reason: "conversation-stopped",
+  });
+  expect((await f.read()).destination).toBeNull();
+  expect((await f.read()).head).toMatchObject({
+    current_epoch: 1,
+    admission_epoch: 1,
   });
 });
 

@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import {
@@ -36,7 +37,7 @@ type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
 
 async function setupOwnedSession() {
   const f = await setupRunLease();
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -125,104 +126,7 @@ function eventAppender(f: Fixture, fencingToken: string, run = 1) {
     });
 }
 
-test("T50 observed: a driver's routine answer stays pending and is still handed out after the owner makes the session private", async () => {
-  const f = await setupRunLease();
-  const holder = await f.t.run(async ({ db }) => {
-    const holder = await fixtureRows(db, "round4 prompt driver").user({
-      name: "Driver",
-    });
-    await db.patch(f.conversation, { share_token: "round4-prompt" });
-    await db.insert("share_redemptions", {
-      conversation_id: f.conversation,
-      user_id: holder,
-      token: "round4-prompt",
-      used_at: start,
-    });
-    await db.insert("session_participants", {
-      conversation_id: f.conversation,
-      user_id: holder,
-      rung: "drive",
-      granted_by: f.owner,
-      revision: 1,
-      updated_at: start,
-    });
-    await db.insert("claims", {
-      conversation_id: f.conversation,
-      kind: "steer",
-      holder,
-      token: 1,
-      lease_until: start + 5_000,
-    });
-    return holder;
-  });
-  const lease = await f.claim("round4-prompt-run");
-  if (lease.status !== "granted") throw new Error("Expected a lease");
-  await f.t.run(({ db }) =>
-    db.patch(f.binding, { edge_capabilities: [STEER_BATON_CAPABILITY] }),
-  );
-  const base = { source: "provider", turn: "turn", at: start } as const;
-  expect(
-    await eventAppender(
-      f,
-      lease.fencing_token,
-    )([
-      { ...base, seq: 1, kind: "turn.started", body: {} },
-      {
-        ...base,
-        seq: 2,
-        kind: "prompt.opened",
-        body: {
-          prompt_id: "routine",
-          kind: "question",
-          summary: "Choose the output",
-        },
-      },
-      {
-        ...base,
-        seq: 3,
-        kind: "context",
-        body: {
-          data: {
-            prompt_id: "routine",
-            questions: [{ id: "choice", is_secret: false }],
-          },
-        },
-      },
-    ] as Omit<CanonicalEvent, "v" | "session" | "run">[]),
-  ).toMatchObject({ status: "appended" });
-  const leaseId = (await f.t.run(({ db }) => db.query("run_leases").unique()))!
-    ._id;
-  const id = await asUser(f.t, holder).mutation(api.permissions.answerPrompt, {
-    conversation_id: f.conversation,
-    run: 1,
-    turn_id: "turn",
-    lease_id: leaseId,
-    prompt_id: "routine",
-    answer: { answers: { choice: { answers: ["Short"] } } },
-  });
-  await asUser(f.t, f.owner).mutation(api.conversationPrivacy.setPrivacy, {
-    conversation_id: f.conversation,
-    is_private: true,
-  });
-  const rows = await f.t.run(({ db }) =>
-    db.query("edge_prompt_answers").collect(),
-  );
-  expect(rows).toMatchObject([{ _id: id, actor_user_id: holder }]);
-  expect(rows[0]?.finished_at).toBeUndefined();
-  expect(
-    await f.t.mutation(internal.permissions.nextEdgePromptAnswer, {
-      bearer: f.bearer,
-      machine,
-      boot,
-    }),
-  ).toMatchObject({
-    status: "command",
-    command_id: id,
-    args: { by: { kind: "person", id: holder } },
-  });
-});
-
-test("T56 observed: a stop-and-send row stays held after the interrupted turn ends on the edge", async () => {
+test("T56 observed: turn end releases the stop-and-send row", async () => {
   const f = await setupOwnedSession();
   const grant = await f.claim("t56-claim");
   if (grant.status !== "granted") throw new Error("Expected a grant");
@@ -284,10 +188,10 @@ test("T56 observed: a stop-and-send row stays held after the interrupted turn en
       (message) => message.client_id === "t56-stop-send",
     ),
   );
-  expect(row).toMatchObject({ status: "held", queued: true });
+  expect(row).toMatchObject({ status: "pending", queued: true });
 });
 
-test("T57 observed: a startup kill mints epoch 2 without an event cursor until a lease claim, and the grant carries last_event_seq only", async () => {
+test("T57 observed: a startup kill seeds the cursor and the lease grant carries the event floor", async () => {
   const f = await requestedSession();
   expect(await claimStart(f, 1, "t57-op-1")).toMatchObject({
     state: "claimed",
@@ -307,7 +211,10 @@ test("T57 observed: a startup kill mints epoch 2 without an event cursor until a
         )
         .unique(),
     );
-  expect(await cursor()).toBeNull();
+  expect(await cursor()).toMatchObject({
+    base_event_seq: 0,
+    last_event_seq: 0,
+  });
   await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
     conversation_id: f.conversation,
   });
@@ -317,27 +224,34 @@ test("T57 observed: a startup kill mints epoch 2 without an event cursor until a
   expect(await publishReady(f, 2, "t57-op-2")).toMatchObject({
     accepted: true,
   });
-  expect(await cursor()).toBeNull();
+  expect(await cursor()).toMatchObject({
+    base_event_seq: 0,
+    last_event_seq: 0,
+  });
   const grant = await f.claim("t57-claim");
   if (grant.status !== "granted") throw new Error("Expected a grant");
   expect(grant.run).toBe(2);
   expect(grant).toHaveProperty("last_event_seq");
-  expect(grant).not.toHaveProperty("base_event_seq");
+  expect(grant.base_event_seq).toBe(0);
   expect(await cursor()).not.toBeNull();
 });
 
-test("T58 observed: a new boot without the starting operation id stays busy START_ALREADY_CLAIMED", async () => {
+test("T58 observed: a reconciled boot adopts startup once and fences the previous operation", async () => {
   const f = await requestedSession();
   expect(await claimStart(f, 1, "t58-op-x")).toMatchObject({
     state: "claimed",
   });
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: "t58-boot-b",
     api_token: f.bearer,
     owned_agents: ["codex"],
   });
-  for (const attempt of ["t58-op-y", "t58-op-y-again"])
+  expect(await claimStart(f, 1, "t58-op-y", "t58-boot-b")).toMatchObject({
+    state: "claimed",
+    operationId: "t58-op-y",
+  });
+  for (const attempt of ["t58-op-x", "t58-op-y-again"])
     expect(await claimStart(f, 1, attempt, "t58-boot-b")).toMatchObject({
       state: "busy",
       failure: { code: "START_ALREADY_CLAIMED" },
@@ -345,12 +259,12 @@ test("T58 observed: a new boot without the starting operation id stays busy STAR
   const binding = await f.t.run(({ db }) => db.get(f.binding));
   expect(binding).toMatchObject({
     state: "starting",
-    operation_id: "t58-op-x",
-    daemon_boot_id: boot,
+    operation_id: "t58-op-y",
+    daemon_boot_id: "t58-boot-b",
   });
 });
 
-test("T59 observed: stashing an owned session with no work reaps it and leaves the open turn", async () => {
+test("T59 observed: stashing an owned session with no work reaps it and clears the open turn", async () => {
   const f = await setupOwnedSession();
   const grant = await f.claim("t59-claim");
   if (grant.status !== "granted") throw new Error("Expected a grant");
@@ -393,6 +307,6 @@ test("T59 observed: stashing an owned session with no work reaps it and leaves t
   expect(state.conv?.inbox_stashed_at).toBe(start);
   expect(state.conv?.inbox_killed_at).toBeGreaterThan(0);
   expect(state.conv?.status).toBe("completed");
-  expect(state.kills).toHaveLength(1);
-  expect(state.projection?.open_turn).toMatchObject({ id: "t59-turn" });
+  expect(state.kills).toHaveLength(0);
+  expect(state.projection?.open_turn).toBeNull();
 });

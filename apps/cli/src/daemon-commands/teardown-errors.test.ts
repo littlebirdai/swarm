@@ -114,6 +114,7 @@ describe("teardown error propagation", () => {
       sendHeartbeat: async () => {},
       pacedAccountRevive: null,
       syncServiceRef: {
+        restartOwnedSessionForAccount: async () => false,
         enqueueUserMessage: async (convId: string) => {
           continuedIds.push(convId);
         },

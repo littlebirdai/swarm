@@ -14,10 +14,13 @@ function ResourcesView() {
     data.now,
     data.rehearsals,
   );
-  const offload = useSearchParams().get("offload") ?? undefined;
+  const params = useSearchParams();
+  const offload = params.get("offload") ?? undefined;
+  const machine = params.get("machine") ?? undefined;
   return (
     <div className="h-full min-h-0">
       <ResourceMonitor
+        key={machine}
         machines={data.machines}
         sessions={data.sessions}
         ready={data.ready}
@@ -26,6 +29,7 @@ function ResourcesView() {
         runs={data.runs}
         actions={actions}
         openOffload={offload}
+        openMachine={machine}
       />
     </div>
   );

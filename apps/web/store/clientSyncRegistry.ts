@@ -1290,6 +1290,12 @@ export const CLIENT_SYNC_REGISTRY = {
   // row per conversation viewed, keyed by its Convex id: `pages` is the slugs
   // and when each joined. The pages themselves live in pageEmbeds. Delta:
   // each open conversation feeds its own row.
+  ownedRecoveryWarnings: {
+    persistence: { kind: "collection", key: "ownedRecoveryWarnings" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    feeds: ["conversationStatus.getConversationLifecycle"],
+  },
   conversationPages: {
     persistence: { kind: "collection", key: "conversationPages" },
     hydration: { phase: "deferred" },
@@ -2705,6 +2711,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   changeStorySessions: "shared",
   managedSessions: "shared",
   machineResources: "shared",
+  ownedRecoveryWarnings: "shared",
   migrationCandidates: "shared",
   migrationBatches: "shared",
   moveRehearsals: "shared",

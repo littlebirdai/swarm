@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import {
   afterEach,
   beforeEach,
@@ -55,23 +56,6 @@ const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
 const modelOnly = new Set<string>(modelOnlyActions.OwnedSessionLifecycle);
 const promptId = "replay-prompt";
 
-const gaps = new Set<string>([
-  "startup-kill-clean-stop",
-  "kill-cancels-late-settle",
-  "anchor-kill-requeues-late-settle",
-  "ambiguous-start-recovers-with-proof",
-  "orphan-needs-forced-repair",
-  "disposed-binding-recovers",
-  "crash-waits-for-boot-reconcile",
-  "graceful-upgrade",
-  "unconfirmed-stop-keeps-lease",
-  "escape-rejects-answer",
-  "kill-ends-takeover",
-  "restart-replay-is-deduplicated",
-  "crash-during-start-is-adopted",
-  "start-failure-after-kill-mints",
-]);
-
 beforeEach(() => {
   jest.useFakeTimers({ now: start });
   setSystemTime(new Date(start));
@@ -82,7 +66,7 @@ afterEach(() => {
 });
 
 async function prepare(f: Fixture) {
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -175,6 +159,12 @@ function project(f: Fixture) {
       (row) => row.conversation_id === f.conversation && row.takeover,
     );
     const msg = messageState(message);
+    const bootRow = await db
+      .query("execution_daemon_boots")
+      .withIndex("by_user_device", (q) =>
+        q.eq("user_id", f.owner).eq("owner_device_id", machine),
+      )
+      .unique();
     return {
       conv: card?.execution_stopped ? "stopped" : "active",
       epoch: head.current_epoch,
@@ -197,7 +187,7 @@ function project(f: Fixture) {
             ? "recorded"
             : "pending",
       restartReqs: head.restart_generation ?? 0,
-      reconciled: true,
+      reconciled: bootRow?.reconciled_at !== undefined,
     };
   });
 }
@@ -261,6 +251,7 @@ function replay(trace: Trace, moving: boolean) {
         bearer: device_.bearer,
         run: lease!.run,
         fencing_token: lease!.fencing_token,
+        stopping: true,
       });
       expect(renewed.status, "renew keeps the lease").toBe("renewed");
     };
@@ -280,6 +271,20 @@ function replay(trace: Trace, moving: boolean) {
         body: JSON.stringify(body),
       });
       return response.json();
+    };
+    const beginBoot = async () => {
+      device_ = { ...device_, boot: `${device_.boot}-next` };
+      await f.t.mutation(api.executionBindings.startExecutionDaemonBoot, {
+        owner_device_id: device_.machine,
+        daemon_boot_id: device_.boot,
+        api_token: device_.bearer,
+      });
+      expect(
+        await f.claim("unreconciled", { boot: device_.boot }),
+      ).toMatchObject({
+        status: "busy",
+        reason: "boot_reconciling",
+      });
     };
     const claimLease = async () => {
       const grant = await f.t.mutation(internal.edgeRunLease.claim, {
@@ -459,7 +464,22 @@ function replay(trace: Trace, moving: boolean) {
         await releaseLease();
         await claimLease();
       },
-      FeedWake: () => claimLease(),
+      FeedWake: async () => {
+        if (device_.boot !== boot && device_.machine === machine) {
+          const row = await f.t.mutation(
+            api.executionBindings.claimExecutionStart,
+            {
+              ...daemon(claimedEpoch),
+              configuration_revision: 1,
+              protocol_version: 1,
+              required_capabilities: caps,
+              proposed_operation_id: operationId,
+            },
+          );
+          expect(row.state).toBe("ready");
+        }
+        await claimLease();
+      },
       StartTurn: async () => {
         const permit = await f.t.mutation(
           internal.edgeDelivery.next,
@@ -487,16 +507,33 @@ function replay(trace: Trace, moving: boolean) {
       OpenPrompt: () =>
         append("prompt.opened", { prompt_id: promptId, kind: "permission" }),
       AnswerPrompt: async () => {
-        const address = await owner.query(api.permissions.getPromptAddress, {
+        const result = await f.t.mutation(api.approvalDecisions.decide, {
+          api_token: device_.bearer,
           conversation_id: f.conversation,
-          run: lease!.run,
-          turn_id: turnId,
-          prompt_id: promptId,
+          fencing_token: lease!.fencing_token,
+          run_id: `fenced:${lease!.run}`,
+          stage: "provider_asked",
+          kind: "permission",
+          aspects: [
+            {
+              class: "plain",
+              permission: "bash",
+              patterns: ["git status"],
+              always: ["git status"],
+            },
+          ],
+          tool_name: "Bash",
+          arguments_preview: "git status",
+          request_key: promptId,
+          fenced_prompt_id: promptId,
+          fenced_prompt_turn_id: turnId,
         });
-        if (!address) throw new Error("Expected an open prompt");
-        await owner.mutation(api.permissions.answerPrompt, {
-          ...address,
-          answer: { behavior: "allow" },
+        const card = "card_id" in result ? result.card_id : undefined;
+        expect(card).toBeDefined();
+        await owner.mutation(api.approvalDecisions.answer, {
+          card_id: card!,
+          remember: false,
+          answer: { type: "allow" },
         });
       },
       ApplyAnswer: async () => {
@@ -595,7 +632,18 @@ function replay(trace: Trace, moving: boolean) {
       Park: releaseLease,
       Crash: releaseLease,
       MemoryPark: releaseLease,
-      Upgrade: releaseLease,
+      Upgrade: async () => {
+        await releaseLease();
+        await beginBoot();
+      },
+      DaemonCrash: beginBoot,
+      BootReconcile: () =>
+        registerFixtureBoot(f.t, {
+          owner_device_id: device_.machine,
+          daemon_boot_id: device_.boot,
+          api_token: device_.bearer,
+          owned_agents: ["codex"],
+        }),
       ConfirmExit: releaseLease,
       LegacyMarkActive: async () => {
         const status = () =>
@@ -632,7 +680,7 @@ function replay(trace: Trace, moving: boolean) {
         lease = null;
       },
       CompleteMove: async () => {
-        await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+        await registerFixtureBoot(f.t, {
           api_token: m!.targetToken,
           owner_device_id: device,
           daemon_boot_id: targetBoot,
@@ -691,6 +739,5 @@ function replay(trace: Trace, moving: boolean) {
 
 for (const [name, trace] of Object.entries(traces as Record<string, Trace>)) {
   const run = replay(trace, name === "device-move");
-  if (gaps.has(name)) test.failing(`OwnedSessionLifecycle/${name} (gap)`, run);
-  else test(`OwnedSessionLifecycle/${name}`, run);
+  test(`OwnedSessionLifecycle/${name}`, run);
 }

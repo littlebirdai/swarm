@@ -6,7 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { clearClaim } from "./lib/claims";
-import { clearEventTurn } from "./lib/edge/runEvents";
+import { endExecutionRun } from "./lib/edge/runEvents";
 import { convertTurnBaton } from "./lib/starter-baton-claim.state";
 import { deleteTerminalViewer } from "./lib/terminalWatchRows";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
@@ -452,7 +452,13 @@ test("the end of a turn the person started starts the idle time", async () => {
   await w.sweep();
   w.at(20 * MINUTE);
   await w.t.run(async (ctx) =>
-    clearEventTurn(ctx, (await ctx.db.get(binding))!, Date.now()),
+    endExecutionRun(
+      ctx,
+      w.ids.conversation,
+      (await ctx.db.get(binding))!.epoch,
+      "fixture ended",
+      Date.now(),
+    ),
   );
   w.at(32 * MINUTE);
   await w.sweep();

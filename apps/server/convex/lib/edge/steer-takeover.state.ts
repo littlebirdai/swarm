@@ -1,3 +1,4 @@
+import { isConversationExecutionStopped } from "../sessionStarts";
 import { bindingHasBatonCapability } from "./baton-capabilities.rules";
 import {
   EDGE_PROTOCOL_VERSION as version,
@@ -84,6 +85,7 @@ export async function readBrowserSteerContext(
 ) {
   if (
     conversation.execution_protocol_state !== "fenced" ||
+    isConversationExecutionStopped(conversation) ||
     !conversation.owner_device_id
   )
     return null;

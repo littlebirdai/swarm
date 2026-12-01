@@ -1,9 +1,7 @@
+import { isConversationSafetyBlocked } from "../conversationSafety";
+import { mintExecutionEpoch } from "./owned-epoch.state";
 import { isConversationExecutionStopped } from "./sessionStarts";
-import {
-  endApprovalRun,
-  fencedApprovalRunId,
-  startApprovalRun,
-} from "./approval-run.state";
+import { startApprovalRun } from "./approval-run.state";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import {
@@ -36,7 +34,7 @@ import {
   requeueDeliveryBeforeEffect,
   blockDeliveryAsAmbiguous,
 } from "./delivery-slot.state";
-import { clearEventTurn } from "./edge/runEvents";
+import { endExecutionRun } from "./edge/runEvents";
 import { canRecoverQueueAfterSteer } from "./execution-queue.reads";
 import { bootOwnsAgent, registeredDaemonBoot } from "./execution-boot.state";
 export {
@@ -122,6 +120,15 @@ export async function claimExecutionStartInDb(
       failure: {
         code: "EXECUTION_NOT_FENCED",
         message: "conversation is not fenced",
+      },
+    };
+  }
+  if (isConversationSafetyBlocked(conversation)) {
+    return {
+      state: "busy" as const,
+      failure: {
+        code: "SAFETY_BLOCKED",
+        message: "Conversation execution is blocked",
       },
     };
   }
@@ -285,10 +292,14 @@ export async function claimExecutionStartInDb(
       }
     }
     if (bootTransfer) {
-      await clearEventTurn(ctx, binding, args.now, true);
-      await endApprovalRun(ctx, binding.conversation_id, "boot_transferred", {
-        runId: fencedApprovalRunId(binding.epoch),
-      });
+      await endExecutionRun(
+        ctx,
+        binding.conversation_id,
+        binding.epoch,
+        "boot_transferred",
+        args.now,
+        true,
+      );
       await ctx.db.patch(binding._id, {
         daemon_boot_id: args.daemonBootId,
         updated_at: args.now,
@@ -304,20 +315,30 @@ export async function claimExecutionStartInDb(
     return { state: "ready" as const, binding: readyBindingWire(binding) };
   }
   if (binding.state === "starting") {
-    if (binding.operation_id === args.proposedOperationId) {
+    if (
+      binding.operation_id === args.proposedOperationId ||
+      (bootTransfer &&
+        registration?.reconciled_at !== undefined &&
+        binding.required_capabilities.includes(STEER_BATON_CAPABILITY))
+    ) {
       if (bootTransfer) {
-        // The durable operation continues under the new boot. Requiring the
-        // exact operation id means the caller holds the prior boot's journal —
-        // the evidence its recovery path needs to inspect, adopt, or
-        // quarantine whatever the interrupted start left behind.
+        await endExecutionRun(
+          ctx,
+          binding.conversation_id,
+          binding.epoch,
+          "boot-adoption",
+          args.now,
+          true,
+        );
         await ctx.db.patch(binding._id, {
           daemon_boot_id: args.daemonBootId,
+          operation_id: args.proposedOperationId,
           updated_at: args.now,
         });
       }
       return {
         state: "claimed" as const,
-        operationId: binding.operation_id,
+        operationId: args.proposedOperationId,
         recovery,
       };
     }
@@ -420,11 +441,16 @@ export async function publishReadyBindingInDb(
     );
   }
   const head = await executionHead(ctx, args.conversationId);
+  const current = await ctx.db.get(args.conversationId);
+  if (!current || (args.moveId && !head?.device_move))
+    return { accepted: false, reason: "conversation-stopped" };
   const move =
     head && (await authorizeMoveBinding(ctx, head, userId, args, false));
   const conversation =
     move?.conversation ??
     (await requireOwnedConversation(ctx, args.conversationId, userId));
+  if (isConversationSafetyBlocked(conversation))
+    return { accepted: false, reason: "safety" };
   const binding =
     move?.binding ??
     (await executionBinding(ctx, args.conversationId, args.epoch));
@@ -445,30 +471,7 @@ export async function publishReadyBindingInDb(
         failure_message: "conversation execution was stopped during startup",
         updated_at: args.now,
       });
-      const nextEpoch = head.current_epoch + 1;
-      await ctx.db.insert("execution_bindings", {
-        conversation_id: binding.conversation_id,
-        epoch: nextEpoch,
-        owner_user_id: binding.owner_user_id,
-        owner_device_id: binding.owner_device_id,
-        daemon_boot_id: binding.daemon_boot_id,
-        requested_agent: binding.requested_agent,
-        transport: binding.transport,
-        project_path: binding.project_path,
-        isolation: binding.isolation,
-        configuration_revision: binding.configuration_revision,
-        model: binding.model,
-        effort: binding.effort,
-        protocol_version: binding.protocol_version,
-        required_capabilities: binding.required_capabilities,
-        state: "requested" as const,
-        created_at: args.now,
-        updated_at: args.now,
-      });
-      await ctx.db.patch(head._id, {
-        current_epoch: nextEpoch,
-        updated_at: args.now,
-      });
+      await mintExecutionEpoch(ctx, conversation, head, binding, args.now);
     }
     return { accepted: false, reason: "conversation-stopped" };
   }
@@ -568,7 +571,11 @@ export async function publishStartOutcomeInDb(
   const head = await executionHead(ctx, args.conversationId);
   const move =
     head && (await authorizeMoveBinding(ctx, head, userId, args, false));
-  if (!move) await requireOwnedConversation(ctx, args.conversationId, userId);
+  const current = await ctx.db.get(args.conversationId);
+  if (!current) return { accepted: false };
+  const conversation =
+    move?.conversation ??
+    (await requireOwnedConversation(ctx, args.conversationId, userId));
   const binding =
     move?.binding ??
     (await executionBinding(ctx, args.conversationId, args.epoch));
@@ -601,6 +608,21 @@ export async function publishStartOutcomeInDb(
   ) {
     return { accepted: false };
   }
+  if (
+    !move &&
+    head.current_epoch === args.epoch &&
+    isConversationExecutionStopped(conversation) &&
+    args.outcome === "start-failed-before-effect"
+  ) {
+    await ctx.db.patch(binding._id, {
+      state: "stopped",
+      pre_ready_disposition: "no-runtime-proven",
+      stopped_reason: args.failureMessage,
+      updated_at: args.now,
+    });
+    await mintExecutionEpoch(ctx, conversation, head, binding, args.now);
+    return { accepted: true };
+  }
   await ctx.db.patch(binding._id, {
     state: args.outcome,
     failure_code: args.failureCode,
@@ -616,145 +638,4 @@ export async function publishStartOutcomeInDb(
   return { accepted: true };
 }
 
-export async function disposePreReadyBindingInDb(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  args: MoveBindingCredential & {
-    conversationId: Id<"conversations">;
-    epoch: number;
-    expectedState:
-      | "requested"
-      | "starting"
-      | "start-failed-before-effect"
-      | "start-ambiguous";
-    configurationRevision: number;
-    ownerDeviceId: string;
-    daemonBootId: string;
-    operationId?: string;
-    inspection: "proven-no-effect" | "runtime-quarantined" | "unknown";
-    suspectedRuntimeId?: string;
-    evidence: string;
-    now: number;
-  },
-): Promise<{ state: "stopped" | "quarantined" | "start-ambiguous" }> {
-  requireNonEmpty(args.evidence, "evidence");
-  const head = await executionHead(ctx, args.conversationId);
-  const move =
-    head && (await authorizeMoveBinding(ctx, head, userId, args, false));
-  if (!move) await requireOwnedConversation(ctx, args.conversationId, userId);
-  const binding =
-    move?.binding ??
-    (await executionBinding(ctx, args.conversationId, args.epoch));
-  if (
-    !head ||
-    !binding ||
-    (head.current_epoch !== args.epoch && head.pending_epoch !== args.epoch)
-  ) {
-    fail(
-      "EXECUTION_EPOCH_FENCE_MISMATCH",
-      "epoch is no longer current or pending",
-    );
-  }
-  if (
-    binding.configuration_revision !== args.configurationRevision ||
-    binding.owner_device_id !== args.ownerDeviceId ||
-    binding.daemon_boot_id !== args.daemonBootId
-  ) {
-    fail("EXECUTION_BINDING_FENCE_MISMATCH", "pre-ready binding fence changed");
-  }
-  const operationMatches =
-    (binding.operation_id ?? undefined) === args.operationId;
-  if (
-    operationMatches &&
-    binding.disposition_evidence === args.evidence &&
-    args.inspection === "proven-no-effect" &&
-    binding.state === "stopped" &&
-    binding.pre_ready_disposition === "no-runtime-proven"
-  ) {
-    return { state: "stopped" };
-  }
-  if (
-    operationMatches &&
-    binding.disposition_evidence === args.evidence &&
-    args.inspection === "runtime-quarantined" &&
-    binding.state === "quarantined" &&
-    binding.pre_ready_disposition === "runtime-quarantined" &&
-    binding.suspected_runtime_id === args.suspectedRuntimeId
-  ) {
-    return { state: "quarantined" };
-  }
-  if (
-    operationMatches &&
-    binding.disposition_evidence === args.evidence &&
-    args.inspection === "unknown" &&
-    binding.state === "start-ambiguous" &&
-    binding.suspected_runtime_id === args.suspectedRuntimeId
-  ) {
-    return { state: "start-ambiguous" };
-  }
-  if (binding.state !== args.expectedState) {
-    fail("EXECUTION_BINDING_FENCE_MISMATCH", "pre-ready binding state changed");
-  }
-  if (binding.state === "requested") {
-    if (args.operationId !== undefined || binding.operation_id !== undefined) {
-      fail(
-        "EXECUTION_OPERATION_FENCE_MISMATCH",
-        "requested binding must not have a start operation",
-      );
-    }
-    if (args.inspection !== "proven-no-effect") {
-      fail(
-        "PRE_READY_INSPECTION_REQUIRED",
-        "an unclaimed request has no runtime to quarantine",
-      );
-    }
-  } else {
-    requireNonEmpty(args.operationId ?? "", "operationId");
-    if (binding.operation_id !== args.operationId) {
-      fail("EXECUTION_OPERATION_FENCE_MISMATCH", "startup operation changed");
-    }
-  }
-
-  if (args.inspection === "unknown") {
-    // A claimed startup can cross the external-create boundary. Uncertainty is
-    // durable ambiguity, never a synonym for missing/no-effect.
-    if (binding.state === "requested") {
-      fail(
-        "PRE_READY_INSPECTION_REQUIRED",
-        "requested state is already proof no start was claimed",
-      );
-    }
-    await ctx.db.patch(binding._id, {
-      state: "start-ambiguous" as const,
-      failure_code: "START_INSPECTION_UNKNOWN",
-      failure_message:
-        "runtime inspection could not prove absence or quarantine",
-      suspected_runtime_id: args.suspectedRuntimeId,
-      disposition_evidence: args.evidence,
-      updated_at: args.now,
-    });
-    return { state: "start-ambiguous" };
-  }
-
-  if (args.inspection === "runtime-quarantined") {
-    requireNonEmpty(args.suspectedRuntimeId ?? "", "suspectedRuntimeId");
-    await ctx.db.patch(binding._id, {
-      state: "quarantined" as const,
-      pre_ready_disposition: "runtime-quarantined" as const,
-      suspected_runtime_id: args.suspectedRuntimeId,
-      disposition_evidence: args.evidence,
-      stopped_reason: "pre-ready runtime quarantined",
-      updated_at: args.now,
-    });
-    return { state: "quarantined" };
-  }
-
-  await ctx.db.patch(binding._id, {
-    state: "stopped" as const,
-    pre_ready_disposition: "no-runtime-proven" as const,
-    disposition_evidence: args.evidence,
-    stopped_reason: "inspection proved startup had no external effect",
-    updated_at: args.now,
-  });
-  return { state: "stopped" };
-}
+export { disposePreReadyBindingInDb } from "./owned-epoch.state";

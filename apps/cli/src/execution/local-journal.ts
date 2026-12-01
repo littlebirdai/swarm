@@ -52,6 +52,7 @@ export interface ExecutionJournalRecord {
 export interface ExecutionOperationJournal {
   readonly deliveryReceipts: DeliveryReceiptJournal;
   readonly steerJournal: SteerJournal;
+  pruneSteerRuns(session: string, run: number): Promise<void>;
   get(
     conversationId: string,
     epoch: number,
@@ -351,6 +352,13 @@ export class InMemoryExecutionOperationJournal implements ExecutionOperationJour
 
   private readonly steers = new Map<string, DeliverySteerJournal>();
 
+  async pruneSteerRuns(session: string, run: number) {
+    const prefix = `${session}\u0000`;
+    for (const key of this.steers.keys())
+      if (key.startsWith(prefix) && Number(key.slice(prefix.length)) < run)
+        this.steers.delete(key);
+  }
+
   readonly steerJournal: SteerJournal = {
     load: async (scope, signal) => {
       signal.throwIfAborted();
@@ -433,6 +441,11 @@ export class InMemoryExecutionOperationJournal implements ExecutionOperationJour
  */
 export class FileExecutionOperationJournal implements ExecutionOperationJournal {
   constructor(private readonly directory: string) {}
+
+  async pruneSteerRuns(session: string, run: number) {
+    const { pruneSteerJournal } = await import("./daemon-steer-journal.js");
+    pruneSteerJournal(this.directory, session, run);
+  }
 
   readonly steerJournal: SteerJournal = {
     load: async (scope, signal) => {
