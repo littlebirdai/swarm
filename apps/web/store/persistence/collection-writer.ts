@@ -5,6 +5,7 @@ import { writePendingEntries } from "./pending-entries";
 import { partitionSessionRetention } from "../cacheRetention";
 import {
   _resetSnapshotLedger,
+  clearAuthorizedDeletes,
   createCoalescedWriter,
   deleteAllowed,
   diffCollection,
@@ -160,6 +161,7 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
           });
           inFlightCollectionWrites++;
           write
+            .then(() => clearAuthorizedDeletes(key, deletes))
             .catch(() => {})
             .finally(() => {
               inFlightCollectionWrites--;

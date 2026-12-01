@@ -27,7 +27,7 @@ type ScopeReplicaState = {
   records: ScopeRecords;
 };
 
-type ScopeReplicaWrite = {
+export type ScopeReplicaWrite = {
   scope: string;
   next: ScopeEntry;
   disk: ScopeDiskCommit;
@@ -42,7 +42,10 @@ type ScopeReplicaPorts = {
   viewer(): string;
   current(): boolean;
   canPersist(): boolean;
-  readProtection(rows: ScopeDiskCommit["rows"]): ReadonlySet<string>;
+  readProtection(
+    rows: ScopeDiskCommit["rows"],
+    mode?: ScopeDiskCommit["mode"],
+  ): ReadonlySet<string>;
   write(
     input: ScopeDiskCommit,
     fence: () => boolean,
@@ -117,10 +120,10 @@ export function createScopeReplicaRuntime(
     disk: ScopeDiskCommit,
     current: () => boolean,
   ) {
-    return commitInOrder(disk, {
+    const result = await commitInOrder(disk, {
       current: () => ports.current() && current(),
       canPersist: ports.canPersist,
-      readProtection: () => ports.readProtection(disk.rows),
+      readProtection: () => ports.readProtection(disk.rows, disk.mode),
       holdTee: ports.holdTee,
       write: ports.write,
       apply(changes) {
@@ -137,6 +140,15 @@ export function createScopeReplicaRuntime(
       },
       refreshDeferrals: ports.refreshDeferrals,
     });
+    if (disk.cursor !== undefined && ports.canPersist() && ports.current())
+      ports.publish?.([
+        {
+          key: "scopeCursors",
+          hasValue: true,
+          value: { [scope]: disk.cursor },
+        },
+      ]);
+    return result;
   }
 
   async function remove(
@@ -227,6 +239,53 @@ export function createScopeReplicaRuntime(
     ports.restore(records, machine);
   }
 
+  async function releaseDeferrals(keys: readonly string[]) {
+    for (const key of keys) {
+      const deferral = ports.read().records.deferred[key];
+      if (!deferral || !ports.current()) continue;
+      const { scope, collection, id, reason } = deferral;
+      const prior = entry(scope);
+      const rows: ScopeDiskCommit["rows"] = [
+        {
+          collection:
+            collection as ScopeDiskCommit["rows"][number]["collection"],
+          id,
+          row: null,
+        },
+      ];
+      if (
+        ports
+          .readProtection(rows, reason === "evicted" ? "evicted" : "settle")
+          .has(key)
+      )
+        continue;
+      if (reason === "evicted" && isSubscribed(prior)) continue;
+      await commitInOrder(
+        { scope, mode: reason === "evicted" ? "evicted" : "settle", rows },
+        {
+          current: () =>
+            ports.current() && ports.read().records.deferred[key] === deferral,
+          canPersist: ports.canPersist,
+          readProtection: () =>
+            ports.readProtection(
+              rows,
+              reason === "evicted" ? "evicted" : "settle",
+            ),
+          holdTee: ports.holdTee,
+          write: ports.write,
+          apply(changes) {
+            ports.apply({
+              scope,
+              next: entry(scope),
+              disk: { scope, mode: "metadata", rows },
+              changes,
+            });
+          },
+        },
+      );
+    }
+  }
+
   function hasDeferral(rowKey: string): ScopeDeferral | undefined {
     return ports.read().records.deferred[rowKey];
   }
@@ -267,6 +326,7 @@ export function createScopeReplicaRuntime(
     removeTeam,
     restore,
     hasDeferral,
+    releaseDeferrals,
     nextAttempt: () => `${epoch}.${++counter}`,
   };
 }

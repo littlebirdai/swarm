@@ -29,28 +29,7 @@ import {
   reconcileScopeSubscriptionsInDraft,
   type ScopeSubscriptionSlice,
 } from "./slices/scope-subscription-slice";
-import {
-  INITIAL_SCOPE_ENTRY,
-  shouldSweepChunk,
-  transitionScopeState,
-  type ChunkAuthState,
-  type ScopeLifecycleState,
-  type ScopeMachineEntry,
-  type ScopeTransitionEffect,
-  type ScopeTransitionEvent,
-  type ScopeTransitionResult,
-} from "./slices/scope-subscription-machine";
-
 export {
-  INITIAL_SCOPE_ENTRY,
-  shouldSweepChunk,
-  transitionScopeState,
-  type ChunkAuthState,
-  type ScopeLifecycleState,
-  type ScopeMachineEntry,
-  type ScopeTransitionEffect,
-  type ScopeTransitionEvent,
-  type ScopeTransitionResult,
   SCOPE_FOLLOW_WINDOW_MS,
   activeTabPaths,
   computeEvictionsForPurge,
@@ -108,7 +87,6 @@ export type ScopeSubscriptionState = {
   chunks: string[][];
   viewScopes: string[];
   graceDeadlines: Record<string, number>;
-  denied: Record<string, ScopeDenyEntry>;
   peerViews: Record<string, string[]>;
   lastReconciledAt: number | null;
 };
@@ -127,7 +105,6 @@ export function initialScopeSubscriptionState(): ScopeSubscriptionState {
     chunks: Array.from({ length: SCOPE_HEADS_CHUNK_COUNT }, () => []),
     viewScopes: [],
     graceDeadlines: {},
-    denied: {},
     peerViews: {},
     lastReconciledAt: null,
   };
@@ -164,54 +141,6 @@ function numberRecordsEqual(
     if (a[key] !== b[key]) return false;
   }
   return true;
-}
-
-function denyRecordsEqual(
-  a: Record<string, ScopeDenyEntry>,
-  b: Record<string, ScopeDenyEntry>,
-): boolean {
-  const keysA = Object.keys(a);
-  if (keysA.length !== Object.keys(b).length) return false;
-  for (const key of keysA) {
-    const ea = a[key];
-    const eb = b[key];
-    if (
-      !eb ||
-      ea.digest !== eb.digest ||
-      ea.at !== eb.at ||
-      Boolean(ea.waitLeaveView) !== Boolean(eb.waitLeaveView)
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-function fnvMix(hash: number, str: string): number {
-  for (let i = 0; i < str.length; i++) {
-    hash ^= str.charCodeAt(i);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  }
-  return hash;
-}
-
-export function candidatesDigest(candidates: ScopeCandidates): string {
-  const parts = [
-    `p:${candidates.principalId ?? ""}`,
-    `k:${[...candidates.pinned].sort().join(",")}`,
-    `m:${[...candidates.membership].sort().join(",")}`,
-    `f:${candidates.follows
-      .map((f) => `${f.scope}:${f.at ?? ""}`)
-      .sort()
-      .join(",")}`,
-  ];
-  let h1 = 2166136261;
-  let h2 = 33554467;
-  for (let i = 0; i < parts.length; i++) {
-    h1 = fnvMix(h1 ^ 0x9e, parts[i]);
-    h2 = fnvMix(h2 ^ (i + 1), parts[i]);
-  }
-  return `${h1.toString(36)}:${h2.toString(36)}`;
 }
 
 export function distributeChunks(
@@ -260,7 +189,12 @@ export function reconcileScopeSubscriptions(
   prevState: ScopeSubscriptionState,
   candidates: ScopeCandidates,
   now: number,
-  opts?: { budget?: number; chunkSize?: number; graceMs?: number },
+  opts?: {
+    budget?: number;
+    chunkSize?: number;
+    graceMs?: number;
+    denials?: Record<string, number>;
+  },
 ): {
   state: ScopeSubscriptionState;
   activeScopes: string[];
@@ -288,7 +222,6 @@ export function reconcileScopeSubscriptions(
       prevState.principalId === null &&
       Object.keys(prevState.active).length === 0 &&
       Object.keys(prevState.graceDeadlines).length === 0 &&
-      Object.keys(prevState.denied).length === 0 &&
       Object.keys(prevState.peerViews).length === 0 &&
       prevState.viewScopes.length === 0;
     return {
@@ -303,32 +236,10 @@ export function reconcileScopeSubscriptions(
   }
 
   const userScope = `user:${candidates.principalId}`;
-  const digest = candidatesDigest(candidates);
-  const rawViewSet = new Set(candidates.view);
-
-  const candidateScopes = new Set<string>([
-    ...candidates.pinned,
-    ...candidates.membership,
-    ...candidates.follows.map((f) => f.scope),
-    ...candidates.view,
-  ]);
-  const nextDeniedRaw: Record<string, ScopeDenyEntry> = {};
-  for (const [scope, entry] of Object.entries(prev.denied ?? {})) {
-    if (scope === userScope) continue;
-    if (now - entry.at >= SCOPE_DENY_TTL_MS) continue;
-    if (entry.digest !== digest && !candidateScopes.has(scope)) continue;
-    if (rawViewSet.has(scope)) {
-      if (entry.waitLeaveView) nextDeniedRaw[scope] = entry;
-      continue;
-    }
-    nextDeniedRaw[scope] = entry.waitLeaveView
-      ? { digest: entry.digest, at: entry.at }
-      : entry;
-  }
-  const finalDenied = denyRecordsEqual(prev.denied ?? {}, nextDeniedRaw)
-    ? prev.denied
-    : nextDeniedRaw;
-  const deniedSet = new Set(Object.keys(finalDenied));
+  const denials = Object.entries(opts?.denials ?? {}).filter(
+    ([scope, deadline]) => scope !== userScope && deadline > now,
+  );
+  const deniedSet = new Set(denials.map(([scope]) => scope));
 
   const currentViewSet = new Set(
     candidates.view.filter((scope) => !deniedSet.has(scope)),
@@ -514,8 +425,7 @@ export function reconcileScopeSubscriptions(
       nextGraceExpiryAt = deadline;
     }
   }
-  for (const entry of Object.values(finalDenied)) {
-    const expiry = entry.at + SCOPE_DENY_TTL_MS;
+  for (const [, expiry] of denials) {
     if (nextGraceExpiryAt === null || expiry < nextGraceExpiryAt)
       nextGraceExpiryAt = expiry;
   }
@@ -525,8 +435,7 @@ export function reconcileScopeSubscriptions(
     finalActive === prevState.active &&
     finalChunks === prevState.chunks &&
     finalViewScopes === prevState.viewScopes &&
-    finalGraceDeadlines === prevState.graceDeadlines &&
-    finalDenied === prevState.denied;
+    finalGraceDeadlines === prevState.graceDeadlines;
 
   const state: ScopeSubscriptionState = unchanged
     ? prevState
@@ -536,7 +445,6 @@ export function reconcileScopeSubscriptions(
         chunks: finalChunks,
         viewScopes: finalViewScopes,
         graceDeadlines: finalGraceDeadlines,
-        denied: finalDenied,
         peerViews: prev.peerViews,
         lastReconciledAt: now,
       };

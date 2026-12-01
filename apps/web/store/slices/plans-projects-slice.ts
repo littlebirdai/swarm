@@ -1,3 +1,4 @@
+import { resolveRowTargets } from "../removed-rows";
 import type {
   InitiativeMetric,
   InitiativeRow,
@@ -222,21 +223,24 @@ export function createPlansProjectsSlice(): PlansProjectsSlice {
       return continuation ? { continuation } : undefined;
     }) as unknown as PlansProjectsSliceActions["createPlan"],
 
-    updatePlan: action(function (
-      this: PlansProjectsDraft,
-      shortId: string,
-      fields: Record<string, any>,
-    ) {
-      const plan = Object.values(this.plans).find(
-        (p: any) => p.short_id === shortId || p._id === shortId,
-      ) as any;
-      if (plan) writeAsServerShape(plan, fields);
-    }) as PlansProjectsSliceActions["updatePlan"],
+    updatePlan: action(
+      function (
+        this: PlansProjectsDraft,
+        shortId: string,
+        fields: Record<string, any>,
+      ) {
+        const plan = Object.values(this.plans).find(
+          (p: any) => p.short_id === shortId || p._id === shortId,
+        ) as any;
+        if (plan) writeAsServerShape(plan, fields);
+      },
+      { targets: (state, ref) => resolveRowTargets(state, "plans", ref) },
+    ) as PlansProjectsSliceActions["updatePlan"],
 
-    ensurePlanDoc: asyncAction(function (
-      this: PlansProjectsDraft,
-      _planShortId: string,
-    ) {}) as unknown as PlansProjectsSliceActions["ensurePlanDoc"],
+    ensurePlanDoc: asyncAction(
+      function (this: PlansProjectsDraft, _planShortId: string) {},
+      { targets: (state, ref) => resolveRowTargets(state, "plans", ref) },
+    ) as unknown as PlansProjectsSliceActions["ensurePlanDoc"],
 
     createProject: receiptAsyncAction(function (
       this: PlansProjectsDraft,
@@ -276,37 +280,44 @@ export function createPlansProjectsSlice(): PlansProjectsSlice {
           : undefined;
     }) as unknown as PlansProjectsSliceActions["createProject"],
 
-    updateProject: action(function (
-      this: PlansProjectsDraft,
-      id: string,
-      fields: Record<string, any>,
-    ) {
-      const project =
-        (this.projects as any)[id] ??
-        Object.values(this.projects).find((p: any) => p._id === id);
-      if (project) writeAsServerShape(project, fields);
-    }) as PlansProjectsSliceActions["updateProject"],
+    updateProject: action(
+      function (
+        this: PlansProjectsDraft,
+        id: string,
+        fields: Record<string, any>,
+      ) {
+        const project =
+          (this.projects as any)[id] ??
+          Object.values(this.projects).find((p: any) => p._id === id);
+        if (project) writeAsServerShape(project, fields);
+      },
+      { targets: (_state, id) => [`projects:${id}`] },
+    ) as PlansProjectsSliceActions["updateProject"],
 
-    setProjectLead: asyncAction(function (
-      this: PlansProjectsDraft,
-      projectId: string,
-      roleId: string | null,
-      _opts?: { leave_sessions?: boolean },
-    ) {
-      const project = (this.projects as any)[projectId];
-      if (project) writeAsServerShape(project, { owner_role_id: roleId });
-      const tree = windowOrgTree(this);
-      const role = roleId
-        ? tree?.roles.find((r) => r._id === roleId)
-        : undefined;
-      if (!tree || !role) return;
-      if (projectLeadScopeOutcome(tree, projectId, role).kind !== "add") return;
-      pushRoleFieldsIntent(this, role._id, {
-        scope: {
-          project_ids: [...role.scope.project_ids, projectId],
-          plan_ids: role.scope.plan_ids,
-        },
-      });
-    }) as unknown as PlansProjectsSliceActions["setProjectLead"],
+    setProjectLead: asyncAction(
+      function (
+        this: PlansProjectsDraft,
+        projectId: string,
+        roleId: string | null,
+        _opts?: { leave_sessions?: boolean },
+      ) {
+        const project = (this.projects as any)[projectId];
+        if (project) writeAsServerShape(project, { owner_role_id: roleId });
+        const tree = windowOrgTree(this);
+        const role = roleId
+          ? tree?.roles.find((r) => r._id === roleId)
+          : undefined;
+        if (!tree || !role) return;
+        if (projectLeadScopeOutcome(tree, projectId, role).kind !== "add")
+          return;
+        pushRoleFieldsIntent(this, role._id, {
+          scope: {
+            project_ids: [...role.scope.project_ids, projectId],
+            plan_ids: role.scope.plan_ids,
+          },
+        });
+      },
+      { targets: (_state, id) => [`projects:${id}`] },
+    ) as unknown as PlansProjectsSliceActions["setProjectLead"],
   };
 }

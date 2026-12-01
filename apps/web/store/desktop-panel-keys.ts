@@ -14,7 +14,7 @@ const appearance = [
   "settingsData",
   "pending",
   "syncMeta",
-  "scopeRevocations",
+  "scopeMachine",
 ] as const;
 const [placementProjection] = REPLICATED_EPHEMERAL_KEYS;
 const inbox = [

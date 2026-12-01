@@ -14,7 +14,8 @@ export function readScopeHeads(
   authState: "unknown" | "unauthenticated" | "authenticated";
   heads: ScopeHead[];
 } {
-  if (reply?.v !== 1) return { authState: "unknown", heads: [] };
+  if (!reply || !Number.isSafeInteger(reply.v) || reply.v < 1)
+    return { authState: "unknown", heads: [] };
   if (reply.a === 0) return { authState: "unauthenticated", heads: [] };
   if (
     reply.a !== 1 ||

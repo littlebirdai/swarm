@@ -5,6 +5,29 @@ import type {
   JournalError,
 } from "./persistence/sqlite/storage-health";
 import {
+  removedRowsWindowId,
+  writeRefusal,
+  type RemovedRows,
+  type RemovedRow,
+  applyProbeAnswer,
+  closeRemoved,
+} from "./removed-rows";
+import type { ReplicationUpdate } from "@platform/engine";
+import { noteAuthorizedDeletes } from "./idb-collection-diff";
+import {
+  applyReplicatedScopeRemoval,
+  applyScopeReplay,
+  createScopeRecords,
+  restoreScopeReplay,
+} from "./scope-replay-apply";
+import type { ScopeReplicaWrite } from "./scope-replica-runtime";
+import {
+  mergeScopeRecords,
+  type ScopeCursor,
+  type ScopeRecords,
+} from "./scope-commit";
+import type { ScopeEntry } from "./scope-sync-state";
+import {
   createRelayInboxSlice,
   relayGrantAction,
   type InboxRelayContact,
@@ -6917,7 +6940,10 @@ export interface InboxStoreState
   ) => void;
   // Receiver for the cross-window gesture bridge — see gestureBridge.ts.
   applyGestureBridge: (msg: GestureMessage) => void;
-  pruneFeedEntities: (collection: FeedCollection, ids: string[]) => void;
+  removeAuthorizedScopeRows: (
+    collection: FeedCollection,
+    ids: string[],
+  ) => void;
   clearFeedExcludes: (collection: FeedCollection, ids: string[]) => void;
   releaseSettledFieldLocks: (ids: string[]) => void;
   applyHealedSessions: (ids: string[], rows: InboxSession[]) => void;
@@ -6932,6 +6958,24 @@ export interface InboxStoreState
       lockIds?: ReadonlySet<string> | readonly string[];
     },
   ) => void;
+  scopeMachine: Record<string, ScopeEntry>;
+  removedRows: RemovedRows;
+  scopeRecords: ScopeRecords;
+  applyRemovedRowProbe: (
+    entry: RemovedRow,
+    answer: Parameters<typeof applyProbeAnswer>[2],
+  ) => void;
+  closeRemovedScopeRow: (key: string) => void;
+  applyReplicatedScopeCursors: (
+    changes: Record<string, ScopeCursor | null>,
+  ) => void;
+  applyReplicatedScopeRemoval: (update: ReplicationUpdate) => void;
+  applyReplicatedScopeMachine: (machine: Record<string, ScopeEntry>) => void;
+  applyScopeReplay: (write: ScopeReplicaWrite) => void;
+  restoreScopeReplay: (
+    records: ScopeRecords,
+    machine: Record<string, ScopeEntry>,
+  ) => void;
   retireAckedPending: (
     scopeKey: string,
     upTo: number,
@@ -6941,7 +6985,6 @@ export interface InboxStoreState
   forgetLockSeen: (keys: string[], rowPrefixes?: string[]) => void;
   // Scope lifecycle (D5): purge a revoked team's rows from the workspace-scoped
   // collections and drop its log cursor.
-  purgeTeamScopeRows: (teamId: string) => void;
   clearSyncMeta: (key: string) => void;
   clearCrawlMetaForScope: (scopeKey: string) => void;
   // Sync-log cargo (sync-log-cargo E6): merge a patch's fields onto an existing
@@ -6982,9 +7025,6 @@ export interface InboxStoreState
   // relaunch it. Keyed by scope, not watermark key, so a first crawl that has
   // written no watermark yet is superseded too. Ephemeral.
   crawlResets: Record<string, number>;
-  // Lift the excludes purgeTeamScopeRows planted for one scope (a rejoin): the
-  // recut floor's rows would otherwise be dropped by every delta merge.
-  liftScopeExcludes: (scopeKey: string) => void;
 
   // -- Generic sync --
   syncTable: (field: string, incoming: any, opts?: SyncOpts) => void;
@@ -9310,7 +9350,7 @@ function stampSyncAckInDraft(
     if (!entry) return;
     if (
       compact.some(
-        (a) => (draft.syncMeta[syncLogScopeMetaKey(a.s)]?.cursor ?? 0) >= a.p,
+        (a) => (draft.scopeRecords.cursors[a.s]?.position ?? 0) >= a.p,
       )
     ) {
       retireAckedLockInDraft(draft, key);
@@ -10976,37 +11016,23 @@ const inboxStoreConfig = (set: any, get: any) => ({
     applyGestureInDraft(this, msg);
   }),
 
-  // Change-feed prune: the entity is gone or no longer visible to this user, so
-  // remove it from the never-prune cache and plant an exclude (the exclude is
-  // what authorizes the durable IDB delete; a bare store-shrink is ignored by the
-  // diff and would resurrect on reload). Mirrors pruneGhostSessions' session
-  // guards, generalized to the four feed collections. sync() — applying a
-  // server-side deletion the feed reported; never re-dispatched. The matching
-  // clearFeedExcludes lifts the exclude if the entity ever reappears. See
-  // hooks/useSyncChangeFeed.
-  pruneFeedEntities: sync(function (
+  removeAuthorizedScopeRows: sync(function (
     this: Draft,
     collection: FeedCollection,
     ids: string[],
   ) {
-    const now = Date.now();
+    noteAuthorizedDeletes(collection, ids);
+    const rows = (this as any)[collection];
     for (const id of ids) {
+      if (rows) delete rows[id];
       if (collection === "sessions") {
-        dropSessionInDraft(this, id, now);
-      } else {
-        const coll = (this as any)[collection] as
-          | Record<string, any>
-          | undefined;
-        if (coll && id in coll) delete coll[id];
-        this.pending[`${collection}:${id}`] = { type: "exclude", ts: now };
+        delete this.conversations[id];
+        delete this.messages[id];
       }
     }
+    if (collection === "sessions") noteAuthorizedDeletes("conversations", ids);
   }),
 
-  // Lift any feed-planted exclude for ids the feed is about to re-upsert. Delta
-  // sync SKIPS excluded ids, so without this a re-shared / restored entity that
-  // reappears in a batch-get would be silently dropped forever. Called just
-  // before the feed's syncTable upsert. sync() — local pending bookkeeping only.
   // Release every pending FIELD lock on these rows that is past the settle
   // window. A lock protects an in-flight local write until the server echoes
   // the value; a lock whose echo never comes (the write was superseded — a
@@ -11184,15 +11210,60 @@ const inboxStoreConfig = (set: any, get: any) => ({
     dropTeamFeedCacheIn(this, teamId);
   }),
 
-  ...createScopeSubscriptionSlice(sync, get),
+  scopeMachine: {},
+  removedRows: {},
+  scopeRecords: createScopeRecords(),
+  applyRemovedRowProbe: sync(function (
+    this: Draft,
+    entry: RemovedRow,
+    answer: Parameters<typeof applyProbeAnswer>[2],
+  ) {
+    if (get().removedRows[entry._id] !== entry) return;
+    applyProbeAnswer(this.removedRows, this.removedRows[entry._id], answer);
+  }),
+  closeRemovedScopeRow: sync(function (this: Draft, key: string) {
+    closeRemoved(this.removedRows, removedRowsWindowId(), key);
+  }),
+  applyReplicatedScopeCursors: sync(function (
+    this: Draft,
+    changes: Record<string, ScopeCursor | null>,
+  ) {
+    this.scopeRecords.cursors = mergeScopeRecords(
+      this.scopeRecords.cursors,
+      changes,
+    );
+  }),
+  applyReplicatedScopeRemoval: sync(function (
+    this: Draft,
+    update: ReplicationUpdate,
+  ) {
+    applyReplicatedScopeRemoval(this, update, get() as any);
+  }),
+  applyReplicatedScopeMachine: sync(function (
+    this: Draft,
+    machine: Record<string, ScopeEntry>,
+  ) {
+    restoreScopeReplay(this, this.scopeRecords, machine);
+  }),
+  applyScopeReplay: sync(function (this: Draft, write: ScopeReplicaWrite) {
+    applyScopeReplay(this, write);
+  }),
+  restoreScopeReplay: sync(function (
+    this: Draft,
+    records: ScopeRecords,
+    machine: Record<string, ScopeEntry>,
+  ) {
+    restoreScopeReplay(this, records, machine);
+  }),
+  ...createScopeSubscriptionSlice(sync),
 
   // Drop a syncMeta key outright (recordSyncMeta only advances). Used for log
   // cursor resets: scope revocation and retention resync. A scope cursor's
   // page-session stamp goes with it: the floors must wait for the restamp.
   clearSyncMeta: sync(function (this: Draft, key: string) {
+    if (key.startsWith("synclog:"))
+      throw new Error("Scope cursors use standalone records");
     delete this.syncMeta[key];
-    if (key.startsWith(SYNC_LOG_META_PREFIX))
-      delete this.syncLogScopeStamps[key.slice(SYNC_LOG_META_PREFIX.length)];
   }),
 
   applyCargoFields: sync(function (
@@ -12783,6 +12854,8 @@ const inboxStoreConfig = (set: any, get: any) => ({
       resumeSince?: number;
     },
   ) {
+    if (key.startsWith("synclog:"))
+      throw new Error("Scope cursors use standalone records");
     const prev = this.syncMeta[key] ?? {};
     const next = { ...prev };
     if (
@@ -14712,7 +14785,18 @@ function createInboxStore() {
     // Runs before create() copies `subscribe` onto the bound hook, so React
     // subscriptions and imperative ones share one counted, foldable path.
     installStoreListenerCensus(api);
-    return withMiddleware(set, get, api);
+    const state = withMiddleware(set, get, api);
+    state._setWriteGuard?.(
+      (
+        _action: string,
+        _args: readonly unknown[],
+        targets: readonly string[],
+      ) =>
+        targets.length
+          ? writeRefusal(get().removedRows, removedRowsWindowId(), targets)
+          : null,
+    );
+    return state;
   }) as any);
 }
 

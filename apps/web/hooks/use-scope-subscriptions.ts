@@ -10,13 +10,9 @@ import {
   findEntityRow,
   viewTargetPaths,
 } from "../store/scope-subscription-candidates";
-import {
-  SCOPE_HEADS_CHUNK_COUNT,
-  shouldSweepChunk,
-  type ChunkAuthState,
-} from "../store/scope-subscriptions";
+import { SCOPE_HEADS_CHUNK_COUNT } from "../store/scope-subscriptions";
 import { useInboxStore } from "../store/inboxStore";
-import { watchRevokedDiskRows } from "../store/scope-revocation-disk";
+import type { ScopeEntry } from "../store/scope-sync-state";
 import { makeCollectionSig } from "../store/wakeSig";
 import { onSyncWake } from "./syncWake";
 import { useIsSyncHost } from "./use-sync-role";
@@ -99,12 +95,14 @@ function peerViewsDigest(
 
 const revocationsCache = new WeakMap<object, string>();
 function revocationsDigest(
-  revocations: Record<string, number> | undefined,
+  revocations: Record<string, ScopeEntry> | undefined,
 ): string {
   if (!revocations || typeof revocations !== "object") return "0";
   const hit = revocationsCache.get(revocations);
   if (hit !== undefined) return hit;
-  const entries = Object.entries(revocations).map(([k, v]) => `${k}:${v}`);
+  const entries = Object.entries(revocations).flatMap(([key, entry]) =>
+    entry.denyUntil === null ? [] : [`${key}:${entry.denyUntil}`],
+  );
   entries.sort();
   const out = entries.length ? hashList(entries) : "0";
   revocationsCache.set(revocations, out);
@@ -192,7 +190,7 @@ export function scopeInputsSig(s: any): string {
     targetPaths.length ? hashList(targetPaths) : "",
     activeEntityDigest(s, paths),
     peerViewsDigest(s.scopeSubscriptions?.peerViews),
-    revocationsDigest(s.scopeRevocations),
+    revocationsDigest(s.scopeMachine),
   ]);
 }
 
@@ -230,110 +228,6 @@ export function scopedCatchUpScopes(
 ): string[] {
   if (scopes) return [...scopes];
   return Object.keys(store.scopeSubscriptions?.active ?? {});
-}
-
-export function teamIdFromScopeKey(scopeKey: string): string | null {
-  return scopeKey.startsWith("dir:") ? scopeKey.slice(4) : null;
-}
-
-export function applyScopeLifecycleEvent(
-  store: any,
-  op: string,
-  entityId: string,
-  purgedTeams: Set<string>,
-): void {
-  if (op === "scope_removed") {
-    store.revokeTeamScope(entityId);
-    purgedTeams.add(entityId);
-  } else if (op === "scope_added") {
-    store.clearCrawlMetaForScope(`dir:${entityId}`);
-    store.clearDeniedScopeSubscriptions([`dir:${entityId}`]);
-    store.bumpSyncLogFloorEpoch();
-    purgedTeams.delete(entityId);
-  }
-}
-
-function projectTeamId(store: any, scopeKey: string): string | null {
-  if (!scopeKey.startsWith("project:")) return null;
-  const row = findEntityRow(store.projects, scopeKey.slice(8));
-  const ws = row?.workspace;
-  if (typeof ws === "string")
-    return ws.startsWith("team:") ? ws.slice(5) : null;
-  return row?.team_id ? String(row.team_id) : null;
-}
-
-export function resetTeamResyncCaches(
-  store: any,
-  scopeKey: string,
-  clearedCrawls?: Set<string>,
-): void {
-  const teamId = teamIdFromScopeKey(scopeKey);
-  if (teamId) store.dropTeamFeedCache(teamId);
-  const crawlTeam = teamId ?? projectTeamId(store, scopeKey);
-  if (!crawlTeam) return;
-  const crawlScope = `dir:${crawlTeam}`;
-  if (clearedCrawls?.has(crawlScope)) return;
-  clearedCrawls?.add(crawlScope);
-  store.clearCrawlMetaForScope(crawlScope);
-}
-
-export function isPurgedTeamHead(
-  scopeKey: string,
-  purgedTeams: ReadonlySet<string>,
-): boolean {
-  const teamId = teamIdFromScopeKey(scopeKey);
-  return !!teamId && purgedTeams.has(teamId);
-}
-
-export function stampCatchUpScope(store: any, scopeKey: string): void {
-  store.stampSyncLogScope(scopeKey);
-}
-
-export function handleUnauthorizedScope(
-  store: any,
-  scopeKey: string,
-  purgedTeams: Set<string>,
-): void {
-  const teamId = teamIdFromScopeKey(scopeKey);
-  if (teamId) {
-    store.revokeTeamScope(teamId);
-    purgedTeams.add(teamId);
-    return;
-  }
-  store.denyScopeSubscriptions([scopeKey]);
-}
-
-export function sweepAfterHeads(
-  store: any,
-  heads: readonly ScopeHead[],
-  requestedScopes: readonly string[],
-  authState: ChunkAuthState = "unknown",
-): void {
-  if (!shouldSweepChunk(authState)) {
-    for (const scope of requestedScopes) {
-      store.transitionScope?.(scope, {
-        type: "HEADS_UNAUTHENTICATED",
-        authState,
-      });
-    }
-    return;
-  }
-  const present = new Set(heads.map((h) => h.scope_key));
-  const now = Date.now();
-  for (const scope of requestedScopes) {
-    if (present.has(scope) || scope.startsWith("user:")) continue;
-    store.transitionScope?.(scope, {
-      type: "SCOPE_MISSING_IN_SWEEP",
-      authState,
-      now,
-      denyTtlMs: 5 * 60 * 1000,
-    });
-    const teamId = teamIdFromScopeKey(scope);
-    if (teamId) {
-      store.dropTeamFeedCache(teamId);
-      store.clearCrawlMetaForScope(scope);
-    }
-  }
 }
 
 function attachScopeGraceTimer(initialExpiry: number | null): () => void {
@@ -448,11 +342,6 @@ export function useScopeSubscriptions(opts?: {
       .reconcileScopeSubscriptions(Date.now());
     return attachScopeGraceTimer(initial.nextGraceExpiryAt);
   }, [active, inputsSig]);
-
-  useWatchEffect(
-    () => (active ? watchRevokedDiskRows(useInboxStore) : undefined),
-    [active],
-  );
 
   const subArgs = (chunk: readonly string[] | undefined) =>
     active && chunk && chunk.length > 0
@@ -594,7 +483,10 @@ export function useScopedSyncChangeFeed<
     (chunkScopes: readonly string[]) => scheduleRun(chunkScopes),
     [scheduleRun],
   );
-  useScopeSubscriptions({ onChunkWake });
+  const { activeScopes, active } = useScopeSubscriptions({ onChunkWake });
+  useWatchEffect(() => {
+    if (active) scheduleRun();
+  }, [active, activeScopes, scheduleRun]);
 
   useWatchEffect(() => {
     if (!hydrated || !isSyncHost) return;

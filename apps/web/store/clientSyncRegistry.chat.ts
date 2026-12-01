@@ -50,6 +50,11 @@ export const CHAT_SYNC_COLLECTIONS = {
     hydration: { phase: "deferred" },
     indexes: "_id, message_id",
   },
+  chatThreadSummaries: {
+    persistence: { kind: "collection", key: "chatThreadSummaries" },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+  },
   chatReads: {
     persistence: { kind: "collection", key: "chatReads", idKind: "convex" },
     hydration: { phase: "deferred" },

@@ -1416,6 +1416,11 @@ export const CLIENT_SYNC_REGISTRY = {
   // days old. Each array is compared by content: the server rewrites them
   // without moving a scalar this row carries. Bounded at hydration by
   // last-open recency (cacheRetention).
+  removedRows: {
+    persistence: { kind: "collection", key: "removedRows", perWindow: true },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+  },
   pullRequestDetails: {
     persistence: {
       kind: "collection",
@@ -2598,6 +2603,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   chatChannels: "shared",
   chatMessages: "shared",
   chatReactions: "shared",
+  chatThreadSummaries: "shared",
   chatReads: "shared",
   chatSlackLinks: "shared",
   chatSlackPeople: "shared",
@@ -2682,6 +2688,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   commits: "shared",
   pullRequests: "shared",
   pullRequestDetails: "local",
+  removedRows: "local",
   pullRequestSessions: "shared",
   codeComments: "shared",
   quoteDrafts: "shared",

@@ -3,6 +3,8 @@ import {
   sqliteAdoptCursor,
   sqliteInvalidateCursor,
 } from "./persistence/sqlite/store-runtime";
+import type { ScopeCursor } from "./scope-commit";
+import type { ScopeEntry } from "./scope-sync-state";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { scopeViewTransportFor } from "./scope-view-transport";
 import { isReplicatedEphemeralKey } from "./replicated-ephemeral-keys";
@@ -66,7 +68,6 @@ import {
 import {
   useInboxStore,
   hasSyncRegistryEntry,
-  syncLogScopeMetaKey,
   SESSIONS_PRESERVE_FIELDS,
 } from "./inboxStore";
 import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
@@ -104,6 +105,7 @@ export type SyncReplicationStatus = {
 let running: {
   stop: (opts?: { accountReset?: boolean }) => void;
   status: () => SyncReplicationStatus;
+  host?: () => ReplicationHost | null;
 } | null = null;
 
 /** Stop this window's replication now, whatever role it held: channel closed,
@@ -117,14 +119,19 @@ export function isElectedSyncHost(): boolean {
   return running?.status().holdsLock === true;
 }
 
+export function scopeReplicationHost(viewer: string) {
+  const status = running?.status();
+  return status?.holdsLock && status.principalId === viewer
+    ? running?.host?.()
+    : null;
+}
+
 export function canWriteSharedDocDetails(principalId: string): boolean {
   if (useInboxStore.getState().syncRole !== "host") return false;
   if (!transportAvailable()) return true;
   const status = running?.status();
   return status?.holdsLock === true && status.principalId === principalId;
 }
-
-const SYNCLOG_META_PREFIX = syncLogScopeMetaKey("");
 
 // A follower's mut: its action's writes as the host should apply them. A
 // row the action only EDITED ships as the fields it wrote (`fields`), never
@@ -411,6 +418,10 @@ function applyUpdatesToStoreInner(
   const state = useInboxStore.getState();
   for (const original of updates) {
     if (original.kind === "authoritativeRemoval") continue;
+    if (original.kind === "scopeRemoval") {
+      if (!opts?.optimistic) state.applyReplicatedScopeRemoval(original);
+      continue;
+    }
     if (opts?.optimistic && isReplicatedEphemeralKey(original.key)) continue;
     const u =
       original.key === "docDetails" && original.upserts
@@ -436,8 +447,22 @@ function applyUpdatesToStoreInner(
         state.applyReplicatedProjection(u.value as any);
         continue;
       }
-      if (u.key === "scopeRevocations") {
-        state.applyReplicatedScopeRevocations(u.value);
+      if (u.key === "scopeCursors") {
+        if (!opts?.optimistic) {
+          const cursors = u.value as Record<string, ScopeCursor | null>;
+          state.applyReplicatedScopeCursors(cursors);
+          for (const [scope, cursor] of Object.entries(cursors))
+            if (cursor)
+              state.retireAckedPending(scope, cursor.position, {
+                restore: true,
+              });
+        }
+        continue;
+      }
+      if (u.key === "scopeMachine") {
+        state.applyReplicatedScopeMachine(
+          u.value as Record<string, ScopeEntry>,
+        );
         continue;
       }
 
@@ -470,26 +495,6 @@ function applyUpdatesToStoreInner(
                   : "scalar",
             },
       );
-      if (u.key === "syncMeta") {
-        // The host's scope cursors: rows through each position have already
-        // arrived (the host tees in commit order, and it stamps the cursor
-        // after the page's rows), so every lock acked at or below it retires
-        // now — the follower's own log applier event. Those rows landed under
-        // the locks, so each retired lock hands its row the value it hid.
-        const meta = u.value as Record<string, { cursor?: number } | undefined>;
-        for (const key in meta) {
-          if (!key.startsWith(SYNCLOG_META_PREFIX)) continue;
-          const cursor = meta[key]?.cursor;
-          if (typeof cursor === "number")
-            useInboxStore
-              .getState()
-              .retireAckedPending(
-                key.slice(SYNCLOG_META_PREFIX.length),
-                cursor,
-                { restore: true },
-              );
-        }
-      }
       continue;
     }
     if (u.upserts?.length) {
@@ -798,6 +803,7 @@ export function startSyncReplication(opts: {
 
   running = {
     stop,
+    host: () => host,
     status: () => ({
       principalId: opts.principalId,
       role: useInboxStore.getState().syncRole,

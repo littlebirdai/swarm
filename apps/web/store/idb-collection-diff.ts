@@ -108,6 +108,20 @@ export function durableDeletes(
   return deletes;
 }
 
+const authorizedDeletes = new Map<string, Set<string>>();
+
+export function noteAuthorizedDeletes(key: string, ids: readonly string[]) {
+  const rows = authorizedDeletes.get(key) ?? new Set<string>();
+  for (const id of ids) rows.add(id);
+  authorizedDeletes.set(key, rows);
+}
+
+export function clearAuthorizedDeletes(key: string, ids: readonly string[]) {
+  const rows = authorizedDeletes.get(key);
+  for (const id of ids) rows?.delete(id);
+  if (rows?.size === 0) authorizedDeletes.delete(key);
+}
+
 export function clearSnapshotDrops(key: string): void {
   snapshotDrops.delete(key);
 }
@@ -125,7 +139,8 @@ export function deleteAllowed(
   return (
     pending[`${key}:${id}`]?.type === "exclude" ||
     !isConvexId(String(id)) ||
-    !!snapshotDrops.get(key)?.has(id)
+    !!snapshotDrops.get(key)?.has(id) ||
+    !!authorizedDeletes.get(key)?.has(id)
   );
 }
 
@@ -143,5 +158,6 @@ export function keysWithSnapshotDrops(): string[] {
 
 export function _resetSnapshotLedger(): void {
   snapshotDrops.clear();
+  authorizedDeletes.clear();
   landedSnapshots.clear();
 }

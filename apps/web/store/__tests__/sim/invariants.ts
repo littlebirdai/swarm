@@ -41,11 +41,7 @@ import {
   isInboxRowField,
 } from "@codecast/inbox/inboxFields";
 import { snapshotEntries } from "@platform/engine";
-import {
-  placeInboxRows,
-  syncLogScopeMetaKey,
-  useInboxStore,
-} from "../../inboxStore";
+import { placeInboxRows, useInboxStore } from "../../inboxStore";
 import { HIDDEN_OVERRIDE_SETTLE_MS } from "../../inboxOverlays";
 import {
   REPLICATED_STORE_KEYS,
@@ -405,9 +401,7 @@ export const INVARIANTS: readonly Invariant[] = [
         });
         const acked = (
           entry?.ack as { s: string; p: number }[] | undefined
-        )?.find(
-          (a) => (state.syncMeta[syncLogScopeMetaKey(a.s)]?.cursor ?? 0) >= a.p,
-        );
+        )?.find((a) => (state.scopeRecords.cursors[a.s]?.position ?? 0) >= a.p);
         if (acked) {
           out.push({
             message: `lock ${key} was acknowledged at ${acked.s}@${acked.p}, which the cursor has passed`,

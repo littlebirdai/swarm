@@ -15,7 +15,11 @@ import type {
   ScopeEvent,
   ScopeRequest,
 } from "../store/scope-sync-state";
-import { withReplayTimeout } from "./inbox-replay-lane";
+import {
+  withInboxReplayLane,
+  retireInboxSnapshot,
+  withReplayTimeout,
+} from "./inbox-replay-lane";
 import {
   resolveScopeComposition,
   ScopeConflicted,
@@ -54,6 +58,7 @@ type ScopeReplayPorts = {
   revoke(scope: string): Promise<void>;
   lifecycle(
     events: readonly { entity: string; id: string; event: string }[],
+    scope?: string,
   ): Promise<void>;
   freshness: ReturnType<typeof createScopeLogFreshness>;
 };
@@ -70,7 +75,7 @@ export function createScopeReplay(
 ) {
   const running = new Map<
     string,
-    { attempt: string; controller: AbortController }
+    { attempt: string; controller: AbortController; done: Promise<void> }
   >();
   const buffered = new Map<
     string,
@@ -162,13 +167,16 @@ export function createScopeReplay(
       },
       current: () => stillCurrent() && fresh(),
     });
-    if (!active.aborted) await ports.lifecycle(result.lifecycle);
+    if (!active.aborted) {
+      retireInboxSnapshot(convex as object, scope, result.position);
+      await ports.lifecycle(result.lifecycle, scope);
+    }
     if (result.settle) pages.delete(scope);
   }
 
   function withLifecycle(actions: ScopeSeenAction[]) {
     return actions.flatMap(({ action }) =>
-      action.entity_type === "scope" || action.entity_type === "member"
+      ["scope", "member", "session_owner"].includes(action.entity_type)
         ? [
             {
               entity: action.entity_type,
@@ -462,9 +470,10 @@ export function createScopeReplay(
     const combined = AbortSignal.any([controller.signal, signal]);
     const attempt = entry.attempt;
     const request = entry.request;
-    running.set(scope, { attempt, controller });
-    void withReplayTimeout(combined, (timed) =>
-      send(scope, entry!, request, timed),
+    const done = withReplayTimeout(combined, (timed) =>
+      withInboxReplayLane(convex as object, scope, timed, (lane) =>
+        send(scope, entry!, request, lane),
+      ),
     )
       .catch((error: unknown) => {
         if (!current(scope, attempt, request, combined)) return;
@@ -494,6 +503,7 @@ export function createScopeReplay(
         running.delete(scope);
         wake(scope);
       });
+    running.set(scope, { attempt, controller, done });
   }
 
   signal.addEventListener(
@@ -507,5 +517,10 @@ export function createScopeReplay(
     { once: true },
   );
 
-  return { wake };
+  async function drain(scope: string) {
+    wake(scope);
+    while (running.has(scope)) await running.get(scope)?.done;
+  }
+
+  return { wake, drain };
 }

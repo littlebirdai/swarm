@@ -10,7 +10,7 @@ import {
 import { asUser, serverTest } from "../../server/test-helpers/database.testkit";
 import { fixtureRows } from "../../server/test-helpers/rows.testkit";
 import { readScopeHeads } from "../hooks/sync-heads";
-import { catchUp, scopeMetaKey } from "../hooks/use-sync-change-feed";
+import { catchUp } from "../hooks/use-sync-change-feed";
 import { useInboxStore } from "../store/inboxStore";
 import { flushSyncPublishes } from "../store/syncTransaction";
 import { summarizeSyncProbe, timeSyncProbe } from "./sync-probe-timing";
@@ -90,7 +90,8 @@ export async function runLocalProbe(samples: number, timeoutMs: number) {
     let cursor = initialPosition;
     const store = useInboxStore.getState();
     store.syncTable("docs", [row], { isDelta: true });
-    store.recordSyncMeta(scopeMetaKey(scopeKey), { cursor });
+    store.syncTable("currentUser", { _id: ownerId });
+    await catchUp(owner, setupTimeout, { scopes: [scopeKey] });
     flushSyncPublishes();
 
     const results = [];
@@ -145,7 +146,7 @@ export async function runLocalProbe(samples: number, timeoutMs: number) {
         const state = useInboxStore.getState();
         if (
           state.docs[String(id)]?.title !== title ||
-          state.syncMeta[scopeMetaKey(scopeKey)]?.cursor !== position
+          state.scopeRecords.cursors[scopeKey]?.position !== position
         )
           throw new Error("Probe edit did not reach the client store");
         cursor = position;

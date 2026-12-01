@@ -9,7 +9,7 @@ import {
   applyInboxListPayload,
   LIST_INBOX_SESSIONS_ARGS,
 } from "../hooks/useLiveInboxSessions";
-import { catchUp, scopeMetaKey } from "../hooks/use-sync-change-feed";
+import { catchUp } from "../hooks/use-sync-change-feed";
 import { useInboxStore } from "../store/inboxStore";
 import { flushSyncPublishes } from "../store/syncTransaction";
 
@@ -49,7 +49,8 @@ if (mode === "snapshot") {
   assert.deepEqual(snapshot.checkpoint, { scope, position: 0 });
 }
 applyInboxListPayload(snapshot);
-useInboxStore.getState().recordSyncMeta(scopeMetaKey(scope), { cursor: 0 });
+useInboxStore.getState().syncTable("currentUser", { _id: viewer });
+await catchUp(owner, undefined, { scopes: [scope] });
 
 const stats = new Map<
   string,

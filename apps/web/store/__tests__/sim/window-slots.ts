@@ -244,6 +244,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/persistence/sqlite/storage-health.ts:listeners": IDB,
   "store/followerPersistence.ts:replicated": "transient",
   "store/persistence/shared-outbox.ts:active": "window",
+  "hooks/use-sync-change-feed.ts:sessions": "window",
+  "store/idb-collection-diff.ts:authorizedDeletes": DISK_LEDGER,
   "store/persistence/idb-liveness-lane.ts:lane": IDB,
   "store/cache-events.ts:REPORTED": CONSTANT,
   "store/idb-collection-diff.ts:snapshotDrops": DISK_LEDGER,
@@ -378,9 +380,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   },
   "hooks/reconcileCrawl.ts:states": "window",
   "hooks/useBootstrapCollection.ts:done": "window",
-  "hooks/use-sync-change-feed.ts:cargoSupported": "window",
-  "hooks/use-sync-change-feed.ts:applyTally": "window",
-  "hooks/use-sync-change-feed.ts:flushTimer": "window",
   "hooks/syncWake.ts:listeners": NO_REACT,
   "hooks/useCoarseNow.ts:_clocks": {
     shared:

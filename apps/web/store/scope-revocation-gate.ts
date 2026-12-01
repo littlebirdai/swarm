@@ -1,20 +1,20 @@
 import type { Patch } from "mutative";
 import { revokedFeedKeys } from "./scope-revocation-tables";
+import { isKnownHomeScope, revokedScopeOfRow } from "./scope-row-home";
+import { isSubscribed, type ScopeEntry } from "./scope-sync-state";
 import {
-  isKnownHomeScope,
-  revokedScopeOfRow,
-  revokedScopeOfThread,
-} from "./scope-row-home";
-import {
-  transitionScopeState,
-  type ScopeMachineEntry,
-} from "./slices/scope-subscription-machine";
+  rowScopes,
+  type HeldScopeRows,
+  type ScopeCollection,
+} from "./scope-replay-rows";
 
 const REVOCATION_GATED: Readonly<Record<string, true>> = {
   tasks: true,
   docs: true,
   plans: true,
   chatMessages: true,
+  chatReactions: true,
+  chatThreadSummaries: true,
   projects: true,
   docDetails: true,
   taskComments: true,
@@ -24,71 +24,61 @@ export function isRevocationGated(collection: string): boolean {
   return REVOCATION_GATED[collection] === true;
 }
 
-const EMPTY_REVOCATIONS: Record<string, unknown> = {};
-const EMPTY_MACHINE: Record<string, ScopeMachineEntry> = {};
-const revokedScopesMemo = new WeakMap<
-  object,
-  WeakMap<object, WeakMap<object, ReadonlySet<string> | null>>
->();
-
-function computeRevokedScopes(
-  published: Record<string, unknown>,
-  denied: Record<string, unknown>,
-  machine?: Record<string, ScopeMachineEntry>,
-): ReadonlySet<string> | null {
-  let out: Set<string> | null = null;
-  for (const map of [published, denied]) {
-    for (const scope in map) {
-      if (scope.startsWith("user:") || !isKnownHomeScope(scope)) continue;
-      (out ??= new Set()).add(scope);
-    }
-  }
-  if (machine) {
-    for (const [scope, entry] of Object.entries(machine)) {
-      if (scope.startsWith("user:") || !isKnownHomeScope(scope)) continue;
-      const check = transitionScopeState(entry, { type: "LATE_COMMIT" });
-      if (check.effects.some((e) => e.type === "VETO_COMMIT")) {
-        (out ??= new Set()).add(scope);
-      }
-    }
-  }
-  return out;
-}
-
-export function activeRevokedScopes(state: {
-  scopeRevocations?: Record<string, number>;
-  scopeSubscriptions?: { denied?: Record<string, unknown> };
-  scopeMachine?: Record<string, ScopeMachineEntry>;
+type RevocationState = {
+  scopeMachine?: Record<string, ScopeEntry>;
   tasks?: Record<string, unknown>;
-}): ReadonlySet<string> | null {
-  const published = state.scopeRevocations ?? EMPTY_REVOCATIONS;
-  const denied = state.scopeSubscriptions?.denied ?? EMPTY_REVOCATIONS;
-  const machine = state.scopeMachine ?? EMPTY_MACHINE;
-  let byDenied = revokedScopesMemo.get(published);
-  if (!byDenied) {
-    byDenied = new WeakMap();
-    revokedScopesMemo.set(published, byDenied);
-  }
-  let byMachine = byDenied.get(denied);
-  if (!byMachine) {
-    byMachine = new WeakMap();
-    byDenied.set(denied, byMachine);
-  }
-  if (byMachine.has(machine)) return byMachine.get(machine) ?? null;
-  const out = computeRevokedScopes(published, denied, machine);
-  byMachine.set(machine, out);
-  return out;
+  currentUser?: { _id?: string };
+};
+
+const revokedScopesMemo = new WeakMap<object, ReadonlySet<string> | null>();
+
+export function activeRevokedScopes(
+  state: RevocationState,
+): ReadonlySet<string> | null {
+  const machine = state.scopeMachine;
+  if (!machine) return null;
+  const cached = revokedScopesMemo.get(machine);
+  if (cached !== undefined) return cached;
+  const revoked = Object.keys(machine).filter(
+    (scope) => isKnownHomeScope(scope) && machine[scope].tombstoned,
+  );
+  const result = revoked.length ? new Set(revoked) : null;
+  revokedScopesMemo.set(machine, result);
+  return result;
 }
 
 function stateRowRevokedScope(
-  state: { tasks?: Record<string, unknown> },
+  state: RevocationState,
   collection: string,
   row: any,
   revoked: ReadonlySet<string>,
 ): string | null {
-  return collection === "taskComments"
-    ? revokedScopeOfThread(state.tasks?.[String(row?._id)], revoked)
-    : revokedScopeOfRow(collection, row, revoked);
+  const kind =
+    collection === "taskComments"
+      ? "tasks"
+      : collection === "docDetails"
+        ? "docs"
+        : collection;
+  const source =
+    collection === "taskComments" ? state.tasks?.[String(row?._id)] : row;
+  if (!source || typeof source !== "object") return null;
+  const claims = rowScopes(
+    {
+      collection: kind as ScopeCollection,
+      id: String(row?._id),
+      row: source as any,
+    },
+    state as HeldScopeRows,
+    state.currentUser?._id ?? "",
+  );
+  if (
+    claims.some(
+      (scope) =>
+        !revoked.has(scope) && isSubscribed(state.scopeMachine?.[scope]),
+    )
+  )
+    return null;
+  return claims.find((scope) => revoked.has(scope)) ?? null;
 }
 
 export function rowInRevokedScope(
@@ -161,10 +151,7 @@ function gatedIds(
   const consider = (key: string, id: string) => {
     const row = nextState[key]?.[id];
     if (!row || typeof row !== "object") return;
-    const scope =
-      key === "taskComments"
-        ? revokedScopeOfThread(nextState.tasks?.[id], revoked)
-        : revokedScopeOfRow(key, row, revoked);
+    const scope = stateRowRevokedScope(nextState, key, row, revoked);
     if (!scope) return;
     out ??= new Map();
     let ids = out.get(key);
@@ -265,8 +252,6 @@ export function gateRevokedCommit(commit: {
   );
   if (!hits)
     return derivedChanged ? { nextState: next, patches: derived } : null;
-  const now = Date.now();
-  const pending: Record<string, any> = { ...(next.pending ?? {}) };
   const extra: Patch[] = [];
   for (const [parent, detail] of DETAIL_OF_GATED_PARENT) {
     const parents = hits.get(parent);
@@ -280,15 +265,12 @@ export function gateRevokedCommit(commit: {
   }
   for (const [key, ids] of hits) {
     const rows = { ...next[key] };
-    for (const [id, scope] of ids) {
+    for (const id of ids.keys()) {
       delete rows[id];
-      pending[`${key}:${id}`] = { type: "exclude", ts: now, scope };
       extra.push({ op: "remove", path: [key, id] });
     }
     next[key] = rows;
   }
-  next.pending = pending;
-  extra.push({ op: "replace", path: ["pending"], value: pending });
   return { nextState: next, patches: [...derived, ...extra] };
 }
 

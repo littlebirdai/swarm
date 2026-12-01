@@ -7,7 +7,7 @@
 // vouches for (found by the multi-window simulation, 2026-09-02).
 export const REPLICATED_EPHEMERAL_KEYS = [
   "sessionsProjection",
-  "scopeRevocations",
+  "scopeMachine",
 ] as const;
 
 export function isReplicatedEphemeralKey(key: string): boolean {

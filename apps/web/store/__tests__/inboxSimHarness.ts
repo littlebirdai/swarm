@@ -71,7 +71,6 @@ import {
 import {
   applyEntityIds,
   emptyIdsByCollection,
-  scopeMetaKey,
 } from "../../hooks/use-sync-change-feed";
 import { startInboxDigestCompare } from "../../hooks/useInboxDigestCompare";
 import { LIST_INBOX_SESSIONS_ARGS } from "../../hooks/useLiveInboxSessions";
@@ -487,14 +486,22 @@ export class Replica {
   /** The user scope's log cursor (0 when the window holds none). */
   get cursor(): number {
     return (
-      this.window.store.getState().syncMeta[scopeMetaKey(ME_SCOPE)]?.cursor ?? 0
+      this.window.store.getState().scopeRecords.cursors[ME_SCOPE]?.position ?? 0
     );
   }
   set cursor(position: number) {
     runInWindowSync(this.window, () => {
       const s = useInboxStore.getState();
-      s.clearSyncMeta(scopeMetaKey(ME_SCOPE));
-      s.recordSyncMeta(scopeMetaKey(ME_SCOPE), { cursor: position });
+      s.restoreScopeReplay(
+        {
+          ...s.scopeRecords,
+          cursors: {
+            ...s.scopeRecords.cursors,
+            [ME_SCOPE]: { position, v: 1 },
+          },
+        },
+        s.scopeMachine,
+      );
     });
   }
   get online(): boolean {

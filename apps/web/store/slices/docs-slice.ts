@@ -134,104 +134,119 @@ export function createDocsSlice(): DocsSlice {
           : undefined;
     }) as unknown as DocsSliceActions["createDoc"],
 
-    moveDoc: asyncAction(function (
-      this: DocsDraft,
-      id: string,
-      parentId?: string,
-      sortOrder?: number,
-    ) {
-      const doc = this.docs[id] as any;
-      if (doc) {
-        doc.parent_id = parentId;
-        if (sortOrder !== undefined) doc.sort_order = sortOrder;
-      }
-    }) as unknown as DocsSliceActions["moveDoc"],
-
-    updateDoc: action(function (
-      this: DocsDraft,
-      id: string,
-      fields: {
-        content?: string;
-        title?: string;
-        doc_type?: string;
-        labels?: string[];
-        overflow?: string;
+    moveDoc: asyncAction(
+      function (
+        this: DocsDraft,
+        id: string,
+        parentId?: string,
+        sortOrder?: number,
+      ) {
+        const doc = this.docs[id] as any;
+        if (doc) {
+          doc.parent_id = parentId;
+          if (sortOrder !== undefined) doc.sort_order = sortOrder;
+        }
       },
-    ) {
-      if (!this.docDetails[id])
-        deferredCache.noteDeferredDocEdit(id, Object.keys(fields));
-      let changed = false;
-      if (this.docs[id]) {
-        if (
-          fields.content !== undefined &&
-          fields.content !== this.docs[id].content
-        ) {
-          this.docs[id].content = fields.content;
-          changed = true;
-        }
-        if (
-          fields.title !== undefined &&
-          fields.title !== this.docs[id].title
-        ) {
-          this.docs[id].title = fields.title;
-          changed = true;
-        }
-        if (
-          fields.doc_type !== undefined &&
-          fields.doc_type !== (this.docs[id] as any).doc_type
-        ) {
-          (this.docs[id] as any).doc_type = fields.doc_type;
-          changed = true;
-        }
-        if (fields.labels !== undefined) {
-          (this.docs[id] as any).labels = fields.labels;
-          changed = true;
-        }
-        if (fields.overflow !== undefined) {
-          (this.docs[id] as any).overflow = fields.overflow;
-          changed = true;
-        }
-        if (changed) this.docs[id].updated_at = Date.now();
-      }
-      if (this.docDetails[id]) {
-        if (fields.content !== undefined)
-          this.docDetails[id].content = fields.content;
-        if (fields.title !== undefined)
-          this.docDetails[id].title = fields.title;
-        if (fields.doc_type !== undefined)
-          (this.docDetails[id] as any).doc_type = fields.doc_type;
-        if (fields.labels !== undefined)
-          (this.docDetails[id] as any).labels = fields.labels;
-        if (fields.overflow !== undefined)
-          (this.docDetails[id] as any).overflow = fields.overflow;
-        if (changed) this.docDetails[id].updated_at = Date.now();
-      }
-    }) as unknown as DocsSliceActions["updateDoc"],
+      {
+        targets: (_state, id, parent) =>
+          parent ? [`docs:${id}`, `docs:${parent}`] : [`docs:${id}`],
+      },
+    ) as unknown as DocsSliceActions["moveDoc"],
 
-    pinDoc: action(function (this: DocsDraft, id: string, pinned: boolean) {
-      if (!this.docDetails[id])
-        deferredCache.noteDeferredDocEdit(id, ["pinned"]);
-      if (this.docs[id]) this.docs[id].pinned = pinned;
-      if (this.docDetails[id]) (this.docDetails[id] as any).pinned = pinned;
-    }) as unknown as DocsSliceActions["pinDoc"],
+    updateDoc: action(
+      function (
+        this: DocsDraft,
+        id: string,
+        fields: {
+          content?: string;
+          title?: string;
+          doc_type?: string;
+          labels?: string[];
+          overflow?: string;
+        },
+      ) {
+        if (!this.docDetails[id])
+          deferredCache.noteDeferredDocEdit(id, Object.keys(fields));
+        let changed = false;
+        if (this.docs[id]) {
+          if (
+            fields.content !== undefined &&
+            fields.content !== this.docs[id].content
+          ) {
+            this.docs[id].content = fields.content;
+            changed = true;
+          }
+          if (
+            fields.title !== undefined &&
+            fields.title !== this.docs[id].title
+          ) {
+            this.docs[id].title = fields.title;
+            changed = true;
+          }
+          if (
+            fields.doc_type !== undefined &&
+            fields.doc_type !== (this.docs[id] as any).doc_type
+          ) {
+            (this.docs[id] as any).doc_type = fields.doc_type;
+            changed = true;
+          }
+          if (fields.labels !== undefined) {
+            (this.docs[id] as any).labels = fields.labels;
+            changed = true;
+          }
+          if (fields.overflow !== undefined) {
+            (this.docs[id] as any).overflow = fields.overflow;
+            changed = true;
+          }
+          if (changed) this.docs[id].updated_at = Date.now();
+        }
+        if (this.docDetails[id]) {
+          if (fields.content !== undefined)
+            this.docDetails[id].content = fields.content;
+          if (fields.title !== undefined)
+            this.docDetails[id].title = fields.title;
+          if (fields.doc_type !== undefined)
+            (this.docDetails[id] as any).doc_type = fields.doc_type;
+          if (fields.labels !== undefined)
+            (this.docDetails[id] as any).labels = fields.labels;
+          if (fields.overflow !== undefined)
+            (this.docDetails[id] as any).overflow = fields.overflow;
+          if (changed) this.docDetails[id].updated_at = Date.now();
+        }
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ) as unknown as DocsSliceActions["updateDoc"],
 
-    archiveDoc: action(function (this: DocsDraft, id: string) {
-      deferredCache.noteDeferredDocEdit(id, "archive");
-      delete this.docs[id];
-      delete this.docDetails[id];
-    }) as unknown as DocsSliceActions["archiveDoc"],
+    pinDoc: action(
+      function (this: DocsDraft, id: string, pinned: boolean) {
+        if (!this.docDetails[id])
+          deferredCache.noteDeferredDocEdit(id, ["pinned"]);
+        if (this.docs[id]) this.docs[id].pinned = pinned;
+        if (this.docDetails[id]) (this.docDetails[id] as any).pinned = pinned;
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ) as unknown as DocsSliceActions["pinDoc"],
 
-    restoreArchivedDoc: action(function (
-      _id: string,
-    ) {}) as DocsSliceActions["restoreArchivedDoc"],
+    archiveDoc: action(
+      function (this: DocsDraft, id: string) {
+        deferredCache.noteDeferredDocEdit(id, "archive");
+        delete this.docs[id];
+        delete this.docDetails[id];
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ) as unknown as DocsSliceActions["archiveDoc"],
+
+    restoreArchivedDoc: action(function (_id: string) {}, {
+      targets: (_state, id) => [`docs:${id}`],
+    }) as DocsSliceActions["restoreArchivedDoc"],
 
     dropDocDetail: sync(function (this: DocsDraft, id: string) {
       if (this.docDetails[id]) delete this.docDetails[id];
     }),
 
-    promoteDocToPlan: asyncAction(function (
-      this: DocsDraft,
-      _docId: string,
-    ) {}) as unknown as DocsSliceActions["promoteDocToPlan"],
+    promoteDocToPlan: asyncAction(
+      function (this: DocsDraft, _docId: string) {},
+      { targets: (_state, id) => [`docs:${id}`] },
+    ) as unknown as DocsSliceActions["promoteDocToPlan"],
   };
 }

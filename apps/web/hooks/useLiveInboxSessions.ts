@@ -8,7 +8,6 @@ import {
   claimsViewer,
   isConvexId,
 } from "../store/inboxStore";
-import { scopeMetaKey } from "./use-sync-change-feed";
 import { settleDisownClaims } from "./sync-feed-rows";
 export { settleDisownClaims } from "./sync-feed-rows";
 import { coverInboxSnapshot } from "./inbox-replay-lane";
@@ -149,7 +148,7 @@ export function useLiveInboxSessions(logSnapshot = false) {
   const cursorReady = useInboxStore(
     (state) =>
       scope !== null &&
-      state.syncMeta[scopeMetaKey(scope)]?.cursor !== undefined,
+      state.scopeRecords.cursors[scope]?.position !== undefined,
   );
   const reset = useInboxStore((state) =>
     scope ? (state.crawlResets[scope] ?? 0) : 0,
@@ -176,7 +175,7 @@ export function useLiveInboxSessions(logSnapshot = false) {
         const { position } = data.checkpoint;
         const currentState = () => {
           const state = useInboxStore.getState();
-          const cursor = state.syncMeta[scopeMetaKey(scope)]?.cursor;
+          const cursor = state.scopeRecords.cursors[scope]?.position;
           if (
             signal.aborted ||
             `user:${state.currentUser?._id}` !== scope ||

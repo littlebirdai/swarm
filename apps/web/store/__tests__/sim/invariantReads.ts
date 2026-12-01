@@ -21,7 +21,6 @@ import {
 } from "@codecast/convex/convex/syncLog";
 import type { SimBackend } from "@codecast/convex/convex/simBackend.testing";
 import { canonical } from "@codecast/org/orgChange";
-import { syncLogScopeMetaKey } from "../../inboxStore";
 import {
   REGISTERED_FEEDS,
   REPLICATION_CLASSIFICATION,
@@ -145,13 +144,11 @@ export async function cursorLag(
   w: InvariantWindow,
 ): Promise<{ message: string; held: boolean }[]> {
   const state = w.store.getState();
-  const meta = state.syncMeta as Record<string, { cursor?: number }>;
-  const prefix = syncLogScopeMetaKey("");
-  const scopes = new Set(Object.keys(state.scopeSubscriptions.active));
-  for (const [key, value] of Object.entries(meta)) {
-    if (key.startsWith(prefix) && value?.cursor !== undefined)
-      scopes.add(key.slice(prefix.length));
-  }
+  const cursors = state.scopeRecords.cursors;
+  const scopes = new Set([
+    ...Object.keys(state.scopeSubscriptions.active),
+    ...Object.keys(cursors),
+  ]);
   const heads = new Map<string, number>();
   const client = asUser(world, userOf(w));
   for (const batch of chunkIds([...scopes], MAX_SYNC_HEAD_SCOPES)) {
@@ -163,19 +160,17 @@ export async function cursorLag(
   }
   const out: { message: string; held: boolean }[] = [];
   for (const [scope, head] of heads) {
-    const cursor = meta[syncLogScopeMetaKey(scope)]?.cursor;
+    const cursor = cursors[scope]?.position;
     if (cursor !== head)
       out.push({
         message: `scope ${scope}: cursor ${cursor ?? "(none)"}, head ${head}`,
         held: true,
       });
   }
-  for (const [k, v] of Object.entries(meta)) {
-    if (!k.startsWith(prefix) || v?.cursor === undefined) continue;
-    const scope = k.slice(prefix.length);
+  for (const [scope, value] of Object.entries(cursors)) {
     if (!heads.has(scope))
       out.push({
-        message: `scope ${scope} is not held, yet its cursor is ${v.cursor}`,
+        message: `scope ${scope} is not held, yet its cursor is ${value.position}`,
         held: false,
       });
   }

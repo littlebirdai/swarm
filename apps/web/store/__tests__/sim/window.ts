@@ -45,11 +45,7 @@ import type {
   SimClient,
 } from "@codecast/convex/convex/simBackend.testing";
 import type { OutboxEntry } from "@platform/engine";
-import {
-  placeInboxRows,
-  useInboxStore,
-  syncLogScopeMetaKey,
-} from "../../inboxStore";
+import { placeInboxRows, useInboxStore } from "../../inboxStore";
 import {
   deliveryReceiptRequests,
   settleDeliveryReceipts,
@@ -299,12 +295,7 @@ export class SimWindow implements RealmWindow {
           );
           return receipts.length ? { receipts } : "skip";
         },
-        (data) =>
-          settleDeliveryReceipts(
-            useInboxStore.getState(),
-            data,
-            syncLogScopeMetaKey,
-          ),
+        (data) => settleDeliveryReceipts(useInboxStore.getState(), data),
       );
       if (this.role === "host") this.startHost();
     });
