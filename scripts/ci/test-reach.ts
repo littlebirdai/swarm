@@ -19,7 +19,7 @@
 // per area, and its crossing tests.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import {
   readWorkspaces,
   workspaceDirectories,
@@ -114,6 +114,24 @@ const ROOT_ALIAS_PACKAGES = [...WORKSPACE_DIRS.values()].filter((dir) => {
   );
 });
 
+const PATH_ALIASES = new Map(
+  [...WORKSPACE_DIRS.values()].map((dir) => {
+    const tsconfig = join(ROOT, dir, "tsconfig.json");
+    const paths = existsSync(tsconfig)
+      ? /"paths"\s*:\s*\{([^}]*)\}/.exec(readFileSync(tsconfig, "utf8"))?.[1]
+      : undefined;
+    const aliases = [...(paths ?? "").matchAll(/"([^"]+)"\s*:/g)]
+      .map((match) => match[1].replace(/\/\*$/, ""))
+      .filter((alias) => alias !== "@");
+    return [dir, aliases] as const;
+  }),
+);
+
+function pathAliasesOf(fromFile: string): string[] {
+  const workspace = relative(ROOT, fromFile).split("/").slice(0, 2).join("/");
+  return PATH_ALIASES.get(workspace) ?? [];
+}
+
 function resolveFile(spec: string, fromDir: string): string | null {
   try {
     const resolved = Bun.resolveSync(spec, fromDir);
@@ -143,9 +161,32 @@ export function resolveImport(spec: string, fromFile: string): string | null {
       return resolveFile(join(dir, spec.slice(2)), dir);
     }
   }
+  if (
+    !spec.startsWith(".") &&
+    !spec.startsWith("/") &&
+    !pathAliasesOf(fromFile).some(
+      (alias) => spec === alias || spec.startsWith(`${alias}/`),
+    )
+  )
+    return null;
   const resolved = resolveFile(spec, dirname(fromFile));
   if (!resolved || resolved.includes("/node_modules/")) return null;
   return resolved;
+}
+
+export function importedPath(spec: string, fromFile: string): string | null {
+  const workspace = workspaceImport(WORKSPACES, spec);
+  if (workspace)
+    return workspace.target ? resolve(workspace.dir, workspace.target) : null;
+  if (spec.startsWith("@/")) {
+    const workspace = relative(ROOT, fromFile).split("/").slice(0, 2).join("/");
+    return ROOT_ALIAS_PACKAGES.includes(workspace)
+      ? join(ROOT, workspace, spec.slice(2))
+      : null;
+  }
+  if (spec.startsWith(".") || spec.startsWith("/"))
+    return resolve(dirname(fromFile), spec);
+  return null;
 }
 
 const transpilers = new Map<string, Bun.Transpiler>();

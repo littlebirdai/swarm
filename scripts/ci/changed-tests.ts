@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import {
   CODE_EXT,
+  importedPath,
   importsOf,
   PLATFORM_MARKER,
   READS_DISK,
@@ -36,15 +37,13 @@ function git(args: string[], cwd: string): string | null {
   return result.exitCode === 0 ? result.stdout.toString() : null;
 }
 
-function lines(output: string | null): string[] {
-  return (output ?? "").split("\n").filter(Boolean);
+function paths(output: string | null): string[] {
+  return (output ?? "").split("\0").filter(Boolean);
 }
 
 export function listTestFiles(root = ROOT): string[] {
-  return lines(
-    git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], root)
-      ?.split("\0")
-      .join("\n") ?? null,
+  return paths(
+    git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], root),
   )
     .filter(
       (file) =>
@@ -58,14 +57,23 @@ export function listTestFiles(root = ROOT): string[] {
 
 export function changedFiles(base: string | null, root = ROOT): string[] {
   const ref = base ?? "origin/main";
-  const mergeBase = lines(git(["merge-base", ref, "HEAD"], root))[0];
+  const mergeBase = git(["merge-base", ref, "HEAD"], root)?.trim() || null;
   if (base && !mergeBase) throw new Error(`No merge base with ${base}`);
   const diff = git(
-    ["diff", "--name-only", "--no-renames", mergeBase ?? "HEAD"],
+    ["diff", "-z", "--name-only", "--no-renames", mergeBase ?? "HEAD"],
     root,
   );
-  const untracked = git(["ls-files", "--others", "--exclude-standard"], root);
-  return [...new Set([...lines(diff), ...lines(untracked)])].sort();
+  const untracked = git(
+    ["ls-files", "-z", "--others", "--exclude-standard"],
+    root,
+  );
+  return [...new Set([...paths(diff), ...paths(untracked)])].sort();
+}
+
+const MISSING = "missing:";
+
+function missingKey(path: string): string {
+  return MISSING + path.replace(/\.([cm]?[jt]sx?)$/, "");
 }
 
 type Node = { deps: string[]; text: string | null; readsDisk: boolean };
@@ -116,7 +124,13 @@ export class TestGraph {
     node.readsDisk = READS_DISK.test(node.text);
     for (const spec of importsOf(file, node.text)) {
       const target = this.resolve(spec, file);
-      if (target) node.deps.push(target);
+      if (target && !target.endsWith(`${sep}package.json`)) {
+        node.deps.push(target);
+        continue;
+      }
+      const path = importedPath(spec, file);
+      if (path && !existsSync(path)) node.deps.push(missingKey(path));
+      else if (target) node.deps.push(target);
     }
     return node;
   }
@@ -146,10 +160,16 @@ export class TestGraph {
     const chains = new Map<string, string[]>();
     const queue: string[] = [];
     for (const file of changed) {
-      const key = file.startsWith(`${PLATFORM_MARKER}${sep}`)
-        ? PLATFORM_MARKER
-        : file;
-      if (!chains.has(key)) {
+      const keys = [
+        file.startsWith(`${PLATFORM_MARKER}${sep}`) ? PLATFORM_MARKER : file,
+      ];
+      if (!existsSync(file)) {
+        keys.push(missingKey(file));
+        if (/^index\./.test(basename(file)))
+          keys.push(missingKey(dirname(file)));
+      }
+      for (const key of keys) {
+        if (chains.has(key)) continue;
         chains.set(key, [file]);
         queue.push(key);
       }
@@ -206,6 +226,7 @@ export class TestGraph {
         files: new Set<string>(),
         dirs: new Set<string>(),
         partials: new Set<string>(),
+        bases: new Set<string>(),
         literals: new Set<string>(),
       };
       const bases = [this.root];
@@ -217,8 +238,9 @@ export class TestGraph {
         for (const path of reads.partials) merged.partials.add(path);
         for (const literal of reads.literals) merged.literals.add(literal);
         bases.push(dirname(file), ...reads.bases);
+        for (const base of reads.bases) merged.bases.add(base);
       }
-      result = resolveLiterals(this.root, merged, bases);
+      result = resolveLiterals(this.evaluator.kindOf, this.root, merged, bases);
     }
     this.readsCache.set(test, result);
     return result;

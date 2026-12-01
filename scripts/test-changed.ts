@@ -55,19 +55,46 @@ function runDir(test: string): string {
   return ".";
 }
 
+const SEPARATE_GROUPS: Array<{ dir: string; prefix: string; flags: string[] }> =
+  [
+    {
+      dir: "apps/cli",
+      prefix: "apps/cli/src/computer/",
+      flags: ["--isolate", "--path-ignore-patterns="],
+    },
+  ];
+
+const GROUP_FLAGS: Record<string, string[]> = {
+  "apps/cli": ["--parallel", "--timeout=20000"],
+};
+
+function groupOf(test: string): { key: string; dir: string; flags: string[] } {
+  const separate = SEPARATE_GROUPS.find(({ prefix }) =>
+    test.startsWith(prefix),
+  );
+  if (separate)
+    return { key: separate.prefix, dir: separate.dir, flags: separate.flags };
+  const dir = runDir(test);
+  const flags =
+    GROUP_FLAGS[dir] ?? SUITES.find((suite) => suite.dir === dir)?.flags ?? [];
+  return { key: dir, dir, flags };
+}
+
 export function runGroups(selections: Selection[]): RunGroup[] {
   const groups = new Map<string, RunGroup>();
   for (const { test } of selections) {
-    const dir = runDir(test);
-    let group = groups.get(dir);
+    const { key, dir, flags } = groupOf(test);
+    let group = groups.get(key);
     if (!group) {
-      const flags = SUITES.find((suite) => suite.dir === dir)?.flags ?? [];
       group = { dir, flags, files: [] };
-      groups.set(dir, group);
+      groups.set(key, group);
     }
     group.files.push(`./${relative(join(ROOT, dir), join(ROOT, test))}`);
   }
-  return [...groups.values()].sort((a, b) => a.dir.localeCompare(b.dir));
+  return [...groups.values()].sort(
+    (a, b) =>
+      a.dir.localeCompare(b.dir) || a.files[0].localeCompare(b.files[0]),
+  );
 }
 
 async function main(): Promise<number> {

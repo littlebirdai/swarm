@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,6 +26,7 @@ write("package.json", "{}");
 write("src/a.ts", "export const a = 1;\n");
 write("src/b.ts", 'import { a } from "./a";\nexport const b = a + 1;\n');
 write("lib/deep/x.ts", "export const x = 1;\n");
+const willDelete = write("src/will-delete.ts", "export const gone = 1;\n");
 write(
   "src/test-helpers/source.ts",
   [
@@ -60,6 +62,18 @@ const tests = [
     'import { readSource } from "./test-helpers/source";\nexpect(readSource("src/a.ts")).toContain("a");\n',
   ),
   write("src/other.test.ts", 'test("other", () => {});\n'),
+  write(
+    "src/deleted-read.guard.test.ts",
+    [
+      'import { readFileSync } from "node:fs";',
+      'import { join } from "node:path";',
+      'const text = readFileSync(join(import.meta.dir, "will-delete.ts"), "utf8");',
+    ].join("\n"),
+  ),
+  write(
+    "src/deleted-import.test.ts",
+    'import { gone } from "./will-delete";\ntest("gone", () => expect(gone).toBe(1));\n',
+  ),
 ];
 const graph = new TestGraph(tests, root);
 
@@ -103,6 +117,21 @@ describe("TestGraph.select", () => {
   test("selects a changed test file and nothing for a file no test reaches", () => {
     expect(selected(["src/other.test.ts"])).toEqual(["src/other.test.ts"]);
     expect(selected(["docs/unrelated.md"])).toEqual([]);
+  });
+});
+
+describe("a deleted source file", () => {
+  test("selects the tests that read it as text and the tests that import it", () => {
+    unlinkSync(willDelete);
+    const fresh = new TestGraph(tests, root);
+    expect(
+      fresh
+        .select(["src/will-delete.ts"])
+        .map(({ test, reasons }) => [test, reasons.map(({ kind }) => kind)]),
+    ).toEqual([
+      ["src/deleted-import.test.ts", ["imports"]],
+      ["src/deleted-read.guard.test.ts", ["reads"]],
+    ]);
   });
 });
 
@@ -152,11 +181,21 @@ describe("test-changed command line", () => {
       runGroups([
         { test: "apps/web/lib/x.test.ts", reasons: [] },
         { test: "apps/cli/src/y.test.ts", reasons: [] },
+        { test: "apps/cli/src/computer/batch.test.ts", reasons: [] },
         { test: "scripts/ci/z.test.ts", reasons: [] },
       ]),
     ).toEqual([
       { dir: ".", flags: [], files: ["./scripts/ci/z.test.ts"] },
-      { dir: "apps/cli", flags: ["--parallel"], files: ["./src/y.test.ts"] },
+      {
+        dir: "apps/cli",
+        flags: ["--isolate", "--path-ignore-patterns="],
+        files: ["./src/computer/batch.test.ts"],
+      },
+      {
+        dir: "apps/cli",
+        flags: ["--parallel", "--timeout=20000"],
+        files: ["./src/y.test.ts"],
+      },
       {
         dir: "apps/web",
         flags: ["--parallel=2", "--timeout=20000"],

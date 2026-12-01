@@ -78,6 +78,9 @@ describe("resolveImport", () => {
     expect(resolveImport("node:fs", from)).toBeNull();
     expect(resolveImport("bun:test", from)).toBeNull();
     expect(resolveImport("react", from)).toBeNull();
+    expect(resolveImport("next/link", from)).toBe(
+      join(ROOT, "apps/web/src/compat/next-link.tsx"),
+    );
   });
 });
 

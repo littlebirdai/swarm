@@ -77,6 +77,7 @@ type Scope = {
 export class PathEvaluator {
   private scopes = new Map<string, Scope>();
   private exportCache = new Map<string, PathValue | null>();
+  readonly kindOf: PathKind = pathKinds();
 
   constructor(
     private readonly root: string,
@@ -413,19 +414,24 @@ export function packageDir(root: string, file: string): string {
 
 const PATH_LIKE = /^[\w@.$-][\w@.$/-]*$/;
 
-const kinds = new Map<string, "file" | "dir" | null>();
+const FILE_NAME = /\.[A-Za-z0-9]+$/;
 
-function kindOf(path: string): "file" | "dir" | null {
-  let kind = kinds.get(path);
-  if (kind !== undefined) return kind;
-  try {
-    const stat = statSync(path);
-    kind = stat.isFile() ? "file" : stat.isDirectory() ? "dir" : null;
-  } catch {
-    kind = null;
-  }
-  kinds.set(path, kind);
-  return kind;
+export type PathKind = (path: string) => "file" | "dir" | null;
+
+export function pathKinds(): PathKind {
+  const kinds = new Map<string, "file" | "dir" | null>();
+  return (path) => {
+    let kind = kinds.get(path);
+    if (kind !== undefined) return kind;
+    try {
+      const stat = statSync(path);
+      kind = stat.isFile() ? "file" : stat.isDirectory() ? "dir" : null;
+    } catch {
+      kind = null;
+    }
+    kinds.set(path, kind);
+    return kind;
+  };
 }
 
 function inside(root: string, path: string): boolean {
@@ -435,7 +441,11 @@ function inside(root: string, path: string): boolean {
   );
 }
 
-function existingDirPrefix(root: string, path: string): string {
+function existingDirPrefix(
+  kindOf: PathKind,
+  root: string,
+  path: string,
+): string {
   for (let dir = path; dir.startsWith(root); dir = dirname(dir)) {
     if (kindOf(dir) === "dir") return dir;
     if (dir === root) break;
@@ -559,6 +569,7 @@ export function pathReads(
   text: string,
 ): FileReads {
   const scope = evaluator.scopeOf(file, text);
+  const kindOf = evaluator.kindOf;
   const reads: FileReads = {
     files: new Set(),
     dirs: new Set(),
@@ -573,7 +584,7 @@ export function pathReads(
         value.text.endsWith("/") ? value.text : dirname(value.text),
       );
       if (!inside(root, dir) && dir !== root) return;
-      const prefix = existingDirPrefix(root, dir);
+      const prefix = existingDirPrefix(kindOf, root, dir);
       if (scans) reads.dirs.add(prefix);
       else reads.partials.add(prefix);
       return;
@@ -581,7 +592,8 @@ export function pathReads(
     const path = resolve(value.text);
     if (!inside(root, path) && path !== root) return;
     const kind = kindOf(path);
-    if (kind === "file") reads.files.add(path);
+    if (kind === "file" || (kind === null && path !== root))
+      reads.files.add(path);
     else if (kind === "dir") {
       reads.dirs.add(path);
       reads.bases.add(path);
@@ -615,8 +627,9 @@ export function pathReads(
 }
 
 export function resolveLiterals(
+  kindOf: PathKind,
   root: string,
-  reads: Pick<FileReads, "files" | "dirs" | "partials" | "literals">,
+  reads: Pick<FileReads, "files" | "dirs" | "partials" | "bases" | "literals">,
   bases: Iterable<string>,
 ): TextReads {
   const files = new Set(reads.files);
@@ -627,6 +640,11 @@ export function resolveLiterals(
       const path = join(base, literal);
       if (!inside(root, path)) continue;
       const kind = kindOf(path);
+      if (kind === null && FILE_NAME.test(literal) && reads.bases.has(base)) {
+        files.add(path);
+        matched.add(base);
+        continue;
+      }
       if (kind === "file" && /[./]/.test(literal)) files.add(path);
       else if (
         kind === "dir" &&

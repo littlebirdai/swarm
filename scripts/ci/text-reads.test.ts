@@ -38,7 +38,11 @@ function readsOf(rel: string, text: string) {
       : null,
   );
   const reads = pathReads(evaluator, root, file, text);
-  return resolveLiterals(root, reads, [root, dirname(file), ...reads.bases]);
+  return resolveLiterals(evaluator.kindOf, root, reads, [
+    root,
+    dirname(file),
+    ...reads.bases,
+  ]);
 }
 
 const rel = (paths: string[]) =>
@@ -110,6 +114,20 @@ describe("pathReads", () => {
       ].join("\n"),
     );
     expect(rel(reads.files)).toEqual(["src/a.ts"]);
+    expect(reads.dirs).toEqual([]);
+  });
+
+  test("a wrapper call keeps the path of a file that no longer exists", () => {
+    const reads = readsOf(
+      "checks/nine.test.ts",
+      [
+        'import { join } from "node:path";',
+        'const ROOT = join(import.meta.dir, "..");',
+        'const read = (file: string) => readFileSync(join(ROOT, file), "utf8");',
+        'expect(read("src/deleted.ts")).toContain("a");',
+      ].join("\n"),
+    );
+    expect(rel(reads.files)).toEqual(["src/deleted.ts"]);
     expect(reads.dirs).toEqual([]);
   });
 
