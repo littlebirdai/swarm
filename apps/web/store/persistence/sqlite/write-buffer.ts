@@ -156,5 +156,13 @@ export function createWriteBuffer(): WriteBuffer {
     holds(candidate) {
       return candidate.scope === scope;
     },
+    replay(
+      candidate,
+      principal: string | null,
+      apply: (batch: PendingWriteBatch) => void,
+    ) {
+      if (candidate.scope === scope && candidate.principal === principal)
+        apply(candidate);
+    },
   };
 }

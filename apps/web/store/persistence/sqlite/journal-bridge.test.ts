@@ -14,9 +14,20 @@ import {
 } from "bun:test";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { authPrincipal } from "../../../lib/authPrincipal";
-import { AUTH_JWT_STORAGE_KEY } from "../../__tests__/fixtures/fakeAuthToken";
+import {
+  AUTH_JWT_STORAGE_KEY,
+  issueFakeToken,
+  mapStorage,
+} from "../../__tests__/fixtures/fakeAuthToken";
+import { replaceGlobals } from "../../../test-helpers/globals";
 import { _reopenForTests, db } from "../db";
 import { createIdbJournalBridge } from "./journal-bridge";
+import {
+  clientOptions,
+  removeTempDirs,
+  tempDir,
+} from "./__tests__/client-harness";
+import { createSqliteWorkerClient } from "./worker-client";
 
 let savedJwt: string | null = null;
 let activeIdb: IDBFactory;
@@ -210,5 +221,47 @@ test("the retry queue saves only the last value of a pending key and protects qu
     expect(await bridge.loadOutbox()).toHaveLength(1);
   } finally {
     writes.mockRestore();
+  }
+});
+
+test("a confirmed owner read finishes an unreadable-token pending message sweep", async () => {
+  const bridge = createIdbJournalBridge();
+  const storage = mapStorage();
+  const getItem = storage.getItem;
+  let unreadable = false;
+  storage.getItem = (key) => {
+    if (unreadable && key === AUTH_JWT_STORAGE_KEY)
+      throw new DOMException("Denied", "SecurityError");
+    return getItem(key);
+  };
+  const restore = replaceGlobals({ localStorage: storage });
+  const client = createSqliteWorkerClient(
+    clientOptions(tempDir("pending-sweep-"), {
+      auth: authPrincipal,
+      journal: bridge,
+      opfsSupported: () => false,
+    }),
+  );
+  const oldKey = "cast-pending-input:v2:userA:old";
+  const keptKey = "cast-pending-input:v2:userB:kept";
+  try {
+    storage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken("userB"));
+    storage.setItem(oldKey, "{}");
+    storage.setItem(keptKey, "{}");
+    await setOwner(bridge, "userB");
+    unreadable = true;
+    bridge.sweepPendingInput?.();
+    expect(storage.getItem(oldKey)).toBe("{}");
+    expect(storage.getItem(keptKey)).toBe("{}");
+
+    unreadable = false;
+    await client.loadCache(["sessions"]);
+    expect(client.isMemoryFallback()).toBe(true);
+    expect(storage.getItem(oldKey)).toBeNull();
+    expect(storage.getItem(keptKey)).toBe("{}");
+  } finally {
+    await client.close();
+    restore();
+    removeTempDirs();
   }
 });

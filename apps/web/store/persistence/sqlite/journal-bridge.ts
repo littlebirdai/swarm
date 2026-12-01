@@ -29,8 +29,9 @@ export type JournalBridge = Pick<
 > & {
   owner: CacheOwnerJournal;
   retryWrites?(): Promise<void>;
+  setRetryEligible?(eligible: boolean): void;
   retryProtectedKeys?(principal: string): readonly string[];
-  sweepPendingInput?(): void;
+  sweepPendingInput?(reusedOwner?: boolean): void;
   loadJournalKeys(
     keys: readonly string[] | undefined,
     context: Record<string, unknown>,
@@ -42,9 +43,24 @@ export type JournalBridge = Pick<
   ): Promise<void>;
 };
 
+function outboxProtectedKeys(
+  entry: Parameters<JournalBridge["enqueueDispatch"]>[0],
+): string[] {
+  return [
+    ...(entry.pendingKeys ?? []),
+    ...(entry.locks ?? [])
+      .filter((lock) => lock.membership !== "exclude")
+      .map((lock) => `${lock.storeKey}:${lock.recordId}`),
+    ...(Array.isArray(entry.patches) ? entry.patches : [])
+      .filter((patch) => patch?.op !== "remove" && patch?.path?.length > 1)
+      .map((patch) => `${patch.path[0]}:${patch.path[1]}`),
+  ];
+}
+
 export function createIdbJournalBridge(
   onHealth: (error: unknown | null) => void = () => {},
 ): JournalBridge & {
+  readProtectedKeys(principal: string): Promise<ReadonlySet<string>>;
   saveComposerRetry(
     accountId: string,
     key: string,
@@ -54,6 +70,7 @@ export function createIdbJournalBridge(
   const retry = createJournalRetry(authPrincipal, onHealth, () =>
     onHealth(null),
   );
+  let pendingSweep = false;
   const checkAuth = (principal: string, authEpoch: number) => {
     if (
       authPrincipal.current() !== principal ||
@@ -69,7 +86,49 @@ export function createIdbJournalBridge(
   };
   return {
     retryWrites: retry.retry,
+    setRetryEligible: retry.setEligible,
     retryProtectedKeys: retry.protectedKeys,
+    async readProtectedKeys(principal) {
+      const authEpoch = authPrincipal.epoch();
+      const durable = await db
+        .transaction(
+          "r",
+          db.meta,
+          db.dispatchOutbox,
+          db.pendingEntries,
+          async () => {
+            await checkOwner(principal, authEpoch);
+            const [outbox, pending] = await Promise.all([
+              db.dispatchOutbox.toArray(),
+              db.pendingEntries.toArray(),
+            ]);
+            checkAuth(principal, authEpoch);
+            const locks = expireExcludeTombstones(
+              Object.fromEntries(
+                pending
+                  .filter((row) => row.accountId === principal)
+                  .map(({ key, value }) => [key, value]),
+              ),
+              Date.now(),
+            );
+            return [
+              ...outbox
+                .filter((row) => row.accountId === principal)
+                .flatMap(outboxProtectedKeys),
+              ...Object.entries(locks).map(([key, value]) =>
+                pendingRowKey(key, value.type),
+              ),
+            ];
+          },
+        )
+        .catch((): string[] => []);
+      if (
+        authPrincipal.current() !== principal ||
+        authPrincipal.epoch() !== authEpoch
+      )
+        return new Set();
+      return new Set([...durable, ...retry.protectedKeys(principal)]);
+    },
     saveComposerRetry(accountId, key, value) {
       const authEpoch = authPrincipal.epoch();
       return retry.enqueue({
@@ -147,17 +206,7 @@ export function createIdbJournalBridge(
           accountId,
           authEpoch,
           key: entry.id,
-          protectedKeys: [
-            ...(entry.pendingKeys ?? []),
-            ...(entry.locks ?? [])
-              .filter((lock) => lock.membership !== "exclude")
-              .map((lock) => `${lock.storeKey}:${lock.recordId}`),
-            ...(Array.isArray(entry.patches) ? entry.patches : [])
-              .filter(
-                (patch) => patch?.op !== "remove" && patch?.path?.length > 1,
-              )
-              .map((patch) => `${patch.path[0]}:${patch.path[1]}`),
-          ],
+          protectedKeys: outboxProtectedKeys(entry),
           write: () =>
             db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
               await checkOwner(accountId, authEpoch);
@@ -206,11 +255,13 @@ export function createIdbJournalBridge(
     persistPendingMessageChanges(before, after, ownerId) {
       if (!DOCS_SHOTS) return writeWebPendingInput(before, after, ownerId);
     },
-    sweepPendingInput: () =>
-      sweepWebPendingInput(() => ({
+    sweepPendingInput(reusedOwner = false) {
+      if (reusedOwner && !pendingSweep) return;
+      pendingSweep = !sweepWebPendingInput(() => ({
         state: authPrincipal.tokenState(),
         principal: authPrincipal.current(),
-      })),
+      }));
+    },
     async loadJournalKeys(keys, context, principal) {
       if (DOCS_SHOTS) return {};
       const claimed = (context.currentUser as { _id?: string } | undefined)

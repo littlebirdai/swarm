@@ -22,6 +22,8 @@ export function createJournalRetry(
   let writing: JournalWrite | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let delay = 1000;
+  let eligible = true;
+  let failed = false;
   const current = (entry: JournalWrite) =>
     (auth.current() ?? auth.snapshot?.()) === entry.accountId &&
     auth.epoch() === entry.authEpoch;
@@ -34,21 +36,30 @@ export function createJournalRetry(
         while (queued.length) {
           const entry = queued[0]!;
           if (current(entry)) {
+            if (failed && !eligible) return;
             writing = entry;
             try {
               await entry.write();
+              failed = false;
+              delay = 1000;
               onRecovered();
             } catch (error) {
               if (current(entry) && queued[0] === entry) {
+                failed = true;
                 onFailure(error);
-                timer = setTimeout(() => void retry(), delay);
-                delay = Math.min(delay * 2, 30_000);
+                if (eligible) {
+                  timer = setTimeout(() => void retry(), delay);
+                  delay = Math.min(delay * 2, 30_000);
+                }
                 return;
               }
             } finally {
               writing = undefined;
             }
-          } else onRecovered();
+          } else {
+            failed = false;
+            onRecovered();
+          }
           if (queued[0] === entry) queued.shift();
         }
         delay = 1000;
@@ -61,6 +72,15 @@ export function createJournalRetry(
 
   return {
     retry,
+    setEligible(value: boolean) {
+      if (eligible === value) return;
+      eligible = value;
+      if (value && queued.length) void retry();
+      if (!value && timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+    },
     enqueue(entry: JournalWrite) {
       if (!current(entry)) return Promise.resolve(false);
       if (entry.pendingKey !== undefined || entry.replacesPending)

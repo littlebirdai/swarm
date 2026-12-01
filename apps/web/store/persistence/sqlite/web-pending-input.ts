@@ -82,12 +82,15 @@ export function readWebPendingInput(
 export function sweepWebPendingInput(
   token: () => { principal: string | null; state: string },
   storage: () => Storage = () => localStorage,
-) {
+): boolean {
+  const readable = (state: string) => state === "named" || state === "absent";
   try {
+    if (!readable(token().state)) return false;
     const target = storage();
+    let complete = true;
     for (const key of keys(target)) {
       const { principal, state } = token();
-      if (state !== "named" && state !== "absent") return;
+      if (!readable(state)) return false;
       if (
         principal &&
         key.startsWith(`${prefix}${encodeURIComponent(principal)}:`)
@@ -95,7 +98,12 @@ export function sweepWebPendingInput(
         continue;
       try {
         target.removeItem(key);
-      } catch {}
+      } catch {
+        complete = false;
+      }
     }
-  } catch {}
+    return complete;
+  } catch {
+    return false;
+  }
 }

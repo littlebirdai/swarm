@@ -8,12 +8,9 @@ import {
   bindCacheLifecycle,
   browserCacheAuth,
   browserEpochDirectories,
-  type BrowserCacheTracker,
 } from "./browser-transport";
-import type { EpochDirectories } from "./epoch-ownership";
 import { setHydrating as setPersistenceHydrating } from "../hydration";
 import type { CacheStorage, CachedConversation } from "../storage";
-import type { JournalBridge } from "./journal-bridge";
 import {
   computeLatestTimestamp,
   createMemoryCacheFallback,
@@ -26,7 +23,6 @@ import {
   readsSyncCursor,
   canBackCursor,
   fullCursorPatches,
-  type CursorBackingState,
 } from "./cursor-backing";
 import { createWriteBuffer, stagePatches } from "./write-buffer";
 import { encode } from "./schema";
@@ -47,10 +43,6 @@ import {
   sameEpoch,
   SQLITE_WORKER_TIMEOUT_MS,
   type CacheEpoch,
-  type ChannelTransport,
-  type EpochStore,
-  type LockAdapter,
-  type WorkerSpawner,
 } from "./protocol";
 import { createWorkerConnection, WorkerRpcError } from "./worker-connection";
 import {
@@ -62,29 +54,7 @@ import {
   type ClientEvent,
   type ClientState,
 } from "./client-machine";
-export type SqliteWorkerClientDeps = {
-  auth: BrowserCacheTracker;
-  directories?: EpochDirectories | null;
-  panel?: boolean;
-  warmSpare?: boolean;
-  schemaVersion: number;
-  epochStore: EpochStore;
-  locks: LockAdapter | null;
-  channelTransport: ChannelTransport | null;
-  spawnWorker: WorkerSpawner;
-  opfsSupported: () => boolean;
-  journal: JournalBridge;
-  workerTimeoutMs?: number;
-  now?: () => number;
-  createId?: () => string;
-  onFallbackToMemory?: (reason: string) => void;
-  onGenerationRotated?: (epoch: CacheEpoch) => void;
-  cursorState?: () => CursorBackingState;
-  onConnectionState?: (
-    state: import("./connection-machine").ConnectionState,
-  ) => void;
-  onAccountClear?: (keepDispatch: boolean) => void;
-};
+import type { SqliteWorkerClientDeps } from "./worker-client-deps";
 export type SqliteWorkerCacheClient = CacheStorage & {
   close(): Promise<void> | undefined;
   claim(): void;
@@ -119,6 +89,7 @@ export function createSqliteWorkerClient(
   const docDetailWorkspaces = new Map<string, string | undefined>();
   const inFlightWrites = new Set<Promise<void>>();
   const buffer = createWriteBuffer();
+  journal.setRetryEligible?.(false);
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
   let cursorFile: CacheEpoch | null = null;
   let cursorVersion = 0;
@@ -189,16 +160,6 @@ export function createSqliteWorkerClient(
     )
       return;
     connection.handleEpochFailure(epoch);
-  };
-  const writeBatchToMemory = (batch: PendingWriteBatch) => {
-    if (
-      !isClientMemoryFallback(clientState) ||
-      isClientClosed(clientState) ||
-      auth.current() !== batch.principal ||
-      !buffer.holds(batch)
-    )
-      return;
-    memory.replayBatch(batch);
   };
   const performFlush = async (closingEpoch?: CacheEpoch): Promise<void> => {
     if (flushTimer) {
@@ -341,10 +302,17 @@ export function createSqliteWorkerClient(
       : null,
     onPurgeStart: resetCapture.start,
     prepareReset: resetCapture.prepare,
+    onOwnerResolved: journal.sweepPendingInput,
     onPurgeCommitted: ({ kind }) => {
       if (kind !== "reset") journal.sweepPendingInput?.();
     },
     onStateChange(state) {
+      journal.setRetryEligible?.(
+        state.kind === "ready" ||
+          (state.kind === "memoryOnly" &&
+            Boolean(state.attachedAccount?.principal) &&
+            state.attachedAccount?.principal === auth.current()),
+      );
       deps.onConnectionState?.(state);
       if (state.kind === "ready" && deps.cursorState) scheduleFlush();
       if (state.kind === "signedOut") journal.sweepPendingInput?.();
@@ -354,9 +322,11 @@ export function createSqliteWorkerClient(
         if (isClientMemoryFallback(clientState)) return;
         dispatchClient({ type: "enter-memory-fallback", reason: state.reason });
         onFallbackToMemory?.(state.reason);
-        if (activeFlushBatch) writeBatchToMemory(activeFlushBatch);
+        const replay = (batch: PendingWriteBatch) =>
+          buffer.replay(batch, auth.current(), memory.replayBatch);
+        if (activeFlushBatch) replay(activeFlushBatch);
         const buffered = buffer.take();
-        if (buffered) writeBatchToMemory(buffered);
+        if (buffered) replay(buffered);
         const scope = buffer.scope();
         resetCapture.reseed(
           () => buffer.scope() === scope && isClientMemoryFallback(clientState),

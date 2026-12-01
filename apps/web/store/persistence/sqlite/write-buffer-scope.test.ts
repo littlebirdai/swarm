@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { _resetSnapshotLedger } from "../../idb-collection-diff";
 import type { EpochStore } from "./protocol";
 import { createSqliteWorkerClient } from "./worker-client";
+import { createWriteBuffer } from "./write-buffer";
 import {
   clientOptions,
   createWorkerTap,
@@ -25,6 +26,20 @@ afterEach(() => {
 });
 
 describe("SQLite window buffer scope", () => {
+  test("memory replay rejects a batch taken by a flush before a principal change or purge", () => {
+    const buffer = createWriteBuffer();
+    const active = buffer.ensure("userA");
+    expect(buffer.take()).toBe(active);
+    const replayed: unknown[] = [];
+    const replay = (batch: unknown) => replayed.push(batch);
+    buffer.replay(active, "userA", replay);
+    expect(replayed.splice(0)).toEqual([active]);
+    buffer.replay(active, "userB", replay);
+    expect(replayed).toEqual([]);
+    buffer.purge();
+    buffer.replay(active, "userA", replay);
+    expect(replayed).toEqual([]);
+  });
   test("a buffer written before the first epoch is dropped by a later purge", async () => {
     const dir = tempDir("sqlite-null-key-buffer-");
     const epochStore = createFakeEpochStore();
