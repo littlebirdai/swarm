@@ -33,22 +33,26 @@ export async function nestingKeysFor(
     ? (await sessionTreeLineage(db, parent)).root._id
     : undefined;
   return {
-    nesting_live_root_id: root === row._id ? undefined : root,
-    live_device_id: counted ? row.owner_device_id : undefined,
+    ...(root && root !== row._id ? { nesting_live_root_id: root } : {}),
+    ...(counted && row.owner_device_id
+      ? { live_device_id: row.owner_device_id }
+      : {}),
   };
 }
 
-async function stampConversationNestingKeys(
-  db: DatabaseWriter,
+export async function nestingKeyUpdates(
+  db: Pick<DatabaseWriter, "get">,
   row: Doc<"conversations">,
 ) {
   const keys = await nestingKeysFor(db, row);
-  if (
-    row.nesting_live_root_id !== keys.nesting_live_root_id ||
-    row.live_device_id !== keys.live_device_id
-  ) {
-    await db.patch(row._id, keys);
-  }
+  return {
+    ...(row.nesting_live_root_id !== keys.nesting_live_root_id
+      ? { nesting_live_root_id: keys.nesting_live_root_id }
+      : {}),
+    ...(row.live_device_id !== keys.live_device_id
+      ? { live_device_id: keys.live_device_id }
+      : {}),
+  };
 }
 
 export async function rekeyNestingDescendants(
@@ -65,7 +69,8 @@ export async function rekeyNestingDescendants(
       parentId === movedId ||
       (parentId && (await db.get(parentId))?.parent_conversation_id === movedId)
     ) {
-      await stampConversationNestingKeys(db, row);
+      const keys = await nestingKeyUpdates(db, row);
+      if (Object.keys(keys).length) await db.patch(row._id, keys);
     }
   }
 }

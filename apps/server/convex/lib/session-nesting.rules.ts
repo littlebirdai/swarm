@@ -380,6 +380,7 @@ export function inheritedChildPrivacy(
   parent:
     | {
         user_id?: Id<"users">;
+        seat_owner_id?: Id<"users">;
         team_id?: Id<"teams">;
         is_private?: boolean;
         auto_shared?: boolean;
@@ -394,7 +395,7 @@ export function inheritedChildPrivacy(
   auto_shared: true | undefined;
   team_visibility?: "summary" | "full" | "private";
 } | null {
-  if (!parent || parent.user_id?.toString() !== ownerId.toString()) return null;
+  if (!parent || nestingOwnerOf(parent) !== ownerId) return null;
   const isPrivate = parent.is_private !== false || !parent.team_id;
   return {
     team_id: parent.team_id,

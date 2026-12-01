@@ -30,10 +30,6 @@ export const webGet = query({
   args: {
     short_id: v.optional(v.string()),
     id: v.optional(v.string()),
-    // The conversation the reference is drawn in, and the share token its
-    // viewer presented: lets a share-link viewer resolve that conversation's
-    // shared workers (isSharedChildOf).
-    in_conversation: v.optional(v.string()),
     share_token: v.optional(v.string()),
   },
   handler: async (ctx, args) => {

@@ -89,7 +89,7 @@ describe("the fleet cap", () => {
     ).rejects.toThrow("SESSION_NESTING_MACHINE_LIMIT");
     expect(w.commands("start_session")).toHaveLength(1);
     const insertedWorkers = w.db._inserted.filter(
-      (event) => event.table === "conversations",
+      (event: { table: string }) => event.table === "conversations",
     );
     expect(insertedWorkers).toHaveLength(1);
   });

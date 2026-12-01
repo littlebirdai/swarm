@@ -26,6 +26,7 @@ import {
 
 import {
   NESTING_KEY_FIELDS,
+  nestingKeyUpdates,
   nestingKeysFor,
   openTurnPersonStarter,
   rekeyNestingDescendants,
@@ -245,7 +246,7 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
         const res = await db.patch(
           id,
           keysChanged
-            ? { ...fields, ...(await nestingKeysFor(rawDb, next)) }
+            ? { ...fields, ...(await nestingKeyUpdates(rawDb, next)) }
             : fields,
         );
         if (oldRoot) await rekeyNestingDescendants(rawDb, id, oldRoot);

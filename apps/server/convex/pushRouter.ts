@@ -642,6 +642,8 @@ async function viewingFieldsPatch(
   userId: Id<"users">,
   existing: {
     viewing_conversation_id?: Id<"conversations">;
+    viewing_root_id?: Id<"conversations">;
+    viewing_since?: number;
   } | null,
   reported: Id<"conversations"> | undefined,
   now: number,
@@ -654,7 +656,8 @@ async function viewingFieldsPatch(
   viewing_root_id?: Id<"conversations">;
 }> {
   const current = existing?.viewing_conversation_id;
-  if (reported === current) return {};
+  if (reported === current && (!reported || existing?.viewing_root_id))
+    return {};
   if (reported) {
     const conversation = await ctx.db.get(reported);
     if (
@@ -663,7 +666,8 @@ async function viewingFieldsPatch(
     ) {
       return {
         viewing_conversation_id: reported,
-        viewing_since: now,
+        viewing_since:
+          reported === current ? (existing?.viewing_since ?? now) : now,
         ...(await viewingAccessFields(ctx.db, conversation)),
       };
     }

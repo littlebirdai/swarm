@@ -133,6 +133,36 @@ describe("lease teardown and lapse", () => {
     expect((await t.run((ctx) => ctx.db.get(claim)))?.holder).toBeUndefined();
   });
 
+  test("losing the parent's access removes the child's type grant", async () => {
+    const { t, ids, root, child } = await steerOnChild("type-grant");
+    const grant = await t.run(async ({ db }) => {
+      await db.patch(root, { owner_device_id: "typing-device" });
+      await db.patch(child, { owner_device_id: "typing-device" });
+      const now = Date.now();
+      const fields = {
+        user_id: ids.bob,
+        granted_by: ids.alice,
+        rung: "type" as const,
+        device_id: "typing-device",
+        revision: 1,
+        updated_at: now,
+      };
+      await db.insert("session_participants", {
+        conversation_id: root,
+        ...fields,
+      });
+      return db.insert("session_participants", {
+        conversation_id: child,
+        ...fields,
+      });
+    });
+    await asUser(t, ids.alice).mutation(api.conversationPrivacy.setPrivacy, {
+      conversation_id: root,
+      is_private: true,
+    });
+    expect(await t.run(({ db }) => db.get(grant))).toBeNull();
+  });
+
   test("T-03 re-parenting the child under a private root ends the steer lease", async () => {
     const { t, other, child, claim, token } = await steerOnChild("t03");
     const sessions = await t.run(async (ctx) => ({

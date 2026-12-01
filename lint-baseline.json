@@ -8851,7 +8851,7 @@
     "swarm/no-comments": 36
   },
   "apps/server/convex/conversationLookup.ts": {
-    "swarm/no-comments": 45
+    "swarm/no-comments": 42
   },
   "apps/server/convex/conversationMessages.ts": {
     "swarm/no-comments": 27
@@ -8998,9 +8998,6 @@
     "swarm/no-comments": 4
   },
   "apps/server/convex/conversations.shareLink.test.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/server/convex/conversations.sharedWorkers.test.ts": {
     "swarm/no-comments": 3
   },
   "apps/server/convex/conversations.subagentPrivacy.test.ts": {

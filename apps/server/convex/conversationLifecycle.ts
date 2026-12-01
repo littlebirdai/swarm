@@ -317,7 +317,10 @@ export const createConversation = mutation({
       is_private: isPrivate,
       auto_shared: autoShared,
       team_visibility: inheritedTeamVisibility,
-    } = inheritedChildPrivacy(subagentParent, args.user_id) ??
+    } = inheritedChildPrivacy(
+      subagentParent,
+      subagentParent?.seat_owner_id ?? args.user_id,
+    ) ??
     (await resolveCreationPrivacy(
       ctx,
       args.user_id,

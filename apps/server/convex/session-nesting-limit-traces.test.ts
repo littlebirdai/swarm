@@ -281,7 +281,7 @@ describe("tree and machine limits", () => {
         device_id: "device-2",
       },
     );
-    expect(outcome).toEqual({ notOwner: true });
+    expect(outcome).toEqual({ notOwner: true, owner: "device-1" });
     const row = await t.run((ctx) => ctx.db.get(child));
     expect(row?.owner_device_id).toBe("device-1");
     const unpinned = await t.run(async (ctx) => {

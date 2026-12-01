@@ -6,6 +6,7 @@ import {
   participantRow,
   participantStanding,
   senderParticipantRow,
+  senderSteerRevision,
   sessionOwnerOf,
 } from "./participant-access.rules";
 import { atLeast, rungRank, type GrantedRung } from "./participant-rungs.rules";
@@ -396,6 +397,46 @@ export async function recheckLeases(
       standing.set(user, result);
     }
     return result;
+  }
+  const typeGrants = await ctx.db
+    .query("session_participants")
+    .withIndex("by_conversation_rung", (q) =>
+      q.eq("conversation_id", conversation._id).eq("rung", "type"),
+    )
+    .collect();
+  for (const grant of typeGrants) {
+    if (!grant.user_id) continue;
+    const holder = await holderStanding(grant.user_id);
+    if (
+      holder?.access !== "shared" &&
+      atLeast(holder?.rung, "type") &&
+      grant.device_id === conversation.owner_device_id
+    )
+      continue;
+    await dropTypeGrant(ctx, grant);
+    standing.delete(grant.user_id);
+  }
+  const driveGrants = await ctx.db
+    .query("session_participants")
+    .withIndex("by_conversation_rung", (q) =>
+      q.eq("conversation_id", conversation._id).eq("rung", "drive"),
+    )
+    .collect();
+  for (const grant of driveGrants) {
+    const sender = grant.sender_conversation_id;
+    if (
+      !sender ||
+      (await senderSteerRevision(ctx, conversation, sender)) !== undefined
+    )
+      continue;
+    await writeSenderSteer(
+      ctx,
+      conversation._id,
+      sender,
+      false,
+      grant.granted_by ?? conversation.user_id,
+      Date.now(),
+    );
   }
   for (const claim of claims) {
     if (!claim.holder || claim.kind === "task") continue;
