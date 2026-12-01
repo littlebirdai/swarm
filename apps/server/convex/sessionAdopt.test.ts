@@ -94,7 +94,8 @@ async function fixture(offline = false) {
         target_transport,
         retry,
       }),
-    list: () => t.query(api.sessionAdopt.listAdoptions, scope),
+    list: (daemon_boot_id = boot) =>
+      t.query(api.sessionAdopt.listAdoptions, { ...scope, daemon_boot_id }),
     claim: (adopt_epoch: number) =>
       t.mutation(api.sessionAdopt.claimAdopt, { ...daemon, adopt_epoch }),
     complete: (adopt_epoch: number, binding_epoch: number) =>
@@ -173,6 +174,7 @@ test("one concurrent request wins and a daemon opens the owned epoch", async () 
   expect(await f.list()).toEqual([
     { conversationId: f.conversation, adoptEpoch: 1 },
   ]);
+  expect(await f.list("unregistered-boot")).toEqual([]);
   await expect(
     f.t.mutation(api.sessionAdopt.claimAdopt, {
       ...f.daemon,

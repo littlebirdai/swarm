@@ -235,7 +235,7 @@ type DaemonScope = {
   daemon_boot_id: string;
 };
 
-async function requireAdoptBoot(
+async function adoptionBootAuthority(
   ctx: QueryCtx,
   args: DaemonScope,
   conversationId?: Id<"conversations">,
@@ -252,23 +252,25 @@ async function requireAdoptBoot(
     true,
   );
   const boot = await registeredDaemonBoot(ctx, userId, args.owner_device_id);
-  if (
-    deviceId !== args.owner_device_id ||
-    boot?.daemon_boot_id !== args.daemon_boot_id
-  )
-    throw new ConvexError({ code: "unauthorized" });
-  return { userId, reconciled: boot.reconciled_at !== undefined };
+  return {
+    userId,
+    current:
+      deviceId === args.owner_device_id &&
+      boot?.daemon_boot_id === args.daemon_boot_id,
+    reconciled: boot?.reconciled_at !== undefined,
+  };
 }
 
 async function daemonAdoption(
   ctx: MutationCtx,
   args: DaemonScope & { conversation_id: Id<"conversations"> },
 ) {
-  const { userId, reconciled } = await requireAdoptBoot(
+  const { userId, current, reconciled } = await adoptionBootAuthority(
     ctx,
     args,
     args.conversation_id,
   );
+  if (!current) throw new ConvexError({ code: "unauthorized" });
   if (!reconciled) throw new ConvexError({ code: "boot_reconciling" });
   const conversation = await ctx.db.get(args.conversation_id);
   if (
@@ -284,8 +286,11 @@ async function daemonAdoption(
 export const listAdoptions = query({
   args: daemonScope,
   handler: async (ctx, args) => {
-    const { userId, reconciled } = await requireAdoptBoot(ctx, args);
-    if (!reconciled) return [];
+    const { userId, current, reconciled } = await adoptionBootAuthority(
+      ctx,
+      args,
+    );
+    if (!current || !reconciled) return [];
     const rows = await Promise.all(
       (["adopt_requested", "adopting"] as const).map((phase) =>
         ctx.db
