@@ -15,6 +15,10 @@ export const MOVE_SYNC_COLLECTIONS = {
     unprotectedFields: ["rows", "queued", "cancelled", "state"],
     feeds: ["sessionMigrations.listBatches"],
   },
+  watchAdoptOptions: {
+    sync: { isDelta: true },
+    feeds: ["sessionAdopt.getAdoptState"],
+  },
   forcedMoveOptions: {
     sync: { isDelta: true, deepFields: ["destinations"] },
     feeds: ["edgeRunLease.forcedMoveOptions"],

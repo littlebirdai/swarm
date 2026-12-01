@@ -59,6 +59,7 @@ function setupBackend(
   for (const query of [
     api.transcripts.webCallsForConversation,
     api.devices.listDevices,
+    api.sessionAdopt.getAdoptState,
     api.sessionOwnership.listOwners,
     api.conversationNav.getUserMessages,
     api.commentTwins.conversationComments,

@@ -41,6 +41,7 @@
     "components/conversation/session-move-refusal.mount.test.tsx",
     "components/conversation/careful-move-strip.mount.test.tsx",
     "components/conversation/forced-move-control.mount.test.tsx",
+    "components/conversation/WatchOnlyAdoptBar.mount.test.tsx",
     "app/auth/cli/page.mount.test.tsx",
     "app/confirm/page.mount.test.tsx",
     "app/conversation/[id]/share-link-sign-in.mount.test.tsx",

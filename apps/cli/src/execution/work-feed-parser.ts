@@ -75,7 +75,7 @@ function parseCapabilities(value: unknown): RuntimeCapability[] {
   return actual as RuntimeCapability[];
 }
 
-function parseEnsureRequest(value: unknown): EnsureBindingRequest {
+export function parseEnsureRequest(value: unknown): EnsureBindingRequest {
   const request = object(value, "execution request");
   const target = object(request.target, "execution target");
   const configuration = object(request.configuration, "runtime configuration");

@@ -78,9 +78,11 @@ export async function insertFencedExecutionHead(
     conversationId,
     target,
     now,
+    epoch = 1,
   }: {
     conversationId: Id<"conversations">;
     target: Pick<TargetInput, "protocolVersion">;
+    epoch?: number;
     now: number;
   },
 ) {
@@ -89,7 +91,7 @@ export async function insertFencedExecutionHead(
     owner_user_id: userId,
     protocol_state: "fenced" as const,
     protocol_version: target.protocolVersion,
-    admission_epoch: 1,
+    admission_epoch: epoch,
     next_conversation_sequence: 1,
     next_nonterminal_sequence: 1,
     created_at: now,
@@ -101,7 +103,7 @@ export async function insertFencedExecutionHead(
       _id: headId,
       conversation_id: conversationId,
     },
-    1,
+    epoch,
   );
 }
 

@@ -165,6 +165,7 @@ function setupBackend(
     api.pull_requests.sessionCardPRs,
     api.users.getMySkills,
     api.accountSwitch.listAccountProfiles,
+    api.sessionAdopt.getAdoptState,
   ]) {
     backend.set(query, pending);
   }

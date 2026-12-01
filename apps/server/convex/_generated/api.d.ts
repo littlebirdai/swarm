@@ -794,6 +794,7 @@ import type * as searchCore from "../searchCore.js";
 import type * as searchMirror from "../searchMirror.js";
 import type * as secrets from "../secrets.js";
 import type * as sendBackfill from "../sendBackfill.js";
+import type * as sessionAdopt from "../sessionAdopt.js";
 import type * as sessionAsk from "../sessionAsk.js";
 import type * as sessionAssignmentNotifications from "../sessionAssignmentNotifications.js";
 import type * as sessionCommands from "../sessionCommands.js";
@@ -1723,6 +1724,7 @@ declare const fullApi: ApiFromModules<{
   searchMirror: typeof searchMirror;
   secrets: typeof secrets;
   sendBackfill: typeof sendBackfill;
+  sessionAdopt: typeof sessionAdopt;
   sessionAsk: typeof sessionAsk;
   sessionAssignmentNotifications: typeof sessionAssignmentNotifications;
   sessionCommands: typeof sessionCommands;

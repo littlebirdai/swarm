@@ -158,7 +158,7 @@ export function ConversationComposerDock({
   conversation,
   embedded,
   effectiveIsOwner,
-  showMessageInput,
+  showMessageInput: showMessageInputProp,
   newSessionPage,
   runLogEnded,
   permissionsHoldComposer,
@@ -238,6 +238,13 @@ export function ConversationComposerDock({
   targetNonce,
   onScrollToMessage,
 }: ConversationComposerDockProps) {
+  const remoteInputAllowed = useInboxStore((state) =>
+    conversation?._id
+      ? state.watchAdoptOptions[conversation._id]?.canInjectRemoteInput
+          ?.allowed !== false
+      : true,
+  );
+  const showMessageInput = showMessageInputProp && remoteInputAllowed;
   const clearComposerRef = useRef<(() => void) | null>(null);
   const [goalReview, setGoalReview] = useState<{
     objective: string;

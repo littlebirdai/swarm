@@ -1,4 +1,9 @@
 import {
+  assertRemoteInputAllowed,
+  observedWatchState,
+  WatchOnlyInjectionRefusedError,
+} from "./watch-adopt.js";
+import {
   materializeFileTags,
   type AttachedFileRef,
 } from "@codecast/daemon/fileAttachment";
@@ -447,6 +452,13 @@ export function drainFencedRuntimeWork(
   resolveFile: Parameters<typeof prepareFencedText>[1],
   resolveImage: FencedDrainDeps["resolveImage"],
 ): Promise<void> {
+  try {
+    assertRemoteInputAllowed(observedWatchState);
+  } catch (error) {
+    if (error instanceof WatchOnlyInjectionRefusedError)
+      return Promise.resolve();
+    throw error;
+  }
   return drainFencedDeliveries(
     {
       controlPlane: runtime.controlPlane,

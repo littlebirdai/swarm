@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
+import { flushSyncPublishes } from "../../../store/syncTransaction";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";
 import { ConversationView } from "../../conversation-view";
@@ -100,6 +101,7 @@ function setupBackend(
   for (const query of [
     api.transcripts.webCallsForConversation,
     api.devices.listDevices,
+    api.sessionAdopt.getAdoptState,
     api.sessionOwnership.listOwners,
     api.conversationNav.getUserMessages,
     api.commentTwins.conversationComments,
@@ -164,6 +166,20 @@ test("ConversationComposerDock mounts MessageInput, thread state panel, and fork
     branchBtn!.click();
   });
   expect(ui.container.textContent).toContain("Fork child");
+  await act(async () => {
+    ui.backend.set(api.sessionAdopt.getAdoptState, {
+      _id: makeConversation()._id,
+      state: { phase: "observed", adoptEpoch: 0 },
+      canInjectRemoteInput: { allowed: false, reason: "watch_only_no_inject" },
+      offeredOwnedAgents: [],
+      canDismiss: true,
+    });
+  });
+  await act(async () => flushSyncPublishes());
+  expect(ui.container.textContent).toContain("Watch-only");
+  expect(
+    ui.container.querySelector("[data-sv-composer] textarea") !== null,
+  ).toBe(false);
 });
 
 test("ConversationComposerDock mounts NonOwnerMessageInput and external thread state when not owner", async () => {

@@ -1,3 +1,4 @@
+import { WatchOnlyAdoptBar } from "./WatchOnlyAdoptBar";
 import { OwnedRecoveryWarning } from "./owned-recovery-warning";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -695,6 +696,14 @@ export function ConversationHeader({
         end={headerEnd}
         strips={
           <>
+            {conversation?._id &&
+              conversation.agent_type &&
+              !isHostedAgentType(conversation.agent_type) && (
+                <WatchOnlyAdoptBar
+                  key={conversation._id}
+                  conversationId={conversation._id}
+                />
+              )}
             {conversation?._id && isOwner && (
               <OwnedRecoveryWarning conversationId={String(conversation._id)} />
             )}
