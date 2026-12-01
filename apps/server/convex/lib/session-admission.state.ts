@@ -1,3 +1,7 @@
+import {
+  cloudPlacementNeeded,
+  resolveOwnerDevice,
+} from "./owner-device-routing.rules";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import {
@@ -21,7 +25,29 @@ type WriteCtx = Pick<MutationCtx, "db">;
 type ConversationFields = Omit<Doc<"conversations">, "_id" | "_creationTime">;
 type ConversationPatch = Partial<ConversationFields>;
 
-type PatchIntent = { kind: "patch"; patch: ConversationPatch };
+type PatchIntent = {
+  kind: "patch";
+  patch: ConversationPatch;
+  requireDevice?: boolean;
+};
+const routeNonce = Symbol("admissionRoute");
+export type AdmissionRoute = {
+  readonly conversationId: Id<"conversations">;
+  readonly device: string | undefined;
+  readonly [routeNonce]: true;
+};
+type Routing = { projectPath?: string | null; gitRoot?: string | null };
+type RouteIntent = { kind: "route"; target?: string; routing: Routing };
+type CloudRouteIntent = {
+  kind: "route-cloud";
+  callerUserId?: Id<"users"> | null;
+  runnerUserId: Id<"users">;
+  conversation: Doc<"conversations">;
+  target?: string | null;
+  paths: Array<string | null | undefined>;
+};
+type CloudRoute = string | null;
+
 type AdmissionIntent =
   | { kind: "link"; parent: Doc<"conversations">; patch: ConversationPatch }
   | {
@@ -31,6 +57,7 @@ type AdmissionIntent =
     }
   | {
       kind:
+        | "send"
         | "start"
         | "revive"
         | "unpark"
@@ -42,7 +69,9 @@ type AdmissionIntent =
       target?: string;
       patch?: ConversationPatch;
       checkOnly?: boolean;
-      broadcast?: boolean;
+      requireDevice?: boolean;
+      routing?: Routing;
+      route?: AdmissionRoute;
       confirmPlacement?: boolean;
       freshPlacement?: AdmissionGrant;
     };
@@ -169,8 +198,18 @@ function couldRevive(patch: ConversationPatch) {
 export function admitLiveOnDevice(
   ctx: WriteCtx,
   row: AdmissionRow,
+  intent: CloudRouteIntent,
+): Promise<CloudRoute>;
+export function admitLiveOnDevice(
+  ctx: WriteCtx,
+  row: AdmissionRow,
   intent: PatchIntent,
 ): Promise<void>;
+export function admitLiveOnDevice(
+  ctx: WriteCtx,
+  row: AdmissionRow,
+  intent: RouteIntent,
+): Promise<AdmissionRoute>;
 export function admitLiveOnDevice(
   ctx: WriteCtx,
   row: AdmissionRow,
@@ -179,8 +218,19 @@ export function admitLiveOnDevice(
 export async function admitLiveOnDevice(
   ctx: WriteCtx,
   row: AdmissionRow,
-  intent: PatchIntent | AdmissionIntent,
-): Promise<AdmissionGrant | void> {
+  intent: PatchIntent | AdmissionIntent | RouteIntent | CloudRouteIntent,
+): Promise<AdmissionGrant | AdmissionRoute | CloudRoute | void> {
+  if (intent.kind === "route-cloud") {
+    if (isNestingChild(intent.conversation)) return null;
+    const device = await cloudPlacementNeeded(ctx, {
+      callerUserId: intent.callerUserId,
+      runnerUserId: intent.runnerUserId,
+      conv: intent.conversation,
+      targetDeviceId: intent.target,
+      paths: intent.paths,
+    });
+    return device?.device_id ?? null;
+  }
   if ("fields" in intent) {
     const fields = intent.fields;
     const parent =
@@ -194,7 +244,12 @@ export async function admitLiveOnDevice(
           `${SESSION_NESTING_OWNER}: Parent and child have different nesting owners`,
         );
       }
-      const { root } = await assertCanLinkChild(ctx, parent);
+      const { root } = await assertCanLinkChild(
+        ctx,
+        parent,
+        null,
+        isCounted(fields),
+      );
       const pin = root.owner_device_id;
       if (intent.kind !== "report") {
         if (!pin || (device && device !== pin))
@@ -211,11 +266,31 @@ export async function admitLiveOnDevice(
     } else if (isNestingChild(fields) && intent.kind !== "report") {
       noDevice("The nesting parent is missing");
     }
+    if (!parent && intent.kind === "spawn") {
+      const requested = device;
+      const registered =
+        requested &&
+        (await ctx.db
+          .query("devices")
+          .withIndex("by_user_device", (q) =>
+            q.eq("user_id", fields.user_id).eq("device_id", requested),
+          )
+          .first());
+      if (!registered) {
+        device =
+          (await resolveOwnerDevice(ctx, fields.user_id, {
+            projectPath: fields.project_path,
+            gitRoot: fields.git_root,
+          })) ?? undefined;
+      }
+      if (!device) noDevice("The session has no device");
+    }
     if (device && intent.kind === "spawn" && isCounted(fields)) {
       await assertMachineRoom(ctx, device);
     }
+    const { owner_device_id: _previousDevice, ...insertFields } = fields;
     const id = await insertAdmittedConversation(ctx, {
-      ...fields,
+      ...insertFields,
       ...(device ? { owner_device_id: device } : {}),
     });
     const grant = grantFor(id, device);
@@ -241,6 +316,24 @@ export async function admitLiveOnDevice(
   }
   const fresh = await ctx.db.get(row._id);
   if (!fresh) throw new Error("Session not found");
+  if (intent.kind === "route") {
+    const nested = isNestingChild(fresh);
+    const device = nested
+      ? (await sessionTreeLineage(ctx.db, fresh)).root.owner_device_id
+      : fresh.owner_device_id && !intent.target
+        ? fresh.owner_device_id
+        : ((await resolveOwnerDevice(ctx, fresh.user_id, {
+            ...intent.routing,
+            ownerDeviceId: fresh.owner_device_id,
+            targetDeviceId: intent.target,
+          })) ?? undefined);
+    if (nested && intent.target && intent.target !== device)
+      noDevice("The tree is pinned to another device");
+    return { conversationId: fresh._id, device, [routeNonce]: true };
+  }
+  const metadataOnly =
+    (intent.kind === "patch" || intent.kind === "send") &&
+    !intent.requireDevice;
   if (intent.kind === "patch") {
     if (
       (!isCounted(fresh) && isCounted({ ...fresh, ...intent.patch })) ||
@@ -251,7 +344,6 @@ export async function admitLiveOnDevice(
       intent = {
         kind: fresh.cloud_placement === "pending" ? "unpark" : "revive",
         patch: intent.patch,
-        broadcast: !fresh.execution_protocol_state,
       };
     } else {
       await patchConversationAdmission(ctx, fresh._id, intent.patch);
@@ -333,15 +425,31 @@ export async function admitLiveOnDevice(
   }
 
   const { root } = await sessionTreeLineage(ctx.db, fresh);
-  const descendants = await countedTreeRows(ctx.db, root._id);
   const device = nested
     ? root.owner_device_id
     : intent.kind === "move" ||
         intent.kind === "start" ||
         intent.kind === "place" ||
         intent.kind === "unpark"
-      ? (intent.target ?? fresh.owner_device_id)
-      : fresh.owner_device_id;
+      ? intent.route?.conversationId === fresh._id
+        ? intent.route.device
+        : intent.routing && (intent.target || !fresh.owner_device_id)
+          ? ((await resolveOwnerDevice(ctx, fresh.user_id, {
+              ...intent.routing,
+              ownerDeviceId: fresh.owner_device_id,
+              targetDeviceId: intent.target,
+            })) ?? undefined)
+          : (intent.target ?? fresh.owner_device_id)
+      : (fresh.owner_device_id ??
+        (intent.kind === "revive" || intent.kind === "send"
+          ? ((await resolveOwnerDevice(ctx, fresh.user_id, {
+              projectPath: fresh.project_path,
+              gitRoot: fresh.git_root,
+            })) ?? undefined)
+          : undefined));
+  if (nested && intent.target && intent.target !== device)
+    noDevice("The tree is pinned to another device");
+  const descendants = await countedTreeRows(ctx.db, root._id);
   if (intent.kind === "move") {
     if (
       nested ||
@@ -359,11 +467,15 @@ export async function admitLiveOnDevice(
     if (fresh.inbox_killed_at !== undefined)
       noDevice("A killed session cannot move");
   }
-  if (!device && (nested || descendants.length || !intent.broadcast))
+  if (
+    !device &&
+    (nested ||
+      descendants.length ||
+      (!freshStandalone && (!metadataOnly || fresh.execution_protocol_state)) ||
+      (await hasNestingChild()))
+  ) {
     noDevice("The session has no device");
-  if (nested && intent.target && intent.target !== device)
-    noDevice("The tree is pinned to another device");
-
+  }
   if (
     device &&
     (nested || intent.kind === "move" || intent.kind === "unpark")

@@ -292,11 +292,8 @@ export async function spawnSessionCore(
     : null;
   const requestedDevice =
     opts.targetDeviceId ?? opts.fleet?.device ?? opts.cloudPark?.deviceId;
-  const seatOwner = parent
-    ? parent.seat_owner_id
-    : runnerUserId !== userId
-      ? userId
-      : undefined;
+  const seatOwner =
+    parent?.seat_owner_id ?? (runnerUserId !== userId ? userId : undefined);
   const privacy =
     inheritedChildPrivacy(parent, seatOwner ?? runnerUserId) ??
     (await resolveCreationPrivacy(

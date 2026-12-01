@@ -1,3 +1,4 @@
+import { hasOwnerStanding } from "./lib/participant-access.rules";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internalMutation, mutation } from "./functions";
@@ -16,7 +17,7 @@ import {
 import type { PurgeCounts } from "./lib/purgeTree";
 import { mayDeleteRegulated, startDeletion } from "./regulatedDeletion";
 import { releaseSessionTaskClaim } from "./lib/taskClaims";
-import { nestedSubtreeOf } from "./lib/closeAside";
+import { lifecycleDescendantsOf } from "./lib/closeAside";
 
 // Deleting a session removes it for everyone: the agent is torn down like a
 // kill, the conversation row goes at once (the change-tracked db emits the
@@ -92,7 +93,7 @@ async function conversationsTheDeleteEnds(
   for (let i = 0; i < found.length; i++)
     found.push(...(await removedChildren(ctx, found[i], ownerId)));
   const ids = new Set(found.map((row) => String(row._id)));
-  for (const child of await nestedSubtreeOf(ctx, conv))
+  for (const child of await lifecycleDescendantsOf(ctx, conv))
     ids.add(String(child._id));
   return [...ids] as Id<"conversations">[];
 }
@@ -114,7 +115,7 @@ export async function deleteSessionAsOwner(
       : null;
   const allowed = regulatedTeam
     ? await mayDeleteRegulated(ctx, userId, conv.user_id, regulatedTeam)
-    : conv.user_id === userId;
+    : await hasOwnerStanding(ctx, userId, conv);
   if (!allowed) throw new Error("Only the session's owner can delete it");
   if (conv.team_id && (await teamDeletionRunning(ctx.db, conv.team_id)))
     throw new Error("This session's team is being deleted");
@@ -128,7 +129,7 @@ export async function deleteSessionAsOwner(
       await purgeTerminalWatch(ctx.db, id, counts);
   await killConversation(
     ctx,
-    ownerId,
+    regulatedTeam ? ownerId : userId,
     { conversation_id: conversationId, mark_completed: true },
     { cause: "delete" },
   );

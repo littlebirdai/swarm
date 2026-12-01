@@ -24,6 +24,7 @@ function seedConv(extra: Record<string, unknown> = {}) {
         _id: CONV,
         user_id: USER,
         session_id: "sess-claude-1",
+        owner_device_id: "switch-device",
         agent_type: "claude_code",
         project_path: "/repo",
         git_root: "/repo",
@@ -36,7 +37,9 @@ function seedConv(extra: Record<string, unknown> = {}) {
     messages: [],
     pending_messages: [],
     daemon_commands: [],
-    devices: [],
+    devices: [
+      { device_id: "switch-device", user_id: USER, last_seen: Date.now() },
+    ],
     ...extra,
   });
 }

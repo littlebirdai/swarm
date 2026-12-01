@@ -116,7 +116,9 @@ describe("enqueueStartSession execution-protocol gate", () => {
     async (state) => {
       const db = makeFakeDb({
         conversations: [conversation(state)],
-        devices: [],
+        devices: [
+          { device_id: "legacy-device", user_id: USER, last_seen: Date.now() },
+        ],
         daemon_commands: [],
       });
       await expect(
@@ -132,7 +134,9 @@ describe("enqueueStartSession execution-protocol gate", () => {
   test("still emits for a legacy conversation", async () => {
     const db = makeFakeDb({
       conversations: [conversation()],
-      devices: [],
+      devices: [
+        { device_id: "legacy-device", user_id: USER, last_seen: Date.now() },
+      ],
       daemon_commands: [],
     });
     await enqueueLegacyStartSession({ db } as any, USER, {
@@ -162,7 +166,9 @@ describe("enqueueStartSession codecast default model", () => {
           ...convExtra,
         },
       ],
-      devices: [],
+      devices: [
+        { device_id: "legacy-device", user_id: USER, last_seen: Date.now() },
+      ],
       daemon_commands: [],
     });
 

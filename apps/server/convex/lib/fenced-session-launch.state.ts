@@ -1,8 +1,9 @@
 import {
   admitLiveOnDevice,
   type AdmissionGrant,
+  type AdmissionRoute,
 } from "./session-admission.state";
-import { isCounted, isNestingChild } from "./session-nesting.rules";
+import { isCounted } from "./session-nesting.rules";
 import {
   deviceWakesOnUse,
   isReservedDevice,
@@ -22,11 +23,7 @@ import {
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { DEVICE_ONLINE_MS } from "../deviceRouting";
-import {
-  enqueueLegacyStartSession,
-  ownDevice,
-  resolveOwnerDevice,
-} from "../devices";
+import { enqueueLegacyStartSession, ownDevice } from "../devices";
 import { initializeFencedExecutionInDb } from "../executionBindings";
 import { enqueuePendingMessage } from "../pendingMessages";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./execution-binding.validators";
@@ -90,7 +87,12 @@ export function launchTarget(
   return { kind: "owned", daemonBootId: row.daemon_boot_id };
 }
 
-export async function enrollFreshOwnedRuntime(
+type LocalEnrollment = {
+  outcome: OwnedEnrollmentOutcome;
+  route?: AdmissionRoute;
+};
+
+async function enrollFreshOwnedRuntime(
   ctx: Pick<MutationCtx, "db">,
   userId: Id<"users">,
   agent: OwnedAgent,
@@ -111,32 +113,20 @@ export async function enrollFreshOwnedRuntime(
     codex_account?: string;
   },
   now: number,
-): Promise<OwnedEnrollmentOutcome> {
-  if (!launch.project_path?.trim()) return "skipped";
+): Promise<LocalEnrollment> {
+  if (!launch.project_path?.trim()) return { outcome: "skipped" };
   const row = await ctx.db.get(conversationId);
-  if (!row) return "skipped";
-  let target = row.owner_device_id;
-  if (isNestingChild(row)) {
-    target = (
-      await admitLiveOnDevice(ctx, row, {
-        kind: "start",
-        checkOnly: true,
-        target: launch.target_device_id,
-      })
-    ).device;
-  } else if (launch.target_device_id || !target) {
-    target =
-      (await resolveOwnerDevice(ctx, userId, {
-        projectPath: launch.project_path,
-        gitRoot: launch.git_root,
-        targetDeviceId: launch.target_device_id,
-        ownerDeviceId: target ?? launch.owner_device_id,
-      })) ?? undefined;
-  }
+  if (!row) return { outcome: "skipped" };
+  const route = await admitLiveOnDevice(ctx, row, {
+    kind: "route",
+    target: launch.target_device_id,
+    routing: { projectPath: launch.project_path, gitRoot: launch.git_root },
+  });
+  const target = route.device;
   const device = target ? await ownDevice(ctx, userId, target) : null;
   const boot = target ? await registeredDaemonBoot(ctx, userId, target) : null;
   const decision = launchTarget(device, agent, boot, now);
-  if (decision.kind === "legacy") return "skipped";
+  if (decision.kind === "legacy") return { outcome: "skipped", route };
   if (decision.kind === "fail" || !target) {
     await patchConversationLifecycle(ctx, conversationId, {
       session_error:
@@ -145,7 +135,7 @@ export async function enrollFreshOwnedRuntime(
           : "No machine is available for this session",
       status: "completed",
     });
-    return "failed";
+    return { outcome: "failed" };
   }
 
   if (
@@ -157,7 +147,7 @@ export async function enrollFreshOwnedRuntime(
       session_error: `${OWNED_LAUNCH_FAILURE_PREFIX}Invalid worktree name: ${launch.worktree_name}`,
       ...(conv && !conv.persistent ? { status: "completed" as const } : {}),
     });
-    return "failed";
+    return { outcome: "failed" };
   }
 
   const ccAccount = launch.cc_account;
@@ -211,7 +201,7 @@ export async function enrollFreshOwnedRuntime(
       protocolVersion: 1,
     },
   });
-  return "enrolled";
+  return { outcome: "enrolled" };
 }
 
 export async function launchDispatchedSession(
@@ -255,13 +245,14 @@ export async function launchDispatchedSession(
     handThread,
     opts,
   } = args;
+  let route: AdmissionRoute | undefined;
   if (
     isOwnedAgent(daemonType) &&
     runnerUserId === userId &&
     !definition &&
     !handThread
   ) {
-    const outcome = await enrollFreshOwnedRuntime(
+    const enrollment = await enrollFreshOwnedRuntime(
       ctx,
       userId,
       daemonType,
@@ -276,11 +267,13 @@ export async function launchDispatchedSession(
       },
       createdAt,
     );
-    if (outcome !== "skipped") return outcome;
+    if (enrollment.outcome !== "skipped") return enrollment.outcome;
+    route = enrollment.route;
   }
   await enqueueLegacyStartSession(ctx, runnerUserId, {
     conversationId,
     freshPlacement,
+    route,
     agentType: daemonType,
     projectPath,
     gitRoot,
@@ -309,21 +302,21 @@ export async function enrollLocalOwnedLaunch(
   runner: Id<"users">,
   start: FreshLaunch,
   opts?: { human?: boolean; conversation?: Doc<"conversations"> | null },
-): Promise<OwnedEnrollmentOutcome> {
+): Promise<LocalEnrollment> {
   if (
     !isOwnedAgent(start.agentType) ||
     (start.callerUserId && start.callerUserId !== runner) ||
     start.definition
   )
-    return "skipped";
+    return { outcome: "skipped" };
 
   const current =
     opts && "conversation" in opts
       ? opts.conversation
       : await ctx.db.get(start.conversationId);
-  if (current?.cloud_placement === "pending") return "skipped";
+  if (current?.cloud_placement === "pending") return { outcome: "skipped" };
   const gitRoot = start.gitRoot ?? current?.git_root;
-  const outcome = await enrollFreshOwnedRuntime(
+  const enrollment = await enrollFreshOwnedRuntime(
     ctx,
     runner,
     start.agentType,
@@ -345,7 +338,7 @@ export async function enrollLocalOwnedLaunch(
     },
     Date.now(),
   );
-  if (outcome === "enrolled" && start.prompt?.trim()) {
+  if (enrollment.outcome === "enrolled" && start.prompt?.trim()) {
     const conversation = await ctx.db.get(start.conversationId);
     if (conversation?.execution_protocol_state === "fenced") {
       await enqueuePendingMessage(ctx, conversation, runner, {
@@ -355,7 +348,7 @@ export async function enrollLocalOwnedLaunch(
       });
     }
   }
-  return outcome;
+  return enrollment;
 }
 
 export async function launchFencedSuccessor(
@@ -484,14 +477,24 @@ export async function enqueueFreshLocalSession(
   opts?: { human?: boolean },
 ): Promise<OwnedEnrollmentOutcome> {
   const conversation = await ctx.db.get(start.conversationId);
-  const outcome =
-    (await launchFencedSuccessor(ctx, runner, start, conversation)) ??
-    (await enrollLocalOwnedLaunch(ctx, runner, start, {
-      ...opts,
-      conversation,
-    }));
+  const successor = await launchFencedSuccessor(
+    ctx,
+    runner,
+    start,
+    conversation,
+  );
+  if (successor !== undefined) return successor;
+  const { outcome, route } = await enrollLocalOwnedLaunch(ctx, runner, start, {
+    ...opts,
+    conversation,
+  });
   if (outcome !== "skipped") return outcome;
-  await enqueueLegacyStartSession(ctx, runner, start, conversation);
+  await enqueueLegacyStartSession(
+    ctx,
+    runner,
+    { ...start, route },
+    conversation,
+  );
   return "skipped";
 }
 

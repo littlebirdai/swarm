@@ -72,7 +72,19 @@ describe("resumeConversationSession", () => {
     agent_type: "claude_code",
   };
   const ctxWith = (tables: Record<string, any[]>) =>
-    ({ db: makeFakeDb(tables) }) as any;
+    ({
+      db: makeFakeDb({
+        devices: [
+          {
+            _id: "devices_resume-mac",
+            user_id: RUNNER,
+            device_id: "resume-mac",
+            last_seen: Date.now(),
+          },
+        ],
+        ...tables,
+      }),
+    }) as any;
 
   test("a person's resume of a closed session ends the close, so no machine reader treats it as torn down", async () => {
     const closed = { ...conv, inbox_dismissed_at: 5, inbox_closed_at: 5 };

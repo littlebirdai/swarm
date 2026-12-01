@@ -1,3 +1,4 @@
+import { conversationTeamTier } from "./lib/conversation-access.rules";
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import {
@@ -10,13 +11,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { identityFieldsOf } from "./lib/sessionIdentityFields";
 import { Doc, Id } from "./_generated/dataModel";
 import { inboxVisibilityFields } from "./inboxProjection";
-import {
-  canTeamMemberAccess,
-  canOwnerOrTeamAccess,
-  checkConversationAccess,
-  isConversationTeamVisible,
-  type AccessLevel,
-} from "./privacy";
+import { checkConversationAccess, type AccessLevel } from "./privacy";
 import { claimShareToken } from "./lib/shareToken";
 import { generateShareToken } from "./lib/conversationBasics";
 import {
@@ -297,7 +292,8 @@ export const getSessionLinks = mutation({
       // Can the session's team read it? The session trailer hook adds a
       // Codecast-Session link to commits only when it can (sessionTrailer.ts),
       // by the same rule commit ingest uses to trust that link.
-      team_visible: await isConversationTeamVisible(ctx, conversation),
+      team_visible:
+        (await conversationTeamTier(ctx, conversation)) !== "denied",
     };
   },
 });

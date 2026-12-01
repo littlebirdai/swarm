@@ -1,3 +1,4 @@
+import { mayActInSession } from "./lib/participant-access.rules";
 // The decision queue's backend: explicit questions agents hand to their people.
 //
 // `cast decide` posts a row here (via /cli/decide in http.ts). The web queue
@@ -1533,6 +1534,20 @@ export function personMayResolve(
     return row.asked_user_ids.some((id) => id.toString() === userId.toString());
   }
   return row.user_id?.toString() === userId.toString();
+}
+
+export async function personMayAnswerDecision(
+  ctx: Ctx,
+  userId: Id<"users">,
+  row: DecisionRow,
+): Promise<boolean> {
+  if (personMayResolve(row, userId)) return true;
+  const conversation =
+    row.conversation_id && (await ctx.db.get(row.conversation_id));
+  return (
+    !!conversation &&
+    (await mayActInSession(ctx, userId, conversation, "answer_routine_prompt"))
+  );
 }
 
 export async function setInboxStatus(
@@ -3105,7 +3120,7 @@ async function answererFor(
           error:
             "A session cannot answer its own question; your human answers it.",
         };
-      if (!(await userMayRead(ctx, auth.userId, row)))
+      if (!(await personMayAnswerDecision(ctx, auth.userId, row)))
         return { error: "Unauthorized: not your human's decision" };
       return {
         kind: "user",
@@ -3158,7 +3173,7 @@ async function answererFor(
       };
     return { kind: "role", id: String(role._id), grant_id: grant._id };
   }
-  if (await userMayRead(ctx, auth.userId, row))
+  if (await personMayAnswerDecision(ctx, auth.userId, row))
     return { kind: "user", id: String(auth.userId), user_id: auth.userId };
   return { error: "Unauthorized: not your decision" };
 }
@@ -3274,7 +3289,7 @@ export const resolve = mutation({
 
     const row = await ctx.db.get(args.decision_id);
     if (!row) throw new Error("Decision not found");
-    if (!(await userMayRead(ctx, userId, row)))
+    if (!(await personMayAnswerDecision(ctx, userId, row)))
       throw new Error("Unauthorized: not your decision");
     // Answering an already-resolved row is a no-op, not an error — two devices
     // can race and the first resolution wins.

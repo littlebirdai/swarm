@@ -21,7 +21,7 @@ const higherAccess = (left: AccessLevel, right: AccessLevel) =>
 
 export function conversationAccessReader(
   ctx: DbCtx,
-  viewer: Id<"users">,
+  viewer: Id<"users"> | null,
   token?: string | null,
 ) {
   const rows = new Map<string, Promise<any>>();
@@ -50,7 +50,26 @@ export function conversationAccessReader(
     return result;
   }
 
+  async function teamTier(
+    row: ConversationForAccess,
+  ): Promise<"team" | "denied"> {
+    if (
+      !row.team_id ||
+      row.team_visibility === "private" ||
+      (row.is_private !== false && !row.team_visibility)
+    )
+      return "denied";
+    const owner = await membership(row.user_id, row.team_id);
+    return teamReadLevelSync(
+      row,
+      effectiveMembershipVisibility(owner, row.started_at),
+    ) === "content"
+      ? "team"
+      : "denied";
+  }
+
   async function readDirect(row: ConversationForAccess): Promise<AccessLevel> {
+    if (!viewer) return teamTier(row);
     if (row.user_id === viewer) return "owner";
     if (
       row.owner_user_id === viewer ||
@@ -65,19 +84,7 @@ export function conversationAccessReader(
         return "owner";
     }
     if (row.team_id && (await membership(viewer, row.team_id))) {
-      if (
-        row.team_visibility !== "private" &&
-        (row.is_private === false || row.team_visibility)
-      ) {
-        const owner = await membership(row.user_id, row.team_id);
-        if (
-          teamReadLevelSync(
-            row,
-            effectiveMembershipVisibility(owner, row.started_at),
-          ) === "content"
-        )
-          return "team";
-      }
+      if ((await teamTier(row)) === "team") return "team";
       if (
         row._id &&
         (await ctx.db
@@ -123,7 +130,7 @@ export function conversationAccessReader(
       async (ancestor) => {
         const level = await direct(ancestor);
         if (level !== "owner") return level;
-        return row.team_id && (await membership(viewer, row.team_id))
+        return viewer && row.team_id && (await membership(viewer, row.team_id))
           ? "team"
           : "shared";
       },
@@ -134,4 +141,14 @@ export function conversationAccessReader(
   }
 
   return { get, read };
+}
+
+export async function conversationTeamTier(
+  ctx: DbCtx,
+  conversation: ConversationForAccess,
+): Promise<"team" | "denied"> {
+  return (await conversationAccessReader(ctx, null).read(conversation)) ===
+    "team"
+    ? "team"
+    : "denied";
 }

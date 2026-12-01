@@ -8,6 +8,7 @@ import { moveSourceEnded } from "./device-move-proof.rules";
 import { MOVE_FILES_POLL_MS, moveFilesStep } from "./device-move-files.state";
 import {
   activateRecordedDeviceMove,
+  DeviceMoveActivationRefusal,
   assertSourceEnded,
   destinationBinding,
   loadRecordedDeviceMove,
@@ -110,6 +111,13 @@ export async function runDeviceMoveStep(
   const driver = move.driver;
   if (!driver || driver.revision !== args.revision)
     throw new ConvexError("The device move changed");
+  if (
+    driver.step === "activate" &&
+    (state.conversation.execution_stopped ||
+      state.conversation.inbox_killed_at !== undefined)
+  ) {
+    return { kind: "failed", reason: "The stopped session cannot move" };
+  }
   if (move.phase !== "aborting") await assertSourceEnded(ctx, state);
   const now = Date.now();
   switch (driver.step) {
@@ -164,8 +172,18 @@ export async function runDeviceMoveStep(
           now,
         );
       } catch (error) {
-        if (!isAdmissionRefusal(error)) throw error;
-        return { kind: "failed", reason: String(error) };
+        if (
+          !isAdmissionRefusal(error) &&
+          !(error instanceof DeviceMoveActivationRefusal)
+        )
+          throw error;
+        return {
+          kind: "failed",
+          reason:
+            error instanceof DeviceMoveActivationRefusal
+              ? error.data
+              : String(error),
+        };
       }
       return { kind: "activated" };
     }

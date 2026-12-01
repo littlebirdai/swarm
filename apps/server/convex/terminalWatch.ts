@@ -1,3 +1,4 @@
+import { conversationTeamTier } from "./lib/conversation-access.rules";
 import { v } from "convex/values";
 import {
   isValidPaneTarget,
@@ -9,7 +10,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { getUserOrToken, requireUser } from "./lib/auth";
 import { runnerDeviceOf } from "./lib/runnerDevice";
-import { isTeamMember, teamReadLevel } from "./privacy";
+import { isTeamMember } from "./privacy";
 import { typeStanding } from "./lib/terminal-type-grant.rules";
 import { resolveReachableRunnerDevice } from "./devices";
 import { terminalPublisher } from "./lib/terminalPublisher";
@@ -93,7 +94,7 @@ async function currentShare(
     conversation.session_id !== share.session_id ||
     conversation.team_visibility === "private" ||
     !(await isTeamMember(ctx, share.owner_id, share.team_id)) ||
-    (await teamReadLevel(ctx, conversation)) !== "content"
+    (await conversationTeamTier(ctx, conversation)) !== "team"
   )
     return false;
   const pane = await currentPane(ctx, conversation);
@@ -130,7 +131,7 @@ async function bindablePane(ctx: ReadCtx, conversation: Doc<"conversations">) {
     conversation.team_id &&
     conversation.team_visibility !== "private" &&
     (await isTeamMember(ctx, conversation.user_id, conversation.team_id)) &&
-    (await teamReadLevel(ctx, conversation)) === "content"
+    (await conversationTeamTier(ctx, conversation)) === "team"
     ? pane
     : null;
 }
@@ -447,8 +448,7 @@ export const cliBind = mutation({
     if (
       !args.pane_instance ||
       !conversation ||
-      !(await currentShare(ctx, conversation, share)) ||
-      (await teamReadLevel(ctx, conversation)) !== "content"
+      !(await currentShare(ctx, conversation, share))
     ) {
       await deleteTerminalShare(ctx.db, share);
       return false;
@@ -483,11 +483,7 @@ export const cliPush = mutation({
     if (!screen || screen.stream_id !== args.stream_id) return { stop: true };
 
     const conversation = await ctx.db.get(share.conversation_id);
-    if (
-      !conversation ||
-      !(await currentShare(ctx, conversation, share)) ||
-      (await teamReadLevel(ctx, conversation)) !== "content"
-    ) {
+    if (!conversation || !(await currentShare(ctx, conversation, share))) {
       await deleteTerminalShare(ctx.db, share);
       return { stop: true };
     }

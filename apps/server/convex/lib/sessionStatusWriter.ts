@@ -428,18 +428,19 @@ type LifecyclePatch = Omit<
   owner_device_id?: never;
   cloud_placement?: never;
   status?: Exclude<ConversationFields["status"], "active">;
-} & Partial<Record<HideStamp, number>>;
+};
 
-export function stampConversationHide(
+export function stampConversationHide<Fields extends LifecyclePatch>(
   ctx: Pick<MutationCtx, "db">,
   id: Id<"conversations">,
   field: HideStamp,
   at: number,
+  fields?: Fields & Record<Extract<keyof Fields, HideStamp>, never>,
 ) {
-  return patchConversationLifecycle(ctx, id, { [field]: at });
+  return ctx.db.patch(id, { ...fields, [field]: at });
 }
 
-export function patchConversationLifecycle(
+export function patchConversationLifecycle<Fields extends LifecyclePatch>(
   ctx: {
     db: {
       patch(
@@ -449,7 +450,7 @@ export function patchConversationLifecycle(
     };
   },
   id: Id<"conversations">,
-  fields: LifecyclePatch,
+  fields: Fields & Record<Extract<keyof Fields, HideStamp>, never>,
   probe?: ConversationFields["agent_status_probe"],
 ) {
   return ctx.db.patch(

@@ -1,8 +1,10 @@
+export { resolveOwnerDevice } from "./lib/owner-device-routing.rules";
 import {
   admitLiveOnDevice,
   insertAdmittedStartCommand,
   isAdmissionRefusal,
   type AdmissionGrant,
+  type AdmissionRoute,
 } from "./lib/session-admission.state";
 import { isNestingChild } from "./lib/session-nesting.rules";
 import {
@@ -71,12 +73,7 @@ import {
   findSessionCommandByRequest,
 } from "./daemonCommandUtils";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
-import {
-  DEVICE_ONLINE_MS,
-  pathUnderRoot,
-  pickOwnerDevice,
-  type RoutableDevice,
-} from "./deviceRouting";
+import { DEVICE_ONLINE_MS, pathUnderRoot } from "./deviceRouting";
 import { activeTokenProfile } from "./ccAccountsShared";
 import { bucketTs } from "./presenceState";
 import {
@@ -110,7 +107,6 @@ import {
 import { notifySessionExecutionTaken } from "./sessionAssignmentNotifications";
 import { releasePreviousOwner } from "./sessionRelease";
 import {
-  cloudPlacementNeeded,
   findSharedCheckoutOccupant,
   parkOnCloudHost,
   unparkForMove,
@@ -150,28 +146,6 @@ async function deviceTokenCaller(
   if (!result) return null;
   const row = await ctx.db.get(result.tokenId);
   return { userId: result.userId, boundDeviceId: row?.device_id ?? undefined };
-}
-
-/**
- * DB-backed wrapper around {@link pickOwnerDevice}: loads the user's devices and
- * delegates the (pure) routing decision. Used to target `start_session` at one
- * machine instead of letting every daemon race it.
- */
-export async function resolveOwnerDevice(
-  ctx: { db: any },
-  userId: Id<"users">,
-  opts: {
-    projectPath?: string | null;
-    gitRoot?: string | null;
-    ownerDeviceId?: string | null;
-    targetDeviceId?: string | null;
-  },
-): Promise<string | null> {
-  const devices = await ctx.db
-    .query("devices")
-    .withIndex("by_user_id", (q: any) => q.eq("user_id", userId))
-    .collect();
-  return pickOwnerDevice(devices as RoutableDevice[], opts, Date.now());
 }
 
 /**
@@ -262,13 +236,11 @@ export async function enqueueStartSession(
   const conv = await ctx.db.get(opts.conversationId);
   const successor = await launchFencedSuccessor(ctx, userId, opts, conv);
   if (successor !== undefined) return null;
-  if (
-    (await enrollLocalOwnedLaunch(ctx, userId, opts, {
-      conversation: conv,
-    })) !== "skipped"
-  )
-    return null;
-  return enqueueLegacyStartSession(ctx, userId, opts, conv);
+  const { outcome, route } = await enrollLocalOwnedLaunch(ctx, userId, opts, {
+    conversation: conv,
+  });
+  if (outcome !== "skipped") return null;
+  return enqueueLegacyStartSession(ctx, userId, { ...opts, route }, conv);
 }
 
 export async function enqueueLegacyStartSession(
@@ -302,6 +274,7 @@ export async function enqueueLegacyStartSession(
     // runner is its bot, and parking a teammate's box spawn would strand it.
     callerUserId?: Id<"users"> | null;
     freshPlacement?: AdmissionGrant;
+    route?: AdmissionRoute;
   },
   conv?: Doc<"conversations"> | null,
 ): Promise<Id<"daemon_commands"> | null> {
@@ -323,48 +296,27 @@ export async function enqueueLegacyStartSession(
   // online) or re-home it to a laptop while cloud_placement stays pending.
   if (conv?.cloud_placement === "pending") return null;
 
-  // The one place a dropdown-targeted launch from ANY client (mobile, `cast
-  // spawn --device "Cloud Linux"`, the composer's reconfigure) is upgraded to
-  // cloud placement: the runner's own wake-on-use host, a laptop folder, the
-  // caller being the runner. The shared predicate decides; never throws for
-  // lack of an online laptop (the row parks and the next laptop heartbeat
-  // prepares it).
-  if (conv && !isNestingChild(conv) && opts.callerUserId === userId) {
-    const cloudTarget = await cloudPlacementNeeded(ctx, {
-      callerUserId: opts.callerUserId,
-      runnerUserId: userId,
-      conv,
-      targetDeviceId: opts.targetDeviceId,
-      paths: [gitRoot, projectPath],
-    });
-    if (cloudTarget) {
-      return await parkOnCloudHost(ctx, userId, conv, cloudTarget.device_id, {
-        projectPath,
-        gitRoot,
-      });
-    }
-  }
-
   if (!conv) throw new Error("Session not found");
-  let requested = opts.targetDeviceId ?? undefined;
-  if (!isNestingChild(conv)) {
-    requested = conv.owner_device_id;
-    if (opts.targetDeviceId || !requested) {
-      requested =
-        (await resolveOwnerDevice(ctx, userId, {
-          projectPath,
-          gitRoot,
-          targetDeviceId: opts.targetDeviceId ?? null,
-          ownerDeviceId: requested,
-        })) ?? undefined;
-    }
-  }
+  const cloudTarget = await admitLiveOnDevice(ctx, conv, {
+    kind: "route-cloud",
+    callerUserId: opts.callerUserId,
+    runnerUserId: userId,
+    conversation: conv,
+    target: opts.targetDeviceId,
+    paths: [gitRoot, projectPath],
+  });
+  if (cloudTarget)
+    return await parkOnCloudHost(ctx, userId, conv, cloudTarget, {
+      projectPath,
+      gitRoot,
+    });
   const grant = await admitLiveOnDevice(ctx, conv, {
     kind: "start",
-    target: requested ?? undefined,
+    route: opts.route,
+    target: opts.targetDeviceId ?? undefined,
+    routing: { projectPath, gitRoot },
     confirmPlacement: !!opts.targetDeviceId,
     freshPlacement: opts.freshPlacement,
-    broadcast: true,
   });
   const target = grant.device;
 

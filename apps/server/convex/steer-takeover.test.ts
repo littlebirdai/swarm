@@ -415,3 +415,28 @@ test("an unfenced conversation answers no steer state before the access check", 
     }),
   ).toBeNull();
 });
+
+test("the steer feed hides an expired share holder even while the claim row is live", async () => {
+  const f = await setup();
+  const claim = await f.t.run(async ({ db }) => {
+    await db.patch(f.conversation, {
+      share_token: "expired-steer-share",
+      share_token_at: start - 8 * 24 * 60 * 60_000,
+    });
+    await db.insert("share_redemptions", {
+      conversation_id: f.conversation,
+      user_id: f.outsider,
+      token: "expired-steer-share",
+      used_at: start - 8 * 24 * 60 * 60_000,
+    });
+    return db.insert("claims", {
+      conversation_id: f.conversation,
+      kind: "steer",
+      holder: f.outsider,
+      token: 1,
+      lease_until: start + 60_000,
+    });
+  });
+  expect(await f.query()).toMatchObject({ holder: null, owner: true });
+  expect((await f.t.run(({ db }) => db.get(claim)))?.holder).toBe(f.outsider);
+});

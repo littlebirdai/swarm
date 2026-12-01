@@ -17,7 +17,19 @@ const USER = "users_me" as any;
 const OTHER = "users_other" as any;
 
 function ctxWith(tables: Record<string, any[]>) {
-  return { db: makeFakeDb(tables) } as any;
+  return {
+    db: makeFakeDb({
+      devices: [
+        {
+          _id: "devices_restart-mac",
+          user_id: USER,
+          device_id: "restart-mac",
+          last_seen: Date.now(),
+        },
+      ],
+      ...tables,
+    }),
+  } as any;
 }
 
 describe("resolveRestartTarget", () => {

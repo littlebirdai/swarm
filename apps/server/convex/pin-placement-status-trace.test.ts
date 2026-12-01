@@ -243,6 +243,7 @@ test("restore clears placement without writes for a killed row", async () => {
 
 test("resume removes dismissal and leaves the close stamp", async () => {
   const { t, id, user } = await seed({
+    owner_device_id: "resume-device",
     inbox_closed_at: old,
     inbox_dismissed_at: old,
   });

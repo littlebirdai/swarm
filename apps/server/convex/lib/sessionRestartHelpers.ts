@@ -1,3 +1,4 @@
+import { rearmResurfacedSession } from "./resurfaced-session.state";
 import { releaseHeldSessionMessages } from "./pending-session-admission.state";
 import {
   admitLiveOnDevice,
@@ -20,6 +21,7 @@ import { cascadeHideToNestedChildren } from "../cleanup";
 import {
   insertConversationWithStatus,
   patchConversationLifecycle,
+  stampConversationHide,
 } from "./sessionStatusWriter";
 import { Doc, Id } from "../_generated/dataModel";
 import {
@@ -278,6 +280,7 @@ export async function enqueueKillAndResume(
     effort?: string;
     revive?: Partial<Doc<"conversations">>;
     wasRetired?: boolean;
+    resurfacedBy?: Id<"users">;
     restored?: boolean;
     requestId?: string;
     cause?: string;
@@ -288,7 +291,6 @@ export async function enqueueKillAndResume(
   if (!fresh) throw new Error("Session not found");
   const grant = await admitLiveOnDevice(ctx, fresh, {
     kind: "revive",
-    broadcast: !fresh.execution_protocol_state,
     patch: {
       ...(fresh.status === "completed" ? { status: "active" } : {}),
       ...(fresh.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
@@ -299,8 +301,11 @@ export async function enqueueKillAndResume(
       ...opts.revive,
     },
   });
-  if (opts.wasRetired)
-    await reactivateTasksCanceledOnKill(ctx, fresh.user_id, fresh._id);
+  const rearmed = opts.resurfacedBy
+    ? await rearmResurfacedSession(ctx, fresh, opts.resurfacedBy)
+    : opts.wasRetired
+      ? await reactivateTasksCanceledOnKill(ctx, fresh.user_id, fresh._id)
+      : undefined;
   await releaseHeldSessionMessages(ctx, fresh);
   if (conv.execution_protocol_state === "fenced") {
     const head = await executionHead(ctx, conv._id);
@@ -324,7 +329,7 @@ export async function enqueueKillAndResume(
         requestId: opts.requestId,
         restored: opts.restored,
       });
-      return { deduplicated: false, fenced: true as const, owned };
+      return { rearmed, deduplicated: false, fenced: true as const, owned };
     }
   }
   const now = Date.now();
@@ -334,9 +339,10 @@ export async function enqueueKillAndResume(
     opts.requestId !== undefined &&
     (await findSessionCommandByRequest(ctx, userId, opts.requestId))
   ) {
-    return { deduplicated: true };
+    return { rearmed, deduplicated: true };
   }
-  if (await requestOwnedResume(ctx, conv)) return { deduplicated: true };
+  if (await requestOwnedResume(ctx, conv))
+    return { rearmed, deduplicated: true };
   const resumeArgs = {
     session_id: conv.session_id,
     conversation_id: conv._id,
@@ -356,7 +362,7 @@ export async function enqueueKillAndResume(
         fork: true,
       }),
     });
-    return { deduplicated: false, deferred: true };
+    return { rearmed, deduplicated: false, deferred: true };
   }
   const pendingCommands = await ctx.db
     .query("daemon_commands")
@@ -420,7 +426,7 @@ export async function enqueueKillAndResume(
     }
     await endApprovalRun(ctx, conv._id, opts.cause ?? "restarted");
     await resetConversationPendingMessages(ctx, conv._id);
-    return { deduplicated: true };
+    return { rearmed, deduplicated: true };
   }
 
   await ctx.db.insert("daemon_commands", {
@@ -451,7 +457,7 @@ export async function enqueueKillAndResume(
 
   await endApprovalRun(ctx, conv._id, opts.cause ?? "restarted");
   await resetConversationPendingMessages(ctx, conv._id);
-  return { deduplicated: false };
+  return { rearmed, deduplicated: false };
 }
 
 /** The kill itself, for every caller that has already authenticated: the
@@ -515,17 +521,23 @@ export async function killConversation(
     // First-kill time, preserved across re-kills (same rule as
     // applyHideTransition): a repeat kill re-runs teardown, it doesn't
     // rewrite when the session was retired.
-    const patch: Record<string, any> = conv.inbox_killed_at
-      ? {}
-      : { inbox_killed_at: Date.now() };
-    // A persistent anchor session never auto-completes — a dismiss/kill gesture
-    // on its pinned card puts it to sleep, it isn't retired. Only an explicit
-    // decommissionAnchor (which clears `persistent` first) may complete it.
-    if (owned) patch.execution_stopped = true;
-    if (args.mark_completed && !conv.persistent) {
-      patch.status = "completed";
+    const patch = {
+      ...(owned ? { execution_stopped: true } : {}),
+      ...(args.mark_completed && !conv.persistent
+        ? { status: "completed" as const }
+        : {}),
+    };
+    if (conv.inbox_killed_at) {
+      await patchConversationLifecycle(ctx, args.conversation_id, patch);
+    } else {
+      await stampConversationHide(
+        ctx,
+        args.conversation_id,
+        "inbox_killed_at",
+        Date.now(),
+        patch,
+      );
     }
-    await patchConversationLifecycle(ctx, args.conversation_id, patch);
     // A retired row leaves the Lock Screen strip with the next push. The org
     // cores that retire a seat run without a scheduler in their pure form.
     if (ctx.scheduler)

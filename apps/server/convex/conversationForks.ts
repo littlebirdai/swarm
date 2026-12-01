@@ -503,8 +503,10 @@ export const forkFromMessage = mutation({
 
     const nestedReply =
       args.comment_reply && nestingOwnerOf(original) === userId;
+    const startsImmediately =
+      (fastPathEligible || isNativeFork) && !!ownerTarget;
     const grant = await admitLiveOnDevice(ctx, null, {
-      kind: nestedReply || fastPathEligible || isNativeFork ? "spawn" : "place",
+      kind: nestedReply || startsImmediately ? "spawn" : "place",
       target: nestedReply ? args.cloud_device_id : (ownerTarget ?? undefined),
       fields: {
         user_id: userId,
@@ -621,7 +623,11 @@ export const forkFromMessage = mutation({
     // A native fork needs no server copy either — the client copies its own
     // state — so it launches immediately the same way, and it is the fork's
     // only daemon command (see fork_daemon_args above).
-    if (fastPathEligible || isNativeFork) {
+    if (
+      (startsImmediately || nestedReply) &&
+      grant.device &&
+      (fastPathEligible || isNativeFork)
+    ) {
       await insertAdmittedStartCommand(ctx, grant, {
         conversation_id: newConversationId,
         user_id: userId,

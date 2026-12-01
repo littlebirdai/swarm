@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import ts from "typescript";
 import { availableParallelism } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 // Every Convex entry module must load on its own. The graph has cycles (a
 // module that defines functions imports helpers that import it back), which
@@ -108,4 +109,78 @@ describe("every entry module loads on its own", () => {
       600_000,
     );
   }
+});
+
+test("nesting infrastructure never imports registered Convex functions", () => {
+  const roots = [
+    "lib/nesting-access-flush.state.ts",
+    "lib/presence-access.state.ts",
+    "lib/nesting-keys.state.ts",
+    "lib/session-admission.state.ts",
+  ];
+  const builders = new Set([
+    "mutation",
+    "query",
+    "internalMutation",
+    "internalQuery",
+    "action",
+    "internalAction",
+    "httpAction",
+  ]);
+  const visited = new Set<string>();
+  const violations: string[] = [];
+  function visit(file: string, via: string[]) {
+    const name = relative(DIR, file);
+    if (name.startsWith("_generated/") || visited.has(file)) return;
+    visited.add(file);
+    const chain = [...via, name];
+    const source = ts.createSourceFile(
+      name,
+      readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+    );
+    const registered = source.statements.some(
+      (stmt) =>
+        ts.isVariableStatement(stmt) &&
+        stmt.declarationList.declarations.some(
+          ({ initializer }) =>
+            initializer &&
+            ts.isCallExpression(initializer) &&
+            builders.has(initializer.expression.getText(source)),
+        ),
+    );
+    if (name === "functions.ts" || registered) {
+      violations.push(chain.join(" -> "));
+      return;
+    }
+    for (const stmt of source.statements) {
+      if (!ts.isImportDeclaration(stmt) && !ts.isExportDeclaration(stmt))
+        continue;
+      if (ts.isImportDeclaration(stmt)) {
+        const clause = stmt.importClause;
+        if (clause?.isTypeOnly) continue;
+        if (
+          !clause?.name &&
+          clause?.namedBindings &&
+          ts.isNamedImports(clause.namedBindings) &&
+          clause.namedBindings.elements.every((item) => item.isTypeOnly)
+        )
+          continue;
+      } else if (stmt.isTypeOnly) continue;
+      const specifier = stmt.moduleSpecifier;
+      if (
+        !specifier ||
+        !ts.isStringLiteral(specifier) ||
+        !specifier.text.startsWith(".")
+      )
+        continue;
+      const next = resolve(dirname(file), specifier.text);
+      const path = [next + ".ts", join(next, "index.ts"), next].find(
+        (p) => p.endsWith(".ts") && existsSync(p),
+      );
+      if (path) visit(path, chain);
+    }
+  }
+  for (const root of roots) visit(join(DIR, root), []);
+  expect(violations).toEqual([]);
 });

@@ -1,3 +1,4 @@
+import { conversationTeamTier } from "./lib/conversation-access.rules";
 import { isNestingChild } from "./lib/session-nesting.rules";
 import {
   admitLiveOnDevice,
@@ -20,7 +21,10 @@ import {
   posixRepoBasename,
 } from "@codecast/cloud-hosts/cloudWorkspace";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
+import {
+  stampConversationHide,
+  type PlainConversationFields,
+} from "./lib/sessionStatusWriter";
 import { HISTORY_IMPORT_INBOX_MS } from "@codecast/inbox/inboxProjection";
 import { Doc, Id } from "./_generated/dataModel";
 import { checkRateLimit } from "./rateLimit";
@@ -29,7 +33,6 @@ import { stampRunConversation } from "./lib/agentTaskRows";
 import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
 import { isSessionOwner } from "./sessionOwners";
 import {
-  isConversationTeamVisible,
   resolveCreationPrivacy,
   inheritedChildPrivacy,
   isConversationOwner,
@@ -190,10 +193,12 @@ export const createConversation = mutation({
       .first();
 
     const explicitParent =
-      explicitParentId && !args.parent_message_uuid
+      explicitParentId &&
+      !args.parent_message_uuid &&
+      !existing?.parent_message_uuid
         ? await ctx.db.get(explicitParentId)
         : null;
-    if (explicitParent) {
+    if (explicitParent && existing) {
       await assertCanLinkChild(ctx, explicitParent, existing);
     }
 
@@ -214,8 +219,12 @@ export const createConversation = mutation({
 
     if (existing) {
       const patch: Record<string, any> = {};
-      if (explicitParentId) {
-        if (!existing.parent_conversation_id) {
+      if (
+        explicitParentId &&
+        !existing.forked_from &&
+        !existing.parent_message_uuid
+      ) {
+        if (!existing.parent_conversation_id && !existing.parent_message_uuid) {
           patch.parent_conversation_id = explicitParentId;
         }
         if (args.parent_message_uuid && !existing.parent_message_uuid) {
@@ -434,12 +443,18 @@ export const createConversation = mutation({
         !parent.inbox_dismissed_at &&
         (await isConversationOwner(ctx, args.user_id, parent))
       ) {
-        await patchConversationLifecycle(ctx, parentConversationId, {
-          inbox_dismissed_at: Date.now(),
-          status: "completed",
-        });
+        await stampConversationHide(
+          ctx,
+          parentConversationId,
+          "inbox_dismissed_at",
+          Date.now(),
+          { status: "completed" },
+        );
 
-        if (parent.team_id && (await isConversationTeamVisible(ctx, parent))) {
+        if (
+          parent.team_id &&
+          (await conversationTeamTier(ctx, parent)) === "team"
+        ) {
           await ctx.scheduler.runAfter(
             0,
             internal.teamActivity.recordTeamActivity,
@@ -504,7 +519,14 @@ export const createConversation = mutation({
  *  short id. createQuickSession hands the row to a daemon; the hosted
  *  assistant (assistant/entry.ts) runs it in this backend. `extra` carries
  *  what only one caller sets (a cloud parking, a title). */
-export async function insertStartedConversation(
+type NonStartFields = Exclude<
+  keyof Doc<"conversations">,
+  keyof PlainConversationFields
+>;
+
+export async function insertStartedConversation<
+  Extra extends Partial<PlainConversationFields>,
+>(
   ctx: MutationCtx,
   userId: Id<"users">,
   fields: {
@@ -513,17 +535,7 @@ export async function insertStartedConversation(
     started_at: number;
     project_path?: string;
     git_root?: string;
-    extra?: Partial<
-      Omit<
-        Doc<"conversations">,
-        | "_id"
-        | "_creationTime"
-        | "owner_device_id"
-        | "cloud_placement"
-        | "parent_conversation_id"
-        | "parent_message_uuid"
-      >
-    >;
+    extra?: Extra & Record<Extract<NonStartFields, keyof Extra>, never>;
     cloudDeviceId?: string;
   },
 ): Promise<AdmissionGrant> {

@@ -42,6 +42,13 @@ async function setup(o: { lineOn?: boolean } = {}) {
       created_at: T0,
       last_used_at: T0,
     } as any);
+    await insertDevice(ctx.db, {
+      user_id: user,
+      device_id: "judge-laptop",
+      label: "Judge laptop",
+      platform: "darwin",
+      last_seen: Date.now(),
+    });
     const ws = `user:${user}`;
     const standing = await ctx.db.insert("conversations", {
       session_id: "standing",

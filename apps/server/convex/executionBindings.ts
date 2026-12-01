@@ -657,7 +657,9 @@ export async function recordExecutionSuccessorIntentInDb(
   }
   if (
     head.pending_epoch !== undefined ||
-    (existingIntent && existingIntent.status !== "activated")
+    (existingIntent &&
+      existingIntent.status !== "activated" &&
+      existingIntent.expected_current_epoch === head.current_epoch)
   ) {
     fail(
       "EXECUTION_SUCCESSOR_INTENT_ALREADY_PENDING",

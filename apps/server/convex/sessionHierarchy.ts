@@ -7,10 +7,12 @@ import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { internalMutation, mutation, query } from "./functions";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import { isConversationOwner } from "./privacy";
+import {
+  patchConversationLifecycle,
+  stampConversationHide,
+} from "./lib/sessionStatusWriter";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
-import { isNestingChild } from "./lib/session-nesting.rules";
+import { isNestingChild, nestingOwnerOf } from "./lib/session-nesting.rules";
 import { findConversationByAnyRef } from "./conversationSessionLookup";
 import { enqueuePendingMessage, formatSessionMessage } from "./pendingMessages";
 
@@ -112,25 +114,22 @@ export const setParentConversation = mutation({
     const userId = await getAuthenticatedUserId(ctx, args.api_token);
     if (!userId) throw new Error("Not authenticated");
     const conv = await ctx.db.get(args.conversation_id);
-    if (!conv || conv.user_id !== userId) throw new Error("Not found");
-    if (conv.parent_conversation_id) return;
+    if (!conv || nestingOwnerOf(conv) !== userId) throw new Error("Not found");
+    if (
+      conv.parent_conversation_id ||
+      conv.parent_message_uuid ||
+      conv.forked_from
+    )
+      return;
     // The parent must be the caller's too (linkSessions' rule): a link to
     // someone else's conversation surfaces its title in the caller's lists.
     const parent = await ctx.db.get(args.parent_conversation_id);
-    if (!parent || !(await isConversationOwner(ctx, userId, parent)))
+    if (!parent || nestingOwnerOf(parent) !== userId)
       throw new Error("Not found");
-    const isSubagent = !conv.parent_message_uuid;
-    if (isSubagent) {
-      await admitLiveOnDevice(ctx, conv, {
-        kind: "link",
-        parent,
-        patch: { is_subagent: true },
-      });
-      return;
-    }
-    await ctx.db.patch(args.conversation_id, {
-      parent_conversation_id: args.parent_conversation_id,
-      is_subagent: isSubagent || undefined,
+    await admitLiveOnDevice(ctx, conv, {
+      kind: "link",
+      parent,
+      patch: { is_subagent: true },
     });
   },
 });
@@ -263,13 +262,18 @@ export const linkPlanHandoff = mutation({
     if (!userId) throw new Error("Not authenticated");
 
     const child = await ctx.db.get(args.child_conversation_id);
-    if (!child || child.user_id !== userId) throw new Error("Child not found");
+    if (!child || nestingOwnerOf(child) !== userId)
+      throw new Error("Child not found");
 
+    if (isNestingChild(child))
+      throw new Error("A nesting child cannot become a plan handoff");
     if (child.parent_message_uuid === "plan-handoff") return;
+    if (child.parent_message_uuid || child.forked_from)
+      throw new Error("A fork cannot become a plan handoff");
     if (args.parent_conversation_id === args.child_conversation_id) return;
     // The parent must be the caller's too (linkSessions' rule).
     const parent = await ctx.db.get(args.parent_conversation_id);
-    if (!parent || !(await isConversationOwner(ctx, userId, parent)))
+    if (!parent || nestingOwnerOf(parent) !== userId)
       throw new Error("Parent not found");
 
     await ctx.db.patch(args.child_conversation_id, {
@@ -518,9 +522,7 @@ export const clearPresence = internalMutation({
       )
         continue;
       const at = Date.now();
-      await patchConversationLifecycle(ctx, row._id, {
-        inbox_dismissed_at: at,
-      });
+      await stampConversationHide(ctx, row._id, "inbox_dismissed_at", at);
       await applyHideTransition(
         ctx,
         row,

@@ -145,7 +145,9 @@ export function machineLiveLimitFromMemory(
     Number.isFinite(memoryTotalBytes) &&
     memoryTotalBytes > 0
   ) {
-    const perAgentBytes = DEFAULT_MACHINE_AGENT_MEMORY_BYTES;
+    const perAgentBytes =
+      configuredPositiveInt("SESSION_MACHINE_AGENT_MEMORY_BYTES") ??
+      DEFAULT_MACHINE_AGENT_MEMORY_BYTES;
     serverLimit = Math.max(
       MIN_MACHINE_LIVE_LIMIT,
       Math.floor(memoryTotalBytes / perAgentBytes),
@@ -256,6 +258,7 @@ export async function assertCanLinkChild(
   ctx: ReadCtx,
   parent: NestingNode,
   child?: NestingNode | null,
+  insertingCounted = true,
 ): Promise<{ depth: number; root: Doc<"conversations"> | NestingNode }> {
   const lineage = await sessionTreeLineage(ctx.db, parent);
   if (child) {
@@ -290,7 +293,7 @@ export async function assertCanLinkChild(
   }
   const rows = await countedTreeRows(ctx.db, lineage.root._id);
   if (!child) {
-    assertTreeRoom(lineage.root, rows, 1);
+    assertTreeRoom(lineage.root, rows, Number(insertingCounted));
   } else {
     const oldRoot = (await sessionTreeLineage(ctx.db, child)).root;
     const attachedRows =
@@ -323,15 +326,15 @@ export async function assertCanLinkChild(
 
 export async function canNestRunUnder(
   ctx: ReadCtx,
-  parent: Id<"conversations"> | null | undefined,
+  parent: NestingNode,
   conv: NestingNode,
-  userId: Id<"users">,
 ): Promise<boolean> {
-  if (!parent || String(parent) === String(conv._id)) return false;
-  const parentConv = await ctx.db.get(parent);
-  if (!parentConv || String(parentConv.user_id) !== String(userId))
+  if (
+    parent._id === conv._id ||
+    nestingOwnerOf(parent) !== nestingOwnerOf(conv)
+  )
     return false;
-  return canLinkChild(ctx, parentConv, conv);
+  return canLinkChild(ctx, parent, conv);
 }
 
 export async function canLinkChild(

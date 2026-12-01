@@ -25,7 +25,6 @@ import {
   enrollLocalOwnedLaunch,
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
-import { assertCanLinkChild } from "./lib/session-nesting.rules";
 import { webBaseUrl } from "./lib/slackOAuth";
 import { insertTaskComment } from "./lib/taskComments";
 import {
@@ -137,15 +136,14 @@ export async function spawnSessionForTask(
     task.team_id,
   );
 
-  if (parentConversationId) {
-    const parentDoc = await ctx.db.get(parentConversationId);
-    if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
-  }
-  const { conversationId } = await admitLiveOnDevice(ctx, null, {
+  const parent =
+    parentConversationId && (await ctx.db.get(parentConversationId));
+  const freshPlacement = await admitLiveOnDevice(ctx, null, {
     kind: parentConversationId ? "spawn" : "place",
-    target: undefined,
+    target: opts.target_device_id,
     fields: {
       user_id: userId,
+      seat_owner_id: parent?.seat_owner_id,
       agent_type,
       session_id: sessionId,
       project_path,
@@ -167,6 +165,7 @@ export async function spawnSessionForTask(
         : {}),
     },
   });
+  const { conversationId } = freshPlacement;
   const shortId = conversationId.toString().slice(0, 7);
   await ctx.db.patch(conversationId, { short_id: shortId } as any);
 
@@ -203,6 +202,7 @@ export async function spawnSessionForTask(
 
   const start = {
     conversationId,
+    freshPlacement,
     agentType: daemonAgentType,
     projectPath: project_path || git_root,
     gitRoot: git_root,
@@ -218,7 +218,11 @@ export async function spawnSessionForTask(
     callerUserId: opts.caller_user_id,
   };
 
-  const enrollment = await enrollLocalOwnedLaunch(ctx, userId, start);
+  const { outcome: enrollment, route } = await enrollLocalOwnedLaunch(
+    ctx,
+    userId,
+    start,
+  );
   if (enrollment === "failed") {
     return {
       conversationId,
@@ -237,7 +241,12 @@ export async function spawnSessionForTask(
   });
 
   if (enrollment === "skipped")
-    await enqueueLegacyStartSession(ctx, userId, start, taskConversation);
+    await enqueueLegacyStartSession(
+      ctx,
+      userId,
+      { ...start, route },
+      taskConversation,
+    );
 
   // S7: tell the provider issue that a session took it, exactly once per
   // spawn. Written as a normal task comment and pushed outward by the same

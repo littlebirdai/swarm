@@ -98,7 +98,7 @@ describe("getSessionLinks team_visible", () => {
         })) as any
       ).team_visible;
     expect(await visible("shared")).toBe(true);
-    expect(await visible("revealed")).toBe(true);
+    expect(await visible("revealed")).toBe(false);
     expect(await visible("private")).toBe(false);
     expect(await visible("personal")).toBe(false);
   });

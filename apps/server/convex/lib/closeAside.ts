@@ -101,6 +101,33 @@ export async function nestedSubtreeOf(
   return out;
 }
 
+export async function lifecycleDescendantsOf(ctx: { db: any }, lead: any) {
+  const { root, depth } = await sessionTreeLineage(ctx.db, lead);
+  const [subtree, counted] = await Promise.all([
+    nestedSubtreeOf(ctx, lead),
+    countedTreeRows(ctx.db, root._id),
+  ]);
+  const known = new Set(subtree.map((row) => row._id));
+  const rows = new Map();
+  for (const row of counted) {
+    if (row._id === lead._id) continue;
+    if (
+      depth === 0 ||
+      known.has(row._id) ||
+      row.parent_conversation_id === lead._id ||
+      (depth === 1 &&
+        row.parent_conversation_id &&
+        (await ctx.db.get(row.parent_conversation_id))
+          ?.parent_conversation_id === lead._id)
+    )
+      rows.set(row._id, row);
+  }
+  for (const row of subtree) {
+    if (!rows.has(row._id)) rows.set(row._id, row);
+  }
+  return [...rows.values()];
+}
+
 async function closeGroup(ctx: { db: any }, lead: any) {
   const { root } = await sessionTreeLineage(ctx.db, lead);
   const immediate = await nestedGroupOf(ctx, lead);
@@ -130,7 +157,7 @@ export function nestedGroupForHide(
   return field === "inbox_dismissed_at"
     ? close
       ? closeGroup(ctx, lead)
-      : nestedSubtreeOf(ctx, lead)
+      : lifecycleDescendantsOf(ctx, lead)
     : nestedGroupOf(ctx, lead);
 }
 

@@ -1,3 +1,4 @@
+import { conversationTeamTier } from "./lib/conversation-access.rules";
 import {
   mutation,
   query,
@@ -10,7 +11,6 @@ import { Id } from "./_generated/dataModel";
 import { internal, api } from "./_generated/api";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { canAccessConversation, canAccessCommit } from "./lib/access";
-import { isConversationTeamVisible } from "./privacy";
 import { markCommitDirty } from "./lib/changesDirty";
 import {
   extractRepoFromRemoteUrl,
@@ -90,7 +90,7 @@ export const addCommit = mutation({
       if (conversation) {
         if (
           conversation.team_id &&
-          (await isConversationTeamVisible(ctx, conversation))
+          (await conversationTeamTier(ctx, conversation)) === "team"
         ) {
           await ctx.scheduler.runAfter(
             0,

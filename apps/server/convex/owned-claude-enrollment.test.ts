@@ -204,7 +204,7 @@ test("an owned launch with start.prompt enrolls fenced and enqueues the prompt",
         status: "active",
       },
     );
-    const outcome = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+    const { outcome } = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
       conversationId: id,
       agentType: "claude",
       projectPath: "/fixture",
@@ -257,7 +257,7 @@ test("an owned launch carries stable_mode, stable_exclude, and cc_account on the
         status: "active",
       },
     );
-    const outcome = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+    const { outcome } = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
       conversationId: id,
       agentType: "claude",
       projectPath: "/fixture",
@@ -315,7 +315,7 @@ test("an owned launch with an invalid worktree_name returns failed and enqueuePe
         status: "active",
       },
     );
-    const outcome = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+    const { outcome } = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
       conversationId: id,
       agentType: "claude",
       projectPath: "/fixture",

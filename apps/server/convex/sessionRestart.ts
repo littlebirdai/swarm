@@ -51,6 +51,7 @@ export const sendEscapeToSession = mutation({
       ctx,
       userId,
       args.conversation_id,
+      "steer",
     );
     await insertEscapeCommand(ctx, conv, {
       pressed_at: args.pressed_at,

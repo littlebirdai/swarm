@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Flows live in the library (ct-70169): a flow in library mode runs its
 // current version on every machine; only a save changes it; each run records
 // the versions it executes, a variant's base at its current version; restore
@@ -66,6 +67,13 @@ async function setup() {
       created_at: T0,
       last_used_at: T0,
     } as any);
+    await insertDevice(ctx.db, {
+      user_id: u,
+      device_id: "laptop",
+      label: "Laptop",
+      platform: "darwin",
+      last_seen: Date.now(),
+    });
     return u;
   });
   const upsert = (body: Record<string, any>) =>

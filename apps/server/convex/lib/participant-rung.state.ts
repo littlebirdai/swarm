@@ -349,6 +349,8 @@ export async function mergeParticipantGrantor(
 ) {
   if (row.rung === "type") await dropTypeGrant(ctx, row);
   else await ctx.db.patch(row._id, { granted_by: toUserId });
+  const conversation = await ctx.db.get(row.conversation_id);
+  if (conversation) await recheckLeases(ctx, conversation);
 }
 
 export async function mergeParticipantRow(

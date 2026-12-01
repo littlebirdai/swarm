@@ -1,3 +1,4 @@
+import { hasOwnerStanding } from "./lib/participant-access.rules";
 import type { Doc } from "./_generated/dataModel";
 import {
   admitLiveOnDevice,
@@ -19,7 +20,6 @@ import {
   forceSessionMove,
   moveSessionToDevice,
 } from "./lib/device-move-dispatch.effects";
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { internalMutation, mutation, type MutationCtx } from "./functions";
 import { requestDeployCore } from "./deploys";
 import { requestTargetDeployCore } from "./deployTargetRequest";
@@ -31,10 +31,9 @@ import type { CodeAnchorText } from "@codecast/comments";
 import {
   answerRefusal,
   guardClientResolution,
-  personMayResolve,
+  personMayAnswerDecision,
   reopenCore,
   settleClientResolution,
-  userMayRead,
 } from "./sessionDecisions";
 import {
   escalateCore,
@@ -227,7 +226,6 @@ import {
   validatedCreateContinuation,
 } from "./dispatchReceipts";
 import { deleteRecordingRun } from "./callRecordings";
-import { isSessionOwner } from "./sessionOwners";
 import {
   hideConversationForViewer,
   unhideConversationForViewer,
@@ -700,27 +698,17 @@ export async function applyPatches(
         // an assigned session from their inbox exactly like the runner would.
         // owner_user_id itself is immutable here — assignment goes through the
         // validated setSessionOwner mutation only.
-        let permitted =
-          !!doc &&
-          ((doc as any)[config.ownerField] === userId ||
-            (table === "conversations" &&
-              (doc as any).owner_user_id?.toString() === userId.toString()) ||
-            // A decision is answerable by every person it was asked of
-            // (docs/architecture/decisions-as-documents.md D6), and by anyone
-            // else who may read it (the people then hear who answered).
-            (table === "session_decisions" &&
-              (personMayResolve(doc as any, userId) ||
-                (await userMayRead(ctx as any, userId, doc as any)))));
-        // owner_user_id caches only the PRIMARY (first-added) owner; a SECONDARY
-        // owner's triage patch must resolve through the canonical owner set or
-        // it silently drops and the reconcile resurrects their dismiss forever.
-        if (!permitted && doc && table === "conversations") {
-          permitted = await isSessionOwner(
-            ctx,
-            doc._id as Id<"conversations">,
-            userId,
-          );
-        }
+        const permitted =
+          doc &&
+          (table === "conversations"
+            ? await hasOwnerStanding(ctx, userId, doc as Doc<"conversations">)
+            : table === "session_decisions"
+              ? await personMayAnswerDecision(
+                  ctx,
+                  userId,
+                  doc as Doc<"session_decisions">,
+                )
+              : (doc as any)[config.ownerField] === userId);
         if (!permitted) continue;
         if (
           table === "session_decisions" &&
@@ -939,10 +927,13 @@ export async function applyPatches(
                   : {}),
             };
             if (Object.keys(stopPatch).length > 0) {
-              await patchConversationLifecycle(
+              await admitLiveOnDevice(
                 ctx,
-                doc._id as Id<"conversations">,
-                stopPatch,
+                { _id: doc._id as Id<"conversations"> },
+                {
+                  kind: "patch",
+                  patch: stopPatch,
+                },
               );
             }
           }

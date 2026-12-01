@@ -19,6 +19,14 @@ const ADMISSION_CALLERS: Array<[string, string]> = [
   ["conversationStatus.ts", "markSessionActive.handler"],
   ["pendingMessageWrites.ts", "reviveConversationOnDelivery"],
 ];
+const SEAT_INSERT_FILES = new Set([
+  "anchors.ts",
+  "spawn.ts",
+  "dispatch.ts",
+  "taskSpawn.ts",
+  "workflow_runs.ts",
+  "conversationLifecycle.ts",
+]);
 const START_COMMANDS = ["start_session", "resume_session", "fork_session"];
 const GATE_MODULE = "session-admission.state";
 const SOURCE_OPTIONS: ts.CreateSourceFileOptions = {
@@ -26,6 +34,7 @@ const SOURCE_OPTIONS: ts.CreateSourceFileOptions = {
   jsDocParsingMode: ts.JSDocParsingMode.ParseNone,
 };
 const CLEARABLE = new Set([
+  "cloud_placement",
   "inbox_killed_at",
   "inbox_dismissed_at",
   "inbox_closed_at",
@@ -293,6 +302,7 @@ function scan(): Scan {
           const payloadKeys = new Set(list.map(([k]) => k));
           for (const [key, value] of list) {
             if (key === "<dynamic>") continue;
+            if (key === "seat_owner_id") record(node, "seat owner write");
             if (key === "owner_device_id")
               record(node, "owner_device_id", payloadKeys);
             if (key === "status" && isStatusActive(value))
@@ -301,6 +311,17 @@ function scan(): Scan {
               record(node, `${key} clear`, payloadKeys);
           }
         }
+        if (
+          name === "admitLiveOnDevice" &&
+          node.arguments[2] &&
+          entries(node.arguments[2]).some(
+            ([key, value]) =>
+              (key === "fields" || key === "patch") &&
+              entries(value).some(([inner]) => inner === "seat_owner_id") &&
+              (key !== "fields" || !SEAT_INSERT_FILES.has(file)),
+          )
+        )
+          record(node, "seat owner write");
         if (CHOKEPOINTS.has(name) && !inStatusWriter) {
           const payloadArgument = INSERT_HELPERS.has(name)
             ? name === "insertStartedConversation"

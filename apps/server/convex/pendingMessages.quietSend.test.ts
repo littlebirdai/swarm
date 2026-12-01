@@ -61,6 +61,7 @@ describe("a quiet send from a session", () => {
       inbox_stashed_at: 100,
       inbox_stash_hidden: true,
       inbox_killed_at: 200,
+      owner_device_id: "quiet-machine",
       inbox_dismissed_at: 150,
     });
     await send({ from: "jx7send", quiet: true });

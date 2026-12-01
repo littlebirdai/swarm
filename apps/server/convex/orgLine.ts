@@ -667,28 +667,31 @@ export async function startRoleRun(
   // workspace, so a task private to its owner inside a team keeps a private
   // run. The task leaves `open` the moment its run exists, which is also
   // what keeps the next sweep from starting it twice.
-  const { run_id: runId, primary_conversation_id: primaryConvId } =
-    await createRunCore(ctx, hostId, {
-      workflow_name: workflow?.name ?? slug,
-      workflow_id: workflow?._id,
-      task,
-      goal_override: o.goal,
-      project_path: o.place?.project_path ?? place.project_path,
-      spawner_conversation_id: anchor?.conversation_id ?? undefined,
-      org_role_id: role._id,
-      fallback_team_id: role.team_id ?? undefined,
-      fresh_branch: isLineRunSlug(slug),
-      now,
-    });
+  const {
+    run_id: runId,
+    primary_conversation_id: primaryConvId,
+    device,
+  } = await createRunCore(ctx, hostId, {
+    workflow_name: workflow?.name ?? slug,
+    workflow_id: workflow?._id,
+    task,
+    goal_override: o.goal,
+    project_path: o.place?.project_path ?? place.project_path,
+    spawner_conversation_id: anchor?.conversation_id ?? undefined,
+    device: o.place?.device ?? standing?.owner_device_id,
+    org_role_id: role._id,
+    fallback_team_id: role.team_id ?? undefined,
+    fresh_branch: isLineRunSlug(slug),
+    now,
+  });
 
   await retainSessionCreator(ctx, primaryConvId, seatId, hostId);
   // A placed run names its machine from the start, so the pool counts it
   // there before a runner claims it.
-  if (o.place) await ctx.db.patch(runId, { runner_device: o.place.device });
+  if (o.place) await ctx.db.patch(runId, { runner_device: device });
   await queueRunOnDaemon(ctx, hostId, runId, {
     slug: workflow?.slug ?? slug,
     now,
-    ...(o.place ? { device: o.place.device } : {}),
   });
 
   // The run's primary session is a hand of the role: it counts against

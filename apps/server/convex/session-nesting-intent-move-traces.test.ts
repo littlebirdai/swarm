@@ -1,6 +1,7 @@
 import { syncSessionStart } from "./lib/sessionStarts";
 import { describe, expect, test } from "bun:test";
-import { serverTest } from "../test-helpers/database.testkit";
+import { api } from "./_generated/api";
+import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { type Ids, world } from "../test-helpers/session-nesting.testkit";
 import { performMoveSessionToDevice } from "./devices";
@@ -22,6 +23,7 @@ describe("the owned work feed and the stale intent", () => {
       const conv = await rows.conversation(ids.alice, {
         team_id: ids.teamA,
         owner_device_id: "device-1",
+        agent_type: "codex",
         execution_protocol_state: "fenced",
       });
       await ctx.db.insert("conversation_execution_heads", {
@@ -91,6 +93,41 @@ describe("the owned work feed and the stale intent", () => {
     const byConversation = new Map(work.map((w) => [w.conversationId, w]));
     expect(byConversation.get(String(stale))?.pendingIntent).toBeUndefined();
     expect(byConversation.get(String(fresh))?.pendingIntent).toBeDefined();
+  });
+
+  test("a stale successor intent blocks neither move options nor a replacement request", async () => {
+    const t = serverTest();
+    const ids = await world(t, "stale-intent");
+    const stale = await fencedHead(t, ids, "stale-head", 2);
+    const live = await fencedHead(t, ids, "live-intent", 1);
+    await t.run(async ({ db }) => {
+      await fixtureRows(db, "intent destination").device(ids.alice, {
+        device_id: "device-2",
+        last_seen: Date.now(),
+      });
+    });
+    const owner = asUser(t, ids.alice);
+    const options = (conversation_id: typeof stale) =>
+      owner.query(api.edgeRunLease.forcedMoveOptions, { conversation_id });
+    expect(await options(stale)).toMatchObject([
+      { destinations: [{ id: "device-2" }] },
+    ]);
+    expect(await options(live)).toEqual([]);
+    const replace = (conversation_id: typeof stale) =>
+      owner.mutation(api.executionBindings.requestExecutionSuccessorIntent, {
+        conversation_id,
+        intent_id: "fresh-request",
+        expected_current_epoch: 1,
+        kind: "restart",
+        policy: "drain-current",
+      });
+    await expect(replace(stale)).resolves.toMatchObject({
+      state: "pending",
+      expectedCurrentEpoch: 1,
+    });
+    await expect(replace(live)).rejects.toThrow(
+      "EXECUTION_SUCCESSOR_INTENT_ALREADY_PENDING",
+    );
   });
 
   test("L-18 the stop writer clears any intent that was not activated, and leaves an activated receipt alone", async () => {

@@ -444,20 +444,24 @@ test("a hosted session takes input from its owner only", async () => {
   );
 });
 
-test("interrupt is an Owner action", async () => {
+test("interrupt needs steer standing", async () => {
   const w = await world();
-  expect(await w.change(w.ids.owner, "grant", w.ids.teammate, "type")).toEqual({
-    status: "granted",
-    rung: "type",
-  });
+  await w.change(w.ids.owner, "lower", w.ids.teammate, "view");
   await expect(
     w
       .as(w.ids.teammate)
       .mutation(api.sessionRestart.sendEscapeToSession, w.target),
   ).rejects.toThrow("Not authorized");
+  await w.change(w.ids.owner, "grant", w.ids.teammate, "drive");
   await w
-    .as(w.ids.owner)
+    .as(w.ids.teammate)
     .mutation(api.sessionRestart.sendEscapeToSession, w.target);
+  await expect(
+    w.as(w.ids.teammate).mutation(api.sessionRestart.sendKeysToSession, {
+      ...w.target,
+      keys: "text",
+    }),
+  ).rejects.toThrow("Not authorized");
   const commands = await w.t.run(({ db }) =>
     db.query("daemon_commands").collect(),
   );

@@ -170,6 +170,14 @@ describe("visibleAnchorsForUser", () => {
 test("a newly provisioned anchor is unattended", async () => {
   const tables = {
     users: [{ _id: ME, name: "Owner" }],
+    devices: [
+      {
+        _id: "devices_standing",
+        user_id: ME,
+        device_id: "standing-mac",
+        last_seen: Date.now(),
+      },
+    ],
     anchors: [],
     conversations: [] as Array<{ _id: string; unattended?: boolean }>,
     team_memberships: [],

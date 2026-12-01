@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { requireFixture } from "../test-helpers/database.testkit";
 // A pane that never shows a message (2026-11-11: Union's roles on a laptop at
 // load 170-200) must not leave an unattended seat deaf: it restarts once and
@@ -33,6 +34,13 @@ async function setup(opts: { seat: boolean }) {
       created_at: 1,
       last_used_at: 1,
     } as any);
+    await insertDevice(ctx.db, {
+      user_id: user,
+      device_id: "pane-test-device",
+      label: "Pane test",
+      platform: "darwin",
+      last_seen: Date.now(),
+    });
     const base = {
       user_id: user,
       agent_type: "claude_code" as const,

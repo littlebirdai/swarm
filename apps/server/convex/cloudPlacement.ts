@@ -30,8 +30,6 @@ import {
 import { deviceDisplayName } from "@codecast/machines/deviceName";
 import {
   CLOUD_START_RUN_MS,
-  cloudHostManaged,
-  cloudPlacementFor,
   deviceWakesOnUse,
 } from "@codecast/cloud-hosts/cloudPlacement";
 import {
@@ -532,53 +530,6 @@ export async function parkOnCloudHost(
   });
   await releasePrior();
   return commandId;
-}
-
-/**
- * The start chokepoint's upgrade rule: a launch that names the runner's own
- * cloud host as its target, from a laptop folder, needs the host prepared.
- * Returns the device to park on, or null to leave the launch alone.
- *
- * Only when the CALLER is the runner: a team agent box's runner is the bot,
- * whose provisioned device heartbeats is_remote+linux too, and parking a
- * teammate's box spawn would strand it. Never for a remote device no laptop
- * reports on (not a managed host), a bot runner, a row already
- * pending or already holding a worktree, an account with no local device
- * (nothing could prepare), or a path the host already holds / nobody claims
- * (cloudPlacementFor !== "park": native starts plainly, ambiguous is left to
- * the explicit cloud_device_id the web sends).
- */
-export async function cloudPlacementNeeded(
-  ctx: Ctx,
-  opts: {
-    callerUserId?: Id<"users"> | null;
-    runnerUserId: Id<"users">;
-    conv: any;
-    targetDeviceId?: string | null;
-    paths: Array<string | null | undefined>;
-  },
-): Promise<any | null> {
-  if (!opts.callerUserId || opts.callerUserId !== opts.runnerUserId)
-    return null;
-  if (!opts.targetDeviceId || !opts.conv) return null;
-  if (opts.conv.cloud_placement || opts.conv.worktree_path) return null;
-  const devices = await ctx.db
-    .query("devices")
-    .withIndex("by_user_id", (q: any) => q.eq("user_id", opts.runnerUserId))
-    .collect();
-  const target = devices.find((d: any) => d.device_id === opts.targetDeviceId);
-  // Only a host some laptop manages (it reports on it: cloud_host) can be
-  // prepared. Another remote machine — a second user's daemon on the same
-  // box, a peer server — gets the plain start it was named for, and its own
-  // daemon makes the worktree.
-  if (!target || !cloudHostManaged(target)) return null;
-  const runner = await ctx.db.get(opts.runnerUserId);
-  if (runner?.is_bot) return null;
-  const locals = devices.filter((d: any) => !d.is_remote);
-  if (locals.length === 0) return null;
-  return cloudPlacementFor({ target, locals, paths: opts.paths }) === "park"
-    ? target
-    : null;
 }
 
 /**

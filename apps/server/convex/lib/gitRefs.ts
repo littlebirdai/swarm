@@ -1,3 +1,4 @@
+import { conversationTeamTier } from "./conversation-access.rules";
 // Git references, folded.
 //
 // Two jobs live here, both pure enough to unit test:
@@ -12,7 +13,7 @@
 import { Doc, Id } from "../_generated/dataModel";
 import { inferEntityTypeFromShortId, shortIdSource } from "@codecast/entities";
 import { extractSessionTrailer } from "@codecast/blame";
-import { isConversationOwner, isConversationTeamVisible } from "../privacy";
+import { hasOwnerStanding } from "./participant-access.rules";
 import { normalizeRepository } from "@codecast/pull-requests/prRefs";
 // accessKeys, not ./access: access.ts pulls in function modules, and this file
 // loads inside webhook modules (an import cycle there breaks module init).
@@ -153,12 +154,12 @@ export async function isConversationLinkable(
   conv: Doc<"conversations">,
   scope: LinkScope,
 ): Promise<boolean> {
-  if (scope.userId && (await isConversationOwner(ctx, scope.userId, conv)))
+  if (scope.userId && (await hasOwnerStanding(ctx, scope.userId, conv)))
     return true;
   return (
     !!scope.teamId &&
     String(conv.team_id) === String(scope.teamId) &&
-    (await isConversationTeamVisible(ctx, conv))
+    (await conversationTeamTier(ctx, conv)) === "team"
   );
 }
 

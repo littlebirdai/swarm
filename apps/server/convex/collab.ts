@@ -1,3 +1,4 @@
+import { mayActInSession } from "./lib/participant-access.rules";
 import { isConversationExecutionStopped } from "./lib/sessionStarts";
 import { findClaim } from "./lib/claims";
 import { bindingHasBatonCapability } from "./lib/edge/baton-capabilities.rules";
@@ -41,7 +42,12 @@ export const steerClaimState = query({
     const owner = standing.rung === "owner";
     const canSend = atLeast(standing.rung, "drive");
     const takeover = run?.takeover?.state === "pending" ? run.takeover : null;
-    const holder = run?.holder ?? takeover?.previous_holder;
+    const candidate = run?.holder ?? takeover?.previous_holder;
+    const holder =
+      candidate &&
+      (await mayActInSession(ctx, candidate, conversation, "steer"))
+        ? candidate
+        : undefined;
     const person = holder ? await ctx.db.get(holder) : null;
     const active = run?.head.active_delivery_attempt_id
       ? await ctx.db.get(run.head.active_delivery_attempt_id)

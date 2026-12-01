@@ -1,3 +1,4 @@
+import { nestingSeatOwner } from "./lib/nesting-seat.rules";
 import { mutation, query, internalMutation } from "./functions";
 import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { ConvexError, v } from "convex/values";
@@ -47,10 +48,7 @@ import {
   workspaceGrantsAccess,
 } from "./lib/access";
 import { patchTask } from "./lib/taskWrite";
-import {
-  insertConversationWithStatus,
-  patchConversationLifecycle,
-} from "./lib/sessionStatusWriter";
+import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import {
   repairedClosedAt,
   repairedLineStatus,
@@ -889,8 +887,6 @@ export const create = mutation({
     if (refusal) throw new Error(refusal);
 
     const now = Date.now();
-    // the-line.md L8: the run lives where its task or plan lives, else where
-    // its primary session will (the caller's existing one, or the directory rule).
     const existingConv = args.existing_conversation_id
       ? await ctx.db.get(args.existing_conversation_id)
       : null;
@@ -935,11 +931,6 @@ export const create = mutation({
     let primaryConvId: any;
 
     if (args.existing_conversation_id) {
-      // A run launched from a person's own session logs into that session.
-      // It gets the run POINTER only, never is_workflow_primary or the
-      // workflow's name as its title: the flag means "this session is the
-      // run's log" (isRunLog), and a run log leaves every list a person
-      // browses. The session stays theirs, under its own title.
       const existing = await ctx.db.get(args.existing_conversation_id);
       if (existing && existing.user_id === userId) {
         await ctx.db.patch(args.existing_conversation_id, {
@@ -956,22 +947,25 @@ export const create = mutation({
         userId,
         args.project_path,
       );
-      primaryConvId = await insertConversationWithStatus(ctx, {
-        user_id: userId,
-        agent_type: "claude_code",
-        session_id: `wf-${runId}`,
-        title: workflow.name,
-        project_path: args.project_path,
-        started_at: now,
-        updated_at: now,
-        message_count: 0,
-        ...privacy,
-        status: "active",
-        workflow_run_id: runId,
-        is_workflow_primary: true,
-        unattended: true,
-        ...runLogInboxFields(args.task_id ? now : undefined),
-      });
+      ({ conversationId: primaryConvId } = await admitLiveOnDevice(ctx, null, {
+        kind: "spawn",
+        fields: {
+          user_id: userId,
+          agent_type: "claude_code",
+          session_id: `wf-${runId}`,
+          title: workflow.name,
+          project_path: args.project_path,
+          started_at: now,
+          updated_at: now,
+          message_count: 0,
+          ...privacy,
+          status: "active",
+          workflow_run_id: runId,
+          is_workflow_primary: true,
+          unattended: true,
+          ...runLogInboxFields(args.task_id ? now : undefined),
+        },
+      }));
     }
 
     await ctx.db.patch(runId, { primary_conversation_id: primaryConvId });
@@ -1124,8 +1118,9 @@ export async function createRunCore(
     plan?: any;
     goal_override?: string;
     project_path?: string;
+    device?: string;
+    seat_owner_id?: Id<"users">;
     spawner_conversation_id?: Id<"conversations">;
-    // The role whose line starts this run (orgLine.startRoleRun).
     org_role_id?: Id<"org_roles">;
     // The team the primary session routes to when no directory rule names
     // one (a role's team, for a run the sweep starts).
@@ -1143,12 +1138,11 @@ export async function createRunCore(
 ): Promise<{
   run_id: Id<"workflow_runs">;
   primary_conversation_id: Id<"conversations">;
+  device?: string;
 }> {
   const now = opts.now ?? Date.now();
   const refusal = await liveRunRefusal(ctx, opts.task, opts.force);
   if (refusal) throw new Error(refusal);
-  // the-line.md L8: stamp the workspace (access) and team (routing) at
-  // create, from the bound work item or the primary session's privacy.
   const privacy = await resolveCreationPrivacy(
     ctx,
     userId,
@@ -1163,8 +1157,6 @@ export async function createRunCore(
   const runId: Id<"workflow_runs"> = await ctx.db.insert("workflow_runs", {
     user_id: userId,
     workflow_id: opts.workflow_id,
-    // The name the run started under. When no workflows row backs the run,
-    // `cast workflow run-daemon` resolves a shipped template by it (L9).
     workflow_name: opts.workflow_name,
     task_id: opts.task?._id,
     plan_id: opts.plan?._id,
@@ -1183,7 +1175,6 @@ export async function createRunCore(
     created_at: now,
     updated_at: now,
   });
-
   if (opts.task?.project_id) {
     const project = await ctx.db.get(opts.task.project_id);
     if (project?.line_trial) await openRunPrice(ctx, runId, project._id, now);
@@ -1201,29 +1192,35 @@ export async function createRunCore(
       updated_at: now,
     });
   }
-
-  const primaryConvId: Id<"conversations"> = await insertConversationWithStatus(
+  const role = opts.org_role_id ? await ctx.db.get(opts.org_role_id) : null;
+  const { conversationId: primaryConvId, device } = await admitLiveOnDevice(
     ctx,
+    null,
     {
-      user_id: userId,
-      agent_type: "claude_code",
-      session_id: `wf-${runId}`,
-      title: opts.workflow_name,
-      project_path: opts.project_path,
-      started_at: now,
-      updated_at: now,
-      message_count: 0,
-      ...privacy,
-      status: "active",
-      workflow_run_id: runId,
-      is_workflow_primary: true,
-      unattended: true,
-      ...runLogInboxFields(opts.task ? now : undefined),
+      kind: "spawn",
+      target: opts.device,
+      fields: {
+        user_id: userId,
+        seat_owner_id:
+          (await nestingSeatOwner(ctx.db, role?.reports_to)) ??
+          opts.seat_owner_id,
+        agent_type: "claude_code",
+        session_id: `wf-${runId}`,
+        title: opts.workflow_name,
+        project_path: opts.project_path,
+        started_at: now,
+        updated_at: now,
+        message_count: 0,
+        ...privacy,
+        status: "active",
+        workflow_run_id: runId,
+        is_workflow_primary: true,
+        unattended: true,
+        ...runLogInboxFields(opts.task ? now : undefined),
+      },
     },
   );
-
   await ctx.db.patch(runId, { primary_conversation_id: primaryConvId });
-
   await ctx.db.insert("messages", {
     conversation_id: primaryConvId,
     role: "assistant",
@@ -1241,7 +1238,7 @@ export async function createRunCore(
     last_message_role: "assistant",
   });
 
-  return { run_id: runId, primary_conversation_id: primaryConvId };
+  return { run_id: runId, primary_conversation_id: primaryConvId, device };
 }
 
 // A run started from outside any session (a product's own planner calling
@@ -1466,39 +1463,42 @@ export const createFromCli = mutation({
     // A place on the team's pool runs as that machine's account, and the caller owns the run (orgLine.startRoleRun).
     const host = (place?.user ?? userId) as Id<"users">;
 
-    const { run_id, primary_conversation_id } = await createRunCore(ctx, host, {
-      workflow_name: workflowName,
-      workflow_goal: args.workflow_goal,
-      workflow_id: workflowDocId || undefined,
-      task: taskRow,
-      plan: planRow,
-      goal_override: args.goal_override,
-      project_path:
-        place?.project_path ?? chosen?.project_path ?? args.project_path,
-      spawner_conversation_id: spawner?._id,
-      ...(place ? { org_role_id: lead._id } : {}),
-      force: args.force,
-      fresh_branch: args.detach && lineRun,
-      ...(pin ? { graph_version_id: pin._id } : {}),
-      now,
-    });
+    const { run_id, primary_conversation_id, device } = await createRunCore(
+      ctx,
+      host,
+      {
+        workflow_name: workflowName,
+        workflow_goal: args.workflow_goal,
+        workflow_id: workflowDocId || undefined,
+        task: taskRow,
+        plan: planRow,
+        goal_override: args.goal_override,
+        project_path:
+          place?.project_path ?? chosen?.project_path ?? args.project_path,
+        spawner_conversation_id: spawner?._id,
+        device: place?.device ?? chosen?.device ?? args.run_on_device,
+        seat_owner_id: host !== userId ? userId : undefined,
+        ...(place ? { org_role_id: lead._id } : {}),
+        force: args.force,
+        fresh_branch: args.detach && lineRun,
+        ...(pin ? { graph_version_id: pin._id } : {}),
+        now,
+      },
+    );
     await retainSessionCreator(ctx, primary_conversation_id, userId, host);
-    // A placed run names its machine from the start, so the pool counts it there before a runner claims it.
-    if (place) await ctx.db.patch(run_id, { runner_device: place.device });
-    else if (chosen)
+    const runnerDevice = place || chosen ? device : undefined;
+    if (runnerDevice)
       await ctx.db.patch(run_id, {
-        runner_device: chosen.device,
-        ...(args.placed_change ? { placed_change: args.placed_change } : {}),
+        runner_device: runnerDevice,
+        ...(!place && args.placed_change
+          ? { placed_change: args.placed_change }
+          : {}),
       });
-    const runnerDevice = place?.device ?? chosen?.device;
     if (args.detach)
       await queueRunOnDaemon(ctx, host, run_id, {
-        device: runnerDevice ?? args.run_on_device,
         ...(version ? { slug: version.slug } : {}),
         now,
       });
-    // The session the run speaks as, resolved here when the caller had none,
-    // so a runner in the foreground asks its failure decisions through it.
     return {
       run_id,
       primary_conversation_id,

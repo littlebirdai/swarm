@@ -90,6 +90,10 @@ async function seed() {
     const rows = fixtureRows(db, "workflow log status replay");
     const user = await rows.user();
     await rows.token(user, token);
+    await rows.device(user, {
+      device_id: "workflow-trace-device",
+      last_seen: Date.now(),
+    });
     const task = await rows.task(user, { workspace: `user:${user}` });
     const taskRow = (await db.get(task))!;
     const workflow = await db.insert("workflows", {

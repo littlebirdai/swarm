@@ -1,3 +1,8 @@
+import { rearmResurfacedSession } from "./lib/resurfaced-session.state";
+import {
+  hasOwnerStanding,
+  mayActInSession,
+} from "./lib/participant-access.rules";
 import { releaseHeldSessionMessages } from "./lib/pending-session-admission.state";
 import {
   admitLiveOnDevice,
@@ -194,28 +199,35 @@ export async function enqueueResumeSession(
     | "execution_protocol_state"
   >,
   revive: Partial<Doc<"conversations">> = {},
+  resurfacedBy?: Id<"users">,
 ): Promise<{
   deduplicated: boolean;
   command_id?: Id<"daemon_commands">;
   fenced?: true;
+  rearmed?: number;
 }> {
   const fresh = await ctx.db.get(conv._id);
   if (!fresh) throw new Error("Session not found");
   const grant = await admitLiveOnDevice(ctx, fresh, {
     kind: "revive",
-    broadcast: !fresh.execution_protocol_state,
     patch: {
       ...(fresh.status === "completed" ? { status: "active" } : {}),
       ...(fresh.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
       ...(isClosedSession(fresh) || fresh.inbox_killed_at
         ? { inbox_dismissed_at: undefined }
         : {}),
+      ...(fresh.fork_status !== "copying" && fresh.fork_daemon_args
+        ? { fork_daemon_args: undefined }
+        : {}),
       ...revive,
     },
   });
+  const rearmed = resurfacedBy
+    ? await rearmResurfacedSession(ctx, fresh, resurfacedBy)
+    : undefined;
   await releaseHeldSessionMessages(ctx, fresh);
   if (await requestOwnedResume(ctx, conv))
-    return { deduplicated: true, fenced: true };
+    return { deduplicated: true, fenced: true, rearmed };
   // Throws for a hosted conversation: no daemon resumes it.
   const agentType = localAgentTypeOf(conv.agent_type);
   const pendingCommands = await ctx.db
@@ -233,7 +245,8 @@ export async function enqueueResumeSession(
         command: "resume_session",
       }),
   );
-  if (existing) return { deduplicated: true, command_id: existing._id };
+  if (existing)
+    return { deduplicated: true, command_id: existing._id, rearmed };
 
   const command_id = await insertAdmittedStartCommand(ctx, grant, {
     conversation_id: conv._id,
@@ -247,7 +260,7 @@ export async function enqueueResumeSession(
     }),
     created_at: Date.now(),
   });
-  return { deduplicated: false, command_id };
+  return { deduplicated: false, command_id, rearmed };
 }
 
 /**
@@ -356,10 +369,15 @@ export async function requireSessionCommandTarget(
   ctx: DbCtx,
   userId: Id<"users">,
   conversationId: Id<"conversations">,
+  access: "owner" | "steer" = "owner",
 ): Promise<Doc<"conversations">> {
   const conv = await ctx.db.get(conversationId);
   if (!conv) throw new Error("Conversation not found");
-  if (!commandsSession(conv, userId)) {
+  const allowed =
+    access === "steer"
+      ? await mayActInSession(ctx, userId, conv, "steer")
+      : await hasOwnerStanding(ctx, userId, conv);
+  if (!allowed) {
     throw new Error("Not authorized");
   }
   return conv;
@@ -411,7 +429,12 @@ export async function stopAndSendForUser(
   pressedAt: number,
   requestId?: string,
 ): Promise<{ interrupted: boolean }> {
-  const conv = await requireSessionCommandTarget(ctx, userId, conversationId);
+  const conv = await requireSessionCommandTarget(
+    ctx,
+    userId,
+    conversationId,
+    "steer",
+  );
   const owned = await ownedLiveTurn(ctx, conv, Date.now());
   if (owned) {
     await enqueuePendingMessage(ctx, conv, userId, {

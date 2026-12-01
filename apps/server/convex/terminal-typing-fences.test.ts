@@ -178,10 +178,7 @@ test.each(["owner", "viewer"] as const)(
       user_id: f.ids[departing],
     });
     const remaining = await grants(f);
-    if (departing === "viewer") {
-      expect(remaining.length).toBeGreaterThanOrEqual(150);
-      expect(remaining.length).toBeLessThan(250);
-    } else expect(remaining).toHaveLength(250);
+    expect(remaining).toHaveLength(departing === "viewer" ? 234 : 250);
     expect(
       remaining.some((row) => row.conversation_id === f.ids.conversation_id),
     ).toBe(true);

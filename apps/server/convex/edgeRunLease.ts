@@ -183,7 +183,8 @@ export const forcedMoveOptions = query({
     if (
       !move &&
       (head.pending_epoch !== undefined ||
-        head.successor_intent?.status === "pending")
+        (head.successor_intent?.status === "pending" &&
+          head.successor_intent.expected_current_epoch === head.current_epoch))
     )
       return [];
     const own = await ctx.db

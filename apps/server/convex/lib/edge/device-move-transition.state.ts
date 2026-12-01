@@ -1,3 +1,4 @@
+import { DEVICE_ONLINE_MS } from "../../deviceRouting";
 import { admitLiveOnDevice } from "../session-admission.state";
 import { bootOwnsAgent } from "../execution-daemon.state";
 import { hasOwnedDisposalProof } from "../owned-epoch.state";
@@ -576,6 +577,8 @@ export async function activateDeviceMove(
   return activateRecordedDeviceMove(ctx, state, args, now);
 }
 
+export class DeviceMoveActivationRefusal extends ConvexError<string> {}
+
 export async function activateRecordedDeviceMove(
   ctx: DbCtx,
   state: RecordedMove,
@@ -585,6 +588,12 @@ export async function activateRecordedDeviceMove(
   const { head, move, conversation, source } = state;
   if (move.phase !== "preparing")
     throw new ConvexError("The move cannot activate in this phase");
+  if (
+    conversation.execution_stopped ||
+    conversation.inbox_killed_at !== undefined
+  ) {
+    throw new DeviceMoveActivationRefusal("The stopped session cannot move");
+  }
   const binding = await destinationBinding(ctx, state);
   const boot = await registeredBoot(
     ctx,
@@ -594,7 +603,6 @@ export async function activateRecordedDeviceMove(
   if (
     binding.state !== "ready" ||
     binding.daemon_boot_id !== args.daemon_boot_id ||
-    boot?.daemon_boot_id !== args.daemon_boot_id ||
     binding.runtime_id !== args.runtime_id ||
     binding.operation_id !== args.operation_id ||
     !binding.handle ||
@@ -606,11 +614,21 @@ export async function activateRecordedDeviceMove(
     )
   )
     throw new ConvexError("The exact destination binding must be ready");
+  const device = await ctx.db
+    .query("devices")
+    .withIndex("by_user_device", (q) =>
+      q
+        .eq("user_id", binding.owner_user_id)
+        .eq("device_id", binding.owner_device_id),
+    )
+    .first();
   if (
-    conversation.execution_stopped ||
-    conversation.inbox_killed_at !== undefined
-  )
-    throw new ConvexError("The stopped session cannot move");
+    !device ||
+    now - Math.max(device.last_seen, binding.updated_at) >= DEVICE_ONLINE_MS ||
+    boot?.daemon_boot_id !== binding.daemon_boot_id
+  ) {
+    throw new DeviceMoveActivationRefusal("The destination daemon is offline");
+  }
   const moveAdmission = {
     kind: "move" as const,
     target: binding.owner_device_id,

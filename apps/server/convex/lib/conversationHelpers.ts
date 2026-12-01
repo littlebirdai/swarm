@@ -7,7 +7,7 @@ import { Doc, Id } from "../_generated/dataModel";
 import { verifyApiToken } from "../apiTokens";
 import {
   isTeamMember,
-  canTeamMemberAccess,
+  canOwnerOrTeamAccess,
   canTeamMemberReadSummary,
   checkConversationAccess,
   isConversationOwner,
@@ -398,7 +398,7 @@ export async function resolveConversationRef(
   userId: Id<"users">,
 ): Promise<Doc<"conversations"> | null> {
   return resolveConversationRefRanked(ctx, ref, userId, (conversation) =>
-    canTeamMemberAccess(ctx, userId, conversation),
+    canOwnerOrTeamAccess(ctx, userId, conversation),
   );
 }
 

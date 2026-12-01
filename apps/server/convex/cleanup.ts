@@ -1,7 +1,10 @@
 import { deleteConversationBySessionIdCore } from "./lib/delete-conversation.state";
 import { requestOwnedRunStop } from "./lib/execution-binding.state";
 import { endApprovalRun } from "./lib/approval-run.state";
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
+import {
+  patchConversationLifecycle,
+  stampConversationHide,
+} from "./lib/sessionStatusWriter";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { refuseSeatKill } from "./lib/seatKill";
 import { noteWriteCause } from "./lifecycleEvents";
@@ -420,10 +423,20 @@ export async function applyHideTransition(
       `${opts?.cause ?? "hide"}:reap`,
       { keepWorkspace: opts?.close },
     );
-    await patchConversationLifecycle(ctx, doc._id, {
-      ...(doc.inbox_killed_at ? {} : { inbox_killed_at: Date.now() }),
-      ...(doc.persistent ? {} : { status: "completed" }),
-    });
+    const stopped: { status?: "completed" } = doc.persistent
+      ? {}
+      : { status: "completed" };
+    if (doc.inbox_killed_at) {
+      await patchConversationLifecycle(ctx, doc._id, stopped);
+    } else {
+      await stampConversationHide(
+        ctx,
+        doc._id,
+        "inbox_killed_at",
+        Date.now(),
+        stopped,
+      );
+    }
     await subagentEnded(ctx, doc, "killed");
   } else if (action === "kill") {
     teardownEnqueued = await enqueueKillSessionCommand(
@@ -447,15 +460,29 @@ export async function applyHideTransition(
     // dismissed stamp instead (shared isClosedSession), which those readers
     // treat as alive and the daemon reads as "do not bring it back on your
     // own" (getConversationLifecycle `closed`).
-    const killPatch: Record<string, any> = {};
-    if (opts?.close) {
-      killPatch.inbox_closed_at = patch.inbox_dismissed_at;
-    } else {
-      if (!doc?.inbox_killed_at) killPatch.inbox_killed_at = Date.now();
-      if (!doc?.persistent) killPatch.status = "completed";
+    if (opts?.close && patch.inbox_dismissed_at !== undefined) {
+      await stampConversationHide(
+        ctx,
+        doc._id,
+        "inbox_closed_at",
+        patch.inbox_dismissed_at,
+      );
+    } else if (!opts?.close) {
+      const stopped: { status?: "completed" } = doc.persistent
+        ? {}
+        : { status: "completed" };
+      if (!doc.inbox_killed_at) {
+        await stampConversationHide(
+          ctx,
+          doc._id,
+          "inbox_killed_at",
+          Date.now(),
+          stopped,
+        );
+      } else if (!doc.persistent) {
+        await patchConversationLifecycle(ctx, doc._id, stopped);
+      }
     }
-    if (Object.keys(killPatch).length > 0)
-      await patchConversationLifecycle(ctx, doc._id, killPatch);
     // A killed worker frees its fleet slot and keeps its worktree. A closed one
     // only frees its slot: it has not ended, so its lead hears nothing (a
     // settle note would revive the lead the person just closed).
@@ -604,8 +631,15 @@ async function hideNestedChildren(
     const alreadyHidden = !!child[field];
     if (alreadyHidden && !opts?.forceKill) continue;
     const childPatch = { [field]: alreadyHidden ? child[field] : stamp };
-    if (!alreadyHidden)
-      await patchConversationLifecycle(ctx, child._id, childPatch);
+    if (!alreadyHidden) {
+      if (field === "inbox_dismissed_at") {
+        await stampConversationHide(ctx, child._id, field, stamp);
+      } else {
+        await patchConversationLifecycle(ctx, child._id, {
+          inbox_stashed_at: stamp,
+        });
+      }
+    }
     await applyHideTransition(ctx, child, childPatch, {
       cascade: false,
       forceKill: opts?.forceKill,

@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./session-admission.state";
 import { canNestRunUnder } from "./session-nesting.rules";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -178,20 +179,20 @@ export async function stampRunConversation(
     : { unattended: true };
   const firstStamp = conv.agent_task_id !== task._id;
   if (firstStamp) patch.agent_task_id = task._id;
-  // A run is never a loose inbox card. It nests under the session that armed
-  // it (runParentOf: every spawn schedule, repeating included) whatever that
-  // session's inbox state, a stashed parent or a subagent worker included: the
-  // outcomes that need attention wake and revive the parent (runOwnerWakeOf).
-  // A repeating run with no parent to nest under is born stashed instead, and
-  // surfaces only for those same outcomes (wakeRunOwner). A once run with no
-  // parent stays a card: its single result is the deliverable. Only the first
-  // stamp hides, so a run the user brought back stays back; the backfill
-  // (nestLooseTriggerRuns) applies the rule to runs stamped before it existed.
-  if (!conv.parent_conversation_id) {
+  if (
+    !conv.parent_conversation_id &&
+    !conv.parent_message_uuid &&
+    !conv.forked_from
+  ) {
     const parent = runParentOf(task);
-    if (await canNestRunUnder(ctx, parent, conv, userId)) {
-      patch.parent_conversation_id = parent;
-      patch.is_subagent = true;
+    const parentRow = parent && (await ctx.db.get(parent));
+    if (parentRow && (await canNestRunUnder(ctx, parentRow, conv))) {
+      await admitLiveOnDevice(ctx, conv, {
+        kind: "link",
+        parent: parentRow,
+        patch: { ...patch, is_subagent: true },
+      });
+      return ctx.db.get(conv._id);
     } else if (
       (firstStamp || opts.backfill) &&
       task.schedule_type !== "once" &&

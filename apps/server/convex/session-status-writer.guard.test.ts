@@ -153,7 +153,31 @@ function isNonConversationDispatchFallback(
     !ts.isBlock(branch.thenStatement)
   )
     return false;
-  return true;
+  const writers = new Set<string>();
+  let rawWrite = false;
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const name = node.expression.getText();
+      if (
+        name === "admitLiveOnDevice" ||
+        name === "patchConversationThroughFavoriteView"
+      ) {
+        if (
+          node.arguments[0]?.getText().startsWith("ctx") &&
+          node.arguments[1]?.getText() === "conversation"
+        )
+          writers.add(name);
+      }
+      if (
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "patch"
+      )
+        rawWrite = true;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(branch.thenStatement);
+  return writers.size === 2 && !rawWrite;
 }
 
 type PatchSite = {

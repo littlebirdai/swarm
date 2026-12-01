@@ -189,6 +189,32 @@ test.each(["ready", "failed", "ambiguous", "dispose"] as const)(
   },
 );
 
+test.each(["stopped", "killed"] as const)(
+  "a ready destination cannot activate directly in the %s case",
+  async (reason) => {
+    const f = await fixture();
+    const token = await f.lease();
+    const move = await f.record();
+    await move.prepare();
+    await move.stop(token);
+    await move.begin();
+    await move.ready();
+    expect(await move.retarget()).toMatchObject({ done: true });
+    await f.t.run(({ db }) =>
+      db.patch(
+        f.conversation,
+        reason === "stopped"
+          ? { execution_stopped: true }
+          : { inbox_killed_at: Date.now() },
+      ),
+    );
+    await expect(move.activate()).rejects.toThrow(
+      "The stopped session cannot move",
+    );
+    expect((await f.read()).head?.current_epoch).toBe(1);
+  },
+);
+
 test("a replaced destination boot cannot activate or register again", async () => {
   const f = await fixture();
   const token = await f.lease();
@@ -199,7 +225,9 @@ test("a replaced destination boot cannot activate or register again", async () =
   await move.ready();
   expect(await move.retarget()).toMatchObject({ done: true });
   await f.register(f.bearer, device, "replaced-destination-boot");
-  await expect(move.activate()).rejects.toThrow("must be ready");
+  await expect(move.activate()).rejects.toThrow(
+    "destination daemon is offline",
+  );
   await expect(f.register(f.bearer, device, destinationBoot)).rejects.toThrow(
     "stale_boot",
   );

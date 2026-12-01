@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
-import { canOwnerOrTeamAccess, checkConversationAccess } from "./privacy";
+import { checkConversationAccess } from "./privacy";
 import { isNonEmptyMessage } from "./lib/conversationBasics";
 import { findChildConversations } from "./lib/conversationChildHelpers";
 import {
@@ -162,6 +162,7 @@ export const getMessagesAroundTimestamp = query({
 
 export const getNewMessages = query({
   args: {
+    share_token: v.optional(v.string()),
     conversation_id: v.string(),
     after_timestamp: v.number(),
   },
@@ -177,7 +178,14 @@ export const getNewMessages = query({
     if (!conversation) {
       return null;
     }
-    if (!(await canOwnerOrTeamAccess(ctx, authUserId, conversation))) {
+    if (
+      (await checkConversationAccess(
+        ctx,
+        authUserId,
+        conversation,
+        args.share_token,
+      )) === "denied"
+    ) {
       return null;
     }
 
@@ -327,6 +335,7 @@ export const listMessages = query({
 
 export const getConversationMessages = query({
   args: {
+    share_token: v.optional(v.string()),
     conversation_id: v.id("conversations"),
     after_timestamp: v.optional(v.number()),
   },
@@ -339,7 +348,14 @@ export const getConversationMessages = query({
     if (!conversation) {
       return null;
     }
-    if (!(await canOwnerOrTeamAccess(ctx, authUserId, conversation))) {
+    if (
+      (await checkConversationAccess(
+        ctx,
+        authUserId,
+        conversation,
+        args.share_token,
+      )) === "denied"
+    ) {
       return null;
     }
 
@@ -390,6 +406,7 @@ export const getConversationMessages = query({
 
 export const getMoreMessages = query({
   args: {
+    share_token: v.optional(v.string()),
     conversation_id: v.id("conversations"),
     cursor: v.number(),
     limit: v.optional(v.number()),
@@ -403,7 +420,14 @@ export const getMoreMessages = query({
     if (!conversation) {
       return null;
     }
-    if (!(await canOwnerOrTeamAccess(ctx, authUserId, conversation))) {
+    if (
+      (await checkConversationAccess(
+        ctx,
+        authUserId,
+        conversation,
+        args.share_token,
+      )) === "denied"
+    ) {
       return null;
     }
 
@@ -424,6 +448,7 @@ export const getMoreMessages = query({
 
 export const getOlderMessages = query({
   args: {
+    share_token: v.optional(v.string()),
     conversation_id: v.id("conversations"),
     before_timestamp: v.number(),
     limit: v.optional(v.number()),
@@ -437,7 +462,14 @@ export const getOlderMessages = query({
     if (!conversation) {
       return null;
     }
-    if (!(await canOwnerOrTeamAccess(ctx, authUserId, conversation))) {
+    if (
+      (await checkConversationAccess(
+        ctx,
+        authUserId,
+        conversation,
+        args.share_token,
+      )) === "denied"
+    ) {
       return null;
     }
 

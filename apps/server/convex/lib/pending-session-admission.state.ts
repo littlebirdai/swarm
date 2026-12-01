@@ -4,11 +4,7 @@ import {
   admitLiveOnDevice,
   isAdmissionRefusal,
 } from "./session-admission.state";
-import {
-  countedTreeRows,
-  isCounted,
-  isNestingChild,
-} from "./session-nesting.rules";
+import { isCounted } from "./session-nesting.rules";
 import { writePendingStatus } from "./sessionStatusWriter";
 
 export async function releaseHeldSessionMessages(
@@ -64,15 +60,11 @@ export async function shouldHoldRefusedSessionSend(
     (isCounted(conversation) && !conversation.execution_stopped)
   )
     return false;
-  if (
-    !isNestingChild(conversation) &&
-    conversation.execution_protocol_state !== "fenced" &&
-    (await countedTreeRows(ctx.db, conversation._id)).length === 0
-  )
-    return false;
   try {
     await admitLiveOnDevice(ctx, conversation, {
-      kind: "revive",
+      kind: "send",
+      requireDevice: !!(fields.origin || fields.from_conversation_id),
+      checkOnly: conversation.execution_protocol_state !== "fenced",
       patch: {
         status: "active",
         inbox_killed_at: undefined,

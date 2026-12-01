@@ -27,6 +27,14 @@ describe("orgProposals hires", () => {
   const BOT_DOCS = "u".repeat(31) + "d";
   const hireFixtures = (docs: Record<string, any> = {}) =>
     fixtures({
+      devices: [
+        {
+          _id: "devices_hirer",
+          user_id: ME,
+          device_id: "hirer-mac",
+          last_seen: Date.now(),
+        },
+      ],
       users: [
         { _id: ME, name: "Me", email: "me@x.ai" },
         { _id: MATE, name: "Mate", email: "mate@x.ai" },
