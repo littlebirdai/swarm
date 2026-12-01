@@ -120,7 +120,7 @@ export type OpenedWasmDatabase = {
   removeStorage(): Promise<void>;
 };
 
-type SahPoolStatic = Omit<Sqlite3Static, "installOpfsSAHPoolVfs"> & {
+export type SahPoolStatic = Omit<Sqlite3Static, "installOpfsSAHPoolVfs"> & {
   installOpfsSAHPoolVfs(
     options?: Parameters<Sqlite3Static["installOpfsSAHPoolVfs"]>[0] & {
       forceReinitIfPreviouslyFailed?: boolean;
