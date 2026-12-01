@@ -209,9 +209,13 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
             } catch (error) {
               if (
                 error instanceof OwnershipError &&
-                (["opfs", "epochStore", "schemaNewer", "panelNoOwner"].includes(
-                  error.reason,
-                ) ||
+                ([
+                  "opfs",
+                  "opfsQuota",
+                  "epochStore",
+                  "schemaNewer",
+                  "panelNoOwner",
+                ].includes(error.reason) ||
                   (error.reason === "restart" && retry === 2))
               )
                 hooks.onFallback(attachment);

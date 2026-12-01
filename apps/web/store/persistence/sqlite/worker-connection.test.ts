@@ -1,8 +1,14 @@
 import { UnreadableCopy } from "./opfs-copy";
 import { afterEach, expect, test } from "bun:test";
-import { epoch, ownershipHarness, until } from "./__tests__/ownership-harness";
+import {
+  driverFor,
+  epoch,
+  ownershipHarness,
+  until,
+} from "./__tests__/ownership-harness";
 import { CACHE_OWNER_LOCK } from "./cache-locks";
 import { epochId, epochLockName } from "./protocol";
+import { openSchema } from "./schema";
 
 let h = ownershipHarness();
 afterEach(() => {
@@ -411,9 +417,10 @@ test("a warm spare cannot purge or observe a sibling account change until claim"
   expect(spare.holdsLock()).toBe(false);
 });
 
+const protectedId = "p".repeat(32);
 const capturedReset = {
   convexCollections: ["tasks"],
-  protectedRows: [],
+  protectedRows: [{ collection: "tasks", id: protectedId }],
   capture: [
     { collection: "tasks", id: "unsent", timestamp: null, value: "{}" },
   ],
@@ -428,12 +435,15 @@ test.each(["missing epoch", "invalid copy", "valid copy"] as const)(
       mode === "missing epoch" ? null : source,
     );
     h.orphan(source);
-    if (mode === "valid copy")
-      h.files
-        .get(epochId(source))
-        ?.exec(
-          "PRAGMA user_version=116; CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE collection_rows (collection TEXT, id TEXT, timestamp REAL, value TEXT, PRIMARY KEY(collection, id)); CREATE TABLE message_rows (id TEXT); CREATE TABLE conversation_meta (id TEXT);",
-        );
+    if (mode === "valid copy") {
+      const db = h.files.get(epochId(source))!;
+      openSchema(driverFor(db), false, source.schemaVersion);
+      const insert = db.prepare(
+        "INSERT INTO collection_rows VALUES ('tasks', ?, NULL, ?)",
+      );
+      insert.run(protectedId, '{"label":"protected"}');
+      insert.run("d".repeat(32), '{"label":"discard"}');
+    }
     const client = h.join("client", {
       prepareReset: async () => capturedReset,
     });
@@ -441,8 +451,13 @@ test.each(["missing epoch", "invalid copy", "valid copy"] as const)(
     await until(() => h.published()?.accountEpoch === 2);
     expect(h.published()).toMatchObject({ generation: 1, copyLineage: 1 });
     const file = h.files.get("v116-a2-g1");
-    expect(file?.query("SELECT id FROM collection_rows").all()).toEqual([
-      { id: "unsent" },
+    expect(
+      file?.query("SELECT id, value FROM collection_rows ORDER BY id").all(),
+    ).toEqual([
+      ...(mode === "valid copy"
+        ? [{ id: protectedId, value: '{"label":"protected"}' }]
+        : []),
+      { id: "unsent", value: "{}" },
     ]);
     expect(h.eventLog.indexOf("terminate v116-a2-g1")).toBeLessThan(
       h.eventLog.indexOf("publish v116-a2-g1"),
@@ -579,6 +594,9 @@ test("rotation rechecks the durable owner before quiescing or copying", async ()
     () => client.holdsLock() && client.activeEpoch()?.accountEpoch === 4,
   );
   expect(h.copies).toEqual([]);
+  expect(h.channelMessages).not.toContainEqual(
+    expect.objectContaining({ type: "quiesce" }),
+  );
 });
 
 test("a transient copy write fails once, then retries the copy with the same lineage", async () => {

@@ -108,6 +108,7 @@ export type ConnectionEvent =
       retry: boolean;
       publishRestart?: boolean;
       reason?: MemoryReason;
+      attachment?: AttachedAccount;
     };
 
 export function permitsPurge(
@@ -320,8 +321,8 @@ export function transitionConnection(
         ? move({ kind: "ownerRead" }, state.attachedAccount, 0, true)
         : state;
     case "opfsQuota":
-      return (!event.posted ||
-        (state.kind !== "rotating" && state.kind !== "draining")) &&
+      return state.kind !== "draining" &&
+        (!event.posted || state.kind !== "rotating") &&
         epoch &&
         epochId(epoch) === event.epochId
         ? move({ kind: "memoryOnly", reason: "opfsQuota" })
@@ -427,7 +428,12 @@ export function transitionConnection(
       return waiting
         ? move({ kind: "purging", request: waiting, phase: "queued" })
         : event.reason
-          ? move({ kind: "memoryOnly", reason: event.reason })
+          ? move(
+              { kind: "memoryOnly", reason: event.reason },
+              event.attachment ?? state.attachedAccount,
+              0,
+              event.attachment ? false : state.clearPending,
+            )
           : move({
               kind: "ownerRead",
               publishRestarts: event.publishRestart ? 1 : undefined,

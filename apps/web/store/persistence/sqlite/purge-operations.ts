@@ -8,6 +8,7 @@ import {
   readToken,
   type CacheToken,
   type MemoryReason,
+  type OwnerRecord,
 } from "./epoch-ownership";
 import type { createOwnershipOperations } from "./ownership-operations";
 import type { CacheEpoch, ResetPreparation } from "./protocol";
@@ -26,7 +27,7 @@ export async function runPurge(
     ): Promise<ResetPreparation>;
     canUseOpfs: boolean;
     onLocked(): void;
-    onCommitted(accountEpoch: number): void;
+    onCommitted(owner: OwnerRecord): void;
   },
 ) {
   const { auth, epochStore, schemaVersion, locks, directories, now } = deps;
@@ -44,7 +45,7 @@ export async function runPurge(
       readError = error;
     }
     const owner = await operations.commitPurge(request, attempt, stored);
-    hooks.onCommitted(owner.accountEpoch);
+    hooks.onCommitted(owner);
     if (request.skipPublish) throw new OwnershipError(request.skipPublish);
     if (readError) throw readError;
     if (!locks || !directories || !hooks.canUseOpfs)
@@ -63,7 +64,8 @@ export async function runPurge(
         attempt.throwIfAborted();
         if (
           error instanceof OwnershipError ||
-          (error instanceof WorkerRpcError && error.code === "quota-exceeded")
+          (error instanceof WorkerRpcError &&
+            (error.code === "quota-exceeded" || error.code === "opfs-missing"))
         )
           throw error;
       }
@@ -92,6 +94,7 @@ export function purgeExit(
   token: CacheToken,
   waiting: PurgeRequest | undefined,
   error: unknown,
+  committed: OwnerRecord | undefined,
 ) {
   const held =
     token.state === "unreadable" || token.state === "unparsable"
@@ -99,7 +102,9 @@ export function purgeExit(
       : null;
   const hold = Boolean(held && (!waiting || !permitsPurge(waiting, held)));
   const retry =
-    hold && error instanceof OwnershipError && error.reason === "tokenHold";
+    !committed &&
+    error instanceof OwnershipError &&
+    error.reason === "tokenHold";
   let reason: MemoryReason | undefined;
   if (!hold && !waiting && token.principal && error) {
     if (error instanceof OwnershipError) {
@@ -114,12 +119,15 @@ export function purgeExit(
       error.code === "quota-exceeded"
     )
       reason = "opfsQuota";
+    else if (error instanceof WorkerRpcError && error.code === "opfs-missing")
+      reason = "opfs";
     else reason = "idbUnavailable";
   }
   return {
     result: hold ? ("hold" as const) : ("reboot" as const),
     retry,
     reason,
+    attachment: committed && { ...committed, generation: 0, copyLineage: 0 },
     publishRestart:
       error instanceof OwnershipError && error.reason === "restart",
   };

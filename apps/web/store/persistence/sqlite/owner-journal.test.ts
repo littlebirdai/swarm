@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { IDBFactory } from "fake-indexeddb";
+import { epoch, ownershipHarness, until } from "./__tests__/ownership-harness";
 import { createOwnerJournal } from "./owner-journal";
 import type { OwnerRecord } from "./epoch-ownership";
 
@@ -10,7 +11,7 @@ function result<T>(request: IDBRequest<T>) {
   });
 }
 
-async function journalFixture() {
+async function journalFixture(onOutboxRow?: () => void) {
   const factory = new IDBFactory();
   const open = factory.open("journal", 1);
   open.onupgradeneeded = () => {
@@ -36,10 +37,10 @@ async function journalFixture() {
         String(key).startsWith("retry:")
           ? { accountId: (value as { accountId: string }).accountId, key }
           : null,
-      outbox: (value, key) => ({
-        accountId: (value as { accountId: string }).accountId,
-        key,
-      }),
+      outbox: (value, key) => {
+        onOutboxRow?.();
+        return { accountId: (value as { accountId: string }).accountId, key };
+      },
     },
   });
   const keys = (table: string) =>
@@ -88,3 +89,44 @@ test("cancellation at the journal recheck rolls back the owner update and every 
     db.close();
   }
 });
+
+test.each(["pagehide", "close"] as const)(
+  "%s during a purge aborts the IndexedDB transaction and preserves journal rows",
+  async (event) => {
+    const h = ownershipHarness();
+    let detach: (() => void) | undefined;
+    const { db, journal, keys } = await journalFixture(() => detach?.());
+    const aborted = Promise.withResolvers<void>();
+    db.addEventListener("abort", () => aborted.resolve());
+    try {
+      const source = epoch(1, 4);
+      h.seed(null, source);
+      const client = h.join("window", { journal });
+      await client.ensureActiveEpoch();
+      await until(() => client.holdsLock());
+      detach = () => {
+        detach = undefined;
+        expect(client.snapshot()).toMatchObject({
+          kind: "purging",
+          phase: "locked",
+        });
+        void client[event]();
+      };
+      await client.purge({ kind: "reset", principal: "A" });
+      expect(client.snapshot().kind).toBe(
+        event === "pagehide" ? "cold" : "closed",
+      );
+      expect(await journal.read(new AbortController().signal)).toEqual({
+        principal: "A",
+        accountEpoch: 4,
+      });
+      expect(await keys("outbox")).toEqual(["a", "b"]);
+      expect(await keys("meta")).toEqual(["cacheOwner", "retry:A", "retry:B"]);
+      expect(h.published()).toEqual(source);
+      await aborted.promise;
+    } finally {
+      h.close();
+      db.close();
+    }
+  },
+);

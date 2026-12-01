@@ -16,6 +16,7 @@ import {
   attachmentChange,
   TokenResolveTimeout,
   type AttachedAccount,
+  type OwnerRecord,
   OwnershipError,
   peekEpoch,
   readToken,
@@ -200,7 +201,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
     }
     deps.onStateChange?.(next);
     if (state !== next) return;
-
     if (event.type === "purge") {
       deps.onPurgeStart?.(event.request);
       deps.onAccountClear?.(event.request.kind === "reset");
@@ -312,6 +312,7 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
             signal,
             state.attachedAccount,
             Boolean(deps.panel),
+            (source) => control?.post(quotaMessage(source, clientId)),
           ),
         onFallback: (account) => {
           attachment = account;
@@ -376,8 +377,9 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
     });
   }
   function quota(epoch: CacheEpoch, broadcast: boolean) {
+    const report = broadcast && state.kind !== "draining";
     dispatch({ type: "opfsQuota", epochId: epochId(epoch) });
-    if (broadcast) control?.post(quotaMessage(epoch, clientId));
+    if (report) control?.post(quotaMessage(epoch, clientId));
   }
   function workerEvent(
     data: unknown,
@@ -574,7 +576,7 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
   function startPurge(request: PurgeRequest) {
     const attempt = new AbortController();
     work = attempt;
-    let committed: number | undefined;
+    let committed: OwnerRecord | undefined;
     const finish = (error?: unknown) => {
       if (state.kind === "purging" && work === attempt)
         finishPurge(request, committed, error);
@@ -583,15 +585,15 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       prepareReset: deps.prepareReset,
       canUseOpfs: Boolean(channelTransport),
       onLocked: () => dispatch({ type: "purgeLocked" }),
-      onCommitted(accountEpoch) {
-        committed = accountEpoch;
+      onCommitted(owner) {
+        committed = owner;
         deps.onPurgeCommitted?.(request);
       },
     }).then(() => finish(), finish);
   }
   function finishPurge(
     request: PurgeRequest,
-    committed: number | undefined,
+    committed: OwnerRecord | undefined,
     error?: unknown,
   ) {
     if (state.kind !== "purging") return;
@@ -605,13 +607,13 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       control?.post({
         type: "cacheCleared",
         from: clientId,
-        accountEpoch: committed,
+        accountEpoch: committed.accountEpoch,
         principal: token.principal,
       } satisfies CacheControlMessage);
     }
     dispatch({
       type: "purgeFinished",
-      ...purgeExit(token, state.waiting, error),
+      ...purgeExit(token, state.waiting, error, committed),
     });
   }
   function watchLease(lease: LockLease, epoch: CacheEpoch) {
@@ -693,7 +695,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
   const isDraining = (epoch: CacheEpoch) =>
     state.kind === "draining" && sameEpoch(state.epoch, epoch);
   if (!deps.warmSpare) listen();
-
   return {
     snapshot: () => state,
     activeEpoch: () =>

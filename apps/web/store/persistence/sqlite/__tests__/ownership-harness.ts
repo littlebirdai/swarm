@@ -75,6 +75,7 @@ export function ownershipHarness() {
     { receive: (data: unknown) => void; crash: (message: string) => void }
   >();
   const eventLog: string[] = [];
+  const channelMessages: unknown[] = [];
   const copies: string[] = [];
   const mutations: OwnerMutation[] = [];
   const hooks = {
@@ -84,6 +85,7 @@ export function ownershipHarness() {
     beforeDecision: undefined as
       | ((signal: AbortSignal) => Promise<void>)
       | undefined,
+    decisionFailed: undefined as ((error: unknown) => void) | undefined,
     beforeList: undefined as (() => Promise<void>) | undefined,
     beforeCopy: undefined as (() => Promise<void>) | undefined,
     failWrite: false,
@@ -99,6 +101,7 @@ export function ownershipHarness() {
       room.add(receive);
       return {
         post(data) {
+          channelMessages.push(data);
           for (const peer of room)
             if (peer !== receive)
               queueMicrotask(() => {
@@ -247,7 +250,13 @@ export function ownershipHarness() {
         async update(signal, decide) {
           await hooks.beforeDecision?.(signal);
           signal.throwIfAborted();
-          const mutation = decide(owner);
+          let mutation: OwnerMutation | null;
+          try {
+            mutation = decide(owner);
+          } catch (error) {
+            hooks.decisionFailed?.(error);
+            throw error;
+          }
           if (mutation) {
             mutations.push(mutation);
             owner = mutation.record;
@@ -286,6 +295,7 @@ export function ownershipHarness() {
     held,
     hooks,
     eventLog,
+    channelMessages,
     workerEvents,
     mutations,
     files,
@@ -309,14 +319,15 @@ export function ownershipHarness() {
     },
     setToken(
       next: CacheToken,
-      type: "tokenChanged" | "tokenHeld" | "tokenReleased",
+      type?: "tokenChanged" | "tokenHeld" | "tokenReleased",
       source: "own" | "sibling" = "sibling",
     ) {
       const previous = token.principal;
       if (next.principal !== previous) tokenEpoch++;
       token = next;
-      for (const listener of tokenListeners)
-        listener(type, source, { previous, next: next.principal });
+      if (type)
+        for (const listener of tokenListeners)
+          listener(type, source, { previous, next: next.principal });
     },
     close() {
       for (const client of clients) client.close();

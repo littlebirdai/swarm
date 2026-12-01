@@ -197,7 +197,7 @@ for (const state of [
   cases.push([
     state,
     { type: "opfsQuota", epochId: "v116-a1-g1" },
-    "memoryOnly",
+    state === "draining" ? "draining" : "memoryOnly",
   ]);
   cases.push([
     state,

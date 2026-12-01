@@ -261,6 +261,7 @@ export async function recoverEpoch(
     copyLineage: number;
   } | null,
   panel: boolean,
+  onQuota: (source: CacheEpoch) => void,
 ) {
   const directories = deps.directories;
   if (!directories) return null;
@@ -292,24 +293,19 @@ export async function recoverEpoch(
       previous.generation === entry.generation
         ? previous.copyLineage
         : entry.generation;
+    const source = { ...owner, ...entry, copyLineage, updatedAt: deps.now() };
     try {
       return (
-        await prepareRotation(
-          deps,
-          operations,
-          {
-            ...owner,
-            ...entry,
-            copyLineage,
-            updatedAt: deps.now(),
-          },
-          owner,
-          signal,
-          { recovery: { stored } },
-        )
+        await prepareRotation(deps, operations, source, owner, signal, {
+          recovery: { stored },
+        })
       ).epoch;
     } catch (error) {
       signal.throwIfAborted();
+      if (error instanceof WorkerRpcError && error.code === "quota-exceeded") {
+        onQuota(source);
+        throw new OwnershipError("opfsQuota", { cause: error });
+      }
       if (!unreadableCopy(error)) throw error;
     }
   }
