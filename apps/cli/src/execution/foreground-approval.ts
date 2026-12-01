@@ -1,15 +1,37 @@
+import { existsSync } from "node:fs";
 import { spawn } from "../proc";
 import { assertApprovalLaunchFlags } from "../launchCommand";
 import { registerTerminalApproval } from "./approval-terminal-client";
 
-export async function runApprovedForeground(input: {
+export async function launchApprovedForeground(input: {
   agent: "claude" | "codex";
-  cwd: string;
   providerSession: string;
+  extraArgs?: string;
+  showArgsHint?: boolean;
+  projectPath?: string | null;
   conversationId?: string;
-  args: readonly string[];
 }) {
-  const { agent, cwd, providerSession, conversationId, args } = input;
+  const {
+    agent,
+    providerSession,
+    extraArgs,
+    showArgsHint,
+    projectPath,
+    conversationId,
+  } = input;
+  let cwd = process.cwd();
+  if (projectPath && projectPath !== cwd) {
+    if (existsSync(projectPath)) {
+      cwd = projectPath;
+      console.log(`Switching to: ${projectPath}`);
+    } else {
+      console.log(`Warning: Session path not found: ${projectPath}`);
+    }
+  }
+  if (extraArgs) console.log(`Using ${agent} arguments: ${extraArgs}`);
+  else if (showArgsHint)
+    console.log(`Set default arguments with cast config ${agent}_args.`);
+  const args = extraArgs?.split(/\s+/).filter(Boolean) ?? [];
   assertApprovalLaunchFlags(agent, args, `agent_args.${agent}`);
   const approval = await registerTerminalApproval({
     agent,

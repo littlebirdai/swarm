@@ -11693,44 +11693,15 @@ async function launchCodex(
   projectPath?: string | null,
   reconCtx?: ReconstitutionContext,
 ) {
-  await launchForeground(
-    "codex",
-    sessionId,
+  const { launchApprovedForeground } =
+    await import("./execution/foreground-approval.js");
+  process.exitCode = await launchApprovedForeground({
+    agent: "codex",
+    providerSession: sessionId,
     extraArgs,
     showArgsHint,
     projectPath,
-    reconCtx,
-  );
-}
-
-async function launchForeground(
-  agent: "claude" | "codex",
-  sessionId: string,
-  extraArgs?: string,
-  showArgsHint?: boolean,
-  projectPath?: string | null,
-  reconCtx?: ReconstitutionContext,
-) {
-  let cwd = process.cwd();
-  if (projectPath && projectPath !== cwd) {
-    if (fs.existsSync(projectPath)) {
-      cwd = projectPath;
-      console.log(`Switching to: ${projectPath}`);
-    } else {
-      console.log(`Warning: Session path not found: ${projectPath}`);
-    }
-  }
-  if (extraArgs) console.log(`Using ${agent} arguments: ${extraArgs}`);
-  else if (showArgsHint)
-    console.log(`Set default arguments with cast config ${agent}_args.`);
-  const { runApprovedForeground } =
-    await import("./execution/foreground-approval.js");
-  process.exitCode = await runApprovedForeground({
-    agent,
-    cwd,
-    providerSession: sessionId,
     conversationId: reconCtx?.conversationId,
-    args: extraArgs?.split(/\s+/).filter(Boolean) ?? [],
   });
 }
 
@@ -11824,14 +11795,16 @@ async function launchClaude(
   const transcript = claudeSessionPath(resumeId, projectPath);
   const model = resumeModelFlagFromFile(transcript, launchArgs);
   const effort = resumeEffortFlagFromFile(transcript, launchArgs);
-  await launchForeground(
-    "claude",
-    resumeId,
-    [launchArgs, model, effort].filter(Boolean).join(" ").trim(),
+  const { launchApprovedForeground } =
+    await import("./execution/foreground-approval.js");
+  process.exitCode = await launchApprovedForeground({
+    agent: "claude",
+    providerSession: resumeId,
+    extraArgs: [launchArgs, model, effort].filter(Boolean).join(" ").trim(),
     showArgsHint,
     projectPath,
-    reconCtx,
-  );
+    conversationId: reconCtx?.conversationId,
+  });
 }
 
 program
