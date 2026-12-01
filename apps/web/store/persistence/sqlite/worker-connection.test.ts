@@ -732,3 +732,35 @@ test.each(["epochStore", "idbBlocked", "idbUnavailable"] as const)(
     expect(h.owned()?.accountEpoch).toBe(reason === "epochStore" ? 2 : 1);
   },
 );
+
+test("a ready owner enters memory when its worker reports missing OPFS", async () => {
+  const setup = ownershipHarness();
+  try {
+    const client = setup.join("window");
+    await client.ensureActiveEpoch();
+    await until(() => client.holdsLock());
+    const current = client.currentEpoch()!;
+    const id = epochId(current);
+    const worker = setup.workerEvents.get(id)!;
+    worker.receive({
+      type: "worker-opfs-missing",
+      workerId: "another-worker",
+      epochId: id,
+      error: "Missing required OPFS APIs",
+    });
+    expect(client.holdsLock()).toBe(true);
+    worker.receive({
+      type: "worker-opfs-missing",
+      workerId: `worker:${id}`,
+      epochId: id,
+      error: "Missing required OPFS APIs",
+    });
+    expect(client.snapshot()).toMatchObject({
+      kind: "memoryOnly",
+      reason: "opfs",
+      attachedAccount: current,
+    });
+  } finally {
+    setup.close();
+  }
+});

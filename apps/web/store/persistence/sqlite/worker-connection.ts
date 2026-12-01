@@ -403,6 +403,8 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       if (msg.ok) dispatch({ type: "healthy", epoch });
     } else if (state.kind === "draining") {
       if (msg.type === "worker-epoch-failed") dispatch({ type: "drainDone" });
+    } else if (msg.type === "worker-opfs-missing") {
+      dispatch({ type: "memory", reason: "opfs", attachment: epoch });
     } else if (msg.type === "worker-closing" && source === "peer") {
       rpc.rejectWritesForEpoch(epochId(epoch), "SQLite peer closed");
       if (state.kind === "ready") dispatch({ type: "peerClosing" });
