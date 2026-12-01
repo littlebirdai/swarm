@@ -8,7 +8,6 @@ import type {
   SteerRequest,
 } from "@codecast/provider-contract";
 import { withoutSecrets } from "@codecast/secrets/secretShapes";
-import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
@@ -18,11 +17,20 @@ import * as Stream from "effect/Stream";
 import {
   makeProviderEvents,
   pendingPromptLimit,
-  type Emit,
   type DurablePayload,
 } from "./provider-events";
 import { permissionChoice, permissionDisplay } from "./acp-input";
 import { acpCommand, resolveAcpProfile } from "./acp-profile";
+import {
+  transitionAcpSession,
+  type AcpSessionEvent,
+  type AcpSessionState,
+} from "./acp-state-machine";
+import {
+  acpTurnOutput,
+  maxMessageLength,
+  type AcpTurn,
+} from "./acp-turn-output";
 import { promptBlocks } from "./provider-input";
 import { deliveryClientId, providerReceipts } from "./provider-receipts";
 import {
@@ -55,19 +63,14 @@ import {
 
 import { closeProvider, providerEnvelope } from "./provider-session";
 
-interface Turn {
-  readonly id: string;
-  readonly rpcId: number;
-  readonly request: SteerRequest;
-  userText: string;
-  userEmitted: boolean;
-  receiptCommitted: boolean;
-  assistantText: string;
-  assistantIndex: number;
-}
+type Prompt = {
+  id: RpcId;
+  choices: typeof Permission.Type.options;
+  offered: ReturnType<typeof permissionDisplay>["options"];
+  turnId: string | null;
+};
 
 const requestTimeout = "30 seconds";
-const maxMessageLength = 1024 * 1024;
 export const openAcp = Effect.fn("acp.open")(function* (
   options: ProviderAdapterOptions,
   spec: StartSpec | ResumeSpec,
@@ -75,8 +78,14 @@ export const openAcp = Effect.fn("acp.open")(function* (
 ) {
   const profile = resolveAcpProfile(options.provider, options.acp);
   if (!profile)
-    return yield* processError("invalid-options", "No ACP profile matches this provider");
-  const updateMethods = new Set(["session/update", ...(profile.updateMethods ?? [])]);
+    return yield* processError(
+      "invalid-options",
+      "No ACP profile matches this provider",
+    );
+  const updateMethods = new Set([
+    "session/update",
+    ...(profile.updateMethods ?? []),
+  ]);
   const receipts = yield* providerReceipts(
     spec,
     profile.capabilities.includes("own") ? options.receiptJournal : undefined,
@@ -91,32 +100,47 @@ export const openAcp = Effect.fn("acp.open")(function* (
   const events = yield* makeProviderEvents("ACP");
   const replies = yield* bestEffortReplies(transport, scope);
   const envelope = yield* providerEnvelope(spec);
-  const close = yield* closeProvider(scope, transport, () => {
-    sessionClosed = true;
-  });
   const emit = events.emit;
   let checkpoint = "checkpoint" in spec ? spec.checkpoint : undefined;
   let seq = spec.afterSeq;
   const { retain, getUnknownPayloadCount } = rawFrames(options, spec);
   let turnNumber = spec.turnFloor ?? ("checkpoint" in spec ? spec.afterSeq : 0);
-  let turn: Turn | undefined;
-  let sessionClosed = false;
-  let runtimeEnded = false;
-  const prompts = new Map<
-    string,
-    {
-      id: RpcId;
-      choices: typeof Permission.Type.options;
-      offered: ReturnType<typeof permissionDisplay>["options"];
-      turnId: string | null;
-    }
-  >();
+  let state: AcpSessionState<AcpTurn, Prompt> = {
+    phase: "opening",
+    turn: undefined,
+    receipt: "untracked",
+    prompts: new Map(),
+  };
+  const unresolved = new Set(
+    "checkpoint" in spec ? spec.inDoubtDeliveryIds : [],
+  );
 
-  function durable(
-    emit: Emit,
-    payload: DurablePayload,
-    turnId = turn?.id ?? null,
-  ) {
+  function advance(event: AcpSessionEvent<AcpTurn, Prompt>) {
+    const previous = state;
+    state = transitionAcpSession(previous, event);
+    return state !== previous;
+  }
+
+  const closeProcess = yield* closeProvider(scope, transport, () => {
+    advance({ type: "close_requested" });
+  });
+  const close = closeProcess.pipe(
+    Effect.tap((outcome) =>
+      Effect.sync(() => {
+        if (outcome.status === "closed") advance({ type: "process_exited" });
+      }),
+    ),
+  );
+
+  function unavailable() {
+    return state.phase === "closing" || state.phase === "closed";
+  }
+
+  function cancelledReply(id: RpcId) {
+    return { id, result: { outcome: { outcome: "cancelled" } } };
+  }
+
+  function durable(payload: DurablePayload, turnId = state.turn?.id ?? null) {
     emit({
       ...envelope(),
       ...payload,
@@ -125,166 +149,44 @@ export const openAcp = Effect.fn("acp.open")(function* (
     });
   }
 
-  function flushUser(emit: Emit, active: Turn) {
-    if (active.userEmitted || !active.userText) return;
-    active.userEmitted = true;
-    const { input, authors, delivery_id } = active.request;
-    const expectedText = input
-      .flatMap((part) => (part.type === "text" ? [part.text] : []))
-      .join("");
-    durable(
-      emit,
-      {
-        kind: "message.user",
-        body: {
-          text: active.userText,
-          authors: [...authors],
-          ...(active.userText === expectedText ? { delivery_id } : {}),
-        },
-      },
-      active.id,
+  const output = acpTurnOutput(emit, envelope, durable);
+
+  function finishTurn(active: AcpTurn, reason: string, rejected: boolean) {
+    if (state.turn !== active) return;
+    const prompts = state.prompts;
+    const finished = advance(
+      state.phase === "cancelling"
+        ? { type: "cancel_finished" }
+        : { type: "turn_finished", rejected },
     );
-    active.userText = "";
-  }
-
-  function messageId(active: Turn) {
-    return `${active.id}:assistant:${active.assistantIndex}`;
-  }
-
-  function flushAssistant(emit: Emit, active: Turn) {
-    if (!active.assistantText) return;
-    durable(
-      emit,
-      {
-        kind: "message.assistant",
-        body: { message_id: messageId(active), text: active.assistantText },
-      },
-      active.id,
-    );
-    active.assistantIndex++;
-    active.assistantText = "";
-  }
-
-  function assistantChunk(emit: Emit, active: Turn, text: string) {
-    flushUser(emit, active);
-    if (active.assistantText.length + text.length > maxMessageLength)
-      flushAssistant(emit, active);
-    emit({
-      ...envelope(),
-      turn: active.id,
-      kind: "message.delta",
-      body: {
-        message_id: messageId(active),
-        text,
-        offset: active.assistantText.length,
-      },
-    });
-    active.assistantText += text;
-  }
-
-  function finishTurn(emit: Emit, active: Turn, reason: string) {
-    if (turn !== active) return;
-    flushUser(emit, active);
-    flushAssistant(emit, active);
-    durable(emit, { kind: "turn.ended", body: { reason } });
-    turn = undefined;
-    prompts.clear();
-  }
-
-  function project(
-    emit: Emit,
-    update: typeof SessionUpdate.Type,
-    active: Turn | undefined,
-  ) {
-    const publish = (payload: DurablePayload) =>
-      durable(emit, payload, active?.id ?? null);
-    switch (update.sessionUpdate) {
-      case "available_commands_update":
-        publish({
-          kind: "context",
-          body: {
-            data: { availableCommands: [...update.availableCommands] },
-          },
-        });
-        return;
-      case "model_changed":
-        publish({
-          kind: "context",
-          body: { data: { model: update.model_id } },
-        });
-        return;
-      case "tool_call":
-        if (active) {
-          flushUser(emit, active);
-          flushAssistant(emit, active);
-        }
-        publish({
-          kind: "tool.call",
-          body: {
-            call_id: update.toolCallId,
-            name: update.title,
-            input: update.rawInput ?? null,
-          },
-        });
-        return;
-      case "tool_call_update":
-        if (update.status === "completed" || update.status === "failed")
-          publish({
-            kind: "tool.result",
-            body: {
-              call_id: update.toolCallId,
-              output: {
-                inline:
-                  update.rawOutput === undefined
-                    ? [...(update.content ?? [])]
-                    : update.rawOutput,
-              },
-              is_error: update.status === "failed",
-            },
-          });
-        return;
-      case "user_message_chunk":
-        if (
-          !active ||
-          active.userEmitted ||
-          active.userText.length + update.content.text.length > maxMessageLength
-        )
-          return;
-        active.userText += update.content.text;
-        return;
-      case "agent_message_chunk":
-        if (!active) return;
-        assistantChunk(emit, active, update.content.text);
-        return;
-      case "turn_completed":
-        if (
-          active &&
-          active.assistantIndex === 0 &&
-          !active.assistantText &&
-          update.agent_result
-        )
-          assistantChunk(emit, active, update.agent_result);
-        return;
-    }
+    if (!finished) return;
+    if (state.receipt === "rejected")
+      receipts.reject(active.request.delivery_id);
+    for (const prompt of prompts.values())
+      Queue.offerUnsafe(replies, cancelledReply(prompt.id));
+    output.end(active, reason);
   }
 
   const confirmReceipt = Effect.fn("acp.confirmReceipt")(function* (
-    active: Turn,
+    active: AcpTurn,
     itemSuffix: string,
   ) {
-    if (active.receiptCommitted || !checkpoint) return;
+    const sessionId = checkpoint;
+    if (state.turn !== active || state.receipt !== "reserved" || !sessionId)
+      return;
     const commit = receipts.observe(
-      () => checkpoint!,
+      () => sessionId,
       active.id,
       `${active.id}:${itemSuffix}`,
       deliveryClientId(active.request.delivery_id),
     );
     if (!commit) return;
-    active.receiptCommitted = true;
     const receipt = yield* commit;
+    if (state.turn === active)
+      advance({ type: "turn_confirmed", persisted: receipt !== undefined });
     if (receipt) {
       yield* events.awaitSpace();
-      durable(emit, { kind: "receipt", body: receipt }, active.id);
+      durable({ kind: "receipt", body: receipt }, active.id);
     }
   });
 
@@ -292,7 +194,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
     line,
     base64Fragment,
   }: Pick<RawProviderFrame, "line" | "base64Fragment">) {
-    const active = turn;
+    const active = state.turn;
     if (base64Fragment) {
       yield* retain(line, "unknown", base64Fragment);
       return;
@@ -323,11 +225,9 @@ export const openAcp = Effect.fn("acp.open")(function* (
           error || decoded._tag === "Success" ? "decoded" : "unknown",
         );
         yield* events.awaitSpace();
-        if (active?.rpcId === id) {
+        if (active?.rpcId === id && state.turn === active) {
           if (error || decoded._tag === "Failure") {
-            if (!active.receiptCommitted)
-              receipts.reject(active.request.delivery_id);
-            durable(emit, {
+            durable({
               kind: "error",
               body: {
                 class: "acp-prompt",
@@ -337,17 +237,17 @@ export const openAcp = Effect.fn("acp.open")(function* (
                 retryable: false,
               },
             });
-          } else {
+          } else if (decoded.success.stopReason !== "cancelled") {
             yield* confirmReceipt(active, "prompt");
           }
           finishTurn(
-            emit,
             active,
             error
               ? "rpc-rejected"
               : decoded._tag === "Success"
                 ? decoded.success.stopReason
                 : "unknown",
+            error !== undefined,
           );
         }
       } else {
@@ -380,34 +280,35 @@ export const openAcp = Effect.fn("acp.open")(function* (
         const display = permissionDisplay(permission.success);
         yield* retain(line, "decoded");
         yield* events.awaitSpace();
-        if (prompts.has(prompt_id)) return;
-        if (prompts.size >= pendingPromptLimit) {
-          Queue.offerUnsafe(replies, {
-            id,
-            result: { outcome: { outcome: "cancelled" } },
-          });
+        const promptTurn = state.turn;
+        if (state.prompts.has(prompt_id)) return;
+        if (
+          promptTurn !== active ||
+          state.prompts.size >= pendingPromptLimit ||
+          !advance({
+            type: "prompt_opened",
+            id: prompt_id,
+            prompt: {
+              id,
+              choices: permission.success.options,
+              offered: display.options,
+              turnId: promptTurn?.id ?? null,
+            },
+          })
+        ) {
+          Queue.offerUnsafe(replies, cancelledReply(id));
           return;
         }
         const call = permission.success.toolCall;
-        if (options.onAcpPrompt)
-          yield* Effect.sync(() =>
-            options.onAcpPrompt?.({
-              promptId: prompt_id,
-              requestKey: `acp:${checkpoint}:${call?.toolCallId ?? id}`,
-              method: "session/request_permission",
-              params: { kind: call?.kind, rawInput: call?.rawInput },
-              filePaths: [],
-              summary: display.summary ?? "",
-            }),
-          );
-        prompts.set(prompt_id, {
-          id,
-          choices: permission.success.options,
-          offered: display.options,
-          turnId: active?.id ?? null,
+        options.onAcpPrompt?.({
+          promptId: prompt_id,
+          requestKey: `acp:${checkpoint}:${call?.toolCallId ?? id}`,
+          method: "session/request_permission",
+          params: { kind: call?.kind, rawInput: call?.rawInput },
+          filePaths: [],
+          summary: display.summary ?? "",
         });
         durable(
-          emit,
           {
             kind: "prompt.opened",
             body: {
@@ -459,7 +360,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
           );
           if (!outOfTurn && !oversizedUser) {
             yield* events.awaitSpace();
-            project(emit, payload, active);
+            output.update(payload, active);
             if (
               active &&
               (payload.sessionUpdate === "user_message_chunk" ||
@@ -485,22 +386,22 @@ export const openAcp = Effect.fn("acp.open")(function* (
     Stream.runForEach(receive),
     Effect.andThen(Effect.promise(() => transport.exit)),
     Effect.tap((reason) =>
-      events.awaitSpace().pipe(
-        Effect.andThen(
-          Effect.sync(() => {
-            runtimeEnded = true;
-            if (turn) finishTurn(emit, turn, reason);
-            prompts.clear();
-            durable(emit, { kind: "session.ended", body: { reason } });
-          }),
-        ),
-        Effect.andThen(events.end),
-      ),
+      Effect.gen(function* () {
+        const active = state.turn;
+        advance({ type: "process_exited" });
+        yield* events.awaitSpace();
+        if (active) output.end(active, reason);
+        durable({ kind: "session.ended", body: { reason } });
+        yield* events.end;
+      }),
     ),
     Effect.onExit((exit) =>
       Effect.gen(function* () {
-        runtimeEnded = true;
-        if (exit._tag === "Failure") yield* events.fail(exit.cause);
+        if (exit._tag === "Failure") {
+          if (!unavailable() && advance({ type: "process_exited" }))
+            transport.terminate();
+          yield* events.fail(exit.cause);
+        }
         yield* transport.failPending(
           processError("channel-ended", "ACP output ended"),
         );
@@ -512,8 +413,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
   yield* Scope.addFinalizer(
     scope,
     Effect.sync(() => {
-      sessionClosed = true;
-      prompts.clear();
+      advance({ type: "close_requested" });
       transport.fence();
     }).pipe(Effect.andThen(events.unsubscribe)),
   );
@@ -536,7 +436,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
   const established = yield* Effect.result(
     establishSession(options, spec, roundTrip).pipe(
       Effect.flatMap((sessionId) =>
-        events.open()
+        state.phase === "opening" && events.open()
           ? Effect.succeed(sessionId)
           : Effect.fail(
               processError(
@@ -548,6 +448,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
     ),
   );
   if (established._tag === "Failure") {
+    advance({ type: "open_failed" });
     const cleanup = yield* close;
     if (cleanup.status === "failed")
       return yield* processError(
@@ -559,8 +460,9 @@ export const openAcp = Effect.fn("acp.open")(function* (
   }
   const sessionId = established.success;
   checkpoint = sessionId;
+  advance({ type: "opened" });
   for (const receipt of receipts.replay)
-    durable(emit, { kind: "receipt", body: receipt }, null);
+    durable({ kind: "receipt", body: receipt }, null);
 
   function validFence(expected: { run: number; fencing_token: string }) {
     return (
@@ -571,34 +473,45 @@ export const openAcp = Effect.fn("acp.open")(function* (
   function staleTurn() {
     return {
       status: "stale",
-      observed: { kind: "turn", turn: turn?.id ?? null },
+      observed: { kind: "turn", turn: state.turn?.id ?? null },
     } as const;
   }
 
   function checkSteer(request: SteerRequest) {
-    if (sessionClosed || runtimeEnded) return closed;
-    if (
-      !validFence(request.expected) ||
-      request.expected.turn !== (turn?.id ?? null)
-    )
-      return staleTurn();
-    if (turn) return unsupported("steer-mid-turn");
-    return undefined;
+    if (unavailable()) return closed;
+    if (!validFence(request.expected)) return staleTurn();
+    if (state.phase !== "idle") {
+      const existing = receipts.retry(request.delivery_id);
+      if (existing) return existing;
+    }
+    if (request.expected.turn !== (state.turn?.id ?? null)) return staleTurn();
+    if (state.phase !== "idle") return unsupported("steer-mid-turn");
   }
 
   const steer = Effect.fn("acp.steer")(function* (
     request: SteerRequest,
   ): Effect.fn.Return<DeliveryOutcome> {
+    if (unavailable()) return closed;
+    if (!validFence(request.expected)) return staleTurn();
+    let existing = receipts.retry(request.delivery_id);
+    if (!existing) {
+      const stored = yield* Effect.result(
+        receipts.find(sessionId, request.delivery_id),
+      );
+      if (stored._tag === "Failure")
+        return inDoubt("unknown", stored.failure.code, stored.failure.message);
+      if (stored.success)
+        existing = { status: "duplicate", receipt: stored.success };
+    }
+    if (existing) return existing;
+    if (unresolved.has(request.delivery_id))
+      return inDoubt(
+        "unknown",
+        "receipt-pending",
+        "Delivery has no committed receipt yet",
+      );
     const preflight = checkSteer(request);
     if (preflight) return preflight;
-    const replay = receipts.retry(request.delivery_id);
-    if (replay) return replay;
-    const stored = yield* Effect.result(
-      receipts.find(sessionId, request.delivery_id),
-    );
-    if (stored._tag === "Failure")
-      return inDoubt("unknown", stored.failure.code, stored.failure.message);
-    if (stored.success) return { status: "duplicate", receipt: stored.success };
     const blocks = yield* Effect.result(
       Effect.tryPromise({
         try: (signal) => promptBlocks(request.input, signal, "ACP"),
@@ -616,49 +529,37 @@ export const openAcp = Effect.fn("acp.open")(function* (
       sessionId,
       prompt: blocks.success,
     });
-    const began = Deferred.makeUnsafe<Turn | undefined>();
-    yield* Effect.forkIn(
-      Deferred.await(began).pipe(
-        Effect.flatMap((active) =>
-          active ? rpc.awaitResponse.pipe(Effect.ignore) : Effect.void,
-        ),
-      ),
-      scope,
-    );
     const sent = yield* Effect.result(
-      rpc
-        .send(() => {
-          const beforeWrite = checkSteer(request);
-          if (beforeWrite) return Result.fail(beforeWrite);
-          const reserved = receipts.reserve(request.delivery_id);
-          if (reserved) return Result.fail(reserved);
-          const active: Turn = {
-            id: `${spec.run}:${++turnNumber}`,
-            rpcId: rpc.id,
-            request,
-            userText: "",
-            userEmitted: false,
-            receiptCommitted: false,
-            assistantText: "",
-            assistantIndex: 0,
-          };
-          turn = active;
-          durable(emit, { kind: "turn.started", body: {} });
-          Deferred.doneUnsafe(began, Effect.succeed(active));
-          return Result.succeed(undefined);
-        })
-        .pipe(
-          Effect.ensuring(
-            Effect.sync(() => {
-              Deferred.doneUnsafe(began, Effect.succeed(undefined));
-            }),
-          ),
-        ),
+      rpc.send<DeliveryOutcome>(() => {
+        const beforeWrite = checkSteer(request);
+        if (beforeWrite) return Result.fail(beforeWrite);
+        const reserved = receipts.reserve(request.delivery_id);
+        if (reserved) return Result.fail(reserved);
+        const active: AcpTurn = {
+          id: `${spec.run}:${++turnNumber}`,
+          rpcId: rpc.id,
+          request,
+          userText: "",
+          userEmitted: false,
+          assistantText: "",
+          assistantIndex: 0,
+        };
+        advance({
+          type: "steer_requested",
+          turn: active,
+          tracked: receipts.enabled,
+        });
+        durable({ kind: "turn.started", body: {} });
+        return Result.succeed(undefined);
+      }),
     );
-    if (sent._tag === "Failure")
+    if (sent._tag === "Failure") {
+      if (state.turn?.rpcId === rpc.id) advance({ type: "prompt_send_failed" });
       return sent.failure instanceof AdapterError
         ? writeOutcome(sent.failure)
         : sent.failure;
+    }
+    if (state.turn?.rpcId === rpc.id) advance({ type: "prompt_sent" });
     return inDoubt(
       "best-effort",
       "no-receipt",
@@ -678,7 +579,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
     plan: () => Result.Result<readonly object[], Failure>,
   ) {
     return Effect.suspend(() =>
-      sessionClosed || runtimeEnded
+      unavailable()
         ? Effect.succeed(closed)
         : Effect.match(transport.write(plan), {
             onFailure: (error) =>
@@ -696,18 +597,19 @@ export const openAcp = Effect.fn("acp.open")(function* (
   const interrupt = Effect.fn("acp.interrupt")(
     (request: InterruptRequest): Effect.Effect<ControlOutcome<"turn">> =>
       writeControl<ControlOutcome<"turn">>(() => {
-        if (sessionClosed || runtimeEnded) return Result.fail(closed);
-        if (!validFence(request.expected) || request.expected.turn !== turn?.id)
+        if (unavailable()) return Result.fail(closed);
+        const active = state.turn;
+        if (
+          !active ||
+          !validFence(request.expected) ||
+          request.expected.turn !== active.id
+        )
           return Result.fail(staleTurn());
-        const pendingPrompts = [...prompts].filter(
-          ([, prompt]) => prompt.turnId === request.expected.turn,
-        );
-        for (const [id] of pendingPrompts) prompts.delete(id);
+        const prompts = state.prompts;
+        if (!advance({ type: "cancel_requested" }))
+          return Result.fail(staleTurn());
         return Result.succeed([
-          ...pendingPrompts.map(([, prompt]) => ({
-            id: prompt.id,
-            result: { outcome: { outcome: "cancelled" } },
-          })),
+          ...[...prompts.values()].map((prompt) => cancelledReply(prompt.id)),
           { method: "session/cancel", params: { sessionId } },
         ]);
       }),
@@ -718,15 +620,15 @@ export const openAcp = Effect.fn("acp.open")(function* (
   ): Effect.fn.Return<ControlOutcome<"prompt">> {
     const { prompt_id } = request.expected;
     return yield* writeControl<ControlOutcome<"prompt">>(() => {
-      if (sessionClosed || runtimeEnded) return Result.fail(closed);
-      const prompt = prompts.get(prompt_id);
+      if (unavailable()) return Result.fail(closed);
+      const prompt = state.prompts.get(prompt_id);
       if (!validFence(request.expected) || !prompt)
         return Result.fail({
           status: "stale",
           observed: {
             kind: "prompt",
             run: spec.run,
-            prompt_id: [...prompts.keys()].at(-1) ?? null,
+            prompt_id: [...state.prompts.keys()].at(-1) ?? null,
           },
         });
       const choice = permissionChoice(
@@ -741,12 +643,14 @@ export const openAcp = Effect.fn("acp.open")(function* (
             "Answer must select an available ACP permission option",
           ),
         );
-      prompts.delete(prompt_id);
+      advance({
+        type: choice.optionId === null ? "prompt_cancelled" : "prompt_answered",
+        id: prompt_id,
+      });
       durable(
-        emit,
         {
           kind: "prompt.settled",
-          body: { prompt_id, by: request.by, answer: request.answer },
+          body: { prompt_id, by: request.by, answer: choice.answer },
         },
         prompt.turnId,
       );
@@ -755,9 +659,9 @@ export const openAcp = Effect.fn("acp.open")(function* (
           id: prompt.id,
           result: {
             outcome:
-              choice === null
+              choice.optionId === null
                 ? { outcome: "cancelled" }
-                : { outcome: "selected", optionId: choice },
+                : { outcome: "selected", optionId: choice.optionId },
           },
         },
       ]);
@@ -769,10 +673,15 @@ export const openAcp = Effect.fn("acp.open")(function* (
     getCheckpoint: () => sessionId,
     getProcessId: transport.getProcessId,
     processGone: transport.processGone,
-    terminate: transport.terminate,
+    terminate: () => {
+      advance({ type: "close_requested" });
+      const outcome = transport.terminate();
+      if (outcome.status === "closed") advance({ type: "process_exited" });
+      return outcome;
+    },
     getUnknownPayloadCount,
     getPendingPrompts: () =>
-      [...prompts].flatMap(([id, { turnId }]) =>
+      [...state.prompts].flatMap(([id, { turnId }]) =>
         turnId ? [{ id, turn: turnId }] : [],
       ),
     recoveredReceipts: receipts.recovered,

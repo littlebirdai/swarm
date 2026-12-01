@@ -1,60 +1,51 @@
 # Owned ACP runtime
 
-The provider adapter drives agents that speak the Agent Client Protocol (ACP)
-over stdio through one shared dialect. Grok is the first owned agent on this
-rail. Gemini, OpenCode, and other ACP agents plug in with a small profile.
+The provider adapter runs Agent Client Protocol (ACP) agents over stdio.
+It supplies a built-in profile for Grok. Callers can supply a profile for other
+ACP agents, such as Gemini or OpenCode.
 
-## Generic ACP profile
+## Agent profiles
 
-An ACP profile in `packages/provider-adapter/src/acp-profile.ts` describes one
-agent without changing the protocol loop:
+An `AcpProfile` specifies the provider identity, executable, arguments, and
+capabilities. It can also specify notification methods in addition to
+`session/update`. For example, Grok also uses `_x.ai/session/update`.
 
-- `binary`: the executable name.
-- `args`: the static arguments that start ACP over stdio.
-- `capabilities`: the provider capabilities the agent supports (`own`,
-  `interrupt`, `prompts`, `resume`).
-- `updateMethods`: optional extra JSON-RPC notification methods that carry
-  session updates in addition to `session/update` (for example,
-  `_x.ai/session/update` for Grok).
+A custom profile must match the requested agent and version. For an unknown
+agent or a mismatched profile, the adapter offers no capabilities. The adapter
+offers `receipts` only when the profile offers `own` and the caller supplies a
+receipt journal.
 
-`packages/provider-adapter/src/options.ts` resolves the profile from the
-caller-supplied `acp` option or from the built-in profile table for Grok. When
-the caller passes a `receiptJournal`, `providerOffer` adds `receipts` to the
-offered capabilities. `packages/provider-adapter/src/effect.ts` routes every
-owned ACP provider to `openAcp`.
+## Session lifecycle
 
-## Durable delivery receipts
+The transition table in `acp-state-machine.ts` controls the session phase, the
+active turn, its receipt phase, and the open permission prompts. Only an idle
+session starts a new turn. A session that requests cancellation waits for the
+original prompt RPC to finish before it starts another turn. A close request
+clears the active turn and prompts before the adapter stops the process.
 
-`packages/provider-adapter/src/acp-session.ts` uses
-`packages/provider-adapter/src/provider-receipts.ts` to track fenced deliveries:
+Unknown updates increase the unknown payload count. The adapter keeps the raw
+frame and continues to process the turn.
 
-1. Before sending `session/prompt`, `steer` checks the receipt journal for a
-   committed or pending record of `delivery_id`. A committed record returns
-   `duplicate` with the stored receipt and writes nothing to the agent.
-2. When the agent confirms the turn (through `user_message_chunk`, the first
-   `agent_message_chunk` or `tool_call`, or a successful `session/prompt`
-   response), the adapter records the receipt in the journal and emits a
-   canonical `receipt` event.
-3. If `session/prompt` fails with an RPC error before confirmation, the adapter
-   releases the pending reservation without recording a receipt.
-4. On `session/load`, the adapter exposes previously recorded receipts on
-   `recoveredReceipts` and replays receipts for `inDoubtDeliveryIds`.
+## Delivery receipts
 
-## Prompts and checkpoints
+- A committed delivery ID returns `duplicate` with the receipt. An ID with a
+  pending reservation returns `in-doubt`. Neither case writes to the agent.
+- A user chunk, an agent chunk, a tool call, or a successful prompt result can
+  confirm delivery. The adapter stores the receipt before it emits a receipt
+  event.
+- An RPC rejection before confirmation releases the reservation. An ambiguous
+  response, cancellation, close, or process exit leaves the unconfirmed
+  delivery in doubt.
+- Without a journal, a successful write returns `in-doubt` with reason
+  `best-effort`.
+- On `session/load`, the adapter returns journal entries in
+  `recoveredReceipts`. It also emits receipts for entries that match
+  `inDoubtDeliveryIds`. An ID without a matching entry stays in doubt.
 
-`session/request_permission` requests emit `prompt.opened` events and stay in a
-pending map indexed by prompt ID. `answer` maps canonical permission answers to
-ACP option outcomes and emits `prompt.settled`. `getPendingPrompts` returns the
-open prompt IDs and turns so the daemon can reconcile prompt cards after a
-reconnect.
+## Permission prompts
 
-The checkpoint is the ACP `sessionId` returned by `session/new`. Reopening a
-session calls `session/load` with that checkpoint.
-
-## Daemon and server integration
-
-The daemon loads the ACP owned profile dynamically inside the execution modules
-so `apps/cli/src/daemon.ts` adds no lines or static imports. The daemon checks
-the installed agent version before offering the agent in `owned_agents`. The
-server enrolls fresh local launches on the `acp` transport only when the
-registered daemon boot offers that agent.
+`getPendingPrompts` supplies open prompt IDs and turn IDs for reconciliation.
+Answers for unknown or settled prompt IDs leave open prompts unchanged. An
+unmatched option ID selects `reject_once` when the agent supplies that option.
+Otherwise, the adapter returns a cancelled outcome to the agent. Cancellation,
+turn completion, close, and process exit clear open prompts.

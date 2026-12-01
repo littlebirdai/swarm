@@ -2,7 +2,8 @@ import { expect } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CanonicalEvent, ProviderEvent } from "@codecast/edge-contract";
+import type { CanonicalEvent } from "@codecast/edge-contract";
+import type { ProviderEventIterator } from "@codecast/provider-contract";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import { createProviderAdapter, type AcpOwnedSession } from "../src";
@@ -11,6 +12,7 @@ import {
   author,
   fixture,
   installAcpFixtureHooks,
+  interrupt,
   scope,
   steer,
 } from "./acp-fixture";
@@ -18,8 +20,10 @@ import { journalAt } from "./receipt-journal";
 
 installAcpFixtureHooks();
 
+const journalSignal = new AbortController().signal;
+
 async function nextCanonical(
-  iterator: AsyncIterator<ProviderEvent, undefined>,
+  iterator: ProviderEventIterator,
   predicate: (event: CanonicalEvent) => boolean,
 ): Promise<CanonicalEvent> {
   for (;;) {
@@ -47,12 +51,31 @@ it.effect(
         const session: AcpOwnedSession = opened.session;
         const iterator = session.events[Symbol.asyncIterator]();
 
-        const first = await session.steer({
-          ...steer,
-          delivery_id: "acp-del-1",
-        });
-        expect(first.status).toBe("in-doubt");
-        await fake.waitObserved((items) => items.length === 1);
+        const delivery = { ...steer, delivery_id: "acp-del-1" };
+        const concurrent = await Promise.all([
+          session.steer(delivery),
+          session.steer(delivery),
+        ]);
+        expect(concurrent).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              status: "in-doubt",
+              reason: "best-effort",
+            }),
+            expect.objectContaining({
+              status: "in-doubt",
+              code: "receipt-pending",
+            }),
+          ]),
+        );
+        await fake.waitObserved((items) => items.length > 0);
+        expect(
+          await session.steer({
+            ...steer,
+            expected: { ...steer.expected, turn: "1:1" },
+            delivery_id: "another-delivery",
+          }),
+        ).toEqual({ status: "unsupported", requires: "steer-mid-turn" });
 
         await fake.wrote({
           frames: [
@@ -94,18 +117,28 @@ it.effect(
           fake.spec.session,
           session.getCheckpoint(),
           "acp-del-1",
+          journalSignal,
         );
         expect(saved?.delivery_id).toBe("acp-del-1");
 
         const retry = await session.steer({
           ...steer,
+          input: [],
           delivery_id: "acp-del-1",
         });
         expect(retry).toEqual({
           status: "duplicate",
           receipt: { delivery_id: "acp-del-1" },
         });
-        expect(fake.observed().length).toBe(1);
+        expect(fake.observed()).toHaveLength(1);
+        expect(
+          await journal.find(
+            fake.spec.session,
+            session.getCheckpoint(),
+            "another-delivery",
+            journalSignal,
+          ),
+        ).toBeUndefined();
 
         await iterator.return?.();
         await session.close();
@@ -199,6 +232,7 @@ it.effect(
           fake.spec.session,
           opened.session.getCheckpoint(),
           "acp-del-fail",
+          journalSignal,
         );
         expect(saved).toBeUndefined();
 
@@ -206,8 +240,11 @@ it.effect(
           ...steer,
           delivery_id: "acp-del-fail",
         });
-        expect(retry.status).toBe("in-doubt");
-        await fake.waitObserved((items) => items.length === 2);
+        expect(retry).toMatchObject({
+          status: "in-doubt",
+          reason: "best-effort",
+        });
+        await fake.waitObserved((items) => items.length >= 2);
 
         await iterator.return?.();
         await opened.session.close();
@@ -222,11 +259,16 @@ it.effect("recovers and replays in-doubt receipts on session/load resume", () =>
   Effect.promise(async () => {
     const directory = mkdtempSync(join(tmpdir(), "acp-receipt-resume-"));
     const journal = journalAt(directory);
-    await journal.record(scope.session, "fake-acp-session", {
-      delivery_id: "acp-del-prev",
-      provider_item_id: "1:1:user",
-      turn: "1:1",
-    });
+    await journal.record(
+      scope.session,
+      "fake-acp-session",
+      {
+        delivery_id: "acp-del-prev",
+        provider_item_id: "1:1:user",
+        turn: "1:1",
+      },
+      journalSignal,
+    );
     const fake = fixture();
     const adapter = createProviderAdapter({
       ...fake.options,
@@ -237,7 +279,7 @@ it.effect("recovers and replays in-doubt receipts on session/load resume", () =>
         ...fake.spec,
         run: 2,
         checkpoint: "fake-acp-session",
-        inDoubtDeliveryIds: ["acp-del-prev"],
+        inDoubtDeliveryIds: ["acp-del-prev", "unconfirmed"],
       });
       expect(resumed.status).toBe("opened");
       if (resumed.status !== "opened") return;
@@ -252,6 +294,28 @@ it.effect("recovers and replays in-doubt receipts on session/load resume", () =>
       expect(replayed.kind).toBe("receipt");
       if (replayed.kind === "receipt")
         expect(replayed.body.delivery_id).toBe("acp-del-prev");
+      const expected = { ...steer.expected, run: 2 };
+      expect(
+        await resumed.session.steer({
+          ...steer,
+          expected,
+          delivery_id: "acp-del-prev",
+        }),
+      ).toEqual({
+        status: "duplicate",
+        receipt: { delivery_id: "acp-del-prev" },
+      });
+      expect(
+        await resumed.session.steer({
+          ...steer,
+          expected,
+          delivery_id: "unconfirmed",
+        }),
+      ).toMatchObject({
+        status: "in-doubt",
+        code: "receipt-pending",
+      });
+      expect(fake.observed()).toEqual([]);
       await iterator.return?.();
       await resumed.session.close();
     } finally {
@@ -288,6 +352,7 @@ it.effect(
               options: [
                 { optionId: "allow", name: "Allow", kind: "allow_once" },
                 { optionId: "deny", name: "Deny", kind: "reject_once" },
+                { optionId: "always", name: "Always", kind: "allow_always" },
               ],
             },
           },
@@ -301,11 +366,40 @@ it.effect(
           { id: answer.expected.prompt_id, turn: "1:1" },
         ]);
 
-        await opened.session.answer({
+        const session = opened.session;
+        const unknownAnswer = {
+          ...answer,
+          expected: { ...answer.expected, prompt_id: "unknown-id" },
+        };
+        expect(await session.answer(unknownAnswer)).toMatchObject({
+          status: "stale",
+        });
+        expect(session.getPendingPrompts?.()).toEqual([
+          { id: answer.expected.prompt_id, turn: "1:1" },
+        ]);
+
+        const denied = {
           ...answer,
           by: author,
+          answer: { type: "option", option_id: "always" },
+        };
+        expect(await session.answer(denied)).toMatchObject({
+          status: "in-doubt",
         });
-        expect(opened.session.getPendingPrompts?.()).toEqual([]);
+        await fake.waitObserved((items) => items.length >= 2);
+        expect(fake.observed().at(-1)?.message.result).toEqual({
+          outcome: { outcome: "selected", optionId: "deny" },
+        });
+        expect(
+          await nextCanonical(
+            iterator,
+            (event) => event.kind === "prompt.settled",
+          ),
+        ).toMatchObject({
+          body: { answer: { type: "deny" } },
+        });
+        expect(await session.answer(answer)).toMatchObject({ status: "stale" });
+        expect(session.getPendingPrompts?.()).toEqual([]);
 
         await iterator.return?.();
         await opened.session.close();
@@ -315,3 +409,113 @@ it.effect(
       }
     }),
 );
+
+for (const ending of [
+  "cancel",
+  "close",
+  "exit",
+  "malformed response",
+] as const) {
+  it.effect(`an unconfirmed turn with ${ending} never earns a receipt`, () =>
+    Effect.promise(async () => {
+      const fake = fixture({ ACP_HOLD_CANCEL: "1" });
+      const journal = journalAt(fake.directory);
+      const adapter = createProviderAdapter({
+        ...fake.options,
+        receiptJournal: journal,
+      });
+      try {
+        const opened = await adapter.start(fake.spec);
+        if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+        const session = opened.session;
+        const checkpoint = session.getCheckpoint();
+        const events = session.events[Symbol.asyncIterator]();
+        const pid = session.getProcessId!();
+        expect(pid).toBeDefined();
+        await session.steer(steer);
+        await fake.waitObserved((items) => items.length > 0);
+        await fake.wrote({
+          frame: {
+            id: "permission",
+            method: "session/request_permission",
+            params: {
+              sessionId: checkpoint,
+              options: [{ optionId: "allow", kind: "allow_once" }],
+            },
+          },
+        });
+        expect(session.getPendingPrompts?.()).toHaveLength(1);
+
+        if (ending === "cancel") {
+          await session.interrupt(interrupt);
+          expect(
+            await session.steer({
+              ...steer,
+              expected: interrupt.expected,
+              delivery_id: "next",
+            }),
+          ).toEqual({ status: "unsupported", requires: "steer-mid-turn" });
+          expect(session.getPendingPrompts?.()).toEqual([]);
+          await fake.wrote(
+            {
+              frames: [
+                {
+                  method: "session/update",
+                  params: {
+                    sessionId: checkpoint,
+                    update: {
+                      sessionUpdate: "agent_message_chunk",
+                      content: { type: "text", text: "late" },
+                    },
+                  },
+                },
+              ],
+              complete: true,
+            },
+            false,
+          );
+          await nextCanonical(events, (event) => event.kind === "turn.ended");
+          expect(await session.steer(steer)).toMatchObject({
+            status: "in-doubt",
+            code: "receipt-pending",
+          });
+        } else if (ending === "exit") {
+          await fake.contract.processExit();
+          await nextCanonical(
+            events,
+            (event) => event.kind === "session.ended",
+          );
+          expect(await session.steer(steer)).toEqual({ status: "closed" });
+        } else if (ending === "close") {
+          const closing = session.close();
+          expect(await session.steer(steer)).toEqual({ status: "closed" });
+          expect(await closing).toEqual({ status: "closed" });
+        } else {
+          await fake.wrote({ complete: "malformed" });
+          await nextCanonical(events, (event) => event.kind === "turn.ended");
+          expect(await session.steer(steer)).toMatchObject({
+            status: "in-doubt",
+            code: "receipt-pending",
+          });
+          expect(session.getUnknownPayloadCount()).toBeGreaterThan(0);
+        }
+
+        expect(session.getPendingPrompts?.()).toEqual([]);
+        expect(
+          await journal.find(
+            fake.spec.session,
+            checkpoint,
+            steer.delivery_id,
+            journalSignal,
+          ),
+        ).toBeUndefined();
+        expect(await session.close()).toEqual({ status: "closed" });
+        expect(session.processGone?.()).toBe(true);
+        await events.return?.();
+      } finally {
+        await adapter.dispose();
+        await fake.client.dispose();
+      }
+    }),
+  );
+}
