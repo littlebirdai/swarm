@@ -24,6 +24,7 @@ import {
   enrollLocalOwnedLaunch,
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
+import { assertCanLinkChild } from "./lib/session-nesting.rules";
 import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
 import { webBaseUrl } from "./lib/slackOAuth";
 import { insertTaskComment } from "./lib/taskComments";
@@ -136,6 +137,10 @@ export async function spawnSessionForTask(
     task.team_id,
   );
 
+  if (parentConversationId) {
+    const parentDoc = await ctx.db.get(parentConversationId);
+    if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
+  }
   const conversationId = await insertConversationWithStatus(ctx, {
     user_id: userId,
     agent_type,

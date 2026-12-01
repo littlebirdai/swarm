@@ -37,6 +37,7 @@ export const SUITES: Array<{
   dir: string;
   roots: string[];
   flags: string[];
+  runSeparately?: boolean;
 }> = [
   ...JOB_TEST_ROOTS["test-shared"].map((dir) => ({
     job: "test-shared",
@@ -49,6 +50,7 @@ export const SUITES: Array<{
     dir: "apps/server",
     roots: ["convex", "scripts"],
     flags: [],
+    runSeparately: true,
   },
   // test-cli runs --parallel, a fresh global per file: the boot graph guards
   // count the module registry, which earlier files in one process have filled.
@@ -133,8 +135,12 @@ if (import.meta.main) {
     }
     process.exit(0);
   }
-  const queue = [...SUITES];
+  const queue: typeof SUITES = [];
   const failed: string[] = [];
+  for (const suite of SUITES) {
+    if (!suite.runSeparately) queue.push(suite);
+    else if (!(await runSuite(suite))) failed.push(suite.dir);
+  }
   const worker = async () => {
     for (let suite = queue.pop(); suite; suite = queue.pop())
       if (!(await runSuite(suite))) failed.push(suite.dir);

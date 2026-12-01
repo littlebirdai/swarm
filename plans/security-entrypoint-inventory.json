@@ -1,18 +1,18 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T05:12:54.133Z",
-    "files": 1059,
-    "functions": 3261,
-    "public": 1893,
+    "generatedAt": "2026-12-01T06:21:18.839Z",
+    "files": 1060,
+    "functions": 3262,
+    "public": 1894,
     "internal": 1368,
     "byKind": {
       "query": 756,
-      "mutation": 943,
+      "mutation": 944,
       "action": 128,
       "httpAction": 66
     },
     "byAuthClass": {
-      "authenticated": 1281,
+      "authenticated": 1282,
       "token": 40,
       "mixed": 234,
       "anonymous": 338
@@ -23,7 +23,7 @@
       "medium": 257,
       "low": 0
     },
-    "publicWithoutTests": 1096,
+    "publicWithoutTests": 1095,
     "httpRoutes": 99,
     "openCells": 3329
   },
@@ -15191,7 +15191,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 434
+      "line": 418
     },
     {
       "id": "cliSessionActions.cliRenameSession",
@@ -15218,7 +15218,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 523
+      "line": 507
     },
     {
       "id": "cliSessionActions.cliRestartSession",
@@ -15241,9 +15241,11 @@
       "status": "resolved",
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
-      "testedBy": [],
+      "testedBy": [
+        "apps/server/convex/session-nesting-limit-traces.test.ts"
+      ],
       "routes": [],
-      "line": 474
+      "line": 458
     },
     {
       "id": "cliSessionActions.cliResumeSession",
@@ -15268,7 +15270,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 392
+      "line": 376
     },
     {
       "id": "cliSessionActions.cliRetireSession",
@@ -15296,7 +15298,7 @@
         "apps/server/convex/conversations.retire.test.ts"
       ],
       "routes": [],
-      "line": 340
+      "line": 324
     },
     {
       "id": "cliSessionActions.cliSetSessionVisibility",
@@ -15322,7 +15324,8 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
         "apps/server/convex/conversation-status-trace.test.ts",
-        "apps/server/convex/owned-session-lifecycle.test.ts"
+        "apps/server/convex/owned-session-lifecycle.test.ts",
+        "apps/server/convex/session-nesting-limit-traces.test.ts"
       ],
       "routes": [],
       "line": 106
@@ -15351,7 +15354,7 @@
         "apps/server/convex/owned-recovery-proof.test.ts"
       ],
       "routes": [],
-      "line": 563
+      "line": 547
     },
     {
       "id": "cloud.autoscalePolicies",
@@ -18058,7 +18061,7 @@
         "apps/server/convex/session-inference-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 73
+      "line": 74
     },
     {
       "id": "conversationLifecycle.createQuickSession",
@@ -18089,7 +18092,7 @@
         "apps/server/convex/fenced-codex-launches.test.ts"
       ],
       "routes": [],
-      "line": 513
+      "line": 522
     },
     {
       "id": "conversationLifecycle.resolveTeamFromDirectory",
@@ -18113,7 +18116,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 51
+      "line": 52
     },
     {
       "id": "conversationLinks.webLinkConversation",
@@ -19275,6 +19278,7 @@
       "testedBy": [
         "apps/server/convex/owned-lifecycle-edge-traces.test.ts",
         "apps/server/convex/owned-lifecycle-stop-traces.test.ts",
+        "apps/server/convex/session-nesting-standing-traces.test.ts",
         "apps/server/convex/teamReadKeys.test.ts"
       ],
       "routes": [],
@@ -19645,6 +19649,7 @@
       "testedBy": [
         "apps/server/convex/conversationContent.access.test.ts",
         "apps/server/convex/peerTransfers.test.ts",
+        "apps/server/convex/session-nesting-spec-traces.test.ts",
         "apps/server/convex/share-link-expiry.test.ts",
         "apps/web/components/__tests__/seatSessionPage.mount.test.tsx",
         "apps/web/components/anchor/AnchorConversation.jump.mount.test.tsx",
@@ -19900,7 +19905,8 @@
       "testedBy": [
         "apps/server/convex/participant-lapse.test.ts",
         "apps/server/convex/relay-grants.test.ts",
-        "apps/server/convex/relay-grants.viewer.test.ts"
+        "apps/server/convex/relay-grants.viewer.test.ts",
+        "apps/server/convex/session-nesting-standing-traces.test.ts"
       ],
       "routes": [],
       "line": 148
@@ -23915,7 +23921,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 602
+      "line": 603
     },
     {
       "id": "dispatch.dispatch",
@@ -24048,7 +24054,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 486
+      "line": 487
     },
     {
       "id": "dispatchReceipts.pruneOutboxReceipts",
@@ -36352,7 +36358,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 524
+      "line": 521
     },
     {
       "id": "lib/emailUnsubscribeHttp.emailUnsubscribe",
@@ -40782,6 +40788,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [
         "apps/server/convex/fenced-device-move.test.ts",
+        "apps/server/convex/session-nesting-limit-traces.test.ts",
         "apps/server/convex/task-claims.regression.test.ts"
       ],
       "routes": [],
@@ -50988,7 +50995,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 394
+      "line": 435
     },
     {
       "id": "participants.grant",
@@ -51023,7 +51030,7 @@
         "apps/server/convex/terminal-input.test.ts"
       ],
       "routes": [],
-      "line": 242
+      "line": 273
     },
     {
       "id": "participants.lower",
@@ -51054,11 +51061,12 @@
       "testedBy": [
         "apps/server/convex/participants.test.ts",
         "apps/server/convex/steer-send-admission.test.ts",
+        "apps/server/convex/terminal-typing-targets.test.ts",
         "apps/server/convex/terminal-watch-lifecycle.test.ts",
         "apps/server/convex/terminal-watch.test.ts"
       ],
       "routes": [],
-      "line": 305
+      "line": 345
     },
     {
       "id": "participants.mine",
@@ -51095,7 +51103,7 @@
         "apps/web/components/presence/relay-viewer-presence.scope.mount.test.tsx"
       ],
       "routes": [],
-      "line": 120
+      "line": 138
     },
     {
       "id": "participants.purgeTeamMemberRows",
@@ -51120,7 +51128,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 370
+      "line": 411
     },
     {
       "id": "participants.refuse",
@@ -51151,7 +51159,7 @@
         "apps/server/convex/participants.test.ts"
       ],
       "routes": [],
-      "line": 288
+      "line": 328
     },
     {
       "id": "participants.request",
@@ -51181,7 +51189,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 191
+      "line": 221
     },
     {
       "id": "participants.requests",
@@ -51217,7 +51225,7 @@
         "apps/web/hooks/__tests__/access-request-state.mount.test.tsx"
       ],
       "routes": [],
-      "line": 151
+      "line": 171
     },
     {
       "id": "participants.setSenderSteer",
@@ -51248,7 +51256,7 @@
         "apps/server/convex/fenced-enrollment.test.ts"
       ],
       "routes": [],
-      "line": 327
+      "line": 368
     },
     {
       "id": "passkeys.ceremony",
@@ -57353,6 +57361,7 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [
+        "apps/server/convex/session-nesting-spec-traces.test.ts",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -64680,7 +64689,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 236
+      "line": 296
     },
     {
       "id": "sessionHierarchy.adminLinkChildrenBySessionId",
@@ -64703,10 +64712,11 @@
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
-        "apps/server/convex/pin-placement-status-trace.test.ts"
+        "apps/server/convex/pin-placement-status-trace.test.ts",
+        "apps/server/convex/session-nesting-standing-traces.test.ts"
       ],
       "routes": [],
-      "line": 265
+      "line": 325
     },
     {
       "id": "sessionHierarchy.adminLookupConversation",
@@ -64732,7 +64742,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 199
+      "line": 259
     },
     {
       "id": "sessionHierarchy.adminUnlinkSession",
@@ -64755,10 +64765,11 @@
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
-        "apps/server/convex/pin-placement-status-trace.test.ts"
+        "apps/server/convex/pin-placement-status-trace.test.ts",
+        "apps/server/convex/session-nesting-standing-traces.test.ts"
       ],
       "routes": [],
-      "line": 326
+      "line": 387
     },
     {
       "id": "sessionHierarchy.backfillIsSubagent",
@@ -64784,7 +64795,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 57
+      "line": 116
     },
     {
       "id": "sessionHierarchy.clearParentMessageUuid",
@@ -64810,7 +64821,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 8
+      "line": 59
     },
     {
       "id": "sessionHierarchy.linkPlanHandoff",
@@ -64840,7 +64851,7 @@
       "reason": "judged by (inline ownership comparison)",
       "testedBy": [],
       "routes": [],
-      "line": 170
+      "line": 230
     },
     {
       "id": "sessionHierarchy.linkSessions",
@@ -64871,7 +64882,7 @@
         "apps/server/convex/pin-placement-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 85
+      "line": 144
     },
     {
       "id": "sessionHierarchy.linkSpawnedBy",
@@ -64900,7 +64911,33 @@
       "reason": "judged by (inline ownership comparison)",
       "testedBy": [],
       "routes": [],
-      "line": 128
+      "line": 188
+    },
+    {
+      "id": "sessionHierarchy.reportNestingRefusal",
+      "module": "sessionHierarchy",
+      "name": "reportNestingRefusal",
+      "ctor": "mutation",
+      "kind": "mutation",
+      "exposure": "public",
+      "authClass": "authenticated",
+      "auth": [
+        "getAuthenticatedUserId"
+      ],
+      "judges": [
+        "(inline ownership comparison)"
+      ],
+      "tokens": [],
+      "quota": [],
+      "revocation": [],
+      "takesIds": [],
+      "readsCtxAuth": false,
+      "status": "resolved",
+      "risk": "none",
+      "reason": "judged by (inline ownership comparison)",
+      "testedBy": [],
+      "routes": [],
+      "line": 14
     },
     {
       "id": "sessionHierarchy.setParentConversation",
@@ -64929,7 +64966,7 @@
       "reason": "judged by (inline ownership comparison)",
       "testedBy": [],
       "routes": [],
-      "line": 32
+      "line": 90
     },
     {
       "id": "sessionIcons.drawSessionIcon",
@@ -65798,7 +65835,10 @@
       "status": "resolved",
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
-      "testedBy": [],
+      "testedBy": [
+        "apps/server/convex/session-nesting-spec-traces.test.ts",
+        "apps/server/convex/session-nesting-standing-traces.test.ts"
+      ],
       "routes": [],
       "line": 1039
     },
@@ -71949,7 +71989,7 @@
         "apps/server/convex/fenced-codex-launches.test.ts"
       ],
       "routes": [],
-      "line": 517
+      "line": 515
     },
     {
       "id": "steerBaton.release",
@@ -72241,7 +72281,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 137
+      "line": 138
     },
     {
       "id": "subagentFleet.reportMergeBack",
@@ -72271,7 +72311,7 @@
         "apps/server/convex/fenced-codex-launches.test.ts"
       ],
       "routes": [],
-      "line": 443
+      "line": 447
     },
     {
       "id": "suggestionOutcomes.funnel",
@@ -73946,7 +73986,7 @@
         "apps/server/convex/session-create-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 256
+      "line": 261
     },
     {
       "id": "taskSpawn.spawnForTask",
@@ -73977,7 +74017,7 @@
         "apps/server/convex/tasks.spawnForTask.test.ts"
       ],
       "routes": [],
-      "line": 295
+      "line": 300
     },
     {
       "id": "taskSpawn.spawnSessionForTaskInternal",
@@ -74002,7 +74042,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 335
+      "line": 340
     },
     {
       "id": "taskUpdate.update",
@@ -76118,6 +76158,7 @@
       "risk": "none",
       "reason": "judged by canAccessConversation",
       "testedBy": [
+        "apps/server/convex/session-nesting-spec-traces.test.ts",
         "apps/web/components/__tests__/calls.degrade.test.tsx",
         "apps/web/components/__tests__/teamBarFace.test.tsx"
       ],
@@ -76827,7 +76868,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 560
+      "line": 576
     },
     {
       "id": "terminalInput.cliReportPane",
@@ -76853,7 +76894,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 466
+      "line": 482
     },
     {
       "id": "terminalInput.cliTypingBindings",
@@ -76877,7 +76918,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 436
+      "line": 452
     },
     {
       "id": "terminalInput.cliTypingTargets",
@@ -76899,7 +76940,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 418
+      "line": 422
     },
     {
       "id": "terminalInput.expire",
@@ -76921,7 +76962,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 314
+      "line": 318
     },
     {
       "id": "terminalInput.focus",
@@ -76947,7 +76988,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 232
+      "line": 236
     },
     {
       "id": "terminalInput.release",
@@ -76971,7 +77012,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 305
+      "line": 309
     },
     {
       "id": "terminalInput.renew",
@@ -76995,7 +77036,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 275
+      "line": 279
     },
     {
       "id": "terminalInput.revoke",
@@ -77017,7 +77058,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 309
+      "line": 313
     },
     {
       "id": "terminalInput.send",
@@ -77041,7 +77082,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 335
+      "line": 339
     },
     {
       "id": "terminalInput.status",
@@ -77063,7 +77104,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 196
+      "line": 200
     },
     {
       "id": "terminalStream.cliPushClipboard",
@@ -89217,10 +89258,10 @@
       "cells": {
         "anonymous": "judged",
         "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
         "share_guest": "n/a",
         "wrong_table_id": "n/a",
         "expired_or_wrong_purpose_token": "n/a",
@@ -107389,6 +107430,22 @@
       }
     },
     {
+      "id": "sessionHierarchy.reportNestingRefusal",
+      "cells": {
+        "anonymous": "judged",
+        "owner": "judged",
+        "teammate": "judged",
+        "admin": "judged",
+        "other_team": "judged",
+        "revoked_member": "judged",
+        "share_guest": "n/a",
+        "wrong_table_id": "n/a",
+        "expired_or_wrong_purpose_token": "n/a",
+        "missing_device": "n/a",
+        "stale_runner": "n/a"
+      }
+    },
+    {
       "id": "sessionHierarchy.setParentConversation",
       "cells": {
         "anonymous": "judged",
@@ -107777,10 +107834,10 @@
       "cells": {
         "anonymous": "judged",
         "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
         "share_guest": "n/a",
         "wrong_table_id": "n/a",
         "expired_or_wrong_purpose_token": "n/a",

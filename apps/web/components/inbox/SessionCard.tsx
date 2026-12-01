@@ -1,4 +1,9 @@
 import { awaitingOkIds } from "../../lib/decisionQueue";
+import {
+  childPromptSigForParent,
+  resolveChildPromptForParent,
+} from "../../lib/child-prompt";
+import { childAskingAt } from "@codecast/inbox/inboxProjection";
 import React, { useCallback, useMemo, useRef, memo } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
@@ -292,6 +297,12 @@ export const SessionCard = memo(function SessionCard({
     // Decisions says Needs you. Constant (false) in Classic and Minimal.
     (s) =>
       modern && !hosted ? awaitingOkIds(s.sessionDecisions).has(cardId) : false,
+    (s) =>
+      childPromptSigForParent(
+        s,
+        cardId,
+        s.currentUser?._id?.toString?.() ?? null,
+      ),
   ]);
   const liveTitle = liveCardTitle(st, cardId, hosted, session);
   const prSig = sessionPullRequestsSig(st as any, cardId);
@@ -321,7 +332,8 @@ export const SessionCard = memo(function SessionCard({
       `${formatIdleDuration(session.updated_at)}|${sessionIdleAt(session, t) ? 1 : 0}|` +
       `${showsBlockedBadge(session.pending_api_error, false, reviveRequestedAtRef.current, t) ? 1 : 0}|` +
       `${threadStateView(session, session.message_count, t)?.cardLine ?? ""}|` +
-      `${restartPending(restartRowRef.current, t) ? 1 : 0}` +
+      `${restartPending(restartRowRef.current, t) ? 1 : 0}|` +
+      `${childAskingAt(session, t) ? 1 : 0}` +
       // Modern reads the row's placement where no section decides its word.
       (modern ? `|${modernPlacementSig(session, t)}` : ""),
     30_000,
@@ -530,11 +542,17 @@ export const SessionCard = memo(function SessionCard({
         // mode files it under Your turn with the replies.
         // The pending decision row is the one home for that (awaitingOkIds).
         asksOk: hosted && awaitingOkIds(st.sessionDecisions).has(cardId),
-        ...(modern
-          ? {
-              asking: !hosted && awaitingOkIds(st.sessionDecisions).has(cardId),
-            }
-          : {}),
+        asking: modern
+          ? !hosted && awaitingOkIds(st.sessionDecisions).has(cardId)
+          : undefined,
+        childPrompt: resolveChildPromptForParent(
+          session,
+          st.sessions,
+          st.sessionDecisions,
+          st.questionResolutions,
+          coarseNow,
+          meId,
+        ),
       }}
       viewerId={meId}
       author={author}

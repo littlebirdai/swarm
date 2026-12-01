@@ -3,6 +3,7 @@ import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { isClosedSession } from "@codecast/inbox/closedSession";
+import { nestedSubtreeOf } from "./lib/closeAside";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
@@ -25,7 +26,6 @@ import {
   hideConversationForViewer,
   unhideConversationForViewer,
 } from "./inboxHides";
-import { nestParentIdOf } from "./ccAccountsShared";
 import { checkConversationAccess } from "./privacy";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import {
@@ -284,24 +284,8 @@ export async function retireRefusal(
     )
   )
     return "it is working";
-  // The kill cascades to its nested sessions, live or not, and takes their queued messages and triggers with them.
-  const [subs, spawned] = await Promise.all([
-    ctx.db
-      .query("conversations")
-      .withIndex("by_parent_conversation_id", (q: any) =>
-        q.eq("parent_conversation_id", conv._id),
-      )
-      .take(200),
-    ctx.db
-      .query("conversations")
-      .withIndex("by_spawned_by", (q: any) =>
-        q.eq("spawned_by_conversation_id", conv._id),
-      )
-      .take(200),
-  ]);
-  for (const child of [...subs, ...spawned]) {
-    if (child.inbox_killed_at || nestParentIdOf(child) !== conv._id.toString())
-      continue;
+  for (const child of await nestedSubtreeOf(ctx, conv)) {
+    if (child.inbox_killed_at) continue;
     const name = child.short_id ?? String(child._id).slice(0, 7);
     if ((await liveAgent(child._id)).length)
       return `its nested session ${name} is live`;

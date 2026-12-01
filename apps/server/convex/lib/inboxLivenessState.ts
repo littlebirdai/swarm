@@ -34,6 +34,7 @@ import {
   groupPoolChildren,
   hasLiveNestedChild,
   hydrateLivePool,
+  hydratePoolIntermediateParents,
   inboxDigestDisabled,
   inboxLeaseEnd,
   isOpenAskUserQuestion,
@@ -353,7 +354,8 @@ export async function computeSessionsLiveness(
   await scan.loadIndexedLiveness?.(
     [...pool, ...scan.recentSubagents].map((c) => c._id),
   );
-  const childrenByParent = groupPoolChildren(pool);
+  const parentLookup = await hydratePoolIntermediateParents(ctx, pool);
+  const childrenByParent = groupPoolChildren(pool, parentLookup);
   const scannedIds = new Set(conversations.map((c: any) => c._id.toString()));
   const pooledAt = (cid: string, t: number) =>
     scannedIds.has(cid) ||
@@ -363,6 +365,7 @@ export async function computeSessionsLiveness(
     asking: askingParents,
     probedAuqOpen,
     liftUntil,
+    childPromptFor,
   } = await buildAskingParents(
     ctx,
     childrenByParent,
@@ -441,6 +444,7 @@ export async function computeSessionsLiveness(
     const childFacts = {
       child_asking: childAsking,
       child_asking_until: childAsking ? liftUntil(cid) : null,
+      child_prompt: childAsking ? childPromptFor(cid) : null,
       child_live: hasLiveNestedChild(
         childrenByParent.get(cid) ?? [],
         maps,

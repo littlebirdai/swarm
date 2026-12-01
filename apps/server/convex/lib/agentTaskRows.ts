@@ -1,3 +1,4 @@
+import { canNestRunUnder } from "./session-nesting.rules";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader } from "../_generated/server";
@@ -188,11 +189,7 @@ export async function stampRunConversation(
   // (nestLooseTriggerRuns) applies the rule to runs stamped before it existed.
   if (!conv.parent_conversation_id) {
     const parent = runParentOf(task);
-    const parentConv =
-      parent && parent.toString() !== conv._id.toString()
-        ? await ctx.db.get(parent)
-        : null;
-    if (parentConv && parentConv.user_id.toString() === userId.toString()) {
+    if (await canNestRunUnder(ctx, parent, conv, userId)) {
       patch.parent_conversation_id = parent;
       patch.is_subagent = true;
     } else if (

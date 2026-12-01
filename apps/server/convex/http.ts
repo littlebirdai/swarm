@@ -5778,6 +5778,9 @@ cliRoute("/cli/labels/remove", async (ctx, body) =>
 cliRoute("/cli/spawn", async (ctx, body) =>
   ctx.runMutation((api as any).spawn.createSessionFromCli, body),
 );
+cliRoute("/cli/nesting/refusal", async (ctx, body) =>
+  ctx.runMutation((api as any).sessionHierarchy.reportNestingRefusal, body),
+);
 // `cast handoff --to <agent>`: brief + compose + spawn + link, one action
 // (handoff.start), the same one the web calls signed in.
 cliRoute("/cli/handoff", async (ctx, body) =>

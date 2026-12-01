@@ -194,3 +194,39 @@ test("moving a session clears its Type rung behind many other participant rows",
   expect(typeRows[0]?.rung).toBeUndefined();
   expect(typeRows[0]?.device_id).toBeUndefined();
 });
+
+test("a nested child drops from typing targets when the parent rung falls below type", async () => {
+  const f = await terminalTypingFixture();
+  const machine = { api_token: f.token, device_id: deviceId };
+  expect(await f.grant()).toBe(true);
+  const childId = await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "nested typing child");
+    const cid = await rows.conversation(f.ids.owner, {
+      team_id: f.ids.team,
+      owner_device_id: deviceId,
+      parent_conversation_id: f.ids.conversation_id,
+    });
+    await db.insert("session_participants", {
+      conversation_id: cid,
+      user_id: f.ids.viewer,
+      rung: "type",
+      granted_by: f.ids.owner,
+      granted_at: Date.now(),
+      membership: f.ids.membership,
+      grantor_membership: f.ids.ownerMembership,
+      device_id: deviceId,
+      revision: 1,
+      updated_at: Date.now(),
+    });
+    return cid;
+  });
+  expect(await f.t.query(typing.cliTypingTargets, machine)).toEqual(
+    [f.ids.conversation_id, childId].sort(),
+  );
+  await f.owner.mutation(api.participants.lower, {
+    conversation_id: f.ids.conversation_id,
+    user_id: f.ids.viewer,
+    rung: "drive",
+  });
+  expect(await f.t.query(typing.cliTypingTargets, machine)).toEqual([]);
+});

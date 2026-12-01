@@ -8728,7 +8728,7 @@
     "swarm/no-comments": 70
   },
   "apps/server/convex/cliSessionActions.ts": {
-    "swarm/no-comments": 74
+    "swarm/no-comments": 73
   },
   "apps/server/convex/cliSessionClassifier.ts": {
     "swarm/no-comments": 26
@@ -11731,7 +11731,7 @@
     "swarm/no-comments": 63
   },
   "apps/server/convex/privacy.ts": {
-    "swarm/no-comments": 157
+    "swarm/no-comments": 156
   },
   "apps/server/convex/problemMerge.ts": {
     "swarm/no-comments": 32
@@ -12448,7 +12448,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/spawn.ts": {
-    "swarm/no-comments": 125
+    "swarm/no-comments": 121
   },
   "apps/server/convex/sshHost.test.ts": {
     "swarm/no-comments": 15
@@ -12469,7 +12469,7 @@
     "swarm/no-comments": 35
   },
   "apps/server/convex/subagentFleet.test.ts": {
-    "swarm/no-comments": 8
+    "swarm/no-comments": 7
   },
   "apps/server/convex/subagentFleet.ts": {
     "swarm/no-comments": 44
