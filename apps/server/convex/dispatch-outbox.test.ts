@@ -5,10 +5,7 @@ import {
   settleDeliveryReceipts,
   stampDeliveryReceipts,
 } from "../../web/lib/syncDeliveryReceipts";
-import {
-  __createInboxStoreForTests,
-  syncLogScopeMetaKey,
-} from "../../web/store/inboxStore";
+import { __createInboxStoreForTests } from "../../web/store/inboxStore";
 import {
   asUser,
   requireFixture,
@@ -763,8 +760,8 @@ test("a machine-only fallback settles the optimistic owner through its durable r
   );
   store
     .getState()
-    .recordSyncMeta(syncLogScopeMetaKey(scope), { cursor: nextFrom });
-  settleDeliveryReceipts(store.getState(), deliveries, syncLogScopeMetaKey);
+    .applyReplicatedScopeCursors({ [scope]: { position: nextFrom, v: 1 } });
+  settleDeliveryReceipts(store.getState(), deliveries);
   expect(store.getState().pending[field]).toBeUndefined();
   expect(store.getState().sessions[conversation].owner_device_id).toBe(
     "laptop",
