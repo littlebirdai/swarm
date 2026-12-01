@@ -222,7 +222,11 @@ function DraftForm({
             .map((d) => d.trim())
             .filter(Boolean),
           recovery_admin_ids: [...recovery] as Id<"users">[],
-          ...(clientId.trim() ? { client_id: clientId.trim() } : {}),
+          ...(clientId.trim()
+            ? { client_id: clientId.trim() }
+            : config.client_id
+              ? { client_id: "" }
+              : {}),
           ...(clientSecret ? { client_secret: clientSecret } : {}),
         });
       }}
@@ -356,226 +360,232 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
   const phase = config.phase;
   const team = { team_id: teamId };
   const enforceBlock = ssoEnforceBlock(config);
-  const editable = admin && phase !== "enforced";
   const relaxBlocked =
     (phase === "enforced" || phase === "recovery_bypass") &&
     config.recovery_admins.length > 0 &&
     !config.viewer_is_recovery_admin;
+  const editable = admin && phase !== "enforced" && !relaxBlocked;
 
   return (
-    <SettingsPanel>
-      <SettingsSection
-        title="Single sign-on"
-        icon={KeyRound}
-        actions={<PhaseBadge config={config} />}
-      >
-        <SettingsRow label="Protocol">
-          <span data-sso-protocol-value>
-            {config.protocol?.toUpperCase() ?? "—"}
-          </span>
-        </SettingsRow>
-        <SettingsRow label="Issuer">
-          <span className="font-mono text-xs" data-sso-issuer-value>
-            {config.issuer_url ?? "—"}
-          </span>
-        </SettingsRow>
-        <SettingsRow label="Domains">
-          <span className="flex flex-wrap gap-1" data-sso-domain-list>
-            {config.domains.length === 0
-              ? "—"
-              : config.domains.map((d) => (
-                  <span key={d} className={modernPill()}>
-                    {d}
-                  </span>
-                ))}
-          </span>
-        </SettingsRow>
-        <SettingsRow label="Recovery admins">
-          <span
-            className="tabular-nums"
-            data-sso-recovery-count={config.recovery_admins.length}
-            title={config.recovery_admins
-              .map((a) => a.name ?? a._id)
-              .join(", ")}
-          >
-            {config.recovery_admins.length}
-          </span>
-        </SettingsRow>
-        <SettingsRow label="Verified">
-          <span data-sso-verified>
-            {relativeTime(config.verified_at) ?? "—"}
-          </span>
-        </SettingsRow>
-        {admin && (
-          <div
-            className="flex flex-wrap items-center gap-2 border-t border-sol-border/30 p-3"
-            data-sso-actions
-          >
-            {(phase === "draft" ||
-              phase === "verified" ||
-              phase === "optional" ||
-              phase === "enforced" ||
-              phase === "recovery_bypass") && (
-              <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  data-sso-verify
-                  onClick={() =>
-                    void run(() =>
-                      recordVerification({ ...team, succeeded: true }),
-                    )
-                  }
-                >
-                  Mark verified
-                </Button>
-                {phase !== "enforced" && phase !== "recovery_bypass" && (
+    <div data-sso-panel aria-busy={busy}>
+      <SettingsPanel>
+        <SettingsSection
+          title="Single sign-on"
+          icon={KeyRound}
+          actions={<PhaseBadge config={config} />}
+        >
+          <SettingsRow label="Protocol">
+            <span data-sso-protocol-value>
+              {config.protocol?.toUpperCase() ?? "—"}
+            </span>
+          </SettingsRow>
+          <SettingsRow label="Issuer">
+            <span className="font-mono text-xs" data-sso-issuer-value>
+              {config.issuer_url ?? "—"}
+            </span>
+          </SettingsRow>
+          <SettingsRow label="Domains">
+            <span className="flex flex-wrap gap-1" data-sso-domain-list>
+              {config.domains.length === 0
+                ? "—"
+                : config.domains.map((d) => (
+                    <span key={d} className={modernPill()}>
+                      {d}
+                    </span>
+                  ))}
+            </span>
+          </SettingsRow>
+          {admin && (
+            <SettingsRow label="Recovery admins">
+              <span
+                className="tabular-nums"
+                data-sso-recovery-count={config.recovery_admins.length}
+                title={config.recovery_admins
+                  .map((a) => a.name ?? a._id)
+                  .join(", ")}
+              >
+                {config.recovery_admins.length}
+              </span>
+            </SettingsRow>
+          )}
+          <SettingsRow label="Verified">
+            <span data-sso-verified>
+              {relativeTime(config.verified_at) ?? "—"}
+            </span>
+          </SettingsRow>
+          {admin && (
+            <div
+              className="flex flex-wrap items-center gap-2 border-t border-sol-border/30 p-3"
+              data-sso-actions
+            >
+              {(phase === "draft" ||
+                phase === "verified" ||
+                phase === "optional" ||
+                phase === "enforced" ||
+                phase === "recovery_bypass") && (
+                <>
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="outline"
                     disabled={busy}
-                    data-sso-verify-failed
+                    data-sso-verify
                     onClick={() =>
                       void run(() =>
-                        recordVerification({ ...team, succeeded: false }),
+                        recordVerification({ ...team, succeeded: true }),
                       )
                     }
                   >
-                    Mark failed
+                    Mark verified
                   </Button>
+                  {phase !== "enforced" && phase !== "recovery_bypass" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      data-sso-verify-failed
+                      onClick={() =>
+                        void run(() =>
+                          recordVerification({ ...team, succeeded: false }),
+                        )
+                      }
+                    >
+                      Mark failed
+                    </Button>
+                  )}
+                </>
+              )}
+              {(phase === "verified" ||
+                phase === "enforced" ||
+                phase === "recovery_bypass" ||
+                phase === "draft") && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy || phase === "draft" || relaxBlocked}
+                  data-sso-optional
+                  onClick={() =>
+                    void run(() =>
+                      setEnforcementMode({ ...team, mode: "optional" }),
+                    )
+                  }
+                >
+                  {phase === "draft"
+                    ? "Optional: verify first"
+                    : relaxBlocked
+                      ? "Optional: recovery admins only"
+                      : "Enable optional"}
+                </Button>
+              )}
+              {phase !== "enforced" &&
+                phase !== "recovery_bypass" &&
+                phase !== "unconfigured" && (
+                  <ConsequentialSwitch
+                    on={false}
+                    ledger={enforceLedger(config)}
+                    onTurnOn={() =>
+                      void run(
+                        () => setEnforcementMode({ ...team, mode: "enforced" }),
+                        "SSO enforced",
+                      )
+                    }
+                    onTurnOff={() => {}}
+                    trigger={({ press, reviewing }) => (
+                      <Button
+                        size="sm"
+                        disabled={busy || enforceBlock !== null}
+                        aria-haspopup="dialog"
+                        aria-expanded={reviewing}
+                        onClick={press}
+                        data-sso-enforce
+                      >
+                        {enforceBlock
+                          ? `Enforce: ${enforceBlock}`
+                          : "Enforce SSO"}
+                      </Button>
+                    )}
+                  />
                 )}
-              </>
-            )}
-            {(phase === "verified" ||
-              phase === "enforced" ||
-              phase === "recovery_bypass" ||
-              phase === "draft") && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy || phase === "draft" || relaxBlocked}
-                data-sso-optional
-                onClick={() =>
-                  void run(() =>
-                    setEnforcementMode({ ...team, mode: "optional" }),
-                  )
-                }
-              >
-                {phase === "draft"
-                  ? "Optional: verify first"
-                  : relaxBlocked
-                    ? "Optional: recovery admins only"
-                    : "Enable optional"}
-              </Button>
-            )}
-            {phase !== "enforced" &&
-              phase !== "recovery_bypass" &&
-              phase !== "unconfigured" && (
+              {phase === "enforced" && (
                 <ConsequentialSwitch
                   on={false}
-                  ledger={enforceLedger(config)}
+                  ledger={bypassLedger(config)}
                   onTurnOn={() =>
-                    void run(
-                      () => setEnforcementMode({ ...team, mode: "enforced" }),
-                      "SSO enforced",
-                    )
+                    void run(() => startRecoveryBypass(team), "Bypass open")
                   }
                   onTurnOff={() => {}}
                   trigger={({ press, reviewing }) => (
                     <Button
                       size="sm"
-                      disabled={busy || enforceBlock !== null}
+                      variant="outline"
+                      disabled={busy || !config.viewer_is_recovery_admin}
                       aria-haspopup="dialog"
                       aria-expanded={reviewing}
                       onClick={press}
-                      data-sso-enforce
+                      data-sso-bypass-start
                     >
-                      {enforceBlock
-                        ? `Enforce: ${enforceBlock}`
-                        : "Enforce SSO"}
+                      <LifeBuoy className="h-3.5 w-3.5" />
+                      {config.viewer_is_recovery_admin
+                        ? "Start recovery bypass"
+                        : "Bypass: recovery admins only"}
                     </Button>
                   )}
                 />
               )}
-            {phase === "enforced" && (
-              <ConsequentialSwitch
-                on={false}
-                ledger={bypassLedger(config)}
-                onTurnOn={() =>
-                  void run(() => startRecoveryBypass(team), "Bypass open")
-                }
-                onTurnOff={() => {}}
-                trigger={({ press, reviewing }) => (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || !config.viewer_is_recovery_admin}
-                    aria-haspopup="dialog"
-                    aria-expanded={reviewing}
-                    onClick={press}
-                    data-sso-bypass-start
-                  >
-                    <LifeBuoy className="h-3.5 w-3.5" />
-                    {config.viewer_is_recovery_admin
-                      ? "Start recovery bypass"
-                      : "Bypass: recovery admins only"}
-                  </Button>
-                )}
-              />
-            )}
-            {phase === "recovery_bypass" && (
-              <Button
-                size="sm"
-                disabled={busy}
-                data-sso-bypass-end
-                onClick={() => void run(() => endRecoveryBypass(team))}
-              >
-                End recovery bypass
-              </Button>
-            )}
-            {phase !== "unconfigured" && (
-              <span className="ml-auto">
-                <ConsequentialSwitch
-                  on={false}
-                  ledger={disableLedger(config)}
-                  onTurnOn={() =>
-                    void run(() => disableSso(team), "SSO disabled")
+              {phase === "recovery_bypass" && (
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  data-sso-bypass-end
+                  onClick={() =>
+                    void run(() => endRecoveryBypass(team), "Bypass ended")
                   }
-                  onTurnOff={() => {}}
-                  trigger={({ press, reviewing }) => (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy || relaxBlocked}
-                      aria-haspopup="dialog"
-                      aria-expanded={reviewing}
-                      onClick={press}
-                      data-sso-disable
-                    >
-                      {relaxBlocked
-                        ? "Disable: recovery admins only"
-                        : "Disable SSO"}
-                    </Button>
-                  )}
-                />
-              </span>
-            )}
-          </div>
-        )}
-      </SettingsSection>
-      {editable && (
-        <SettingsSection title="Identity provider" padded={false}>
-          <DraftForm
-            key={config.updated_at ?? 0}
-            config={config}
-            busy={busy}
-            onSave={(draft) =>
-              void run(() => saveDraft({ ...team, ...draft }), "Draft saved")
-            }
-          />
+                >
+                  End recovery bypass
+                </Button>
+              )}
+              {phase !== "unconfigured" && (
+                <span className="ml-auto">
+                  <ConsequentialSwitch
+                    on={false}
+                    ledger={disableLedger(config)}
+                    onTurnOn={() =>
+                      void run(() => disableSso(team), "SSO disabled")
+                    }
+                    onTurnOff={() => {}}
+                    trigger={({ press, reviewing }) => (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy || relaxBlocked}
+                        aria-haspopup="dialog"
+                        aria-expanded={reviewing}
+                        onClick={press}
+                        data-sso-disable
+                      >
+                        {relaxBlocked
+                          ? "Disable: recovery admins only"
+                          : "Disable SSO"}
+                      </Button>
+                    )}
+                  />
+                </span>
+              )}
+            </div>
+          )}
         </SettingsSection>
-      )}
-    </SettingsPanel>
+        {editable && (
+          <SettingsSection title="Identity provider" padded={false}>
+            <DraftForm
+              key={config.updated_at ?? 0}
+              config={config}
+              busy={busy}
+              onSave={(draft) =>
+                void run(() => saveDraft({ ...team, ...draft }), "Draft saved")
+              }
+            />
+          </SettingsSection>
+        )}
+      </SettingsPanel>
+    </div>
   );
 }

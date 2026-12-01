@@ -41,6 +41,9 @@ function config(phase: SsoPhase, patch: Partial<Config> = {}): Config {
   };
 }
 
+const later = <T,>(value: T) =>
+  new Promise<T>((resolve) => setTimeout(() => resolve(value), 30));
+
 const mount = (value: Config | Error, clock = false) =>
   mountWeb(<SsoSettingsPanel teamId={TEAM} />, {
     authenticated: true,
@@ -48,26 +51,56 @@ const mount = (value: Config | Error, clock = false) =>
     path: "/inbox",
     setup: (backend) => {
       backend.set(api.teamSso.getTeamSsoConfig, value);
-      backend.mutation(api.teamSso.saveDraft, () => ({
-        phase: "draft" as const,
-      }));
-      backend.mutation(api.teamSso.recordVerification, () => ({
-        phase: "verified" as const,
-      }));
-      backend.mutation(api.teamSso.setEnforcementMode, ({ mode }) => ({
-        phase: mode,
-      }));
-      backend.mutation(api.teamSso.startRecoveryBypass, () => ({
-        phase: "recovery_bypass" as const,
-        bypass_until: NOW + 3_600_000,
-      }));
-      backend.mutation(api.teamSso.endRecoveryBypass, () => ({
-        phase: "enforced" as const,
-      }));
-      backend.mutation(api.teamSso.disableSso, () => ({
-        phase: "unconfigured" as const,
-      }));
+      backend.mutation(api.teamSso.saveDraft, () =>
+        later({
+          phase: "draft" as const,
+        }),
+      );
+      backend.mutation(api.teamSso.recordVerification, () =>
+        later({
+          phase: "verified" as const,
+        }),
+      );
+      backend.mutation(api.teamSso.setEnforcementMode, ({ mode }) =>
+        later({ phase: mode }),
+      );
+      backend.mutation(api.teamSso.startRecoveryBypass, () =>
+        later({
+          phase: "recovery_bypass" as const,
+          bypass_until: NOW + 3_600_000,
+        }),
+      );
+      backend.mutation(api.teamSso.endRecoveryBypass, () =>
+        later({
+          phase: "enforced" as const,
+        }),
+      );
+      backend.mutation(api.teamSso.disableSso, () =>
+        later({
+          phase: "unconfigured" as const,
+        }),
+      );
     },
+  });
+
+async function until(ready: () => boolean, ms = 10_000) {
+  const deadline = Date.now() + ms;
+  while (!ready()) {
+    if (Date.now() > deadline) throw new Error("The write did not settle");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+const press = (container: HTMLElement, el: HTMLElement, toast: string) =>
+  act(async () => {
+    el.click();
+    await until(
+      () =>
+        container.ownerDocument.body.textContent!.includes(toast) &&
+        container
+          .querySelector("[data-sso-panel]")!
+          .getAttribute("aria-busy") === "false",
+    );
   });
 
 const button = (root: ParentNode, attr: string) =>
@@ -137,7 +170,7 @@ describe("SsoSettingsPanel", () => {
       "[data-switch-confirm]",
     )!;
     expect(confirm.title).toBe("Enforce SSO");
-    await act(async () => confirm.click());
+    await press(container, confirm, "SSO enforced");
     expect(backend.mutations.map((m) => [m.name, m.args])).toEqual([
       ["teamSso:setEnforcementMode", { team_id: TEAM, mode: "enforced" }],
     ]);
@@ -162,7 +195,7 @@ describe("SsoSettingsPanel", () => {
       "[data-switch-confirm]",
     )!;
     expect(confirm.title).toBe("Start bypass");
-    await act(async () => confirm.click());
+    await press(container, confirm, "Bypass open");
     expect(backend.mutations.map((m) => [m.name, m.args])).toEqual([
       ["teamSso:startRecoveryBypass", { team_id: TEAM }],
     ]);
@@ -173,7 +206,11 @@ describe("SsoSettingsPanel", () => {
     expect(
       container.querySelector("[data-sso-bypass-left]")!.textContent,
     ).toMatch(/^(29|30)m \d{2}s$/);
-    await act(async () => button(container, "data-sso-bypass-end")!.click());
+    await press(
+      container,
+      button(container, "data-sso-bypass-end")!,
+      "Bypass ended",
+    );
     expect(backend.mutations.map((m) => [m.name, m.args])).toEqual([
       ["teamSso:endRecoveryBypass", { team_id: TEAM }],
     ]);
@@ -204,7 +241,11 @@ describe("SsoSettingsPanel", () => {
     await act(async () =>
       button(container, `data-sso-recovery-admin='${BO}'`)!.click(),
     );
-    await act(async () => button(container, "data-sso-save-draft")!.click());
+    await press(
+      container,
+      button(container, "data-sso-save-draft")!,
+      "Draft saved",
+    );
     expect(backend.mutations.map((m) => [m.name, m.args])).toEqual([
       [
         "teamSso:saveDraft",
@@ -271,5 +312,55 @@ describe("SsoSettingsPanel", () => {
     expect(container.querySelector("[data-sso-error]")!.textContent).toBe(
       "Could not load",
     );
+  });
+
+  test("an admin who is not a recovery admin gets no draft form during a bypass", async () => {
+    const { container } = await mount(
+      config("recovery_bypass", { viewer_is_recovery_admin: false }),
+    );
+    expect(container.querySelector("[data-sso-draft-form]")).toBeNull();
+    expect(button(container, "data-sso-disable")!.disabled).toBe(true);
+  });
+
+  test("a member does not see the recovery admins", async () => {
+    const { container } = await mount(
+      config("enforced", {
+        viewer_is_admin: false,
+        viewer_is_recovery_admin: false,
+        recovery_admins: [],
+        team_admins: [],
+      }),
+    );
+    expect(container.querySelector("[data-sso-recovery-count]")).toBeNull();
+  });
+
+  test("clearing a saved client ID sends an empty one", async () => {
+    const { container, backend, dom } = await mount(config("verified"));
+    const input = container.querySelector<HTMLInputElement>(
+      "input[aria-label='Client ID']",
+    )!;
+    expect(input.value).toBe("codecast");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        dom.window.HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input, "");
+      input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    });
+    await press(
+      container,
+      button(container, "data-sso-save-draft")!,
+      "Draft saved",
+    );
+    expect(backend.mutations.map((m) => m.args)).toEqual([
+      {
+        team_id: TEAM,
+        protocol: "oidc",
+        issuer_url: "https://idp.acme.dev/",
+        domains: ["acme.dev"],
+        recovery_admin_ids: [ADA],
+        client_id: "",
+      },
+    ]);
   });
 });
