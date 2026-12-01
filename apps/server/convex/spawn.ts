@@ -1,4 +1,9 @@
 import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
+import {
+  assertCanSpawnChild,
+  resolveSpawnParent,
+} from "./lib/session-nesting.rules";
+export { resolveSpawnParent };
 import { mutation } from "./functions";
 import { v } from "convex/values";
 import { liveTaskOwnerSession } from "./lib/taskOwner";
@@ -190,34 +195,6 @@ export async function resolveTaskSpawnDevice(
   return id;
 }
 
-/**
- * Resolve a `cast spawn --subagent [parent]` ref to the parent conversation.
- * The ref is whatever the calling session has on hand — its session UUID
- * (detectCurrentSessionId), a short_id, or a full conversation id — resolved
- * own-only: nesting a session under someone else's row would hide it from its
- * own spawner and surface it in a teammate's inbox tree.
- *
- * Throws on an unresolved ref instead of falling back to a first-class spawn:
- * the caller asked for a subagent, and silently landing a loose inbox card is
- * exactly the failure the flag exists to prevent.
- */
-export async function resolveSpawnParent(
-  ctx: { db: any },
-  userId: Id<"users">,
-  parentRef: string,
-): Promise<{ parent_conversation_id: Id<"conversations">; is_subagent: true }> {
-  const parent = await findConversationByAnyRef(ctx, parentRef, userId);
-  if (!parent) {
-    throw new Error(
-      `Parent session "${parentRef}" not found among your sessions`,
-    );
-  }
-  // Presence of parent_conversation_id alone marks a row a subagent for the
-  // client (isSubagentConversation); is_subagent makes the row self-identify
-  // even before links resolve, same as the daemon's transcript-asserted flag.
-  return { parent_conversation_id: parent._id, is_subagent: true };
-}
-
 // The create-and-start core shared by `cast spawn` and other "hand fresh work
 // to a new session" callers (e.g. sending a call transcript to a new agent):
 // conversation row + short_id, start_session enqueue, optional seeded first
@@ -316,6 +293,19 @@ export async function spawnSessionCore(
   const parent = opts.subagentFields
     ? await ctx.db.get(opts.subagentFields.parent_conversation_id)
     : null;
+  const spawnDevice =
+    opts.targetDeviceId ??
+    opts.fleet?.device ??
+    parent?.owner_device_id ??
+    null;
+  const nestingRoot = parent
+    ? (
+        await assertCanSpawnChild(ctx, parent, {
+          userId: runnerUserId,
+          deviceId: spawnDevice,
+        })
+      ).root
+    : null;
   const privacy =
     inheritedChildPrivacy(parent, runnerUserId) ??
     (await resolveCreationPrivacy(
@@ -387,9 +377,17 @@ export async function spawnSessionCore(
           cloud_workspace: opts.cloudPark.workspace,
           cloud_checkout_path: opts.cloudPark.checkoutPath,
         }
-      : {}),
+      : spawnDevice
+        ? { owner_device_id: spawnDevice }
+        : {}),
     status: "active",
   });
+
+  if (nestingRoot) {
+    await ctx.db.patch(nestingRoot._id, {
+      updated_at: Math.max((nestingRoot as any).updated_at ?? 0, now),
+    });
+  }
 
   const shortId = conversationId.toString().slice(0, 7);
   await ctx.db.patch(conversationId, { short_id: shortId });

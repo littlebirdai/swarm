@@ -23,6 +23,7 @@ import {
   STATUS_TRUST_TTL_MS,
   type WorkState,
 } from "../inboxFilters";
+import { MAX_SESSION_NESTING_DEPTH } from "./session-nesting.rules";
 import {
   CONV_DAEMON_ALIVE_MS,
   type InboxSessionMaps,
@@ -33,6 +34,12 @@ import {
 
 // The heartbeat-derived fields the sessionsLiveness overlay ships — the exact set the
 // full row (enrichInboxSessionRow) exposes and the web client merges via syncOverlay.
+export type ChildPromptSummary = {
+  conversation_id: string;
+  title: string | null;
+  kind: "permission" | "question" | "decision";
+};
+
 export type LivenessFields = {
   // The daemon's own status, before any trust rule: every reader (this file's
   // placement included) derives the verdict at its own clock through
@@ -83,6 +90,7 @@ export type LivenessFields = {
   // compute when that child lives outside its scan window. Member rows only.
   child_asking?: boolean;
   child_asking_until?: number | null;
+  child_prompt?: ChildPromptSummary | null;
   // A nested child is live: lifts a standing session whose only work is a
   // subagent (rideLeadPlacements). Member rows only.
   child_live?: boolean;
@@ -170,11 +178,49 @@ function childIsProducing(
 // themselves, and agent-team teammates, whose asks surface on the lead. A plan
 // handoff with its own inbox row is its own projection member and speaks for
 // itself.
-export function groupPoolChildren(pool: any[]): Map<string, any[]> {
-  const byParent = new Map<string, any[]>();
+export async function hydratePoolIntermediateParents(
+  ctx: { db: { get: (id: any) => Promise<any> } },
+  pool: any[],
+): Promise<Map<string, any>> {
+  const byId = new Map<string, any>(pool.map((c) => [String(c._id), c]));
+  const missing = new Set<string>();
   for (const c of pool) {
     const pid = rollupParentIdOf(c);
+    if (pid && !byId.has(pid)) missing.add(pid);
+  }
+  if (missing.size > 0) {
+    const fetched = await Promise.all(
+      [...missing].map((id) =>
+        Promise.resolve(ctx.db.get(id as Id<"conversations">)).catch(
+          () => null,
+        ),
+      ),
+    );
+    for (const doc of fetched) {
+      if (doc) byId.set(String(doc._id), doc);
+    }
+  }
+  return byId;
+}
+
+export function groupPoolChildren(
+  pool: any[],
+  parentLookup?: ReadonlyMap<string, any>,
+): Map<string, any[]> {
+  const byId =
+    parentLookup ?? new Map<string, any>(pool.map((c) => [String(c._id), c]));
+  const byParent = new Map<string, any[]>();
+  for (const c of pool) {
+    let pid = rollupParentIdOf(c);
     if (!pid) continue;
+    const seen = new Set<string>([String(c._id), pid]);
+    for (let hop = 0; hop < MAX_SESSION_NESTING_DEPTH; hop++) {
+      const parentDoc = byId.get(pid);
+      const next = parentDoc ? rollupParentIdOf(parentDoc) : null;
+      if (!next || seen.has(next)) break;
+      seen.add(next);
+      pid = next;
+    }
     const list = byParent.get(pid);
     if (list) list.push(c);
     else byParent.set(pid, [c]);
@@ -388,12 +434,28 @@ export async function buildAskingParents(
   asking: Set<string>;
   probedAuqOpen: Map<string, boolean>;
   liftUntil: (pid: string) => number | null;
+  childPromptFor: (pid: string) => ChildPromptSummary | null;
 }> {
   const asking = new Set<string>();
   const probedAuqOpen = new Map<string, boolean>();
+  const childPrompts = new Map<string, ChildPromptSummary>();
+  const notePrompt = (
+    pid: string,
+    c: any,
+    kind: ChildPromptSummary["kind"],
+  ) => {
+    if (!childPrompts.has(pid)) {
+      childPrompts.set(pid, {
+        conversation_id: c._id.toString(),
+        title: typeof c.title === "string" && c.title.trim() ? c.title : null,
+        kind,
+      });
+    }
+  };
   const probes: Array<{
     pid: string;
     cid: string;
+    conv: any;
     convId: Id<"conversations">;
     key: string;
   }> = [];
@@ -430,11 +492,13 @@ export async function buildAskingParents(
       // on ITS session) lifts the parent exactly as its open prompt does.
       if (alreadyAsking?.has(cid)) {
         asking.add(pid);
+        notePrompt(pid, c, "decision");
         break;
       }
       const ask = childAskAt(c, now);
       if (ask === "permission") {
         asking.add(pid);
+        notePrompt(pid, c, "permission");
         break;
       }
       if (ask === "poll") {
@@ -445,10 +509,11 @@ export async function buildAskingParents(
           probedAuqOpen.set(cid, hit);
           if (hit) {
             asking.add(pid);
+            notePrompt(pid, c, "question");
             break;
           }
         } else if (probes.length < maxProbes) {
-          probes.push({ pid, cid, convId: c._id, key });
+          probes.push({ pid, cid, conv: c, convId: c._id, key });
         }
       }
     }
@@ -470,7 +535,10 @@ export async function buildAskingParents(
       childAuqProbeCache.set(p.key, open);
     }
     probedAuqOpen.set(p.cid, open);
-    if (open) asking.add(p.pid);
+    if (open) {
+      asking.add(p.pid);
+      notePrompt(p.pid, p.conv, "question");
+    }
   });
   const askingAt = (pid: string, t: number): boolean => {
     if (alreadyAsking?.has(pid)) return true;
@@ -508,7 +576,12 @@ export async function buildAskingParents(
     ].sort((a, b) => a - b);
     return ahead.find((d) => !askingAt(pid, d)) ?? null;
   };
-  return { asking, probedAuqOpen, liftUntil };
+  return {
+    asking,
+    probedAuqOpen,
+    liftUntil,
+    childPromptFor: (pid: string) => childPrompts.get(pid) ?? null,
+  };
 }
 
 // A row's own ask: an open AskUserQuestion poll or a permission prompt. An

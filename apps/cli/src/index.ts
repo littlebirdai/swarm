@@ -17458,6 +17458,17 @@ program
     const { deviceId: localDeviceId } = await import("./remote/device.js");
     const fleetDevice = localDeviceId();
 
+    const onSpawnFail = async (resp: Response, prompt: string) =>
+      (await import("./session-nesting-refusal.js")).handleFailedSpawnResponse({
+        resp,
+        siteUrl,
+        authToken: config.auth_token,
+        parentSession,
+        prompt,
+        promptLabel: promptGist(prompt),
+        fetchFn: spawnFetch,
+      });
+
     // --cloud --shared: the row is created PARKED first (the /cli/spawn insert
     // is the atomic claim of the host's main checkout — a refusal here means
     // another session holds it, and nothing on the host has been touched),
@@ -17494,15 +17505,7 @@ program
           cloud_checkout_path: cloud.prepared.repoPath,
         }),
       });
-      if (!resp.ok) {
-        const body = await resp
-          .json()
-          .catch(() => ({ error: `HTTP ${resp.status}` }));
-        console.error(
-          `Spawn failed for "${promptGist(prompt)}": ${body.error || resp.statusText}`,
-        );
-        process.exit(1);
-      }
+      if (!resp.ok) await onSpawnFail(resp, prompt);
       const row = (await resp.json()) as {
         conversation_id: string;
         short_id: string;
@@ -17681,15 +17684,7 @@ program
           ...placement,
         }),
       });
-      if (!resp.ok) {
-        const body = await resp
-          .json()
-          .catch(() => ({ error: `HTTP ${resp.status}` }));
-        console.error(
-          `Spawn failed for "${promptGist(prompt)}": ${body.error || resp.statusText}`,
-        );
-        process.exit(1);
-      }
+      if (!resp.ok) await onSpawnFail(resp, prompt);
       const result = (await resp.json()) as any;
       roster.push({
         short_id: result.short_id,

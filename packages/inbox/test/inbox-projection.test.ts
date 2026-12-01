@@ -1438,6 +1438,7 @@ describe("field ownership constants", () => {
       "producing_until",
       "child_asking",
       "child_asking_until",
+      "child_prompt",
       "child_live",
       "activity",
       "context_tokens",

@@ -13,7 +13,7 @@ import { hasRecentPendingDaemonCommand } from "./daemonCommandUtils";
 import { cancelTasksBoundToConversation } from "./lib/agentTaskRows";
 import { cancelQueuedMessagesOnKill } from "./pendingMessages";
 import { releaseSubagentSlot, subagentEnded } from "./subagentFleet";
-import { cascadeTakesDown, nestedGroupOf } from "./lib/closeAside";
+import { cascadeTakesDown, nestedGroupForHide } from "./lib/closeAside";
 
 // ---------------------------------------------------------------------------
 // Abandoned empty-conversation GC.
@@ -559,7 +559,7 @@ export async function cascadeHideToNestedChildren(
   if (!stamp) return 0;
   // The same group a close's aside check reads (lib/closeAside nestedGroupOf).
   const childIds: string[] = [];
-  for (const child of await nestedGroupOf(ctx, lead)) {
+  for (const child of await nestedGroupForHide(ctx, lead, field)) {
     const idStr = child._id.toString();
     // The one per-child rule the close's aside check scans by (lib/closeAside).
     if (!cascadeTakesDown(child, field, opts)) continue;

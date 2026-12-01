@@ -24,7 +24,11 @@ import {
   withHeldClaim,
 } from "./lib/claims";
 import { terminalPublisher } from "./lib/terminalPublisher";
-import { participantStanding } from "./lib/participant-access.rules";
+import {
+  mayActInSession,
+  participantStanding,
+} from "./lib/participant-access.rules";
+import { isNestingChild } from "./lib/session-nesting.rules";
 import { holdsTypeGrant } from "./lib/terminal-type-grant.rules";
 
 type ReadCtx = Pick<QueryCtx, "db">;
@@ -429,7 +433,19 @@ export const cliTypingTargets = query({
           .eq("device_id", args.device_id),
       )
       .take(TYPING_TARGETS_PER_DEVICE);
-    return [...new Set(rows.map((row) => row.conversation_id))].sort();
+    const allowed = new Set<Id<"conversations">>();
+    for (const row of rows) {
+      if (!row.user_id || allowed.has(row.conversation_id)) continue;
+      const conv = await ctx.db.get(row.conversation_id);
+      if (
+        conv &&
+        (!isNestingChild(conv) ||
+          (await mayActInSession(ctx, row.user_id, conv, "type")))
+      ) {
+        allowed.add(row.conversation_id);
+      }
+    }
+    return [...allowed].sort();
   },
 });
 

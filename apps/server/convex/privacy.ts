@@ -5,6 +5,7 @@ import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
 import { Doc, Id } from "./_generated/dataModel";
 import { isSessionOwner } from "./sessionOwners";
 import { shareLinkLive } from "./lib/share-link-life.rules";
+import { inheritedAncestorAccess } from "./lib/session-nesting.rules";
 import {
   currentMembershipVisibility,
   effectiveMembershipVisibility,
@@ -23,7 +24,8 @@ type ConversationForAccess = {
   share_token?: string;
   share_token_at?: number;
   profile_pinned_at?: number;
-  // Decides which segment of the owner's visibility history applies.
+  parent_conversation_id?: Id<"conversations">;
+  parent_message_uuid?: string;
   started_at?: number;
 };
 
@@ -281,6 +283,7 @@ export async function checkConversationAccess(
   viewerId: Id<"users"> | null,
   conversation: ConversationForAccess,
   presentedShareToken?: string | null,
+  inheritParent = true,
 ): Promise<AccessLevel> {
   if (viewerId) {
     if (conversation.user_id.toString() === viewerId.toString()) return "owner";
@@ -328,6 +331,21 @@ export async function checkConversationAccess(
       if (redemption?.token === conversation.share_token) return "shared";
     }
   }
+  if (inheritParent && viewerId)
+    return inheritedAncestorAccess(
+      ctx.db,
+      conversation,
+      (ancestor) =>
+        checkConversationAccess(
+          ctx,
+          viewerId,
+          ancestor,
+          presentedShareToken,
+          false,
+        ),
+      "denied",
+      (access) => (access === "owner" ? "shared" : access),
+    );
   return "denied";
 }
 
@@ -672,35 +690,7 @@ export async function resolveCreationPrivacy(
  * folder). Only a parent with the same owner passes its sharing down; any
  * other row returns null and the caller resolves from the path as usual.
  */
-export function inheritedChildPrivacy(
-  parent:
-    | {
-        user_id?: Id<"users">;
-        team_id?: Id<"teams">;
-        is_private?: boolean;
-        auto_shared?: boolean;
-        team_visibility?: "summary" | "full" | "private";
-      }
-    | null
-    | undefined,
-  ownerId: Id<"users">,
-): {
-  team_id: Id<"teams"> | undefined;
-  is_private: boolean;
-  auto_shared: true | undefined;
-  team_visibility?: "summary" | "full" | "private";
-} | null {
-  if (!parent || parent.user_id?.toString() !== ownerId.toString()) return null;
-  const isPrivate = parent.is_private !== false || !parent.team_id;
-  return {
-    team_id: parent.team_id,
-    is_private: isPrivate,
-    auto_shared: !isPrivate && parent.auto_shared ? true : undefined,
-    ...(parent.team_visibility
-      ? { team_visibility: parent.team_visibility }
-      : {}),
-  };
-}
+export { inheritedChildPrivacy } from "./lib/session-nesting.rules";
 
 // Sharing a conversation (is_private → false) MUST guarantee a team_id, or the
 // conversation becomes "shared with nobody": every team-visibility check
