@@ -104,11 +104,12 @@ export function createIdbJournalBridge(
         db.dispatchOutbox,
         db.pendingEntries,
         async () => {
+          await checkOwner(principal, authEpoch);
           const [outbox, entries] = await Promise.all([
             db.dispatchOutbox.toArray(),
             db.pendingEntries.bulkGet(keys),
           ]);
-          await checkOwner(principal, authEpoch);
+          checkAuth(principal, authEpoch);
           const live = new Set([
             ...outbox
               .filter((row) => row.accountId === principal)
