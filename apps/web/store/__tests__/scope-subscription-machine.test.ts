@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { readScopeHeads } from "../../hooks/sync-heads";
 import {
   INITIAL_SCOPE_ENTRY,
-  resolveChunkAuthState,
   shouldSweepChunk,
   transitionScopeState,
   type ScopeMachineEntry,
@@ -77,10 +77,14 @@ describe("scope-subscription-machine", () => {
       tombstoned: false,
       denyUntil: null,
     };
-    expect(resolveChunkAuthState(undefined)).toBe("unknown");
-    expect(resolveChunkAuthState({})).toBe("unknown");
-    expect(resolveChunkAuthState({ a: 0 })).toBe("unauthenticated");
-    expect(resolveChunkAuthState({ a: 1 })).toBe("authenticated");
+    expect(readScopeHeads([], undefined).authState).toBe("unknown");
+    expect(readScopeHeads([], { a: 1, v: 0, h: [] }).authState).toBe("unknown");
+    expect(readScopeHeads([], { a: 0, v: 1, h: [] }).authState).toBe(
+      "unauthenticated",
+    );
+    expect(readScopeHeads([], { a: 1, v: 1, h: [] }).authState).toBe(
+      "authenticated",
+    );
     expect(shouldSweepChunk("unknown")).toBe(false);
     expect(shouldSweepChunk("unauthenticated")).toBe(false);
     expect(shouldSweepChunk("authenticated")).toBe(true);

@@ -12,7 +12,6 @@ import { chunkIds } from "../../../hooks/sync-feed-rows";
 import {
   MAX_SYNC_HEAD_SCOPES,
   readScopeHeads,
-  syncHeadScopes,
 } from "../../../hooks/sync-heads";
 import { isSessionOwner } from "@codecast/convex/convex/sessionOwners";
 import { parseChatMentionClientId } from "@codecast/convex/convex/lib/chatWakeIds";
@@ -145,26 +144,23 @@ export async function cursorLag(
   world: InvariantWorld,
   w: InvariantWindow,
 ): Promise<{ message: string; held: boolean }[]> {
-  const userId = userOf(w);
-  const teams = tableRows(world, "team_memberships")
-    .filter((row) => row.user_id === userId)
-    .map((row) => ({ _id: String(row.team_id) }));
+  const state = w.store.getState();
+  const meta = state.syncMeta as Record<string, { cursor?: number }>;
+  const prefix = syncLogScopeMetaKey("");
+  const scopes = new Set(Object.keys(state.scopeSubscriptions.active));
+  for (const [key, value] of Object.entries(meta)) {
+    if (key.startsWith(prefix) && value?.cursor !== undefined)
+      scopes.add(key.slice(prefix.length));
+  }
   const heads = new Map<string, number>();
-  const client = asUser(world, userId);
-  for (const scopes of chunkIds(
-    syncHeadScopes(userId, teams),
-    MAX_SYNC_HEAD_SCOPES,
-  )) {
-    const reply = await client.query("syncLog:getHeads", { scopes });
-    const decoded = readScopeHeads(scopes, reply);
+  const client = asUser(world, userOf(w));
+  for (const batch of chunkIds([...scopes], MAX_SYNC_HEAD_SCOPES)) {
+    const reply = await client.query("syncLog:getHeads", { scopes: batch });
+    const decoded = readScopeHeads(batch, reply);
     if (decoded.authState !== "authenticated")
       throw new Error("Expected authenticated invariant heads");
     for (const head of decoded.heads) heads.set(head.scope_key, head.position);
   }
-  const meta = w.store.getState().syncMeta as Record<
-    string,
-    { cursor?: number }
-  >;
   const out: { message: string; held: boolean }[] = [];
   for (const [scope, head] of heads) {
     const cursor = meta[syncLogScopeMetaKey(scope)]?.cursor;
@@ -174,7 +170,6 @@ export async function cursorLag(
         held: true,
       });
   }
-  const prefix = syncLogScopeMetaKey("");
   for (const [k, v] of Object.entries(meta)) {
     if (!k.startsWith(prefix) || v?.cursor === undefined) continue;
     const scope = k.slice(prefix.length);

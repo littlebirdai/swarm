@@ -31,7 +31,6 @@ import {
 } from "./slices/scope-subscription-slice";
 import {
   INITIAL_SCOPE_ENTRY,
-  resolveChunkAuthState,
   shouldSweepChunk,
   transitionScopeState,
   type ChunkAuthState,
@@ -44,7 +43,6 @@ import {
 
 export {
   INITIAL_SCOPE_ENTRY,
-  resolveChunkAuthState,
   shouldSweepChunk,
   transitionScopeState,
   type ChunkAuthState,

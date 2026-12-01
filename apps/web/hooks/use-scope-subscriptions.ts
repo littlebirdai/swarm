@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useConvex } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { whileWindowVisible } from "../lib/windowVisibleWork";
 import {
@@ -10,7 +9,6 @@ import {
 } from "../store/scope-subscription-candidates";
 import {
   SCOPE_HEADS_CHUNK_COUNT,
-  resolveChunkAuthState,
   shouldSweepChunk,
   type ChunkAuthState,
 } from "../store/scope-subscriptions";
@@ -22,24 +20,7 @@ import { useIsSyncHost } from "./use-sync-role";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useWatchEffect } from "./useWatchEffect";
 
-export type ScopeHead = { scope_key: string; position: number; floor: number };
-
-type HeadsReply = FunctionReturnType<typeof api.syncLog.getHeads>;
-
-export function readScopeHeads(
-  scopes: readonly string[],
-  reply: HeadsReply | null | undefined,
-): { authState: ChunkAuthState; heads: ScopeHead[] } {
-  if (reply?.v !== 1) return { authState: "unknown", heads: [] };
-  const authState = resolveChunkAuthState(reply);
-  if (authState !== "authenticated") return { authState, heads: [] };
-  if (!Array.isArray(reply.h) || reply.h.length !== scopes.length)
-    return { authState: "unknown", heads: [] };
-  const heads = reply.h.flatMap((head, i) =>
-    head ? [{ scope_key: scopes[i], position: head[0], floor: head[1] }] : [],
-  );
-  return { authState, heads };
-}
+import { readScopeHeads, type HeadsReply, type ScopeHead } from "./sync-heads";
 
 function fnvMix(hash: number, str: string): number {
   for (let i = 0; i < str.length; i++) {

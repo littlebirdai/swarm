@@ -27712,7 +27712,7 @@
     "swarm/no-comments": 44
   },
   "apps/web/store/__tests__/sim/device.ts": {
-    "swarm/no-comments": 42
+    "swarm/no-comments": 38
   },
   "apps/web/store/__tests__/sim/dsl.ts": {
     "swarm/no-comments": 119

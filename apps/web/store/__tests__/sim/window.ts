@@ -37,10 +37,6 @@
 // both once from the world, so a server-side change to either (another
 // device's workspace switch, the CLI's) never reaches a sim window.
 
-import {
-  syncHeadScopes,
-  MAX_SYNC_HEAD_SCOPES,
-} from "../../../hooks/sync-heads";
 import { getFunctionName } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type {
@@ -359,17 +355,19 @@ export class SimWindow implements RealmWindow {
         (data) => void applyTeamLivenessPayload(team, data),
       );
     }
+    const reconcileScopes = () =>
+      this.store.getState().reconcileScopeSubscriptions(Date.now());
+    reconcileScopes();
     this.mount(
       "teams",
       api.teams.getUserTeams,
       () => ({}),
       (teams) => {
-        const { currentUser, teams: before } = this.store.getState();
+        const before = this.store.getState().scopeSubscriptions.chunks;
         applyCollectionFeed("teams", teams);
-        if (
-          syncHeadScopes(currentUser?._id, before).join() !==
-          syncHeadScopes(currentUser?._id, teams).join()
-        ) {
+        reconcileScopes();
+        const after = this.store.getState().scopeSubscriptions.chunks;
+        if (JSON.stringify(before) !== JSON.stringify(after)) {
           this.lastHeads = null;
           this.world.net.markDirty(`live:${this.name}:heads`);
         }
@@ -381,11 +379,11 @@ export class SimWindow implements RealmWindow {
       "heads",
       api.syncLog.getHeads,
       () => {
-        const state = this.store.getState();
-        const scopes = syncHeadScopes(state.currentUser?._id, state.teams);
-        return scopes.length
-          ? { scopes: scopes.slice(0, MAX_SYNC_HEAD_SCOPES) }
-          : "skip";
+        reconcileScopes();
+        const scopes = Object.keys(
+          this.store.getState().scopeSubscriptions.active,
+        );
+        return scopes.length ? { scopes } : "skip";
       },
       (data) => {
         const sig = JSON.stringify(data ?? null);

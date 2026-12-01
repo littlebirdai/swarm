@@ -22,8 +22,6 @@ import {
   buildCatchUpRunner,
   handleUnauthorizedScope,
   isPurgedTeamHead,
-  readScopeHeads,
-  type ScopeHead,
   resetTeamResyncCaches,
   scopedCatchUpScopes,
   stampCatchUpScope,
@@ -37,6 +35,8 @@ import {
   settleDisownClaims,
   type Collection,
 } from "./sync-feed-rows";
+
+import { readScopeHeads, type ScopeHead } from "./sync-heads";
 
 const api = _api as any;
 export { batchGet, chunkIds, BYIDS_CHUNK } from "./sync-feed-rows";
