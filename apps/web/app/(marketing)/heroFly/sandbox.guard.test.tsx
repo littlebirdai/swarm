@@ -204,6 +204,35 @@ function press(el: Element) {
   if (went && link) navigated.push(link.getAttribute("href") ?? "");
 }
 
+test("a scope view inside the hero never holds an app target", async () => {
+  const { useScopeViewTarget } =
+    await import("../../../hooks/use-scope-view-target");
+  const host = w.document.createElement("div");
+  w.document.body.append(host);
+  const root = createRoot(host);
+  const before = useInboxStore.getState().scopeViewTargets;
+
+  function ProjectView() {
+    useScopeViewTarget("project", "hero-project");
+    return <span>Project preview</span>;
+  }
+
+  try {
+    await act(async () => {
+      root.render(
+        <HeroSandbox>
+          <ProjectView />
+        </HeroSandbox>,
+      );
+    });
+    expect(host.textContent).toContain("Project preview");
+    expect(useInboxStore.getState().scopeViewTargets).toBe(before);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
 describe("hero sandbox isolation", () => {
   // The whole film, every live interaction, one chapter per test, so a slow machine names the chapter it was in
   // rather than timing out the film; the spies are set up once before the first and checked once after the last.

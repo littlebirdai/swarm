@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
 import { useInboxStore } from "../store/inboxStore";
 import { isReadableViewChannel } from "../store/scope-subscription-candidates";
 import {
@@ -12,16 +12,19 @@ import type {
 import { useTabVisible } from "./usePagePresence";
 import { useWatchEffect } from "./useWatchEffect";
 
+export const ScopeViewTargetsOff = createContext(false);
+
 export function useScopeViewTargets(targets: readonly ScopeViewTarget[]): void {
   const visible = useTabVisible();
+  const disabled = useContext(ScopeViewTargetsOff);
   const owner = useRef<string | null>(null);
   owner.current ??= newScopeViewOwner();
   useWatchEffect(
     () =>
-      visible
+      visible && !disabled
         ? holdScopeViewTargets(owner.current as string, targets)
         : undefined,
-    [visible, targets],
+    [visible, disabled, targets],
   );
 }
 

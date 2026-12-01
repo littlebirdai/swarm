@@ -73,6 +73,7 @@ import { RevealInBandCtx } from "@/lib/revealHost";
 import { TeamFeatureOverride } from "@/lib/teamFeatures";
 import { TaskActiveSessionsOverride } from "@/components/tasks/taskActiveSession";
 import { FeedTriageOff } from "@/hooks/useFeedCardTriage";
+import { ScopeViewTargetsOff } from "@/hooks/use-scope-view-target";
 import { useWatchEffect } from "@/hooks/useWatchEffect";
 import { heroConvexStub } from "./convexStub";
 import { HERO_ENTITIES } from "./fixtures";
@@ -255,7 +256,11 @@ export function HeroSandbox({
                                       onContextMenuCapture={cancel}
                                     >
                                       <style>{HERO_CSS}</style>
-                                      {children}
+                                      <ScopeViewTargetsOff.Provider
+                                        value={true}
+                                      >
+                                        {children}
+                                      </ScopeViewTargetsOff.Provider>
                                     </div>
                                   </HeroRouter>
                                 </FeedTriageOff.Provider>
