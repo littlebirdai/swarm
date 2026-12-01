@@ -37,6 +37,7 @@ import {
   type SubagentOutcome,
 } from "@codecast/agent-clients/subagentFleet";
 import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import { canPromoteQueuedSubagent } from "./lib/session-nesting.rules";
 
 /** Everything a queued row needs to start later exactly as it would have now. */
 export interface QueuedStart {
@@ -203,14 +204,17 @@ export async function drainFleet(
   }
   const byId = new Map(docs.map((d) => [String(d._id), d]));
   const started = drainQueue(docs.map(slotRowOf));
+  const promoted: string[] = [];
   for (const id of started) {
     const doc = byId.get(id)!;
+    if (!(await canPromoteQueuedSubagent(ctx, doc))) continue;
     const start = doc.subagent_queued_start as QueuedStart | undefined;
     await ctx.db.patch(doc._id, {
       subagent_slot: "running",
       subagent_slot_at: Date.now(),
       subagent_queued_start: undefined,
     });
+    promoted.push(id);
     // A row queued before this code knew how to start it has nothing to run;
     // it still takes the slot it was given, and its owner sees it idle.
     if (start) {
@@ -220,7 +224,7 @@ export async function drainFleet(
       }
     }
   }
-  return started;
+  return promoted;
 }
 
 /**

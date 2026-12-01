@@ -1,4 +1,5 @@
 import type React from "react";
+import type { ChildPromptInfo } from "../../lib/child-prompt";
 import type { ThreadStateStatus } from "@codecast/sessions/threadState";
 import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
 import type { AvatarKey } from "@codecast/org/orgAvatars";
@@ -44,6 +45,7 @@ export type SessionCardLiveness = {
   /** A pending `cast decide` waits on the person (the Decisions section's
    *  ask). Only the Modern card reads it (lib/sessionStatus). */
   asking?: boolean;
+  childPrompt?: ChildPromptInfo | null;
 };
 
 export type SessionCardViewProps = {

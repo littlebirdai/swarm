@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { childPromptLabel } from "../../lib/child-prompt";
 import Link from "next/link";
 import { Star, Rocket } from "lucide-react";
 import { withSafetyBlock } from "@codecast/agent-clients/apiErrorBanner";
@@ -683,6 +684,22 @@ export function ModernSessionCardView({
             )}
           </p>
         </div>
+        {!nested && liveness.childPrompt && (
+          <div data-mc-child-prompt className="mt-1 pl-7">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onNavigateToSession?.(liveness.childPrompt!.conversation_id);
+              }}
+              className="inline-flex max-w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-meta font-medium text-sol-yellow bg-sol-yellow/10 hover:bg-sol-yellow/20 transition-colors truncate"
+            >
+              <span className="truncate">
+                {childPromptLabel(liveness.childPrompt)}
+              </span>
+            </button>
+          </div>
+        )}
         {/* Each chip draws nothing when it has nothing to say; an empty line
             takes no room (modernSessionCard.css, :empty). */}
         <div

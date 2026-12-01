@@ -3,6 +3,7 @@ import {
   launchFencedSuccessor,
 } from "./lib/fenced-session-launch.state";
 import { isClosedSession } from "@codecast/inbox/closedSession";
+import { assertCanLinkChild } from "./lib/session-nesting.rules";
 import {
   dispatchParticipant,
   dispatchSteerComposer,
@@ -2163,6 +2164,10 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       String(resolvedTeamId ?? "") !== String(handChannel.team_id)
     )
       opts = { ...opts, private: true };
+    if (parentConversationId) {
+      const parentDoc = await ctx.db.get(parentConversationId);
+      if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
+    }
     const conversationId = await insertConversationWithStatus(ctx, {
       user_id: runnerUserId,
       ...(runnerUserId !== userId ? { author_user_id: userId } : {}),

@@ -38,6 +38,7 @@ import { isDeletedSession } from "./lib/deletedSessions";
 import { conversationMovedAwayFrom } from "./lib/movedSessions";
 import { touchDaemonLastSeen } from "./lib/daemonLiveness";
 import { formatSlugAsTitle } from "./lib/conversationBasics";
+import { assertCanLinkChild } from "./lib/session-nesting.rules";
 import { daemonForkFields } from "./lib/conversationChildHelpers";
 import {
   consumeStableContextSpool,
@@ -185,6 +186,14 @@ export const createConversation = mutation({
       .withIndex("by_session_id", (q) => q.eq("session_id", args.session_id))
       .filter((q) => q.eq(q.field("user_id"), args.user_id))
       .first();
+
+    const explicitParent =
+      explicitParentId && !args.parent_message_uuid
+        ? await ctx.db.get(explicitParentId)
+        : null;
+    if (explicitParent) {
+      await assertCanLinkChild(ctx, explicitParent, existing);
+    }
 
     if (!existing) {
       const movedTo = await conversationMovedAwayFrom(

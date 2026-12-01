@@ -9,6 +9,7 @@ import {
   cascadeTakesDownRow,
   closeInFlightReason,
   type InFlightFacts,
+  isClosedSession,
 } from "@codecast/inbox/closedSession";
 import {
   deriveLiveAt,
@@ -22,6 +23,7 @@ import {
   isCurrentBlock,
   nestParentIdOf,
 } from "../ccAccountsShared";
+import { MAX_SESSION_NESTING_DEPTH } from "./session-nesting.rules";
 
 // The nested group a hide of `lead` takes down with it (cleanup.ts
 // cascadeHideToNestedChildren reads exactly this): Task subagents and
@@ -60,6 +62,50 @@ export async function nestedGroupOf(
   return out;
 }
 
+function stillRunning(row: any): boolean {
+  return (
+    row.status !== "completed" && !row.inbox_killed_at && !isClosedSession(row)
+  );
+}
+
+export async function nestedSubtreeOf(
+  ctx: { db: any },
+  lead: any,
+  opts?: { runningParentsOnly?: boolean },
+): Promise<any[]> {
+  const seen = new Set<string>([String(lead._id)]);
+  const out: any[] = [];
+  let frontier: any[] = [lead];
+  for (
+    let level = 0;
+    level < MAX_SESSION_NESTING_DEPTH && frontier.length > 0;
+    level++
+  ) {
+    const next: any[] = [];
+    for (const node of frontier) {
+      for (const child of await nestedGroupOf(ctx, node)) {
+        const id = String(child._id);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push(child);
+        if (!opts?.runningParentsOnly || stillRunning(child)) next.push(child);
+      }
+    }
+    frontier = next;
+  }
+  return out;
+}
+
+export function nestedGroupForHide(
+  ctx: { db: any },
+  lead: any,
+  field: "inbox_dismissed_at" | "inbox_stashed_at",
+): Promise<any[]> {
+  return field === "inbox_dismissed_at"
+    ? nestedSubtreeOf(ctx, lead)
+    : nestedGroupOf(ctx, lead);
+}
+
 /** Whether a hide of a lead takes this member of its nested group down (the
  *  cascade's own per-child rule, cleanup.ts cascadeHideToNestedChildren). The
  *  aside check scans exactly the members this admits, so a close is set aside
@@ -89,7 +135,9 @@ export async function closeSetsAsideOnServer(
 ): Promise<string | null> {
   const own = closeInFlightReason(await inFlightFactsOnServer(ctx, conv, now));
   if (own) return own;
-  for (const child of await nestedGroupOf(ctx, conv)) {
+  for (const child of await nestedSubtreeOf(ctx, conv, {
+    runningParentsOnly: true,
+  })) {
     if (
       !cascadeTakesDown(child, "inbox_dismissed_at", {
         forceKill: opts?.forceKill,

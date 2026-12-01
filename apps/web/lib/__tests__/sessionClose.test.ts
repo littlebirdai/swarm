@@ -318,4 +318,18 @@ describe("the facts of a row", () => {
       ),
     ).toBe(true);
   });
+
+  test("an in-flight grandchild sets the root lead aside", () => {
+    const rows = [
+      { ...settled, _id: "child-1", parent_conversation_id: "lead" },
+      {
+        ...settled,
+        _id: "grandchild-1",
+        parent_conversation_id: "child-1",
+        agent_status: "working",
+        updated_at: NOW - 1000,
+      },
+    ];
+    expect(nestedInFlightOf(rows as any, "lead", NOW)).toBe(true);
+  });
 });

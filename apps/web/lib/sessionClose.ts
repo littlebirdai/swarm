@@ -151,12 +151,33 @@ export function nestedInFlightOf(
   id: string,
   now: number,
 ): boolean {
-  for (const r of rows)
-    if (
-      nestParentIdOf(r) === id &&
-      closeInFlightReason(inFlightFactsOfRow(r, now)) !== null
-    )
-      return true;
+  const list = Array.isArray(rows) ? rows : [...rows];
+  const childrenByParent = new Map<string, NestedRow[]>();
+  for (const r of list) {
+    const pid = nestParentIdOf(r);
+    if (!pid) continue;
+    const group = childrenByParent.get(pid);
+    if (group) group.push(r);
+    else childrenByParent.set(pid, [r]);
+  }
+  const seen = new Set<string>([id]);
+  let frontier: string[] = [id];
+  for (let level = 0; level < 2 && frontier.length > 0; level++) {
+    const next: string[] = [];
+    for (const parentId of frontier) {
+      for (const r of childrenByParent.get(parentId) ?? []) {
+        const rid = (r as { _id?: string })._id;
+        if (rid) {
+          if (seen.has(rid)) continue;
+          seen.add(rid);
+          next.push(rid);
+        }
+        if (closeInFlightReason(inFlightFactsOfRow(r, now)) !== null)
+          return true;
+      }
+    }
+    frontier = next;
+  }
   return false;
 }
 

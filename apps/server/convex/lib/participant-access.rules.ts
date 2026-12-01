@@ -5,10 +5,15 @@ import { checkConversationAccess } from "../privacy";
 import {
   ACTION_RUNG,
   atLeast,
+  rungRank,
   type GrantedRung,
   type Rung,
   type SessionAction,
 } from "./participant-rungs.rules";
+import {
+  MAX_SESSION_NESTING_DEPTH,
+  isNestingChild,
+} from "./session-nesting.rules";
 
 type ReadCtx = { db: DatabaseReader };
 type SessionConversation = Parameters<typeof checkConversationAccess>[2] & {
@@ -65,16 +70,35 @@ export async function participantStanding(
   ctx: ReadCtx,
   userId: Id<"users">,
   conversation: SessionConversation,
+  depth = 0,
 ): Promise<ParticipantStanding | null> {
   const access = await checkConversationAccess(ctx, userId, conversation);
   if (access === "denied") return null;
   if (access === "owner") return { access, rung: "owner", row: null };
   const row = await participantRow(ctx.db, conversation._id, userId);
   const rung = row?.rung ?? defaultRung(access);
-  const capped =
+  let capped: Rung =
     isHostedAgentType(conversation.agent_type) && atLeast(rung, "drive")
       ? "suggest"
       : rung;
+  if (
+    depth < MAX_SESSION_NESTING_DEPTH &&
+    isNestingChild(conversation) &&
+    conversation.parent_conversation_id
+  ) {
+    const parent = await ctx.db.get(conversation.parent_conversation_id);
+    if (parent) {
+      const parentStanding = await participantStanding(
+        ctx,
+        userId,
+        parent,
+        depth + 1,
+      );
+      if (!parentStanding) return null;
+      if (rungRank(capped) > rungRank(parentStanding.rung))
+        capped = parentStanding.rung;
+    }
+  }
   return { access, rung: capped, row };
 }
 
