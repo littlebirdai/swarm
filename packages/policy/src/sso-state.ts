@@ -124,7 +124,11 @@ export function issuerUrlRefusal(raw: string): string | null {
     return "issuer URL must not carry a query or fragment";
   if (/\.\.|\.$/.test(url.hostname))
     return "issuer URL host must not end in or repeat dots";
-  return internalHostRefusal(url.toString());
+  const internal = internalHostRefusal(url.toString());
+  if (internal) return internal;
+  if (isIpLiteral(url.hostname.replace(/^\[|\]$/g, "")))
+    return "issuer URL must name a host, not an IP address";
+  return null;
 }
 
 const HOSTNAME_RE =

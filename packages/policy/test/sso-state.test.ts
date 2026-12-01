@@ -301,6 +301,14 @@ describe("issuer URL and domain validation", () => {
     ["https://keycloak/", "keycloak is not a public host name"],
     ["not a url", "issuer URL is not a URL"],
     ["javascript:alert(1)", "issuer URL must use https"],
+    [
+      "https://93.184.216.34/",
+      "issuer URL must name a host, not an IP address",
+    ],
+    [
+      "https://[2606:4700:4700::1111]/",
+      "issuer URL must name a host, not an IP address",
+    ],
     ["https://localhost../", "issuer URL host must not end in or repeat dots"],
     [
       "https://idp.internal../",
