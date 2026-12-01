@@ -1,3 +1,5 @@
+import type { PlatformStoreInternals } from "@platform/engine";
+import { loadOutboxStrict } from "../store/idb-cache";
 import { useCallback, useMemo, useRef } from "react";
 import { useConvex } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
@@ -396,6 +398,29 @@ export function useScopeSubscriptions(opts?: {
 
   const inputsSig = useInboxStore((s) => (active ? scopeInputsSig(s) : ""));
   const chunks = useInboxStore((s) => s.scopeSubscriptions.chunks);
+
+  useWatchEffect(() => {
+    if (!active) return;
+    const store = useInboxStore.getState() as ReturnType<
+      typeof useInboxStore.getState
+    > &
+      PlatformStoreInternals;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const seed = async () => {
+      if (await store._seedOutboxProtection?.(loadOutboxStrict)) return;
+      if (!stopped) retry = setTimeout(seed, 1000);
+    };
+    store._setProtectionReady?.(() => {
+      useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
+    });
+    void seed();
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+      store._setProtectionReady?.(null);
+    };
+  }, [active]);
 
   useWatchEffect(() => {
     if (!active) return;

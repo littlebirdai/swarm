@@ -1605,7 +1605,6 @@ function entryTouches(entry: UndoEntry, rows: ReadonlySet<string>): boolean {
   return (entry.children ?? []).some((child) => entryTouches(child, rows));
 }
 
-/** Forget every entry that touches one of these rows (`store:id`), as when access to them ends. */
 export function forgetUndoRows(rows: ReadonlySet<string>): void {
   if (rows.size === 0) return;
   const keep = (entries: UndoEntry[]) => entries.filter((entry) => !entryTouches(entry, rows));

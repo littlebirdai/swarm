@@ -1,3 +1,5 @@
+export { loadOutboxStrict } from "./persistence/outbox";
+
 import { authPrincipal } from "../lib/authPrincipal";
 import { setHydrating as setPersistenceHydrating } from "./persistence/hydration";
 import { outboxAccountId as readOutboxAccountId } from "./persistence/outbox";

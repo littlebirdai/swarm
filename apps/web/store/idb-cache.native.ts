@@ -960,19 +960,25 @@ function removeNativeDispatch(id: string) {
   mutateOutbox((entries) => entries.filter((e) => e.id !== id));
 }
 
+export async function loadOutboxStrict(): Promise<OutboxEntry[]> {
+  await _outboxQueue;
+  if (!Storage) throw new Error("Outbox storage unavailable");
+  const accountId = outboxAccountId();
+  if (principalSource && !accountId)
+    throw new Error("Outbox owner unavailable");
+  const rows = await readOutbox();
+  if (accountId !== outboxAccountId()) throw new Error("Outbox owner changed");
+  if (!principalSource) return rows.sort((a, b) => a.ts - b.ts);
+  const diskOwner = diskOwnerSync();
+  return rows
+    .filter((row) => (row.accountId ?? diskOwner) === accountId)
+    .map((row) => ({ ...row, accountId: accountId ?? undefined }))
+    .sort((a, b) => a.ts - b.ts);
+}
+
 async function loadNativeOutbox(): Promise<OutboxEntry[]> {
   try {
-    // Drain queued writes first so the read reflects every prior enqueue/remove.
-    await _outboxQueue;
-    const rows = await readOutbox();
-    if (!principalSource) return rows.sort((a, b) => a.ts - b.ts);
-    const accountId = outboxAccountId();
-    if (!accountId) return [];
-    const diskOwner = diskOwnerSync();
-    return rows
-      .filter((row) => (row.accountId ?? diskOwner) === accountId)
-      .map((row) => ({ ...row, accountId }))
-      .sort((a, b) => a.ts - b.ts);
+    return await loadOutboxStrict();
   } catch {
     return [];
   }

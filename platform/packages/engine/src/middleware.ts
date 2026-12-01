@@ -1074,39 +1074,33 @@ export function mutativeMiddleware(
     // later live send of any of them goes behind the row (as if it named it in
     // `after`), so the drain cannot land the older value last.
     const parkedCells = new Map<string, ReadonlySet<string>>();
-    const MAX_ACTIVE_OUTBOX_ROWS = 512;
     const protectOutboxRows = !!platformConfig.outboxProtectedRows;
     const activeOutboxRowsById = new Map<string, Set<string>>();
     const EMPTY_PROTECTED_OUTBOX_ROWS: ReadonlySet<string> = new Set();
     let outboxSeedEpoch = 0;
-    let outboxSeedStarted = false;
+    let outboxSeed: Promise<boolean> | undefined;
     let outboxSeedSettled = false;
-    const seedOutboxProtection = (): void => {
-      if (outboxSeedStarted || outboxLoadFn === null || !protectOutboxRows) return;
-      outboxSeedStarted = true;
-      const seedEpoch = outboxSeedEpoch;
-      const load = outboxLoadFn;
-      void Promise.resolve(load()).then(
-        (entries) => {
-          if (outboxSeedEpoch !== seedEpoch || outboxLoadFn !== load) return;
-          for (const entry of entries) {
-            if (retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
-            trackOutboxRows(entry.id, extractOutboxRowKeys(entry));
-          }
-          outboxSeedSettled = true;
-        },
-        () => {},
-      );
+    let onProtectionReady: (() => void) | null = null;
+    const seedOutboxProtection = (load: OutboxLoadFn): Promise<boolean> => {
+      if (!protectOutboxRows || outboxSeedSettled) return Promise.resolve(true);
+      if (outboxSeed) return outboxSeed;
+      const epoch = outboxSeedEpoch;
+      outboxSeed = Promise.resolve().then(load).then((entries) => {
+        if (outboxSeedEpoch !== epoch) return false;
+        for (const entry of entries) {
+          if (retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
+          trackOutboxRows(entry.id, extractOutboxRowKeys(entry));
+        }
+        outboxSeedSettled = true;
+        onProtectionReady?.();
+        return true;
+      }, () => false).finally(() => {
+        if (outboxSeedEpoch === epoch) outboxSeed = undefined;
+      });
+      return outboxSeed;
     };
     const trackOutboxRows = (id: string, keys: Set<string>): void => {
       if (!protectOutboxRows || keys.size === 0) return;
-      if (!activeOutboxRowsById.has(id)) {
-        while (activeOutboxRowsById.size >= MAX_ACTIVE_OUTBOX_ROWS) {
-          const oldest = activeOutboxRowsById.keys().next().value;
-          if (oldest === undefined) break;
-          activeOutboxRowsById.delete(oldest);
-        }
-      }
       activeOutboxRowsById.set(id, keys);
     };
     const extractOutboxRowKeys = (
@@ -2563,10 +2557,9 @@ export function mutativeMiddleware(
       outboxRemoveFn = remove;
       outboxLoadFn = load;
       outboxSeedEpoch++;
-      outboxSeedStarted = false;
+      outboxSeed = undefined;
       outboxSeedSettled = false;
       activeOutboxRowsById.clear();
-      seedOutboxProtection();
       markOutboxDirty();
     };
 
@@ -2583,7 +2576,7 @@ export function mutativeMiddleware(
       if (options?.keepDispatch) return;
       dispatchEpoch++;
       outboxSeedEpoch++;
-      outboxSeedStarted = false;
+      outboxSeed = undefined;
       outboxSeedSettled = false;
       inFlightOutboxIds.clear();
       activeOutboxRowsById.clear();
@@ -2640,7 +2633,6 @@ export function mutativeMiddleware(
 
     wrapped._protectedOutboxRows = () => {
       if (!protectOutboxRows) return EMPTY_PROTECTED_OUTBOX_ROWS;
-      seedOutboxProtection();
       const rows = new Set<string>();
       for (const set of activeOutboxRowsById.values()) {
         for (const key of set) rows.add(key);
@@ -2648,10 +2640,10 @@ export function mutativeMiddleware(
       return rows;
     };
 
-    wrapped._isOutboxProtectionReady = () => {
-      if (!protectOutboxRows || outboxLoadFn === null) return true;
-      seedOutboxProtection();
-      return outboxSeedSettled;
+    wrapped._isOutboxProtectionReady = () => !protectOutboxRows || outboxSeedSettled;
+    wrapped._seedOutboxProtection = seedOutboxProtection;
+    wrapped._setProtectionReady = (onReady: (() => void) | null) => {
+      onProtectionReady = onReady;
     };
 
     // Police raw setState (writes from outside action()/sync()): the guarded

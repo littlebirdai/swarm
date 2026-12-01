@@ -933,7 +933,7 @@ describe("activeOutboxRowsById (_protectedOutboxRows)", () => {
     expect(h.wrapped._protectedOutboxRows().size).toBe(0);
   });
 
-  it("seeds from load() at boot before dispatch is wired and clears on runtime reset", async () => {
+  it("seeds only on request, fails closed on a read error, and clears on runtime reset", async () => {
     const outbox = new Map<string, OutboxEntry>();
     outbox.set("boot-1", {
       id: "boot-1",
@@ -944,9 +944,22 @@ describe("activeOutboxRowsById (_protectedOutboxRows)", () => {
       ts: Date.now(),
     });
     const h = makeHarness({ config: PROTECTED_CONFIG, outbox });
-    await waitFor(() => h.wrapped._protectedOutboxRows().has(`items:${SERVER_ID}`));
+    let ready = 0;
+    h.wrapped._setProtectionReady(() => { ready++; });
+    expect(h.wrapped._isOutboxProtectionReady()).toBe(false);
+    expect(h.wrapped._protectedOutboxRows().size).toBe(0);
+    expect(await h.wrapped._seedOutboxProtection(async () => {
+      throw new Error("read failed");
+    })).toBe(false);
+    expect(h.wrapped._isOutboxProtectionReady()).toBe(false);
+    expect(ready).toBe(0);
+    expect(await h.wrapped._seedOutboxProtection(async () => [...outbox.values()])).toBe(true);
+    expect(h.wrapped._isOutboxProtectionReady()).toBe(true);
+    expect(h.wrapped._protectedOutboxRows().has(`items:${SERVER_ID}`)).toBe(true);
+    expect(ready).toBe(1);
 
     h.wrapped._clearRuntimeBindings();
+    expect(h.wrapped._isOutboxProtectionReady()).toBe(false);
     expect(h.wrapped._protectedOutboxRows().size).toBe(0);
   });
 
@@ -1025,15 +1038,15 @@ describe("activeOutboxRowsById (_protectedOutboxRows)", () => {
     expect(h.wrapped._protectedOutboxRows().has(`items:${OTHER_ID}`)).toBe(false);
   });
 
-  it("clears protection when _setOutbox(null, null, null) is called and caps tracked entries", async () => {
+  it("keeps all tracked entries until the outbox is cleared", async () => {
     const h = makeHarness({ config: PROTECTED_CONFIG });
     for (let i = 0; i < 525; i++) {
       const id = `id-${String(i).padStart(4, "0")}`;
       h.wrapped.poke(id);
     }
     const protectedSet = h.wrapped._protectedOutboxRows();
-    expect(protectedSet.size).toBe(512);
-    expect(protectedSet.has("items:id-0000")).toBe(false);
+    expect(protectedSet.size).toBe(525);
+    expect(protectedSet.has("items:id-0000")).toBe(true);
     expect(protectedSet.has("items:id-0524")).toBe(true);
 
     h.wrapped._setOutbox(null, null, null);
