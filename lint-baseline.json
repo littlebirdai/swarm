@@ -14746,7 +14746,7 @@
   },
   "apps/web/components/DecisionQueue.tsx": {
     "swarm/ime-safe-key-handlers": 1,
-    "swarm/no-comments": 36
+    "swarm/no-comments": 29
   },
   "apps/web/components/DesktopBadge.tsx": {
     "swarm/no-comments": 1

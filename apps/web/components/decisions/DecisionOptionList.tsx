@@ -278,7 +278,7 @@ export function DecisionOptionList({
 }
 
 // The typed answer affordance under a list: a low key line, not a fourth
-// option. `keys` shows the t key that opens it.
+// option. `keys` shows the r key that opens it.
 export function TypeAnswerButton({
   onOpen,
   keys = false,
@@ -292,7 +292,7 @@ export function TypeAnswerButton({
       onClick={onOpen}
       className="flex items-center gap-1.5 text-[12px] text-sol-text-dim hover:text-sol-text transition-colors"
     >
-      {keys && <KeyCap size="xs">t</KeyCap>}
+      {keys && <KeyCap size="xs">r</KeyCap>}
       <span>Or answer in your own words</span>
     </button>
   );

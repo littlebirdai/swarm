@@ -24,6 +24,11 @@ const decisionsWakeSig = makeCollectionSig<any>(
     `${d._id}:${d.status}:${d.blocking}:${d.stack_id ?? ""}:${d.created_at}:${d.updated_at ?? 0}:${d.options?.length ?? 0}`,
 );
 
+const askingWakeSig = makeCollectionSig<any>(
+  (s) =>
+    `${s._id}:${s.awaiting_input ? 1 : 0}:${s.agent_status === "permission_blocked" ? 1 : 0}:${s.pending_api_error_kind ?? ""}:${s.inbox_killed_at ? 1 : 0}`,
+);
+
 // listMessages pages newest-first; every other caller works oldest-first.
 // Normalize once here so "the last X" means the same thing in both worlds.
 function chronological(messages: any[]): any[] {
@@ -176,6 +181,7 @@ export function useDecisionQueue(): QueueItem[] {
   const s = useTrackedStore([
     (st: any) => decisionsWakeSig(st.sessionDecisions),
     (st: any) => sessionsWakeSig(st.sessions),
+    (st: any) => askingWakeSig(st.sessions),
     (st: any) => st.questionResolutions,
     (st: any) => st.currentUser?._id,
   ]);

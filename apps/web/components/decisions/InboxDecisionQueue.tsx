@@ -13,8 +13,10 @@ import { SectionHeader } from "../inbox/SectionHeader";
 import {
   askedOfViewer,
   isStackedAsk,
+  TRIAGE_HREF,
   type QueueItem,
 } from "../../lib/decisionQueue";
+import { MenuKeyCaps } from "../KeyboardShortcutsHelp";
 import { WorkspaceTile } from "../identity/WorkspaceTile";
 import { ACTIVE_CARD_CLASS } from "../inbox/sessionCardTypes";
 
@@ -139,6 +141,18 @@ export function InboxDecisionQueue({
         sectionKey="questions"
         collapsed={collapsed}
         onToggle={onToggle}
+        action={
+          queue.length > 0 ? (
+            <Link
+              href={TRIAGE_HREF}
+              data-inbox-triage
+              className="mr-1 flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-meta text-sol-text-dim hover:bg-sol-bg-alt hover:text-sol-text no-underline"
+            >
+              <span>Triage</span>
+              <MenuKeyCaps action="inbox.triage" className="contents" />
+            </Link>
+          ) : undefined
+        }
       />
       {!collapsed && (
         <div className="pb-2 pt-1" data-inbox-decision-queue>
@@ -190,7 +204,7 @@ export function InboxDecisionQueue({
           })}
           {hidden > 0 && (
             <Link
-              href="/decisions?mode=step"
+              href={TRIAGE_HREF}
               data-decision-queue-more={hidden}
               className="mx-1.5 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px] text-sol-text-muted hover:text-sol-text hover:bg-sol-bg-alt no-underline"
             >

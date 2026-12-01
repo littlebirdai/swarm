@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useEventListener } from "../hooks/useEventListener";
@@ -23,6 +23,13 @@ import {
 } from "@codecast/policy/permissionRules";
 import { useIsModernStyle } from "../hooks/useVisualStyle";
 import { ModernPermissionStack } from "./conversation/ModernPermissionStack";
+import { DecisionStepperContext } from "../hooks/useDecisionQueue";
+import {
+  useNumberedOptionKeys,
+  type NumberedOption,
+} from "../hooks/use-numbered-option-keys";
+import { OptionKeyBadge } from "./option-key-badge";
+import { cardKeyContextAllowed } from "../lib/numbered-option-keys";
 
 /**
  * The tool a permission asks for. Formatted (an MCP id like
@@ -203,10 +210,12 @@ function AlwaysAllowButton({
   permission,
   onAlwaysAllow,
   className = "",
+  badge,
 }: {
   permission: PermissionViewItem;
   onAlwaysAllow?: (id: string) => void;
   className?: string;
+  badge?: number;
 }) {
   const rules = alwaysAllowLabels(permission);
   if (!onAlwaysAllow || rules.length === 0) return null;
@@ -217,6 +226,7 @@ function AlwaysAllowButton({
       data-always-allow
       className={`flex min-w-0 max-w-[24rem] items-center gap-1 overflow-hidden py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-green/30 text-sol-green hover:bg-sol-green hover:text-sol-bg transition-colors ${className}`}
     >
+      {badge !== undefined && <OptionKeyBadge n={badge} />}
       <span className="shrink-0">Always allow</span>
       {rules.map((r) => (
         <span
@@ -409,35 +419,63 @@ export function PermissionStack({
     for (const card of pending) handleDeny(card._id);
   };
 
+  const stepper = useContext(DecisionStepperContext);
+  const scope = useRef<HTMLDivElement>(null);
+  const first = pending[0];
+  const triage =
+    stepper?.item?.source === "permission" &&
+    !!first &&
+    stepper.item.conversationId === String(first.conversation_id);
+  const numbered: NumberedOption[] =
+    pending.length === 1
+      ? [
+          { onPick: () => handleApprove(first._id), disabled: blocked(first) },
+          ...(alwaysAllowLabels(first).length > 0
+            ? [
+                {
+                  onPick: () => decide(first._id, { type: "allow" }, true),
+                  disabled: blocked(first),
+                },
+              ]
+            : []),
+          { onPick: () => handleDeny(first._id), disabled: blocked(first) },
+        ]
+      : [
+          { onPick: handleApproveAll, disabled: pending.every(blocked) },
+          { onPick: handleDenyAll, disabled: pending.every(blocked) },
+        ];
+  const settled = useNumberedOptionKeys(numbered, {
+    enabled: pending.length > 0,
+    triage,
+    scope,
+    identity: pending.map((card) => card._id).join(","),
+  });
+
   useEventListener("keydown", (e) => {
-    const tag = (e.target as HTMLElement)?.tagName;
-    if (
-      tag === "INPUT" ||
-      tag === "TEXTAREA" ||
-      (e.target as HTMLElement)?.isContentEditable ||
-      pending.every(blocked)
-    )
-      return;
-    if (matchesAction(e, "permission.approve")) {
-      e.preventDefault();
-      handleApproveAll();
-    }
-    if (matchesAction(e, "permission.deny")) {
-      e.preventDefault();
-      handleDenyAll();
-    }
+    if (pending.every(blocked)) return;
+    const approve = matchesAction(e, "permission.approve");
+    const deny = !approve && matchesAction(e, "permission.deny");
+    if (!approve && !deny) return;
+    if (!cardKeyContextAllowed(e, scope.current)) return;
+    e.preventDefault();
+    if (!settled()) return;
+    if (approve) handleApproveAll();
+    else handleDenyAll();
   });
 
   return (
-    <PermissionStackView
-      pending={pending}
-      inflight={waiting}
-      onApprove={handleApprove}
-      onDeny={handleDeny}
-      onAlwaysAllow={(id) => decide(id, { type: "allow" }, true)}
-      onApproveAll={handleApproveAll}
-      onDenyAll={handleDenyAll}
-    />
+    <div ref={scope} className="contents" data-numbered-options>
+      <PermissionStackView
+        pending={pending}
+        inflight={waiting}
+        onApprove={handleApprove}
+        onDeny={handleDeny}
+        onAlwaysAllow={(id) => decide(id, { type: "allow" }, true)}
+        onApproveAll={handleApproveAll}
+        onDenyAll={handleDenyAll}
+        numbered
+      />
+    </div>
   );
 }
 
@@ -449,6 +487,7 @@ export function PermissionStackView<PId extends string>({
   onAlwaysAllow,
   onApproveAll,
   onDenyAll,
+  numbered = false,
 }: {
   /** Pending rows only; the container filters. */
   pending: PermissionViewItem<PId>[];
@@ -460,6 +499,7 @@ export function PermissionStackView<PId extends string>({
   onAlwaysAllow?: (id: PId) => void;
   onApproveAll: () => void;
   onDenyAll: () => void;
+  numbered?: boolean;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -471,6 +511,7 @@ export function PermissionStackView<PId extends string>({
   const blocked = (row: PermissionViewItem) =>
     inflight.has(row._id) || row.answerer?.can_answer === false;
   const allBlocked = pending.every(blocked);
+  const keyed = numbered && !allBlocked;
   // Modern: the loud ask card with 32px answers (CONV-20); the keys and the writes stay PermissionStack's.
   if (modern)
     return (
@@ -482,6 +523,7 @@ export function PermissionStackView<PId extends string>({
         onAlwaysAllow={onAlwaysAllow}
         onApproveAll={onApproveAll}
         onDenyAll={onDenyAll}
+        numbered={keyed}
       />
     );
   const allSameTool = pending.every(
@@ -519,6 +561,7 @@ export function PermissionStackView<PId extends string>({
     const preview = p.arguments_preview;
     const isExpanded = expandedId === p._id;
     const isLong = preview && preview.length > 80;
+    const alwaysShown = !!alwaysAllow && alwaysAllowLabels(p).length > 0;
     return (
       <div className="whitespace-nowrap rounded border border-sol-yellow/20 bg-sol-yellow/[0.03] overflow-hidden">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2.5 py-1.5">
@@ -535,21 +578,24 @@ export function PermissionStackView<PId extends string>({
             <button
               onClick={() => onApprove(p._id)}
               disabled={blocked(p)}
-              className="px-2.5 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-green/40 text-sol-green hover:bg-sol-green hover:text-sol-bg transition-colors disabled:opacity-40 disabled:pointer-events-none"
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-green/40 text-sol-green hover:bg-sol-green hover:text-sol-bg transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
+              {keyed && <OptionKeyBadge n={1} />}
               {inflight.has(p._id) ? "..." : "Approve"}
             </button>
             <AlwaysAllowButton
               permission={p}
               onAlwaysAllow={alwaysAllow}
               className="px-2.5"
+              badge={keyed ? 2 : undefined}
             />
             {!denying && (
               <button
                 onClick={() => setDenying(true)}
                 disabled={blocked(p)}
-                className={DENY_CLASS}
+                className={`inline-flex items-center gap-1 ${DENY_CLASS}`}
               >
+                {keyed && <OptionKeyBadge n={alwaysShown ? 3 : 2} />}
                 Deny
               </button>
             )}
@@ -599,15 +645,17 @@ export function PermissionStackView<PId extends string>({
           <button
             onClick={onApproveAll}
             disabled={allBlocked}
-            className="px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-green/40 text-sol-green hover:bg-sol-green hover:text-sol-bg transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-green/40 text-sol-green hover:bg-sol-green hover:text-sol-bg transition-colors"
           >
+            {keyed && <OptionKeyBadge n={1} />}
             Approve all
           </button>
           <button
             onClick={onDenyAll}
             disabled={allBlocked}
-            className="px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-border/40 text-sol-text-dim hover:bg-sol-red hover:text-sol-bg transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-border/40 text-sol-text-dim hover:bg-sol-red hover:text-sol-bg transition-colors"
           >
+            {keyed && <OptionKeyBadge n={2} />}
             Deny all
           </button>
         </div>

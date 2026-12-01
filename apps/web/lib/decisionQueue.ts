@@ -46,6 +46,8 @@ import { agentStatusAt } from "./liveness";
 
 export type QueueItemSource = "decide" | "ask" | "permission";
 
+export const TRIAGE_HREF = "/decisions?mode=step";
+
 export type QueueItem = {
   key: string;
   source: QueueItemSource;
@@ -145,6 +147,7 @@ export function routeQueueKey(
     metaKey: boolean;
     ctrlKey: boolean;
     altKey: boolean;
+    repeat?: boolean;
   },
   ctx: {
     /** An aria-modal layer (new-session compose, settings) sits above the queue. */
@@ -176,6 +179,7 @@ export function routeQueueKey(
     if (e.key === "Enter" && !e.shiftKey) return { kind: "commit-free-text" };
     return null;
   }
+  if (e.repeat || e.shiftKey) return null;
   // Digits answer a QUESTION. A permission card is never answerable this way:
   // it carries no options, and the whole hazard of putting approvals in a
   // queue that advances on a keystroke is that the digit meant for the
@@ -192,7 +196,8 @@ export function routeQueueKey(
   // Dismiss = "I am not going to answer this": the card leaves the queue for
   // good (a `cast decide` row resolves as dismissed), the session is not told.
   if (e.key === "x" || e.key === "X") return { kind: "dismiss" };
-  if (e.key === "t" || e.key === "T") return { kind: "open-free-text" };
+  if (e.key === "r" || e.key === "R" || e.key === "t" || e.key === "T")
+    return { kind: "open-free-text" };
   // Pass = "someone else should answer this": a teammate or a role.
   if (e.key === "p" || e.key === "P") return { kind: "pass" };
   // Up moves into the thread, down brings the question back. Escape leaves the

@@ -77,7 +77,8 @@ function Question() {
 
 function button(container: HTMLElement, label: string) {
   const found = [...container.querySelectorAll("button")].find(
-    (candidate) => candidate.textContent?.trim() === label,
+    (candidate) =>
+      candidate.textContent?.trim().replace(/^[1-9]/, "") === label,
   );
   if (!found) throw new Error(`Button ${label} is missing`);
   return found;
@@ -178,7 +179,11 @@ test.each(["classic", "modern"] as const)(
       ]),
     );
     expect(web.container.textContent).toContain("Answers · You");
-    expect(web.container.querySelectorAll("kbd")).toHaveLength(2);
+    expect(
+      [...web.container.querySelectorAll("kbd")]
+        .map((k) => k.textContent)
+        .sort(),
+    ).toEqual(["1", "2", "N", "Y"]);
     await act(async () => button(web.container, "Approve").click());
     expect(web.backend.mutations).toHaveLength(1);
     expect(web.backend.mutations[0]?.args).toMatchObject({

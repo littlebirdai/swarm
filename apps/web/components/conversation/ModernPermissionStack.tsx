@@ -11,6 +11,7 @@ import {
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ModernAskCard } from "./ModernAsk";
+import { OptionKeyBadge } from "../option-key-badge";
 
 function Preview({ text }: { text?: string }) {
   if (!text) return null;
@@ -90,6 +91,7 @@ export function ModernPermissionStack<PId extends string>({
   onAlwaysAllow,
   onApproveAll,
   onDenyAll,
+  numbered = false,
 }: {
   pending: PermissionViewItem<PId>[];
   inflight: ReadonlySet<string>;
@@ -98,6 +100,7 @@ export function ModernPermissionStack<PId extends string>({
   onAlwaysAllow?: (id: PId) => void;
   onApproveAll: () => void;
   onDenyAll: () => void;
+  numbered?: boolean;
 }) {
   const [denying, setDenying] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -138,6 +141,7 @@ export function ModernPermissionStack<PId extends string>({
               disabled={unavailable}
               onClick={() => onApprove(p._id)}
             >
+              {numbered && <OptionKeyBadge n={1} />}
               Approve
             </Button>
             {onAlwaysAllow && rules.length > 0 && (
@@ -150,6 +154,7 @@ export function ModernPermissionStack<PId extends string>({
                 onClick={() => onAlwaysAllow(p._id)}
                 className="max-w-full min-w-0"
               >
+                {numbered && <OptionKeyBadge n={2} />}
                 <span className="shrink-0">Always allow</span>
                 <span className="min-w-0 truncate font-mono text-meta text-sol-text-muted">
                   {rules.join(", ")}
@@ -163,6 +168,9 @@ export function ModernPermissionStack<PId extends string>({
               disabled={unavailable}
               onClick={() => setDenying(p._id)}
             >
+              {numbered && (
+                <OptionKeyBadge n={onAlwaysAllow && rules.length > 0 ? 3 : 2} />
+              )}
               Deny
             </Button>
           </div>
@@ -242,6 +250,7 @@ export function ModernPermissionStack<PId extends string>({
           onClick={onApproveAll}
           disabled={allBlocked}
         >
+          {numbered && <OptionKeyBadge n={1} />}
           Approve all
         </Button>
         <Button
@@ -251,6 +260,7 @@ export function ModernPermissionStack<PId extends string>({
           onClick={onDenyAll}
           disabled={allBlocked}
         >
+          {numbered && <OptionKeyBadge n={2} />}
           Deny all
         </Button>
       </div>

@@ -161,8 +161,8 @@ test("a plan waiting on approval shows its plan and the two provider decisions",
         (b) => [text(b), b.disabled],
       ),
     ).toEqual([
-      ["Approve plan", false],
-      ["Reject plan", false],
+      ["1Approve plan", false],
+      ["2Reject plan", false],
     ]);
   } finally {
     await web.close();

@@ -21,7 +21,8 @@ const card = {
 
 function button(container: HTMLElement, label: string) {
   const found = [...container.querySelectorAll("button")].find(
-    (candidate) => candidate.textContent?.trim() === label,
+    (candidate) =>
+      candidate.textContent?.trim().replace(/^[1-9]/, "") === label,
   );
   if (!found) throw new Error(`Button ${label} is missing`);
   return found;

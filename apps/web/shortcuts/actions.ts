@@ -21,7 +21,7 @@ import { isInboxRoute, isInboxSessionView } from "../lib/inboxRouting";
 import { overlayConversationId } from "../store/workspace";
 import { focusComposer } from "../lib/composerControl";
 import { isPeopleWindow } from "../lib/desktop";
-import { oldestBlocked } from "../lib/decisionQueue";
+import { oldestBlocked, TRIAGE_HREF } from "../lib/decisionQueue";
 import { useShortcutAction } from "./ShortcutProvider";
 import { useUndoWalk } from "../hooks/useUndoWalk";
 import { useTriageActions } from "../components/triage/useTriageActions";
@@ -171,6 +171,10 @@ export function useGlobalShortcutActions() {
   useShortcutAction(
     "session.jumpDecision",
     useCallback(() => jumpTo("decisions"), [jumpTo]),
+  );
+  useShortcutAction(
+    "inbox.triage",
+    useCallback(() => router.push(TRIAGE_HREF), [router]),
   );
   useShortcutAction(
     "session.jumpDone",

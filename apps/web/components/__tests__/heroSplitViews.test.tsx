@@ -55,14 +55,17 @@ describe("PermissionStackView", () => {
         </ConvexProvider>,
       );
       const view = renderToStaticMarkup(
-        <PermissionStackView
-          pending={list.filter((p: any) => p.status === "pending")}
-          inflight={new Set()}
-          onApprove={noop}
-          onDeny={noop}
-          onApproveAll={noop}
-          onDenyAll={noop}
-        />,
+        <div className="contents" data-numbered-options>
+          <PermissionStackView
+            pending={list.filter((p: any) => p.status === "pending")}
+            inflight={new Set()}
+            onApprove={noop}
+            onDeny={noop}
+            onApproveAll={noop}
+            onDenyAll={noop}
+            numbered
+          />
+        </div>,
       );
       expect(container).toBe(view);
     });
