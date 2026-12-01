@@ -14,8 +14,7 @@ import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
 } from "@codecast/edge-contract";
-import traces from "../../../tests/models/fixtures/ownedsessionlifecycle-traces.json";
-import { modelOnlyActions } from "../../../tests/models/trace-cases";
+import traces from "./owned-lifecycle-traces.json";
 import { asUser } from "../test-helpers/database.testkit";
 import {
   device,
@@ -37,10 +36,10 @@ import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
 import { sessionStartOf, syncSessionStart } from "./lib/sessionStarts";
 
-type ModelState = Record<string, unknown>;
+type TraceState = Record<string, unknown>;
 type Trace = {
-  initial: ModelState;
-  steps: { action: string; state: ModelState }[];
+  initial: TraceState;
+  steps: { action: string; state: TraceState }[];
 };
 type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
 type MoveFixture = Awaited<ReturnType<typeof moveDriverFixture>>;
@@ -53,7 +52,7 @@ const ownedHandle =
     approvalPolicy: "on-request",
   });
 const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
-const modelOnly = new Set<string>(modelOnlyActions.OwnedSessionLifecycle);
+const observationSteps = new Set(["OrphanExit", "ReapOldChild", "SwitchBegin"]);
 const promptId = "replay-prompt";
 
 beforeEach(() => {
@@ -192,20 +191,20 @@ function project(f: Fixture) {
   });
 }
 
-function expected(model: ModelState) {
+function expected(state: TraceState) {
   return {
-    conv: model.conv,
-    epoch: model.epoch,
-    admission: model.admission,
-    bstate: model.bstate,
-    leaseHolder: model.leaseHolder === "none" ? "none" : "pilot",
-    msg: model.msg,
-    ...(model.msg === "none" ? {} : { msgEpoch: model.msgEpoch }),
-    openTurn: model.openTurn,
-    prompt: model.prompt,
-    takeover: model.takeover,
-    restartReqs: model.restartReqs,
-    reconciled: model.reconciled,
+    conv: state.conv,
+    epoch: state.epoch,
+    admission: state.admission,
+    bstate: state.bstate,
+    leaseHolder: state.leaseHolder === "none" ? "none" : "pilot",
+    msg: state.msg,
+    ...(state.msg === "none" ? {} : { msgEpoch: state.msgEpoch }),
+    openTurn: state.openTurn,
+    prompt: state.prompt,
+    takeover: state.takeover,
+    restartReqs: state.restartReqs,
+    reconciled: state.reconciled,
   };
 }
 
@@ -378,7 +377,7 @@ function replay(trace: Trace, moving: boolean) {
 
     const transitions: Record<
       string,
-      ((before: ModelState, after: ModelState) => Promise<unknown>) | null
+      ((before: TraceState, after: TraceState) => Promise<unknown>) | null
     > = {
       ClaimStart: async (before) => {
         claimedEpoch = (await head())!.current_epoch;
@@ -727,7 +726,7 @@ function replay(trace: Trace, moving: boolean) {
     let before = trace.initial;
     for (const [index, { action, state }] of trace.steps.entries()) {
       const step = transitions[action];
-      expect(modelOnly.has(action), action).toBe(step === undefined);
+      expect(observationSteps.has(action), action).toBe(step === undefined);
       if (step) await step(before, state);
       expect(await project(f), `${index + 1} ${action}`).toEqual(
         expected(state),

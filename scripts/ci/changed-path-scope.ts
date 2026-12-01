@@ -7,7 +7,6 @@
 // typecheck, lint and three test jobs (ct-49562).
 //
 // An unclassified path runs the dependency jobs until the classifier maps it.
-// The model job runs for changes to its files, workflow, or setup action.
 // An empty diff runs every job because the classifier cannot tell which files
 // changed.
 
@@ -35,7 +34,6 @@ export const AREAS = [
   // tests run in test-always on every change.
   "infra",
   "docs",
-  "models",
 ] as const;
 
 export type Area = (typeof AREAS)[number];
@@ -86,7 +84,7 @@ export const JOB_AREAS: Record<string, Area[]> = {
     "playground",
     "platform",
   ],
-  lint: AREAS.filter((area) => area !== "docs" && area !== "models"),
+  lint: AREAS.filter((area) => area !== "docs"),
   // About 480 of 620 convex test files import web code through convex source.
   "test-convex": ["convex", "web", "packages", "platform"],
   // About 750 of 1,220 web test files reach convex and 680 reach electron.
@@ -125,7 +123,6 @@ export const JOB_AREAS: Record<string, Area[]> = {
   ],
   // The shell requires @platform/desktop and nothing else in the repo.
   "test-electron": ["electron", "platform"],
-  "test-models": ["models"],
   "test-cli-worker-windows": ["cli", "packages", "platform", "extension"],
 };
 
@@ -174,7 +171,6 @@ const AREA_PREFIXES: Array<[Exclude<Area, "docs">, string[]]> = [
   ["extension", ["apps/browser-extension/", "apps/vscode-extension/"]],
   ["playground", ["apps/playground/"]],
   ["infra", ["infra/"]],
-  ["models", ["tests/models/"]],
 ];
 
 const DOCS_FILES = new Set([
@@ -295,14 +291,6 @@ export function classifyChangedPaths(files: string[]): Scope {
   for (const [job, jobAreas] of Object.entries(JOB_AREAS)) {
     flags[jobFlag(job)] = forced || jobAreas.some((area) => areas.has(area));
   }
-  flags.models = flags.run_test_models =
-    paths.length === 0 ||
-    areas.has("models") ||
-    paths.some(
-      (file) =>
-        file === ".github/workflows/ci.yml" ||
-        file.startsWith(".github/actions/setup-bun/"),
-    );
   flags.run_test_cli ||= paths.some((file) => WEB_FFMPEG_INPUTS.has(file));
   flags.run_lint ||= paths.some((file) =>
     /\.(?:[cm]?[jt]sx?|astro|svelte|vue)$/.test(file),

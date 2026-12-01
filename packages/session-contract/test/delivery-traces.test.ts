@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import traces from "../../../tests/models/fixtures/delivery-traces.json";
-import { modelOnlyActions } from "../../../tests/models/trace-cases";
+import traces from "./delivery-traces.json";
 import { sessionMachine, type SessionFact } from "../src/session-machine";
 import { event, pending, request as firstRequest } from "./fixtures";
+
+const observationSteps = new Set(["Apply", "DaemonRestarts", "Done", "Parked"]);
 
 type State = (typeof traces)["own-retry"]["initial"];
 
@@ -136,7 +137,7 @@ for (const [name, trace] of Object.entries(traces)) {
       Parked: null,
     };
 
-    function compare(model: State, action: string) {
+    function compare(state: State, action: string) {
       const status = {
         waiting: "pending",
         claimed: "claimed",
@@ -144,15 +145,15 @@ for (const [name, trace] of Object.entries(traces)) {
         delivered: "delivered",
         ambiguous: "ambiguous",
       } as const;
-      let expected = status[model.st as keyof typeof status];
-      if (model.pEpoch !== 0 && model.pEpoch < model.epoch) {
-        expected = model.st === "claimed" ? "pending" : "ambiguous";
+      let expected = status[state.st as keyof typeof status];
+      if (state.pEpoch !== 0 && state.pEpoch < state.epoch) {
+        expected = state.st === "claimed" ? "pending" : "ambiguous";
       }
 
       const row = reducer.inbox.find((entry) => entry.delivery_id === id);
       if (
         action === "Correlate" ||
-        (action === "Supersede" && model.st === "delivered")
+        (action === "Supersede" && state.st === "delivered")
       ) {
         expect(row?.status, action).toBe("correlated-delivered");
       }
@@ -164,11 +165,11 @@ for (const [name, trace] of Object.entries(traces)) {
           ? row.attempts.at(-1)?.run
           : 0;
       expect(permit, action).toBe(
-        model.pEpoch === model.epoch ? model.pEpoch : 0,
+        state.pEpoch === state.epoch ? state.pEpoch : 0,
       );
-      expect(reducer.run, action).toBe(model.epoch);
+      expect(reducer.run, action).toBe(state.epoch);
       expect(reducer.runStatus, action).toBe(
-        model.host === 0 ? "stopped" : "ready",
+        state.host === 0 ? "stopped" : "ready",
       );
     }
 
@@ -178,7 +179,7 @@ for (const [name, trace] of Object.entries(traces)) {
       expect(Object.hasOwn(transitions, action)).toBe(true);
       const previousFactCount = factCount;
       const shouldDriveCode =
-        !modelOnlyActions.Delivery.includes(action) &&
+        !observationSteps.has(action) &&
         (action !== "Supersede" ||
           (before.st === "started" && state.st !== "ambiguous"));
       transitions[action as keyof typeof transitions]?.(before, state);

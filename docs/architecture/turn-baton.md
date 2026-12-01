@@ -113,19 +113,14 @@ and run the same key cases through the [edge routes](../../apps/server/convex/ed
 Compare transaction metrics with a run that lacks the capability. Add a two-sender case that
 checks both delivery order and the persisted inbox sequences.
 
-## What the models check
+## Delivery rules
 
-[TurnBaton](../../tests/models/TurnBaton.tla) checks one steer in flight,
-holder-only start, no intrusion, and no duplicate delivery. Its
-`SendWhileHolding` transition can send a holder's waiting message while a
-different sender waits. Removing the takeover guard permits an intrusion.
-[CoSteer](../../tests/models/CoSteer.tla) makes queue eligible only between
-turns and lets a holder steer during a turn. Neither model assigns server
-sequence numbers. They support choosing among eligible messages. The
-oldest-eligible rule and preservation of earlier gaps need kernel tests.
-[Delivery](../../tests/models/Delivery.tla) checks the permit and epoch
-rules. [FencedTakeover](../../tests/models/FencedTakeover.tla) checks when
-the holder can change after a start.
-[LoneJoin](../../tests/models/LoneJoin.tla) keeps the turn converted after
-the holder's lease lapses. Its `GoneHolderFreesBaton` property depends on
-the starter's implied right staying unavailable for that turn instance.
+Only the baton holder can start a steer, and only one steer can be in flight.
+Queued messages are eligible between turns. During a turn, the holder can
+steer while queued messages wait. The server chooses the oldest eligible
+message and preserves any earlier sequence gap.
+
+After a steer starts, settlement uses the admission recorded for that
+attempt, even if the baton changes hands. Once a lone turn converts, the
+starter's implied right stays unavailable for that turn even after the
+holder's lease expires.
