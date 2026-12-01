@@ -16,8 +16,8 @@ import { fixtureRows } from "../test-helpers/rows.testkit";
 
 async function assertDenied(client: any, scope_key: string) {
   expect(
-    (await client.query(api.syncLog.getHeads, { scopes: [scope_key] })).heads,
-  ).toEqual([]);
+    (await client.query(api.syncLog.getHeads, { scopes: [scope_key] })).h,
+  ).toEqual([null]);
   const range = await client.query(api.syncLog.getRange, {
     scope_key,
     from: 0,
@@ -131,7 +131,7 @@ describe("interest scopes never widen workspace access", () => {
     const outsiderHeads = await outsiderClient.query(api.syncLog.getHeads, {
       scopes: setup.scopesToSeed,
     });
-    expect(outsiderHeads.heads).toEqual([]);
+    expect(outsiderHeads.h).toEqual(setup.scopesToSeed.map(() => null));
 
     for (const scope_key of setup.scopesToSeed) {
       await assertDenied(outsiderClient, scope_key);
@@ -141,11 +141,16 @@ describe("interest scopes never widen workspace access", () => {
     const teammateHeads = await teammateClient.query(api.syncLog.getHeads, {
       scopes: setup.scopesToSeed,
     });
-    expect(teammateHeads.heads.map((h) => h.scope_key)).toEqual([
-      `team:${setup.team}`,
-      `dir:${setup.team}`,
-      `project:${setup.teamProj}`,
-      `channel:${setup.pubChan}`,
+    expect(teammateHeads.h).toEqual([
+      [1, 0],
+      null,
+      [1, 0],
+      [1, 0],
+      null,
+      null,
+      null,
+      [1, 0],
+      null,
     ]);
 
     for (const forbidden of [
@@ -161,15 +166,13 @@ describe("interest scopes never widen workspace access", () => {
     const unauthHeads = await t.query(api.syncLog.getHeads, {
       scopes: [`project:${setup.teamProj}`],
     });
-    expect(unauthHeads).toEqual({ heads: [], a: 0 });
+    expect(unauthHeads).toEqual({ a: 0, v: 1, h: [] });
 
     const authHeads = await teammateClient.query(api.syncLog.getHeads, {
       scopes: [`project:${setup.teamProj}`],
     });
     expect(authHeads.a).toBe(1);
-    expect(authHeads.heads.map((h) => h.scope_key)).toEqual([
-      `project:${setup.teamProj}`,
-    ]);
+    expect(authHeads.h).toEqual([[1, 0]]);
   });
 
   test("rows stamped with private workspace inside an accessible interest scope are projected as delete without cargo and hidden from entity queries", async () => {
@@ -303,10 +306,10 @@ describe("interest scopes never widen workspace access", () => {
     const byIdsPlans = await teammateClient.query(api.plans.webGetByIds, {
       ids: [String(setup.privatePlan)],
     });
-    expect(byIdsPlans).toEqual([]);
+    expect(byIdsPlans).toEqual({ status: "ok", plans: [] });
   });
 
-  test("caps and dedupes getHeads scopes, rejects forged and unauthenticated calls, and isolates channel workspace and kind checks", async () => {
+  test("caps and aligns getHeads scopes, rejects forged and unauthenticated calls, and isolates channel workspace and kind checks", async () => {
     const t = serverTest();
     const setup = await t.run(async (ctx) => {
       const rows = fixtureRows(ctx.db, "interest-bounds-channels");
@@ -387,10 +390,12 @@ describe("interest scopes never widen workspace access", () => {
         team_id: teamA,
         name: "priv",
         kind: "private",
-        workspace: `restricted:priv`,
         created_by: owner,
         created_at: 1,
         updated_at: 1,
+      });
+      await ctx.db.patch(privChan, {
+        workspace: `restricted:${teamA}:${privChan}`,
       });
       await ctx.db.insert("chat_channel_members", {
         channel_id: privChan,
@@ -420,16 +425,16 @@ describe("interest scopes never widen workspace access", () => {
     const unauthHeads = await t.query(api.syncLog.getHeads, {
       scopes: [`dir:${setup.teamA}`, `channel:${setup.agentsChan}`],
     });
-    expect(unauthHeads.heads).toEqual([]);
+    expect(unauthHeads.h).toEqual([]);
     const unauthRange = await t.query(api.syncLog.getRange, {
       scope_key: `dir:${setup.teamA}`,
       from: 0,
       limit: 10,
     });
-    expect(unauthRange.actions).toEqual([]);
+    expect(unauthRange).toEqual({ status: "unauthenticated" });
 
     const memberAClient = asUser(t, setup.teammateA);
-    const deduped = await memberAClient.query(api.syncLog.getHeads, {
+    const aligned = await memberAClient.query(api.syncLog.getHeads, {
       scopes: [
         `dir:${setup.teamA}`,
         `dir:${setup.teamA}`,
@@ -437,9 +442,11 @@ describe("interest scopes never widen workspace access", () => {
         `channel:${setup.agentsChan}`,
       ],
     });
-    expect(deduped.heads.map((h) => h.scope_key)).toEqual([
-      `dir:${setup.teamA}`,
-      `channel:${setup.agentsChan}`,
+    expect(aligned.h).toEqual([
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
     ]);
 
     const overCap = Array.from(
@@ -470,9 +477,7 @@ describe("interest scopes never widen workspace access", () => {
         `channel:${setup.privChan}`,
       ],
     });
-    expect(memberAHeads.heads.map((h) => h.scope_key)).toEqual([
-      `channel:${setup.agentsChan}`,
-    ]);
+    expect(memberAHeads.h).toEqual([null, null, [0, 0], null]);
 
     await t.run(async (ctx) => {
       const chan = await ctx.db.get(setup.unknownKindChan);
@@ -499,9 +504,7 @@ describe("interest scopes never widen workspace access", () => {
     const memberBHeads = await memberBClient.query(api.syncLog.getHeads, {
       scopes: [`channel:${setup.mismatchChan}`],
     });
-    expect(memberBHeads.heads.map((h) => h.scope_key)).toEqual([
-      `channel:${setup.mismatchChan}`,
-    ]);
+    expect(memberBHeads.h).toEqual([[0, 0]]);
 
     const membershipId = await t.run(async (ctx) => {
       return await ctx.db.insert("chat_channel_members", {
@@ -514,9 +517,7 @@ describe("interest scopes never widen workspace access", () => {
     const joinedHeads = await memberAClient.query(api.syncLog.getHeads, {
       scopes: [`channel:${setup.privChan}`],
     });
-    expect(joinedHeads.heads.map((h) => h.scope_key)).toEqual([
-      `channel:${setup.privChan}`,
-    ]);
+    expect(joinedHeads.h).toEqual([[0, 0]]);
     const joinedRange = await memberAClient.query(api.syncLog.getRange, {
       scope_key: `channel:${setup.privChan}`,
       from: 0,
@@ -586,7 +587,7 @@ describe("interest scopes never widen workspace access", () => {
         setup.teammate,
         [`session:${setup.conv}`, `dir:${setup.team}`],
       );
-      expect([...resolved.scopes]).toEqual([`dir:${setup.team}`]);
+      expect(resolved.scopes).toEqual([null, `dir:${setup.team}`]);
     });
     expect(readTables.has("conversations")).toBe(false);
 
@@ -615,9 +616,7 @@ describe("interest scopes never widen workspace access", () => {
         scopes: [`session:${setup.conv}`, `dir:${setup.team}`],
       },
     );
-    expect(deniedSessionHeads.heads).toEqual([
-      { scope_key: `dir:${setup.team}`, position: 0, floor: 0 },
-    ]);
+    expect(deniedSessionHeads.h).toEqual([null, [0, 0]]);
 
     const task = await ownerClient.mutation(api.taskCreate.create, {
       api_token: "owner-tok",
@@ -631,9 +630,7 @@ describe("interest scopes never widen workspace access", () => {
     const headsAfterTask = await teammateClient.query(api.syncLog.getHeads, {
       scopes: [`dir:${setup.team}`],
     });
-    expect(headsAfterTask.heads).toEqual([
-      { scope_key: `dir:${setup.team}`, position: 1, floor: 0 },
-    ]);
+    expect(headsAfterTask.h).toEqual([[1, 0]]);
 
     await ownerClient.mutation(api.conversationPrivacy.setPrivacyBySessionId, {
       session_id: "sess-react-1",

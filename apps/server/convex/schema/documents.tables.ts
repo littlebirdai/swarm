@@ -100,6 +100,7 @@ export const documentTables = {
     updated_at: v.number(),
     archived_at: v.optional(v.number()),
   })
+    .index("by_home_scope", ["home_scope"])
     .index("by_user_id", ["user_id"])
     .index("by_user_updated", ["user_id", "updated_at"])
     // A doc-level write a client made under the placeholder id (a rename before the create answered).

@@ -6,7 +6,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { inboxEpoch } from "@codecast/inbox/inboxProjection";
 import { isClosedSession } from "@codecast/inbox/closedSession";
-import { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { requireSessionCommandTarget } from "./daemonCommandUtils";
 import {
@@ -485,8 +485,11 @@ export const getInboxSessionsByIds = query({
   args: { ids: v.array(v.string()) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { sessions: [] };
-    return collectInboxSessionsByIds(ctx, userId, args.ids);
+    if (!userId) return { status: "unauthenticated" } as const;
+    return {
+      status: "ok",
+      ...(await collectInboxSessionsByIds(ctx, userId, args.ids)),
+    } as const;
   },
 });
 
@@ -496,21 +499,27 @@ export async function collectInboxSessionsByIds(
   userId: Id<"users">,
   ids: string[],
 ) {
+  const rows: Doc<"conversations">[] = [];
+  for (const raw of ids.slice(0, 300)) {
+    const id = ctx.db.normalizeId("conversations", raw);
+    const conversation = id && (await ctx.db.get(id));
+    if (conversation) rows.push(conversation);
+  }
+  return { sessions: await enrichScopeSessions(ctx, userId, rows) };
+}
+
+export async function enrichScopeSessions(
+  ctx: { db: any },
+  userId: Id<"users">,
+  rows: Doc<"conversations">[],
+) {
   const now = inboxEpoch(Date.now());
   const getDoc = makeMemoGet(ctx);
   const sessions: any[] = [];
-  for (const raw of ids.slice(0, 300)) {
-    const id = ctx.db.normalizeId("conversations", raw);
-    if (!id) continue;
-    const conv = await ctx.db.get(id);
-    if (!conv) continue;
-    // The runner, or an owner (session_owners) — the same admission the scan's
-    // owned window applies, so a replica can heal an assigned row it missed.
-    // The owner seat is stamped so the client's foreign-row rule keeps it.
-    // One owner-row read gives admission, owned_by_me and assigned_ping.
-    const myOwnerRow = await sessionOwnerRow(ctx, conv._id, userId);
-    if (conv.user_id.toString() !== userId.toString() && !myOwnerRow) continue;
+  for (const conv of rows) {
     if (conv.status !== "active" && conv.status !== "completed") continue;
+    const myOwnerRow = await sessionOwnerRow(ctx, conv._id, userId);
+    if (conv.user_id !== userId && !myOwnerRow) continue;
     const { row } = await enrichInboxSessionRow(
       ctx,
       conv,
@@ -524,7 +533,7 @@ export async function collectInboxSessionsByIds(
     stripInboxLiveness(row);
     sessions.push(row);
   }
-  return { sessions };
+  return sessions;
 }
 
 export const dismissFromInbox = mutation({

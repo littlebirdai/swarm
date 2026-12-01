@@ -1,3 +1,4 @@
+import { scopedFetchByIds } from "./data";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
@@ -297,17 +298,10 @@ export const webGetByIds = query({
   args: { ids: v.array(v.string()) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { items: [] };
-    const result: any[] = [];
-    for (const raw of args.ids.slice(0, 300)) {
-      const id = ctx.db.normalizeId("tasks", raw);
-      if (!id) continue;
-      const task = await ctx.db.get(id);
-      if (!task || !(await canAccessTask(ctx, userId, task))) continue;
-      result.push(task);
-    }
-    await enrichTasks(ctx, userId, result);
-    return { items: result };
+    if (!userId) return { status: "unauthenticated" } as const;
+    const result = await scopedFetchByIds(ctx, "tasks", userId, args.ids);
+    await enrichTasks(ctx, userId, result, { includeComments: false });
+    return { status: "ok", items: result } as const;
   },
 });
 

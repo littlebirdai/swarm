@@ -20,7 +20,7 @@ import {
 } from "./_generated/server";
 import { makeChangeTrackedDb } from "./changeLog";
 import { makePrincipalViewTrackedDb } from "./principalViewRevisions";
-import { makeSyncAckCollector, type SyncAckPosition } from "./syncLog";
+import { makeSyncAckCollector, type SyncAckPosition } from "./sync-log-state";
 import { attachSyncOutbox } from "./syncOutboxWriter";
 import { makeLifecycleEventDb } from "./lifecycleEvents";
 import { makeSessionStartsDb } from "./lib/sessionStarts";

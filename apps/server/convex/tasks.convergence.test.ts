@@ -196,18 +196,20 @@ describe("tasks: one row, every channel", () => {
     { workspace: "team", team_id: TEAM } as const,
     { workspace: "personal" } as const,
   ]) {
-    test(`${scope.workspace} floor, crawl and byIds write each row the same way`, async () => {
+    test(`${scope.workspace} floor and crawl agree with the thin byIds row`, async () => {
       const { list, crawl, refetch, ids } = await channels(scope);
       expect(ids.length).toBeGreaterThan(0);
       expect(Object.keys(crawl).sort()).toEqual([...ids].sort());
       for (const id of ids) {
-        expect(refetch[id]).toEqual(list[id]);
+        const { comments, ...thin } = list[id];
+        expect(Array.isArray(comments)).toBe(true);
+        expect(refetch[id]).toEqual(thin);
         expect(crawl[id]).toEqual(list[id]);
       }
     });
   }
 
-  test("every channel carries comments, oldest first, with session_info only where the viewer can read the session", async () => {
+  test("legacy list pages carry comments, oldest first, with session_info only where the viewer can read the session", async () => {
     const { list } = await channels({ workspace: "team", team_id: TEAM });
     expect(list.k_quiet.comments).toEqual([]);
     const comments = list.k_team.comments;

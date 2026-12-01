@@ -261,7 +261,7 @@ apps/server/convex/changesQueries.ts 850
 apps/server/convex/changesWeek.ts 950
 apps/server/convex/chat.sessionReads.test.ts 1200
 apps/server/convex/chat.test.ts 8100
-apps/server/convex/chat.ts 6250
+apps/server/convex/chat.ts 6150
 apps/server/convex/cleanup.ts 850
 apps/server/convex/cloud.test.ts 1450
 apps/server/convex/cloud.ts 1550
@@ -413,7 +413,6 @@ apps/server/convex/sources/replayRest.ts 1150
 apps/server/convex/sources/sentry.test.ts 1750
 apps/server/convex/sources/sentry.ts 1200
 apps/server/convex/spawn.ts 950
-apps/server/convex/syncLog.ts 900
 apps/server/convex/taskLinks.ts 1050
 apps/server/convex/taskWaits.ts 1400
 apps/server/convex/teamBilling.test.ts 950
@@ -421,7 +420,6 @@ apps/server/convex/teamKit.ts 950
 apps/server/convex/teamSuggestions.test.ts 1350
 apps/server/convex/teams.ts 1850
 apps/server/convex/threads.test.ts 1400
-apps/server/convex/threads.ts 850
 apps/server/convex/titleGeneration.test.ts 850
 apps/server/convex/titleGeneration.ts 950
 apps/server/convex/tokenConnectors.test.ts 850

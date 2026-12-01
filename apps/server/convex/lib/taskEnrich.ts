@@ -82,6 +82,7 @@ export async function enrichTasks(
   ctx: any,
   userId: Id<"users">,
   result: any[],
+  { includeComments = true } = {},
 ): Promise<any[]> {
   const allUserIds = new Set<string>();
   for (const t of result) {
@@ -182,17 +183,19 @@ export async function enrichTasks(
   // the same row. Every caller is one-shot (webList is the E8 bootstrap floor,
   // the crawl and byIds are convex.query calls), so the conversation reads the
   // session_info join makes re-run nothing. One cache serves the whole list.
-  const sessionInfo: CommentSessionCache = new Map();
-  await Promise.all(
-    result.map(async (t) => {
-      t.comments = await taskCommentsWithSessionInfo(
-        ctx,
-        t._id,
-        userId,
-        sessionInfo,
-      );
-    }),
-  );
+  if (includeComments) {
+    const sessionInfo: CommentSessionCache = new Map();
+    await Promise.all(
+      result.map(async (t) => {
+        t.comments = await taskCommentsWithSessionInfo(
+          ctx,
+          t._id,
+          userId,
+          sessionInfo,
+        );
+      }),
+    );
+  }
 
   for (const t of result) {
     t.creator = userMap.get(t.user_id.toString()) || null;

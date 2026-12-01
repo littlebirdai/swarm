@@ -6,6 +6,7 @@ export const syncOutboxTables = {
     scope_key: v.string(),
     entity_type: v.string(),
     entity_id: v.string(),
+    parent_id: v.optional(v.string()),
     revision: v.number(),
     delivered_revision: v.number(),
     position: v.number(),

@@ -182,6 +182,7 @@ export const chatTables = {
     // list includes replies carrying this flag, and nothing else changes: the
     // row still lives in its thread, still counts in the rollup.
     broadcast: v.optional(v.boolean()),
+    timeline: v.optional(v.boolean()),
     // The author. For an anchor's reply this is the anchor's `bot_user_id`.
     user_id: v.id("users"),
     author_kind: v.optional(v.union(v.literal("user"), v.literal("agent"))),
@@ -368,6 +369,7 @@ export const chatTables = {
     // toggle). Absent means "follow the link's rules".
     sync_local_only: v.optional(v.boolean()),
   })
+    .index("by_channel_timeline", ["channel_id", "timeline", "created_at"])
     .index("by_channel_created", ["channel_id", "created_at"])
     // A sender's newest lines across the team: chat search's "from:@person"
     // with no words.

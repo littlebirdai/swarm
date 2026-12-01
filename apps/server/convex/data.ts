@@ -1,3 +1,4 @@
+import { accessStampFor, heldKeysFor } from "./lib/accessKeys";
 import { Id } from "./_generated/dataModel";
 import {
   resolveTeamForPath,
@@ -694,4 +695,37 @@ function wrapProjectQuery(inner: any, projectPath: string): any {
     },
   });
   return wrap(inner);
+}
+
+export async function scopeAllowsWorkRow(
+  ctx: { db: any },
+  table: "tasks" | "plans" | "docs" | "projects",
+  row: any,
+  userId: Id<"users">,
+  heldKeys: ReadonlySet<string>,
+) {
+  return authorizedFor(
+    await accessStampFor(ctx, table, row),
+    String(userId),
+    heldKeys,
+  );
+}
+
+export async function scopedFetchByIds<
+  T extends "tasks" | "plans" | "docs" | "projects",
+>(
+  ctx: { db: import("./_generated/server").DatabaseReader },
+  table: T,
+  userId: Id<"users">,
+  ids: readonly string[],
+) {
+  const heldKeys = await heldKeysFor(ctx, userId);
+  const rows: import("./_generated/dataModel").Doc<T>[] = [];
+  for (const raw of ids.slice(0, 300)) {
+    const id = ctx.db.normalizeId(table, raw);
+    const row = id ? await ctx.db.get(id) : null;
+    if (row && (await scopeAllowsWorkRow(ctx, table, row, userId, heldKeys)))
+      rows.push(row);
+  }
+  return rows;
 }

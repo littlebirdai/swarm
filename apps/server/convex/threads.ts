@@ -1,3 +1,4 @@
+import { authorsFor, threadSummariesFor } from "./lib/chat-read-rows";
 // The Threads inbox: every conversation the caller is part of, across chat
 // threads, session comment threads and task comment streams, newest activity
 // first, with per-thread unread. One table (thread_reads), one query, one
@@ -27,12 +28,7 @@ import { getAuthenticatedUserId } from "./pendingMessages";
 import { isLiveVoiceRow, isSilentAgentRow } from "@codecast/chat";
 import { parseCommentThreadRootKey } from "@codecast/comments";
 import { plainPreview } from "./chatText";
-import {
-  authorsFor,
-  readChannel,
-  requireCaller,
-  threadSummariesFor,
-} from "./chat";
+import { readChannel, requireCaller } from "./chat";
 import { THREAD_UNREAD_SCAN, threadUnreadFor } from "./lib/chatReadState";
 import { isInCommentThread } from "./comments";
 import { listConversationComments } from "./commentStore";

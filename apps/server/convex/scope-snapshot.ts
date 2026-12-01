@@ -1,0 +1,295 @@
+import { wireBytes } from "./lib/convex-wire";
+import { headFor } from "./sync-head-state";
+import type { QueryCtx } from "./_generated/server";
+import { enrichScopeDocs } from "./docs";
+import { enrichScopeSessions } from "./inboxShelves";
+import { admitsChatMessage } from "./lib/channel-sync";
+import { chatExtraFor } from "./lib/chat-read-rows";
+import { enrichTasks } from "./lib/taskEnrich";
+import { scopePlanEnricher } from "./lib/plan-liveness";
+import {
+  authorizeScopeRead,
+  restartScopeRead,
+  SNAPSHOT_PROTOCOL,
+  type ScopeRequest,
+  isPosition,
+} from "./scope-protocol";
+import {
+  SNAPSHOT_MAX_BYTES,
+  snapshotScanBudget,
+  SnapshotScanLimit,
+} from "./scope-snapshot-budget";
+import { scopeAllowsWorkRow } from "./data";
+
+const DAY = 24 * 60 * 60 * 1000;
+const CHANNEL_WINDOW = 500;
+const WORK = ["projects", "tasks", "docs", "plans"] as const;
+const TABLES = {
+  dir: WORK,
+  project: ["tasks", "docs", "plans"],
+  user: [...WORK, "assigned_tasks", "conversations", "session_owners"],
+  channel: ["chat_timeline"],
+} as const;
+type Kind = keyof typeof TABLES;
+type Table = (typeof TABLES)[Kind][number];
+type Cursor = {
+  t: number;
+  c: number | null;
+  s: string[];
+  n: number;
+  w: number | null;
+};
+type Extra = Awaited<ReturnType<typeof chatExtraFor>>;
+type Page = { table: Table; rows: any[]; extra?: Extra };
+
+function validCursor(value: unknown, kind: Kind): value is Cursor {
+  if (!value || typeof value !== "object") return false;
+  const { t, c, s, n, w } = value as Cursor;
+  if (!isPosition(t) || t >= TABLES[kind].length) return false;
+  if (c !== null && !Number.isFinite(c)) return false;
+  if (
+    !Array.isArray(s) ||
+    !s.every((id) => typeof id === "string" && id.length <= 64) ||
+    new Set(s).size !== s.length ||
+    (c === null) !== (s.length === 0)
+  )
+    return false;
+  if (!isPosition(n) || n >= CHANNEL_WINDOW || (kind !== "channel" && n !== 0))
+    return false;
+  return kind === "user" ? Number.isFinite(w) : w === null;
+}
+
+function source(
+  db: any,
+  table: Table,
+  kind: Kind,
+  scope: string,
+  id: string,
+  cursor: Cursor,
+) {
+  const timeline = table === "chat_timeline";
+  const key = timeline ? "created_at" : "_creationTime";
+  const tableName = timeline
+    ? "chat_messages"
+    : table === "assigned_tasks"
+      ? "tasks"
+      : table;
+  const index = timeline
+    ? "by_channel_timeline"
+    : table === "assigned_tasks"
+      ? "by_assignee"
+      : kind === "user"
+        ? "by_user_id"
+        : "by_home_scope";
+
+  return db
+    .query(tableName)
+    .withIndex(index, (q: any) => {
+      const range = timeline
+        ? q.eq("channel_id", id).eq("timeline", true)
+        : table === "assigned_tasks"
+          ? q.eq("assignee", id)
+          : kind === "user"
+            ? q.eq("user_id", id)
+            : q.eq("home_scope", scope);
+      if (cursor.c === null) return range;
+      return timeline ? range.lte(key, cursor.c) : range.gte(key, cursor.c);
+    })
+    .order(timeline ? "desc" : "asc") as AsyncIterable<any>;
+}
+
+function withRow(page: Page, row: any, extra?: Extra): Page {
+  if (!extra) return { ...page, rows: [...page.rows, row] };
+  const authors = new Map(
+    [...(page.extra?.authors ?? []), ...extra.authors].map((author) => [
+      author._id,
+      author,
+    ]),
+  );
+  return {
+    ...page,
+    rows: [...page.rows, row],
+    extra: {
+      authors: [...authors.values()],
+      reactions: [...(page.extra?.reactions ?? []), ...extra.reactions],
+      threads: [...(page.extra?.threads ?? []), ...extra.threads],
+    },
+  };
+}
+
+export async function readScopeSnapshot(
+  ctx: QueryCtx,
+  args: ScopeRequest & { after: unknown },
+) {
+  const access = await authorizeScopeRead(ctx, args);
+  if ("status" in access) return access;
+  const [scopeKind, id] = args.scope_key.split(":");
+  if (!Object.prototype.hasOwnProperty.call(TABLES, scopeKind))
+    return restartScopeRead(args.attempt);
+  const kind = scopeKind as Kind;
+  if (args.after !== null && !validCursor(args.after, kind))
+    return restartScopeRead(args.attempt);
+
+  const anchor =
+    args.after === null
+      ? ((await headFor(ctx.db, args.scope_key))?.position ?? 0)
+      : undefined;
+  let cursor: Cursor = args.after ?? {
+    t: 0,
+    c: null,
+    s: [],
+    n: 0,
+    w: kind === "user" ? Date.now() - 30 * DAY : null,
+  };
+  let windowFloor = cursor.w;
+  const pages: Page[] = [];
+  const budget = snapshotScanBudget(ctx);
+  const plans = scopePlanEnricher(budget.ctx, access.userId);
+  const ok = {
+    status: "ok",
+    v: SNAPSHOT_PROTOCOL,
+    attempt: args.attempt,
+    ...(anchor !== undefined ? { snapshotPosition: anchor } : {}),
+  } as const;
+  const reply = (
+    next: Cursor | null,
+    selected = pages,
+    floor = windowFloor,
+  ) => ({
+    ...ok,
+    pages: selected,
+    windowFloor: floor,
+    next,
+    done: next === null,
+  });
+
+  const admit = async (table: Table, row: any) => {
+    const measured = budget.ctx;
+    if (table === "chat_timeline") return admitsChatMessage(row) ? row : null;
+    if (table === "session_owners")
+      row = await measured.db.get("conversations", row.conversation_id);
+    if (table === "conversations" || table === "session_owners") {
+      if (!row || (row.status !== "active" && row.status !== "completed"))
+        return null;
+      const stamp = Math.max(
+        row.updated_at,
+        row._creationTime,
+        row.inbox_stashed_at ?? 0,
+        row.inbox_dismissed_at ?? 0,
+      );
+      return stamp >= cursor.w! ? row : null;
+    }
+    return (await scopeAllowsWorkRow(
+      measured,
+      table === "assigned_tasks" ? "tasks" : table,
+      row,
+      access.userId,
+      access.heldKeys,
+    ))
+      ? row
+      : null;
+  };
+
+  const shape = async (table: Table, row: any) => {
+    const measured = budget.ctx;
+    if (table === "chat_timeline")
+      return { row, extra: await chatExtraFor(measured, [row]) };
+    if (table === "conversations" || table === "session_owners") {
+      const [session] = await enrichScopeSessions(measured, access.userId, [
+        row,
+      ]);
+      return session ? { row: session } : null;
+    }
+    switch (table) {
+      case "tasks":
+      case "assigned_tasks":
+        return {
+          row: (
+            await enrichTasks(measured, access.userId, [{ ...row }], {
+              includeComments: false,
+            })
+          )[0],
+        };
+      case "docs":
+        return {
+          row: (
+            await enrichScopeDocs(measured, access.userId, [{ ...row }])
+          )[0],
+        };
+      case "plans":
+        return {
+          row: (await plans([row]))[0],
+        };
+      case "projects":
+        return { row };
+    }
+  };
+
+  while (cursor.t < TABLES[kind].length) {
+    const table = TABLES[kind][cursor.t];
+    const limit = table === "docs" ? 12 : table === "plans" ? 25 : 100;
+    let page: Page = { table, rows: [] };
+    const finish = (next: Cursor | null) =>
+      reply(next, page.rows.length ? [...pages, page] : pages);
+    for await (const raw of source(
+      ctx.db,
+      table,
+      kind,
+      args.scope_key,
+      id,
+      cursor,
+    )) {
+      const key =
+        table === "chat_timeline" ? raw.created_at : raw._creationTime;
+      if (key === cursor.c && cursor.s.includes(raw._id)) continue;
+      if (page.rows.length >= limit) return finish(cursor);
+      const startedEmpty = budget.empty();
+      let admitted;
+      let shaped: Awaited<ReturnType<typeof shape>>;
+      try {
+        budget.charge(raw);
+        admitted = await admit(table, raw);
+        shaped = admitted ? await shape(table, admitted) : null;
+        if (budget.exhausted()) throw new SnapshotScanLimit();
+      } catch (error) {
+        if (!(error instanceof SnapshotScanLimit)) throw error;
+        if (!startedEmpty || !admitted) return finish(cursor);
+        shaped = { row: { _id: admitted._id, partial: true } };
+      }
+      const n = cursor.n + Number(table === "chat_timeline" && !!shaped);
+      const next: Cursor = {
+        ...cursor,
+        c: key,
+        s: key === cursor.c ? [...cursor.s, raw._id] : [raw._id],
+        n,
+      };
+      if (shaped) {
+        const finalTimelineRow = n === CHANNEL_WINDOW;
+        const floor = finalTimelineRow ? key : windowFloor;
+        const continuation = finalTimelineRow ? null : next;
+        let prospective = withRow(page, shaped.row, shaped.extra);
+        if (
+          wireBytes(reply(continuation, [...pages, prospective], floor)) >
+          SNAPSHOT_MAX_BYTES
+        ) {
+          const single = withRow({ table, rows: [] }, shaped.row, shaped.extra);
+          if (
+            wireBytes(reply(continuation, [single], floor)) <=
+              SNAPSHOT_MAX_BYTES ||
+            page.rows.length ||
+            pages.length
+          )
+            return finish(cursor);
+          prospective = withRow(page, { _id: shaped.row._id, partial: true });
+        }
+        page = prospective;
+        windowFloor = floor;
+        if (finalTimelineRow) return finish(null);
+      }
+      cursor = next;
+    }
+    if (page.rows.length) pages.push(page);
+    cursor = { t: cursor.t + 1, c: null, s: [], n: 0, w: cursor.w };
+  }
+  return reply(null);
+}

@@ -3,7 +3,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { makeChangeTrackedDb } from "../changeLog";
 import { patchConversationVisibility } from "../lib/conversationVisibility";
-import { scopesForChange } from "../syncLog";
+import { scopesForChange } from "../sync-log-state";
 import {
   asUser,
   requireFixtureId,
@@ -391,10 +391,14 @@ describe("write-time home_scope and dual-write", () => {
       ).toBe(false);
 
       const conv = await ctx.db.get(setup.privConv);
-      await patchConversationVisibility({ db: ctx.db } as any, conv!, {
-        is_private: false,
-        team_visibility: "full",
-      });
+      await patchConversationVisibility(
+        { db: makeChangeTrackedDb(ctx.db) } as any,
+        conv!,
+        {
+          is_private: false,
+          team_visibility: "full",
+        },
+      );
       const recomputedTask = await ctx.db.get(setup.convTask);
       expect(recomputedTask?.workspace).toBe(`team:${setup.team}`);
       expect(recomputedTask?.home_scope).toBe(`dir:${setup.team}`);

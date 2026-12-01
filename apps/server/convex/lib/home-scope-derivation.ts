@@ -15,6 +15,7 @@ const DERIVED_HOME_TABLES: ReadonlySet<string> = new Set([
   "tasks",
   "docs",
   "plans",
+  "projects",
 ]);
 
 export function cargoDerivesHomeScope(

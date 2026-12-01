@@ -694,6 +694,7 @@ describe("a session reading its person's DMs", () => {
         created_at: 1,
         updated_at: 1,
       } as any);
+      await ctx.db.patch(id, { workspace: `restricted:${team}:${id}` });
       for (const u of [bot, jordan])
         await ctx.db.insert("chat_channel_members", {
           channel_id: id,
@@ -888,6 +889,7 @@ describe("a session reading its person's DMs", () => {
         created_at: 1,
         updated_at: 1,
       });
+      await ctx.db.patch(other, { workspace: `restricted:${team}:${other}` });
       for (const u of [ashot, jordan])
         await ctx.db.insert("chat_channel_members", {
           channel_id: other,
@@ -1087,6 +1089,7 @@ describe("a session reading its person's DMs", () => {
         created_at: 1,
         updated_at: 1,
       } as any);
+      await ctx.db.patch(id, { workspace: `restricted:${team}:${id}` });
       for (const u of [bot, jordan])
         await ctx.db.insert("chat_channel_members", {
           channel_id: id,
