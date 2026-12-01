@@ -5122,6 +5122,7 @@ export function SessionScreen({
   // loads the window around it.
   const {
     conversation: storeConversation,
+    accessDenied,
     hasMoreAbove: hookHasMoreAbove,
     isLoadingOlder: hookIsLoadingOlder,
     loadOlder: hookLoadOlder,
@@ -5139,20 +5140,23 @@ export function SessionScreen({
   // found"; until then the screen is honestly cold.
   const storeConv = storeConversation as ConversationData | null;
   const missingLookup = useMissingSessionLookup(
-    !storeConv && typeof id === "string" && isConvexId(id) ? id : null,
+    !accessDenied && !storeConv && typeof id === "string" && isConvexId(id)
+      ? id
+      : null,
   );
   useEffect(() => {
-    if (missingLookup.row)
+    if (!accessDenied && missingLookup.row)
       useInboxStore.getState().seedSession(missingLookup.row);
-  }, [missingLookup.row]);
+  }, [accessDenied, missingLookup.row]);
   const currentUserEmail = useInboxStore(
     (s) => s.currentUser?.email as string | undefined,
   );
   // null: the server will not hand it over (deleted, or private to someone
   // else). A failed lookup is also settled: nothing is known about the row, so
   // the screen says it couldn't load instead of spinning forever.
-  const conversation =
-    storeConv ?? (missingLookup.row === null ? null : undefined);
+  const conversation = accessDenied
+    ? null
+    : (storeConv ?? (missingLookup.row === null ? null : undefined));
   // Who this session is (its character, or its role): the header wears the
   // same face and name the inbox row does.
   const identityRow = useSessionIdentityRow(
