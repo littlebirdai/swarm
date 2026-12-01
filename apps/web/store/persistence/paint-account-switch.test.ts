@@ -283,3 +283,50 @@ test.each([
     }
   },
 );
+
+test("critical apply ignores out-of-scope rows and inbox seeds even when returned by storage", async () => {
+  const panel = await import("../desktop-panel-keys");
+  const scope = spyOn(panel, "desktopWindowKeys").mockReturnValue([
+    "settingsData",
+  ]);
+  const paint = spyOn(cacheStorage, "loadPaintCache").mockResolvedValue(null);
+  const read = spyOn(cacheStorage, "loadCache")
+    .mockResolvedValueOnce({
+      currentUser: { _id: "unexpected-user" },
+      liveInboxIdList: ["session"],
+      teamInboxIdSnapshot: { team_id: "team-id", ids: ["team-session"] },
+      settingsData: { panel: { _id: "panel" } },
+    })
+    .mockResolvedValue(null);
+  const hydrating = spyOn(cacheStorage, "setHydrating").mockImplementation(
+    () => {},
+  );
+  const state = {
+    tabs: [],
+    clientState: { ui: { inbox_scope: "team", active_team_id: "team-id" } },
+    liveInboxIds: new Set(),
+    teamInboxIds: new Set(),
+    _setIDBWrite() {},
+    _setOutbox() {},
+  };
+  const setState = mock((updates: object) => Object.assign(state, updates));
+  try {
+    await bootInboxPersistence(
+      { getState: () => state, setState } as unknown as Parameters<
+        typeof bootInboxPersistence
+      >[0],
+      () => 1,
+      () => "feed",
+      async () => false,
+    );
+    expect(read.mock.calls[0]?.[0]).toEqual(["settingsData"]);
+    expect(
+      setState.mock.calls.map(([updates]) => Object.keys(updates)),
+    ).toEqual([["settingsData"], ["clientStateInitialized"]]);
+  } finally {
+    scope.mockRestore();
+    paint.mockRestore();
+    read.mockRestore();
+    hydrating.mockRestore();
+  }
+});

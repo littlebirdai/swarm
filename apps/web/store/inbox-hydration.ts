@@ -706,6 +706,7 @@ export function bootInboxPersistence(
     ui: InboxStoreState["clientState"]["ui"],
   ) => "board" | "feed",
   ensureHydrated: (convId: string) => Promise<boolean>,
+  onComplete?: () => void,
 ): Promise<boolean | void> | undefined {
   if (PERSISTENCE_AVAILABLE) {
     const epoch = currentHydrationEpoch();
@@ -715,16 +716,23 @@ export function bootInboxPersistence(
       epoch,
       resolveInboxHome,
       ensureHydrated,
-    ).catch((error) => {
-      if (epoch !== currentHydrationEpoch()) return;
-      console.error(
-        "[store] IDB hydration failed; continuing with live-only state",
-        error,
-      );
-      cacheStorage.setHydrating(false);
-      useInboxStore.setState({ clientStateInitialized: true });
-    });
+    )
+      .catch((error) => {
+        if (epoch !== currentHydrationEpoch()) return false;
+        console.error(
+          "[store] IDB hydration failed; continuing with live-only state",
+          error,
+        );
+        cacheStorage.setHydrating(false);
+        useInboxStore.setState({ clientStateInitialized: true });
+      })
+      .then((result) => {
+        if (result !== false && epoch === currentHydrationEpoch())
+          onComplete?.();
+        return result;
+      });
   } else {
     useInboxStore.setState({ clientStateInitialized: true });
+    onComplete?.();
   }
 }

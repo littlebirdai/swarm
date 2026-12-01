@@ -142,7 +142,9 @@ export function bindCacheLifecycle(
   const target = window;
   const page = typeof document === "undefined" ? null : document;
   let detaching: Promise<void> | undefined;
+  let lifecycleEvent = 0;
   const hide = () => {
+    lifecycleEvent++;
     if (detaching) return;
     const task = Promise.withResolvers<void>();
     detaching = task.promise;
@@ -150,9 +152,10 @@ export function bindCacheLifecycle(
     void connection.pagehide().then(task.resolve, task.reject);
   };
   const resume = () => {
+    const event = ++lifecycleEvent;
     const pending = detaching;
     const wake = () => {
-      if (detaching !== pending) return;
+      if (event !== lifecycleEvent) return;
       detaching = undefined;
       onDetach();
       connection.resume();
@@ -172,6 +175,7 @@ export function bindCacheLifecycle(
   page?.addEventListener("resume", resume);
   page?.addEventListener("visibilitychange", visibility);
   return () => {
+    lifecycleEvent++;
     target.removeEventListener("pagehide", hide);
     target.removeEventListener("pageshow", resume);
     target.removeEventListener("focus", auth.check);

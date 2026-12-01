@@ -1,4 +1,4 @@
-import { expect, jest, test } from "bun:test";
+import { expect, jest, spyOn, test } from "bun:test";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import {
   installSignedInPrincipal,
@@ -10,6 +10,7 @@ import { replaceGlobals } from "../../test-helpers/globals";
 import {
   MAX_DOC_DETAILS_ON_DISK,
   readCachedDocDetails,
+  readCachedDocDetailIds,
 } from "../doc-detail-disk";
 import { __createInboxStoreForTests } from "../inboxStore";
 import {
@@ -22,7 +23,6 @@ import {
   writePatchesToIDB,
 } from "../idb-cache";
 import { _reopenForTests, db } from "../persistence/db";
-import { writeOwnerStamp } from "../persistence/ownership";
 import { startTimedDocRetention } from "../timed-doc-retention";
 
 const docId = (n: number) => `j${String(n).padStart(31, "0")}`;
@@ -39,8 +39,6 @@ async function openStore(indexedDB = new IDBFactory()) {
   installSignedInPrincipal();
   authPrincipal.check();
   await _reopenForTests({ indexedDB, IDBKeyRange });
-  await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-  await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
   await cacheStorage.purgeLocalCache({
     keepPendingInputFor: TEST_PRINCIPAL,
     reason: "test-reset",
@@ -186,6 +184,39 @@ test("reloading a queued detail-only archive hides its cached body without a pen
   } finally {
     runtime._clearRuntimeBindings();
     response.resolve(null);
+    await cacheStorage.purgeLocalCache({ reason: "test-teardown" });
+    db.close();
+  }
+});
+
+test("detail IDs are served after SQLite resolves the durable principal", async () => {
+  await openStore();
+  const row = detail(1, Date.now());
+  writePatchesToIDB(
+    [{ op: "replace", path: ["docDetails", row._id], value: row }],
+    {
+      docDetails: { [row._id]: row },
+    },
+  );
+  await cacheStorage.flushPersistence();
+  const current = authPrincipal.current;
+  const resolve = authPrincipal.resolve;
+  let resolved = false;
+  const syncRead = spyOn(authPrincipal, "current").mockImplementation(() =>
+    resolved ? current() : null,
+  );
+  const asyncRead = spyOn(authPrincipal, "resolve").mockImplementation(
+    async () => {
+      const principal = await resolve();
+      resolved = true;
+      return principal;
+    },
+  );
+  try {
+    expect(await readCachedDocDetailIds()).toEqual([row._id]);
+  } finally {
+    syncRead.mockRestore();
+    asyncRead.mockRestore();
     await cacheStorage.purgeLocalCache({ reason: "test-teardown" });
     db.close();
   }

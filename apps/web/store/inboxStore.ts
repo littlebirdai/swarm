@@ -1,5 +1,8 @@
 import { revokeCachedAccess } from "./cache-access";
-import { sqliteBackCursor } from "./persistence/sqlite/store-runtime";
+import {
+  sqliteBackCursor,
+  sqliteInboxBootCompleted,
+} from "./persistence/sqlite/store-runtime";
 import type {
   CacheError,
   JournalError,
@@ -15005,6 +15008,7 @@ function bootPersistence() {
     currentHydrationEpoch,
     resolveInboxHome,
     ensureHydrated,
+    sqliteInboxBootCompleted,
   );
 }
 
@@ -15022,14 +15026,17 @@ export function rebootPersistence() {
 // outbox bindings, so running this again would re-open the database and re-seed
 // state that is live.
 if (!survivingInboxStore) {
-  bindInboxBootLifecycle(
-    useInboxStore,
-    () => ++hydrationEpoch,
-    currentHydrationEpoch,
-    rebootPersistence,
-  );
-  if (isWindowStoreActive()) bootPersistence();
-  else subscribeWindowStoreStart(bootPersistence);
+  const start = () => {
+    bindInboxBootLifecycle(
+      useInboxStore,
+      () => ++hydrationEpoch,
+      currentHydrationEpoch,
+      rebootPersistence,
+    );
+    bootPersistence();
+  };
+  if (isWindowStoreActive()) start();
+  else subscribeWindowStoreStart(start);
 }
 
 // A server-deleted session that was open when the prune ran is dropped as soon

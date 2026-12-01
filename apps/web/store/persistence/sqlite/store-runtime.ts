@@ -10,6 +10,7 @@ type CursorClient = {
 
 type Hooks = {
   clear(keepDispatch: boolean): void;
+  bootCompleted(): void;
   state(state: ConnectionState["kind"]): void;
   generationRotated(): void;
   cursorState(): CursorBackingState;
@@ -62,6 +63,7 @@ export function sqliteConnectionChanged(state: ConnectionState) {
   hooks?.state(state.kind);
 }
 
+export const sqliteInboxBootCompleted = () => hooks?.bootCompleted();
 export const sqliteAccountCleared = (keepDispatch: boolean) =>
   hooks?.clear(keepDispatch);
 export const sqliteGenerationRotated = () => hooks?.generationRotated();

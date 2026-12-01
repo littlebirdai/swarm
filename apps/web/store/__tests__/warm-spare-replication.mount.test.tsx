@@ -63,7 +63,8 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
   const { cacheStorage } = await import("../idb-cache");
   const hydration = await import("../persistence/hydration");
   const { installWindowRoleTracker } = await import("../../lib/desktop");
-  const { useInboxStore, rebootPersistence } = await import("../inboxStore");
+  const { useInboxStore, rebootPersistence, __inboxStoreWindowBindings } =
+    await import("../inboxStore");
   const { useIsSyncHost, useSyncReplication } =
     await import("../../hooks/use-sync-role");
   const { replicationChannelName, replicationLockName } =
@@ -118,6 +119,14 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
     pushRole({ spare: true });
     pushRole({});
     rebootPersistence();
+    const epoch = __inboxStoreWindowBindings.get().hydrationEpoch;
+    await act(async () => {
+      window.document.dispatchEvent(new window.Event("freeze"));
+      window.document.dispatchEvent(new window.Event("resume"));
+      window.dispatchEvent(new window.Event("pagehide"));
+      window.dispatchEvent(new window.Event("pageshow"));
+    });
+    expect(__inboxStoreWindowBindings.get().hydrationEpoch).toBe(epoch);
     expect(db.isOpen()).toBe(false);
     expect(useInboxStore.getState().clientStateInitialized).toBe(false);
     expect(useInboxStore.getState().sessions).toEqual({});

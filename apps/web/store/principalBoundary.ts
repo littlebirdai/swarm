@@ -22,7 +22,7 @@ import { registerTestReopen } from "./persistence/db";
 import { isElectedSyncHost, stopSyncReplication } from "./sync-replication";
 
 let clearCount = 0;
-let reboot: { keepDispatch: boolean; started: boolean } | undefined;
+let reboot: { keepDispatch: boolean; complete?: () => void } | undefined;
 
 type OutboxRuntime = {
   _setOutboxPaused(paused: boolean): void;
@@ -38,18 +38,17 @@ function bootAfterClear() {
   const pending = reboot;
   if (
     !pending ||
-    pending.started ||
+    pending.complete ||
     !authPrincipal.current() ||
     (phase !== "ready" && phase !== "memoryOnly")
   )
     return;
-  pending.started = true;
   const epoch = authPrincipal.epoch();
   const cleared = clearCount;
-  const release = () => {
+  pending.complete = () => {
     if (reboot !== pending || clearCount !== cleared) return;
     if (authPrincipal.epoch() !== epoch) {
-      pending.started = false;
+      pending.complete = undefined;
       bootAfterClear();
       return;
     }
@@ -63,23 +62,19 @@ function bootAfterClear() {
   queueMicrotask(async () => {
     if (reboot !== pending || authPrincipal.epoch() !== epoch) {
       if (reboot === pending) {
-        pending.started = false;
+        pending.complete = undefined;
         bootAfterClear();
       }
       return;
     }
-    try {
-      await rebootPersistence();
-    } finally {
-      release();
-    }
+    await rebootPersistence();
   });
 }
 
 function clearForReboot(keepDispatch: boolean) {
   outboxRuntime()._setOutboxPaused(true);
   clearAccount(keepDispatch);
-  reboot = { keepDispatch, started: false };
+  reboot = { keepDispatch };
   bootAfterClear();
 }
 
@@ -121,6 +116,7 @@ export function onAuthPrincipalChange({
 
 function bindCacheRuntime() {
   bindSqliteStoreRuntime({
+    bootCompleted: () => reboot?.complete?.(),
     clear(keepDispatch) {
       if (!isWindowStoreActive()) return;
       if (sqliteCachePhase() === "signedOut") {
