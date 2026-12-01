@@ -37,7 +37,7 @@ const cases = [
   },
   {
     name: "daemon turn end",
-    counts: [11, 2906, 4, 1008, 16],
+    counts: [10, 2662, 3, 802, 14],
     before: "working",
     after: "idle",
     turnEnd: true,
@@ -85,7 +85,7 @@ const cases = [
   },
   {
     name: "hosted existing",
-    counts: [11, 2901, 4, 1013, 16],
+    counts: [10, 2660, 3, 807, 14],
     route: "hosted",
     before: "working",
     after: "idle",

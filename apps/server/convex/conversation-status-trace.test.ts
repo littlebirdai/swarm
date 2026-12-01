@@ -39,14 +39,14 @@ const movedJobs = [
   "syncOutbox:drain",
 ];
 const legacy = {
-  complete: { counts: [9, 6, 12], state: { status: "completed" } },
-  activate: { counts: [9, 6, 11] },
+  complete: { counts: [8, 5, 10], state: { status: "completed" } },
+  activate: { counts: [8, 5, 9] },
   kill: {
-    counts: [27, 13, 43],
+    counts: [22, 10, 39],
     state: { commands: ["kill_session"], killed: true, status: "completed" },
   },
   "hide kill": {
-    counts: [39, 18, 53],
+    counts: [32, 14, 48],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -55,17 +55,17 @@ const legacy = {
     },
   },
   close: {
-    counts: [22, 11, 35],
+    counts: [19, 9, 32],
     state: { closed: true, dismissed: true, commands: ["kill_session"] },
   },
-  stash: { counts: [16, 9, 21], state: { stashed: true, childStashed: true } },
-  restore: { counts: [10, 6, 15], state: { status: "completed" } },
+  stash: { counts: [14, 7, 17], state: { stashed: true, childStashed: true } },
+  restore: { counts: [9, 5, 13], state: { status: "completed" } },
   "web restore": {
-    counts: [22, 10, 24],
+    counts: [19, 8, 21],
     state: { stashed: true, status: "completed" },
   },
   retire: {
-    counts: [39, 18, 61],
+    counts: [32, 14, 56],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -74,11 +74,11 @@ const legacy = {
     },
   },
   "blocked pin": {
-    counts: [18, 9, 23],
+    counts: [15, 7, 20],
     state: { ownerDeviceId: "restart-device", liveDeviceId: "restart-device" },
   },
   restart: {
-    counts: [13, 9, 33],
+    counts: [12, 8, 31],
     jobs: movedJobs,
     state: {
       commands: ["kill_session", "resume_session"],
@@ -87,7 +87,7 @@ const legacy = {
     },
   },
   "restart twin": {
-    counts: [13, 9, 34],
+    counts: [12, 8, 32],
     jobs: movedJobs,
     state: {
       commands: ["kill_session", "resume_session"],
@@ -96,7 +96,7 @@ const legacy = {
     },
   },
   "restart ghost": {
-    counts: [27, 15, 44],
+    counts: [23, 12, 42],
     jobs: movedJobs,
     state: {
       commands: ["kill_session", "resume_session"],
@@ -105,7 +105,7 @@ const legacy = {
     },
   },
   "message fork": {
-    counts: [50, 22, 54],
+    counts: [41, 16, 48],
     state: {
       commands: ["fork_session", "resume_session"],
       ownerDeviceId: "fork-device",
@@ -114,7 +114,7 @@ const legacy = {
     },
   },
   move: {
-    counts: [13, 8, 27],
+    counts: [12, 7, 25],
     jobs: movedJobs,
     state: {
       commands: ["resume_session"],
@@ -123,7 +123,7 @@ const legacy = {
     },
   },
   reassign: {
-    counts: [14, 8, 27],
+    counts: [13, 7, 25],
     jobs: movedJobs,
     state: {
       commands: ["resume_session"],
@@ -132,7 +132,7 @@ const legacy = {
     },
   },
   reparent: {
-    counts: [19, 11, 34],
+    counts: [16, 9, 31],
     jobs: movedJobs,
     state: {
       commands: ["resume_session"],
@@ -141,11 +141,11 @@ const legacy = {
     },
   },
   "quick start": {
-    counts: [13, 10, 18],
+    counts: [11, 8, 17],
     state: { commands: ["start_session"], originalStatus: "active" },
   },
   "web start": {
-    counts: [14, 10, 22],
+    counts: [12, 8, 21],
     state: { commands: ["start_session"], originalStatus: "active" },
   },
   spawn: {
@@ -154,7 +154,7 @@ const legacy = {
     state: { commands: ["start_session"], originalStatus: "active" },
   },
   "shared fork": {
-    counts: [25, 14, 28],
+    counts: [20, 10, 24],
     state: { originalStatus: "active", status: "completed" },
   },
 } satisfies Record<
