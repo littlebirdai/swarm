@@ -1,7 +1,12 @@
 import { expect, spyOn, test } from "bun:test";
 import { AccountLifecycleGate } from "../accountLifecycleGate.js";
 import { claudeFixture } from "./claude-owned-fixture.js";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { proveStoppedRuntime, stopOwnedMoveSource } from "./fenced-handoff.js";
+import { reconcileOwnedWorktreeLocks } from "./owned-worktree.js";
+import { parseWork } from "./work-feed-parser.js";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import {
   parkOwnedUnderPressure,
@@ -12,7 +17,12 @@ import {
   transitionOwnedPilotExecution,
   type OwnedPilotExecutionState,
 } from "./codex-owned-children.js";
-import { fixture, item, pending } from "./codex-owned-pilot-fixture.js";
+import {
+  bindingFor,
+  fixture,
+  item,
+  pending,
+} from "./codex-owned-pilot-fixture.js";
 
 const testTimeoutMs = 20_000;
 
@@ -287,3 +297,84 @@ test(
   },
   testTimeoutMs,
 );
+
+test(
+  "a failed proof close returns false and the runtime retries it on the deferred wake",
+  async () => {
+    const f = fixture();
+    try {
+      await f.runtime.processWorkUpdate([item(f.pilotRequest)]);
+      const child = f.pilot.children.get("pilot", 1)!;
+      using close = spyOn(child, "close").mockRejectedValue(
+        new Error("Process is still exiting"),
+      );
+      const proof = {
+        ...pending(f.pilotRequest),
+        state: "start-ambiguous",
+        disposal: "needs-proof" as const,
+        operationId: f.pilotRequest.operationId,
+      };
+      expect(
+        await proveStoppedRuntime({
+          work: proof,
+          pilot: f.pilot,
+          controlPlane: f.runtime.controlPlane,
+        }),
+      ).toBe(false);
+      close.mockClear();
+      await f.runtime.processWorkUpdate([
+        { ...item(f.pilotRequest), bindings: [proof] },
+      ]);
+      expect(close).toHaveBeenCalledTimes(1);
+      await until(
+        () => close.mock.calls.length > 1,
+        "the scheduled proof retry runs",
+      );
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
+
+test("an empty process lock directory proves a parked move on the current boot", async () => {
+  const f = fixture();
+  const directory = mkdtempSync(join(tmpdir(), "owned-parked-move-"));
+  const boot = "reconciled-boot";
+  try {
+    await reconcileOwnedWorktreeLocks([], boot, directory);
+    const source = {
+      ...item(f.pilotRequest, bindingFor(f.pilotRequest, true)),
+      moveSource: { moveId: "move", epoch: 1 },
+    };
+    const [work] = parseWork([source]);
+    expect(f.pilot.children.get("pilot", 1)).toBeUndefined();
+    expect(f.pilot.registry.get("pilot", 1)).toBeUndefined();
+    const reports: unknown[] = [];
+    await stopOwnedMoveSource(
+      work!,
+      f.pilot,
+      async (operation, body) => {
+        reports.push({ operation, body });
+      },
+      boot,
+    );
+    expect(reports).toEqual([
+      {
+        operation: "move.source-stopped",
+        body: {
+          v: 1,
+          session: "pilot",
+          run: 1,
+          move_id: "move",
+          parked: true,
+          boot,
+        },
+      },
+    ]);
+  } finally {
+    await reconcileOwnedWorktreeLocks([]);
+    rmSync(directory, { recursive: true, force: true });
+    await f.dispose();
+  }
+});

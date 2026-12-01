@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T04:47:07.871Z",
+    "generatedAt": "2026-12-01T05:12:54.133Z",
     "files": 1059,
     "functions": 3261,
     "public": 1893,
@@ -27221,6 +27221,7 @@
         "apps/server/convex/owned-lifecycle-gap-traces.test.ts",
         "apps/server/convex/owned-lifecycle-recovery-traces.test.ts",
         "apps/server/convex/owned-lifecycle-replay.test.ts",
+        "apps/server/convex/owned-lifecycle-round4-traces.test.ts",
         "apps/server/convex/owned-lifecycle-round5-traces.test.ts"
       ],
       "routes": [],

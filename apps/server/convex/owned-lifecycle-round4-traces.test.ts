@@ -15,6 +15,7 @@ import {
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
+import { appendRunEvents } from "./lib/edge/runEvents";
 import { syncSessionStart } from "./lib/sessionStarts";
 
 beforeEach(() => {
@@ -311,47 +312,126 @@ test("T59 observed: stashing an owned session with no work reaps it and clears t
   expect(state.projection?.open_turn).toBeNull();
 });
 
-test("a stopped conversation retires a planned successor that finishes startup late", async () => {
-  const f = await setupOwnedSession();
-  const successor = await f.t.run(async ({ db }) => {
-    const { _id, _creationTime, ...current } = (await db.get(f.binding))!;
-    await db.patch(f.head, {
-      pending_epoch: 2,
-      admission_epoch: 2,
-      pending_policy: "drain-current",
-      pending_requested_at_sequence: 2,
+test.each(["ready", "pre-effect failure"] as const)(
+  "a stopped conversation retires a planned successor after a late %s report",
+  async (report) => {
+    const f = await setupOwnedSession();
+    const successor = await f.t.run(async ({ db }) => {
+      const { _id, _creationTime, ...current } = (await db.get(f.binding))!;
+      await db.patch(f.head, {
+        pending_epoch: 2,
+        admission_epoch: 2,
+        pending_policy: "drain-current",
+        pending_requested_at_sequence: 2,
+      });
+      return db.insert("execution_bindings", {
+        ...current,
+        epoch: 2,
+        state: "starting",
+        operation_id: "successor-caught-by-stop",
+      });
     });
-    return db.insert("execution_bindings", {
-      ...current,
-      epoch: 2,
-      state: "starting",
-      operation_id: "successor-caught-by-stop",
-    });
-  });
-  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
-    conversation_id: f.conversation,
-    mark_completed: true,
-  });
-  expect(await publishReady(f, 2, "successor-caught-by-stop")).toEqual({
-    accepted: false,
-    reason: "conversation-stopped",
-  });
-  expect(await f.t.run(({ db }) => db.get(successor))).toMatchObject({
-    state: "stopped",
-  });
-  const head = await f.t.run(({ db }) => db.get(f.head));
-  expect(head).toMatchObject({ current_epoch: 1, admission_epoch: 1 });
-  expect(head?.pending_epoch).toBeUndefined();
-  expect(
-    await f.t.run(({ db }) => db.query("execution_bindings").collect()),
-  ).toHaveLength(2);
-  await f.t.run(({ db }) => db.patch(f.binding, { state: "stopped" }));
-  expect(
-    await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+    await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
       conversation_id: f.conversation,
-    }),
-  ).toMatchObject({ outcome: "minted", epoch: 3 });
-  expect(await f.t.run(({ db }) => db.get(successor))).toMatchObject({
-    state: "stopped",
-  });
-});
+      mark_completed: true,
+    });
+    if (report === "ready") {
+      expect(await publishReady(f, 2, "successor-caught-by-stop")).toEqual({
+        accepted: false,
+        reason: "conversation-stopped",
+      });
+    } else {
+      expect(
+        await f.t.mutation(
+          api.executionBindings.publishStartFailedBeforeEffect,
+          {
+            conversation_id: f.conversation,
+            epoch: 2,
+            owner_device_id: machine,
+            daemon_boot_id: boot,
+            configuration_revision: 1,
+            operation_id: "successor-caught-by-stop",
+            failure_code: "spawn-failed",
+            failure_message: "the runtime did not start",
+            failure_retryable: false,
+            api_token: f.bearer,
+          },
+        ),
+      ).toEqual({ accepted: true });
+      expect(await f.t.run(({ db }) => db.get(successor))).toMatchObject({
+        pre_ready_disposition: "no-runtime-proven",
+      });
+    }
+    expect(await f.t.run(({ db }) => db.get(successor))).toMatchObject({
+      state: "stopped",
+    });
+    const head = await f.t.run(({ db }) => db.get(f.head));
+    expect(head).toMatchObject({ current_epoch: 1, admission_epoch: 1 });
+    expect(head?.pending_epoch).toBeUndefined();
+    expect(
+      await f.t.run(({ db }) => db.query("execution_bindings").collect()),
+    ).toHaveLength(2);
+    await f.t.run(({ db }) => db.patch(f.binding, { state: "stopped" }));
+    expect(
+      await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+        conversation_id: f.conversation,
+      }),
+    ).toMatchObject({ outcome: "minted", epoch: 3 });
+    expect(await f.t.run(({ db }) => db.get(successor))).toMatchObject({
+      state: "stopped",
+    });
+  },
+);
+
+test.each(["non-owned", "stopped owned"] as const)(
+  "turn completion preserves queued rows for a %s fenced session",
+  async (state) => {
+    const f =
+      state === "non-owned" ? await setupRunLease() : await setupOwnedSession();
+    const grant = await f.claim("queued-row-turn");
+    if (grant.status !== "granted") throw new Error("Expected a grant");
+    const base = {
+      v: 1,
+      session: f.conversation,
+      run: 1,
+      source: "provider",
+      turn: "held-turn",
+      at: start,
+    } as const;
+    expect(
+      await eventAppender(
+        f,
+        grant.fencing_token,
+      )([{ ...base, seq: 1, kind: "turn.started", body: {} }]),
+    ).toMatchObject({ status: "appended" });
+    await f.t.run(async (ctx) => {
+      const { db } = ctx;
+      if (state === "stopped owned")
+        await db.patch(f.conversation, { execution_stopped: true });
+      await db.patch(f.message, { status: "held", queued: true });
+      const lease = (await db.query("run_leases").unique())!;
+      const binding = (await db.get(f.binding))!;
+      expect(
+        await appendRunEvents(
+          ctx,
+          binding,
+          [
+            {
+              ...base,
+              seq: 2,
+              kind: "turn.ended",
+              body: { reason: "interrupted" },
+            },
+          ],
+          start,
+          undefined,
+          lease._id,
+        ),
+      ).toMatchObject({ status: "appended", through_seq: 2 });
+    });
+    expect(await f.t.run(({ db }) => db.get(f.message))).toMatchObject({
+      status: "held",
+      queued: true,
+    });
+  },
+);

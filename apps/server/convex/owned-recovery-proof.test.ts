@@ -342,7 +342,7 @@ test("a newer boot clears an orphan warning on the old binding's device after a 
   expect((await f.stateOf())?.current_epoch).toBe(2);
 });
 
-test("a stopped owned recovery retargets held work instead of cancelling it", async () => {
+test("a send to a killed owned session retargets held work before releasing it", async () => {
   const f = await recoverable("ready");
   const held = await f.t.run(async ({ db }) => {
     await db.patch(f.binding, { state: "stopped" });
@@ -366,13 +366,22 @@ test("a stopped owned recovery retargets held work instead of cancelling it", as
       delivery_status: "pending",
     });
   });
-  expect(await f.restart("recover-held")).toMatchObject({
-    outcome: "minted",
-    epoch: 2,
+  await asUser(f.t, f.owner).mutation(
+    api.pendingMessages.sendMessageToSession,
+    {
+      conversation_id: f.conversation,
+      content: "Resume with new work",
+      client_id: "recover-held",
+      human: true,
+    },
+  );
+  expect(await f.stateOf()).toMatchObject({
+    current_epoch: 2,
+    admission_epoch: 2,
   });
   expect(await f.t.run(({ db }) => db.get(held))).toMatchObject({
     execution_epoch: 2,
-    status: "held",
+    status: "pending",
     delivery_status: "pending",
   });
 });
