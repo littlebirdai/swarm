@@ -33,6 +33,15 @@ type ReconcileState = {
   resets: Map<string, number>;
 };
 const states = new Map<string, ReconcileState>();
+export function resetReconcileCrawls(): void {
+  for (const state of states.values()) {
+    state.gen++;
+    state.runningKey = null;
+    state.doneAt.clear();
+    state.resets.clear();
+  }
+}
+
 function stateFor(namespace: string): ReconcileState {
   let s = states.get(namespace);
   if (!s) {

@@ -4,9 +4,14 @@ import { HYDRATION_CRITICAL_READ_KEYS } from "../clientSyncRegistry";
 import type { CacheStorage } from "./storage";
 
 const dom = createTestDom("https://codecast.test/inbox");
+const { _refreshPersistenceAvailableForTests } = await import("./db");
+_refreshPersistenceAvailableForTests();
 const { cacheStorage } = await import("../idb-cache");
 const { bootInboxPersistence } = await import("../inbox-hydration");
-afterAll(() => dom.close());
+afterAll(() => {
+  dom.close();
+  _refreshPersistenceAvailableForTests();
+});
 
 test.each(["resolved", "rejected"] as const)(
   "an async paint read from the old account is ignored when it %s",
@@ -201,6 +206,127 @@ test("a critical cache rejection from the old account leaves the new account alo
   } finally {
     paint.mockRestore();
     critical.mockRestore();
+    hydrating.mockRestore();
+  }
+});
+
+test.each([
+  ["pagehide", "pageshow"],
+  ["freeze", "resume"],
+])(
+  "%s aborts critical boot before deferred reads and %s reboots it",
+  async (hide, show) => {
+    const { bindInboxBootLifecycle } = await import("../inbox-hydration");
+    const firstRead = Promise.withResolvers<null>();
+    const started = Promise.withResolvers<void>();
+    const repainted = Promise.withResolvers<void>();
+    const paint = spyOn(cacheStorage, "loadPaintCache").mockResolvedValue(null);
+    const critical = spyOn(cacheStorage, "loadCache")
+      .mockImplementationOnce(async () => {
+        started.resolve();
+        return firstRead.promise;
+      })
+      .mockResolvedValue(null);
+    const hydrating = spyOn(cacheStorage, "setHydrating").mockImplementation(
+      () => {},
+    );
+    let epoch = 1;
+    const state = {
+      clientStateInitialized: false,
+      tabs: [],
+      lastFocusedConversationId: null,
+      currentSessionId: "current",
+      _setIDBWrite() {},
+      _setOutbox() {},
+    };
+    const store = {
+      getState: () => state,
+      setState(updates: Partial<typeof state>) {
+        Object.assign(state, updates);
+        if (state.clientStateInitialized) repainted.resolve();
+      },
+    } as unknown as Parameters<typeof bootInboxPersistence>[0];
+    let resumed: ReturnType<typeof bootInboxPersistence>;
+    const boot = () =>
+      bootInboxPersistence(
+        store,
+        () => epoch,
+        () => "feed",
+        async () => false,
+      );
+    const stop = bindInboxBootLifecycle(
+      store,
+      () => ++epoch,
+      () => epoch,
+      () => {
+        resumed = boot();
+      },
+    );
+    try {
+      const first = boot();
+      await started.promise;
+      const target = hide === "freeze" ? document : window;
+      target.dispatchEvent(new window.Event(hide));
+      firstRead.resolve(null);
+      await first;
+      expect(state.clientStateInitialized).toBe(false);
+      expect(critical).toHaveBeenCalledTimes(1);
+      target.dispatchEvent(new window.Event(show));
+      await repainted.promise;
+      await resumed;
+      expect(critical).toHaveBeenCalledTimes(3);
+    } finally {
+      stop?.();
+      hydrating.mockRestore();
+      critical.mockRestore();
+      paint.mockRestore();
+    }
+  },
+);
+
+test("critical apply ignores out-of-scope rows and inbox seeds even when returned by storage", async () => {
+  const panel = await import("../desktop-panel-keys");
+  const scope = spyOn(panel, "desktopWindowKeys").mockReturnValue([
+    "settingsData",
+  ]);
+  const paint = spyOn(cacheStorage, "loadPaintCache").mockResolvedValue(null);
+  const read = spyOn(cacheStorage, "loadCache")
+    .mockResolvedValueOnce({
+      currentUser: { _id: "unexpected-user" },
+      liveInboxIdList: ["session"],
+      teamInboxIdSnapshot: { team_id: "team-id", ids: ["team-session"] },
+      settingsData: { panel: { _id: "panel" } },
+    })
+    .mockResolvedValue(null);
+  const hydrating = spyOn(cacheStorage, "setHydrating").mockImplementation(
+    () => {},
+  );
+  const state = {
+    tabs: [],
+    clientState: { ui: { inbox_scope: "team", active_team_id: "team-id" } },
+    liveInboxIds: new Set(),
+    teamInboxIds: new Set(),
+    _setIDBWrite() {},
+    _setOutbox() {},
+  };
+  const setState = mock((updates: object) => Object.assign(state, updates));
+  try {
+    await bootInboxPersistence(
+      { getState: () => state, setState } as unknown as Parameters<
+        typeof bootInboxPersistence
+      >[0],
+      () => 1,
+      () => "feed",
+      async () => false,
+    );
+    expect(read.mock.calls[0]?.[0]).toEqual(["settingsData"]);
+    expect(
+      setState.mock.calls.map(([updates]) => Object.keys(updates)),
+    ).toEqual([["settingsData"], ["clientStateInitialized"]]);
+  } finally {
+    scope.mockRestore();
+    paint.mockRestore();
+    read.mockRestore();
     hydrating.mockRestore();
   }
 });

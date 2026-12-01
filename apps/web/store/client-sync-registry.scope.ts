@@ -252,6 +252,7 @@ export const DATA_SCOPE = {
   feedHasMore: "viewer",
   feedCursors: "viewer",
   syncMeta: "viewer",
+  evictedCollections: "viewer",
   docProjectPaths: "viewer",
   favorites: "viewer",
   bookmarks: "viewer",

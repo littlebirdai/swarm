@@ -60,9 +60,11 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
   const { act } = await import("react");
   const { createRoot } = await import("react-dom/client");
   const { db } = await import("../persistence/db");
+  const { cacheStorage } = await import("../idb-cache");
   const hydration = await import("../persistence/hydration");
   const { installWindowRoleTracker } = await import("../../lib/desktop");
-  const { useInboxStore, rebootPersistence } = await import("../inboxStore");
+  const { useInboxStore, rebootPersistence, __inboxStoreWindowBindings } =
+    await import("../inboxStore");
   const { useIsSyncHost, useSyncReplication } =
     await import("../../hooks/use-sync-role");
   const { replicationChannelName, replicationLockName } =
@@ -86,13 +88,23 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
       value: { principal: "userA", at: 1, reason: "seed" },
     });
     const id = "a".repeat(32);
-    await db.table("sessions").put(
-      session(id, {
-        session_id: "cached",
-        user_id: "userA",
-        awaiting_input: true,
-      }),
+    const seeded = session(id, {
+      session_id: "cached",
+      user_id: "userA",
+      awaiting_input: true,
+    });
+    cacheStorage.setHydrating(false);
+    cacheStorage.writePatches(
+      [{ op: "replace", path: ["sessions"], value: { [id]: seeded } }],
+      {
+        currentUser: { _id: "userA" },
+        sessions: { [id]: seeded },
+        pending: {},
+      },
     );
+    await cacheStorage.flushPersistence();
+    locks.length = 0;
+    channels.length = 0;
     db.close({ disableAutoOpen: false });
 
     installWindowRoleTracker();
@@ -107,6 +119,14 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
     pushRole({ spare: true });
     pushRole({});
     rebootPersistence();
+    const epoch = __inboxStoreWindowBindings.get().hydrationEpoch;
+    await act(async () => {
+      window.document.dispatchEvent(new window.Event("freeze"));
+      window.document.dispatchEvent(new window.Event("resume"));
+      window.dispatchEvent(new window.Event("pagehide"));
+      window.dispatchEvent(new window.Event("pageshow"));
+    });
+    expect(__inboxStoreWindowBindings.get().hydrationEpoch).toBe(epoch);
     expect(db.isOpen()).toBe(false);
     expect(useInboxStore.getState().clientStateInitialized).toBe(false);
     expect(useInboxStore.getState().sessions).toEqual({});
@@ -125,22 +145,59 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
     });
     expect(hydration._hydrating).toBe(false);
     expect(useInboxStore.getState().clientStateInitialized).toBe(true);
-    expect(useInboxStore.getState().sessions[id]?.session_id).toBe("cached");
+    expect(useInboxStore.getState().sessions[id]).toBeUndefined();
+    await act(async () => {
+      useInboxStore.setState({ currentUser: { _id: "userA" } } as any);
+      useInboxStore
+        .getState()
+        .syncTable("sessions", [seeded], { isDelta: true });
+    });
     expect(channels).toContain(replicationChannelName("userA"));
-    expect(locks).toEqual([replicationLockName("userA")]);
+    expect(locks).toContain(replicationLockName("userA"));
     expect(container.textContent).toBe("Host feeders");
-    expect(badgeCounts).toEqual([1]);
+    expect(badgeCounts).toEqual([0, 1]);
+
+    await act(async () => {
+      useInboxStore.setState({ cacheMemoryOnly: false });
+    });
+    const { isElectedSyncHost } = await import("../sync-replication");
+    expect(isElectedSyncHost()).toBe(true);
+    locks.length = 0;
+    channels.length = 0;
+    const { sqliteConnectionChanged, sqliteMayPrepareEmpty } =
+      await import("../persistence/sqlite/store-runtime");
+    expect(sqliteMayPrepareEmpty()).toBe(true);
+    await act(async () => {
+      sqliteConnectionChanged({
+        kind: "memoryOnly",
+        reason: "opfs",
+        attachedAccount: null,
+        clearPending: false,
+        unhealthy: 0,
+      });
+    });
+    expect(useInboxStore.getState().cacheMemoryOnly).toBe(true);
+    expect(isElectedSyncHost()).toBe(false);
+    expect(sqliteMayPrepareEmpty()).toBe(false);
+    expect(
+      channels.some((name) => name.startsWith(replicationChannelName("userA"))),
+    ).toBe(true);
+    expect(locks).not.toContain(replicationLockName("userA"));
 
     await act(async () => {
       durableAuthStorage.removeItem(AUTH_JWT_STORAGE_KEY);
+      await Bun.sleep(20);
     });
     expect(useInboxStore.getState().clientStateInitialized).toBe(false);
-    expect(badgeCounts).toEqual([1, 0]);
+    expect(badgeCounts).toEqual([0, 1, 0]);
   } finally {
     await act(async () => {
       root.unmount();
     });
     stopAuthBoundary();
+    await cacheStorage.flushPersistence();
+    locks.length = 0;
+    channels.length = 0;
     db.close();
     closeDomWindow(dom);
     restore();

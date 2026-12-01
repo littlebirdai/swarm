@@ -76,6 +76,7 @@ export type Message = {
   subtype?: string;
   model?: string;
   _isOptimistic?: true;
+  saveFailed?: true;
   _isQueued?: true;
   usage?: {
     input_tokens: number;

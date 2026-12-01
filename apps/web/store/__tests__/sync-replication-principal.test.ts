@@ -1,10 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import {
   createReplicationFollower,
   createReplicationHost,
   type ReplicationChannel,
   type ReplicationMessage,
+  type ReplicationUpdate,
 } from "@platform/engine";
+import { withCacheEvictions } from "../cache-eviction";
+import { waitUntil } from "../persistence/sqlite/__tests__/worker-testkit";
 import { CACHE_SCHEMA_VERSION } from "../idb-cache";
 import {
   replicationChannelName,
@@ -12,6 +15,12 @@ import {
   replicationTransport,
 } from "../storage-transport";
 import { startSyncReplication, stopSyncReplication } from "../sync-replication";
+import { installAuthPrincipalBoundary } from "../principalBoundary";
+import {
+  attachSqliteStoreClient,
+  sqliteCursorState,
+  sqliteMayPrepareEmpty,
+} from "../persistence/sqlite/store-runtime";
 import { useInboxStore } from "../inboxStore";
 
 // Replication is scoped to the account a window acts for: channel and lock
@@ -132,6 +141,123 @@ describe("startSyncReplication", () => {
     } finally {
       if (shell === undefined) delete g.window.__CODECAST_ELECTRON__;
       else g.window.__CODECAST_ELECTRON__ = shell;
+    }
+  });
+
+  it("does not let a solo host prepare an empty cache without election", () => {
+    const stopBoundary = installAuthPrincipalBoundary();
+    try {
+      startSyncReplication({ eligible: false, principalId: "userA" });
+      expect(hub.locks).toEqual([]);
+      expect(useInboxStore.getState().syncRole).toBe("host");
+      expect(useInboxStore.getState().cacheMemoryOnly).toBe(false);
+      expect(sqliteCursorState().host).toBe(true);
+      expect(sqliteMayPrepareEmpty()).toBe(false);
+    } finally {
+      stopBoundary();
+    }
+  });
+
+  it("invalidates cursor backing when election promotes an existing solo host", async () => {
+    const invalidateCursor = mock(() => {});
+    attachSqliteStoreClient(
+      { invalidateCursor, adoptCursor() {}, backCursor() {} },
+      async () => [],
+    );
+    expect(useInboxStore.getState().syncRole).toBe("host");
+    startSyncReplication({ eligible: true, principalId: "userA" });
+    await waitUntil(() => g.window.__syncReplication().holdsLock);
+    expect(invalidateCursor).toHaveBeenCalledTimes(1);
+  });
+
+  it("invalidates cursor backing when a solo host joins and leaves a replica", async () => {
+    const invalidateCursor = mock(() => {});
+    attachSqliteStoreClient(
+      { invalidateCursor, adoptCursor() {}, backCursor() {} },
+      async () => [],
+    );
+    const transport = replicationTransport(
+      replicationChannelName("userA"),
+      "host",
+    );
+    const host = createReplicationHost({
+      hostId: "host",
+      channel: transport.channel,
+      getState: () => ({}),
+      replicatedKeys: [],
+      isCollectionKey: () => false,
+      applyUpdates() {},
+    });
+    try {
+      startSyncReplication({ eligible: false, principalId: "userA" });
+      await waitUntil(() => useInboxStore.getState().syncRole === "follower");
+      expect(invalidateCursor).toHaveBeenCalledTimes(1);
+      stopSyncReplication();
+      expect(useInboxStore.getState().syncRole).toBe("host");
+      expect(invalidateCursor).toHaveBeenCalledTimes(2);
+    } finally {
+      host.stop();
+      transport.close();
+    }
+  });
+
+  it("broadcasts additions and full-refill removals for covered collection evictions", async () => {
+    const name = replicationChannelName("userA");
+    const transport = replicationTransport(name, "follower");
+    const updates: ReplicationUpdate[] = [];
+    const row = { _id: "doc", title: "Document" };
+    const state = useInboxStore.getState();
+    startSyncReplication({ eligible: true, principalId: "userA" });
+    useInboxStore.setState({
+      docs: { doc: row },
+      docDetails: { doc: row },
+      evictedCollections: [],
+    } as Partial<typeof state>);
+    const follower = createReplicationFollower({
+      selfId: "follower",
+      channel: transport.channel,
+      replicatedKeys: ["evictedCollections"],
+      isCollectionKey: () => false,
+      applyUpdates: (batch) => {
+        updates.push(...batch);
+      },
+      helloRetryMs: 1,
+    });
+    try {
+      await waitUntil(() => follower.synced());
+      updates.length = 0;
+      withCacheEvictions(
+        [
+          { key: "docDetails", id: "doc", observed: row },
+          { key: "docs", id: "doc", observed: row },
+        ],
+        () => {
+          state.dropRows("docDetails", ["doc"]);
+          state.dropRows("docs", ["doc"]);
+        },
+      );
+      expect(useInboxStore.getState().evictedCollections).toEqual(["docs"]);
+      await waitUntil(() =>
+        updates.some(
+          ({ key, value }) =>
+            key === "evictedCollections" &&
+            Array.isArray(value) &&
+            value.includes("docs"),
+        ),
+      );
+      useInboxStore.getState().syncTable("docs", [row], { isDelta: false });
+      await waitUntil(() =>
+        updates.some(
+          ({ key, value }) =>
+            key === "evictedCollections" &&
+            Array.isArray(value) &&
+            value.length === 0,
+        ),
+      );
+      expect(useInboxStore.getState().evictedCollections).toEqual([]);
+    } finally {
+      follower.stop();
+      transport.close();
     }
   });
 

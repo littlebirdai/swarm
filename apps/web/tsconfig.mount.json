@@ -124,6 +124,7 @@
     "components/presence/relay-viewer-presence.scope.mount.test.tsx",
     "components/settings/PasskeysSection.mount.test.tsx",
     "components/team/__tests__/WorkspaceSharePicker.empty.mount.test.tsx",
+    "components/storage-health-banner.mount.test.tsx",
     "hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
     "hooks/__tests__/inbox-recovery.mount.test.tsx",
     "hooks/__tests__/message-cache-view.mount.test.tsx",
@@ -141,7 +142,8 @@
     "lib/__tests__/child-prompt-selector.mount.test.tsx",
     "lib/__tests__/reportRelationPick.test.ts",
     "lib/telemetry/client-resource-telemetry.mount.test.tsx",
-    "store/__tests__/desktop-panel-keys.mount.test.tsx"
+    "store/__tests__/desktop-panel-keys.mount.test.tsx",
+    "store/__tests__/desktop-panel-boot.mount.test.tsx"
   ],
   "exclude": ["node_modules"]
 }

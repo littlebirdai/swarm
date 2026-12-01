@@ -1,3 +1,12 @@
+import {
+  attachSqliteStoreClient,
+  sqliteAccountCleared,
+  sqliteConnectionChanged,
+  sqliteDetach,
+  sqliteMayPrepareEmpty,
+  sqliteCursorState,
+  sqliteGenerationRotated,
+} from "./store-runtime";
 import { sqliteStorageHealth } from "./storage-health";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import {
@@ -21,10 +30,12 @@ import {
 } from "./worker-client";
 
 function createBrowserChannelTransport(): ChannelTransport | null {
-  if (typeof BroadcastChannel === "undefined") return null;
+  const Channel =
+    typeof window === "undefined" ? undefined : window.BroadcastChannel;
+  if (!Channel) return null;
   return {
     open(channelName, onMessage) {
-      const channel = new BroadcastChannel(channelName);
+      const channel = new Channel(channelName);
       const handler = (event: MessageEvent) => onMessage(event.data);
       channel.addEventListener("message", handler);
       return {
@@ -45,7 +56,7 @@ function browserOpfsSupported(): boolean {
     typeof window !== "undefined" &&
     !DOCS_SHOTS &&
     typeof Worker !== "undefined" &&
-    typeof BroadcastChannel !== "undefined" &&
+    typeof window.BroadcastChannel !== "undefined" &&
     typeof navigator !== "undefined" &&
     typeof (navigator as { locks?: { request?: unknown } }).locks?.request ===
       "function" &&
@@ -78,8 +89,20 @@ export function getSqliteCacheStorage(): CacheStorage {
       spawnWorker: spawnBrowserWorker,
       opfsSupported: browserOpfsSupported,
       journal: getSqliteJournal(),
-      onConnectionState: sqliteStorageHealth.cache,
+      onConnectionState(state) {
+        sqliteStorageHealth.cache(state);
+        sqliteConnectionChanged(state);
+      },
+      onAccountClear: sqliteAccountCleared,
+      onGenerationRotated: sqliteGenerationRotated,
+      cursorState: sqliteCursorState,
+      canPrepareEmpty: sqliteMayPrepareEmpty,
+      onDetach: sqliteDetach,
     });
+    attachSqliteStoreClient(
+      sqliteStorage,
+      getSqliteJournal().pruneIncludeLocks,
+    );
     if (!isWindowStoreActive()) subscribeWindowStoreStart(sqliteStorage.claim);
   }
   return sqliteStorage;

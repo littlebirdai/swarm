@@ -1,3 +1,4 @@
+import { mapStorage } from "../../__tests__/fixtures/fakeAuthToken";
 import { expect, test } from "bun:test";
 import {
   findPendingArchives,
@@ -312,4 +313,16 @@ test("a changed account epoch retires a taken batch even when the principal stay
   expect(buffer.holds(taken)).toBe(false);
   buffer.requeue(taken);
   expect(buffer.current("A")).toBeNull();
+});
+
+test("reading web pending input deletes retired v2 records for that account", () => {
+  const target = mapStorage();
+  const retired = "cast-pending-input:v2:A:retired";
+  const sibling = "cast-pending-input:v2:B:retired";
+  const tombstone = JSON.stringify({ id: "retired", removed: true });
+  target.setItem(retired, tombstone);
+  target.setItem(sibling, tombstone);
+  expect(readWebPendingInput("A", () => target)).toEqual({});
+  expect(target.getItem(retired)).toBeNull();
+  expect(target.getItem(sibling)).toBe(tombstone);
 });

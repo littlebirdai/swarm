@@ -5959,6 +5959,7 @@ const ConversationViewInner = function ConversationView(
               activeBranchId={activeBranchId}
               loadingBranchId={loadingBranchId}
               isPending={!!msg._isOptimistic}
+              saveFailed={msg.saveFailed}
               isQueued={!!msg._isQueued}
               agentStatus={
                 isSessionDisconnected || conversation?.status !== "active"

@@ -5,8 +5,8 @@ import {
 } from "../../store/__tests__/fixtures/fakeAuthToken";
 import { authPrincipal } from "../../lib/authPrincipal";
 import { cacheStorage } from "../../store/idb-cache";
-import { _reopenForTests, db } from "../../store/persistence/db";
-import { writeOwnerStamp } from "../../store/persistence/ownership";
+import { db } from "../../store/persistence/db";
+import { seedCachedDocDetail } from "./doc-detail-test-helpers";
 import { replaceGlobals } from "../../test-helpers/globals";
 import { pending } from "../../test-helpers/testConvex";
 import { performUndo, withoutUndo } from "../../store/undoStack";
@@ -274,14 +274,7 @@ test.each(["cold", "warm", "old"] as const)(
     try {
       authPrincipal.check();
       expect(await authPrincipal.resolve()).toBe(owner);
-      await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
-      await db.meta.put({ key: "currentUser", value: { _id: owner } });
-      await writeOwnerStamp(owner, "test-fixture");
-      if (cache !== "cold")
-        await db.table("docDetails").put({
-          ...row,
-          _cachedAt: cache === "old" ? row.updated_at : Date.now(),
-        });
+      await seedCachedDocDetail(owner, id, row, cache);
       await ui.rerender(<Body />);
       await act(async () => read.promise);
       expect(

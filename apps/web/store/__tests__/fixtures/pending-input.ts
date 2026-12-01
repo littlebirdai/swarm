@@ -20,8 +20,8 @@ installSignedInPrincipal("test-owner");
 const cache = await import("../../idb-cache");
 const { useInboxStore } = await import("../../inboxStore");
 const { hydrateMergeValue } = await import("../../inbox-hydration");
-const { readPendingMessageJournal } =
-  await import("../../pendingMessageJournal");
+const { readWebPendingInput } =
+  await import("../../persistence/sqlite/web-pending-input");
 const { followerPersistencePatches } =
   await import("../../followerPersistence");
 for (
@@ -57,10 +57,8 @@ state().addOptimisticMessage(
   "window-a",
 );
 expect(
-  readPendingMessageJournal(localStorage)
-    .flatMap((batch) => batch.writes)
-    .some((write) => write.id === "window-a"),
-).toBe(true);
+  readWebPendingInput(owner._id).conversation?.map((message) => message._id),
+).toEqual(["window-a"]);
 const first = state().pendingMessages;
 resetWindow();
 state().addOptimisticMessage(
@@ -72,7 +70,6 @@ state().addOptimisticMessage(
 expect(
   (await load())?.pendingMessages.conversation.map((m: any) => m._id),
 ).toEqual(["window-a", "window-b"]);
-expect(readPendingMessageJournal(localStorage)).toEqual([]);
 
 const cached = (await load())?.pendingMessages;
 const merged = hydrateMergeValue(
@@ -100,7 +97,7 @@ state().setMessages("conversation", [
     timestamp: Date.now(),
   },
 ]);
-await cache.flushPendingMessageJournal();
+
 useInboxStore.setState({ pendingMessages: first } as any);
 state().markOptimisticAsQueued("conversation", "first window\nexact input");
 expect(
@@ -122,12 +119,9 @@ state().addOptimisticMessage(
   undefined,
   "wal-recovery",
 );
-await cache.flushPendingMessageJournal().catch(() => {});
-expect(
-  readPendingMessageJournal(localStorage)
-    .flatMap((batch) => batch.writes)
-    .some((write) => write.id === "wal-recovery"),
-).toBe(true);
+expect(readWebPendingInput(owner._id).interrupted?.[0]?._id).toBe(
+  "wal-recovery",
+);
 useInboxStore.setState({ pendingMessages: {} } as any);
 IDBObjectStore.prototype.put = originalPut;
 expect((await load())?.pendingMessages.interrupted[0].content).toBe(
@@ -140,15 +134,17 @@ dom.window.Storage.prototype.setItem = function (key: string, value: string) {
     throw new Error("QuotaExceededError");
   return originalSetItem.call(this, key, value);
 };
-expect(() =>
-  state().addOptimisticMessage(
-    "quota",
-    "do not clear this text",
-    undefined,
-    "quota-failed",
-  ),
-).toThrow("could not be saved");
-expect(state().pendingMessages.quota).toBeUndefined();
+state().addOptimisticMessage(
+  "quota",
+  "do not clear this text",
+  undefined,
+  "quota-failed",
+);
+expect(state().pendingMessages.quota?.[0]).toMatchObject({
+  content: "do not clear this text",
+  saveFailed: true,
+});
+expect(readWebPendingInput(owner._id).quota).toBeUndefined();
 dom.window.Storage.prototype.setItem = originalSetItem;
 
 resetWindow();
@@ -168,34 +164,13 @@ const foreign = await cache.loadCache(["pendingMessages"], {
 });
 expect(foreign?.pendingMessages).toEqual({});
 
-const db = new Dexie("codecast-store");
-await db.open();
-await db.table("meta").put({ key: "currentUser", value: owner });
-await db.table("meta").put({
-  key: "pendingMessages",
-  value: {
-    legacy: [
-      {
-        _id: "old-input",
-        _clientId: "old-input",
-        role: "user",
-        content: "upgrade must preserve this",
-        timestamp: 1,
-      },
-    ],
-  },
-});
-expect((await load())?.pendingMessages.legacy[0].content).toBe(
-  "upgrade must preserve this",
-);
-expect(await db.table("meta").get("pendingMessages")).toBeUndefined();
-db.close();
 await cache.purgeLocalCache();
-expect(readPendingMessageJournal(localStorage)).toEqual([]);
-expect((await load())?.pendingMessages ?? {}).toEqual({});
+expect((await load())?.pendingMessages.interrupted[0].content).toBe(
+  "must survive interrupted database save",
+);
 if (process.argv[2])
   writeFileSync(process.argv[2], "web storage assertions completed");
 console.log(
-  "follower save, reload, concurrent windows, exact echo, stale replay, quota, migration and account isolation verified",
+  "follower save, reload, concurrent windows, exact echo, stale replay, quota and account isolation verified",
 );
 process.exit(0);

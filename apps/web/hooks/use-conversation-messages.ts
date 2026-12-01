@@ -79,6 +79,7 @@ export type Message = {
   images?: any[];
   subtype?: string;
   _isOptimistic?: true;
+  saveFailed?: true;
   _isQueued?: true;
   _clientId?: string;
   _isFailed?: true;

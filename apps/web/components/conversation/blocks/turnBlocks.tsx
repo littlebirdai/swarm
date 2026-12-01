@@ -470,6 +470,7 @@ function UserPromptImpl({
   activeBranchId,
   loadingBranchId,
   isPending,
+  saveFailed,
   isQueued,
   agentStatus,
   mainDivergentPreview,
@@ -501,6 +502,7 @@ function UserPromptImpl({
   activeBranchId?: string | null;
   loadingBranchId?: string | null;
   isPending?: boolean;
+  saveFailed?: boolean;
   isQueued?: boolean;
   agentStatus?: LiveAgentStatus;
   mainDivergentPreview?: string;
@@ -1354,13 +1356,11 @@ function UserPromptImpl({
             }
           />
         )}
-
-      {/* Session still coming up (cold boot / resume): the daemon injects the message
-          and flips to "working" once the pane is ready, so reassure rather than alarm.
-          While the agent is actively processing we show nothing — the message is already
-          sitting in its native input queue (see pendingBannerState). */}
-      {/* The daemon said why it is holding the message: say that, not "stuck".
-          Restarting cannot fix it; the message goes out once the cause clears. */}
+      {saveFailed && (
+        <div className="mt-2 text-xs text-sol-yellow" role="status">
+          Could not save this message on this device.
+        </div>
+      )}
       {isPending && holdReason && (
         <div
           className="flex items-center flex-wrap gap-2 mt-2 pl-8 text-xs text-sol-text-muted"

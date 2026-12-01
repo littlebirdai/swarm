@@ -1,6 +1,9 @@
 import { revalidateDroppedDocArchive } from "./doc-detail-cache";
-import { captureException } from "./pendingInputError";
-import { outboxAccountId, persistPendingMessageChanges } from "./idb-cache";
+import {
+  outboxAccountId,
+  persistPendingMessageChanges,
+  PERSISTENCE_AVAILABLE,
+} from "./idb-cache";
 // Codecast's binding of the @platform/engine middleware. The engine owns the
 // mechanics (mutative drafts, auto-pending, the durable dispatch outbox, the
 // storage watchdog, receipt envelopes); everything codecast-shaped — the sync
@@ -664,24 +667,37 @@ export function mutativeMiddleware(
     middleware(
       (next: any, replace?: boolean) => {
         const previous = get();
-        const value = typeof next === "function" ? next(previous) : next;
+        let value = typeof next === "function" ? next(previous) : next;
         if (
+          PERSISTENCE_AVAILABLE &&
           previous?.pendingMessages &&
           value?.pendingMessages &&
           previous.pendingMessages !== value.pendingMessages
         ) {
-          try {
-            persistPendingMessageChanges(
-              previous.pendingMessages,
-              value.pendingMessages,
-              previous.currentUser?._id,
-            );
-          } catch (error) {
-            captureException(error, { tags: { source: "pending-input-save" } });
-            throw new Error(
-              "Your message could not be saved on this device. Keep this window open and try again.",
-              { cause: error },
-            );
+          const failed = persistPendingMessageChanges(
+            previous.pendingMessages,
+            value.pendingMessages,
+            previous.currentUser?._id,
+          );
+          if (failed?.length) {
+            const unsaved = new Set(failed);
+            value = {
+              ...value,
+              pendingMessages: Object.fromEntries(
+                Object.entries(value.pendingMessages).map(
+                  ([conversation, rows]) => [
+                    conversation,
+                    (
+                      rows as import("./pendingMessageJournal").PendingMessage[]
+                    ).map((message) =>
+                      unsaved.has(message._clientId || message._id)
+                        ? { ...message, saveFailed: true }
+                        : message,
+                    ),
+                  ],
+                ),
+              ),
+            };
           }
         }
         set(value, replace);

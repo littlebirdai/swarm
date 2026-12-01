@@ -1,7 +1,11 @@
+import { unlinkSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, expect, test } from "bun:test";
 import { createSqliteWorkerClient } from "./worker-client";
 import {
   clientOptions,
+  createWorkerTap,
+  tapSpawner,
   removeTempDirs,
   tempDir,
   delay,
@@ -11,7 +15,7 @@ import {
   patch,
   waitUntil,
 } from "./__tests__/worker-testkit";
-import type { CacheEpoch } from "./protocol";
+import { epochDirectory, epochId, type CacheEpoch } from "./protocol";
 
 afterEach(removeTempDirs);
 
@@ -157,6 +161,72 @@ test("switching to a fresh lineage announces a refill", async () => {
     );
     await client.loadCache(["sessions"]);
     expect(events).toEqual([fresh]);
+  } finally {
+    await client.close();
+  }
+});
+
+test("a role change invalidates file backing before the next cursor flush", async () => {
+  const view = cursorState();
+  const client = createSqliteWorkerClient(
+    clientOptions(tempDir("role-cursor-"), { cursorState: () => view }),
+  );
+  try {
+    await client.loadCache(["sessions"]);
+    await client.flushPersistence();
+    expect((await client.loadCache(["syncMeta"]))?.syncMeta).toEqual({
+      cursor: 7,
+    });
+
+    view.host = false;
+    view.state.syncMeta = { cursor: 9 };
+    client.invalidateCursor();
+    client.writePatches([patch("syncMeta")], view.state);
+    await client.flushPersistence();
+    expect((await client.loadCache(["syncMeta"]))?.syncMeta).toEqual({
+      cursor: 7,
+    });
+
+    view.host = true;
+    client.invalidateCursor();
+    await client.flushPersistence();
+    expect((await client.loadCache(["syncMeta"]))?.syncMeta).toEqual({
+      cursor: 9,
+    });
+  } finally {
+    await client.close();
+  }
+});
+
+test("a solo host cannot replace an unreadable generation with an empty file", async () => {
+  const dir = tempDir("unelected-cursor-");
+  const tap = createWorkerTap();
+  const phases: string[] = [];
+  const options = clientOptions(dir, {
+    onConnectionState: (state) => phases.push(state.kind),
+    cursorState,
+    canPrepareEmpty: () => false,
+  });
+  const client = createSqliteWorkerClient({
+    ...options,
+    spawnWorker: tapSpawner(options.spawnWorker, tap),
+  });
+  try {
+    await client.loadCache(["sessions"]);
+    client.setHydrating(false);
+    const source = client.currentEpoch()!;
+    unlinkSync(join(dir, epochDirectory(source).slice(1), "cache.sqlite3"));
+    tap.deliver.get(source.generation)!({
+      type: "worker-closing",
+      epochId: epochId(source),
+      workerId: "w-1",
+    });
+    await waitUntil(
+      () => phases.includes("rotating") && phases.at(-1) !== "rotating",
+    );
+    expect(phases.at(-1)).toBe("ownerRead");
+    expect(options.epochStore.read()).toEqual(source);
+    expect(tap.spawned.map((epoch) => epoch.generation)).toEqual([1, 2]);
   } finally {
     await client.close();
   }

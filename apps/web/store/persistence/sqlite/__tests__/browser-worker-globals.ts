@@ -12,6 +12,7 @@ type MessageListener = (event: { data: unknown }) => void;
 
 export function installBrowserSqliteWorker(rootDir: string): {
   rowsRead(): number;
+  takeReadGroups(): string[];
   rowChanges(): number;
   databases: Database[];
   restore(): void;
@@ -19,9 +20,15 @@ export function installBrowserSqliteWorker(rootDir: string): {
   const transport = createFakeChannelTransport();
   const locks = createFakeLockAdapter();
   let rowsRead = 0;
+  const readGroups = new Set<string>();
   const { spawner, openDbs } = createDiskWorkerSpawner(rootDir, transport, {
-    onRead: (rows) => {
+    onRead: (rows, sql, params) => {
       rowsRead += rows;
+      const table = /\bFROM\s+(\w+)/i.exec(sql)?.[1];
+      if (table)
+        readGroups.add(
+          table === "collection_rows" ? `${table}:${params[0]}` : table,
+        );
     },
   });
 
@@ -73,9 +80,12 @@ export function installBrowserSqliteWorker(rootDir: string): {
     string,
     unknown
   >;
+  const target = typeof window === "undefined" ? undefined : window;
   const previous = {
     Worker: globalThis.Worker,
     BroadcastChannel: globalThis.BroadcastChannel,
+    channel:
+      target && Object.getOwnPropertyDescriptor(target, "BroadcastChannel"),
     locks: Object.getOwnPropertyDescriptor(navigatorObject, "locks"),
     storage: Object.getOwnPropertyDescriptor(navigatorObject, "storage"),
   };
@@ -83,6 +93,11 @@ export function installBrowserSqliteWorker(rootDir: string): {
     Worker: InProcessSqliteWorker,
     BroadcastChannel: InProcessBroadcastChannel,
   });
+  if (target)
+    Object.defineProperty(target, "BroadcastChannel", {
+      configurable: true,
+      value: InProcessBroadcastChannel,
+    });
   Object.defineProperty(navigatorObject, "locks", {
     configurable: true,
     value: {
@@ -127,6 +142,11 @@ export function installBrowserSqliteWorker(rootDir: string): {
 
   return {
     rowsRead: () => rowsRead,
+    takeReadGroups() {
+      const groups = [...readGroups];
+      readGroups.clear();
+      return groups;
+    },
     rowChanges: () => {
       let changes = 0;
       for (const db of openDbs) {
@@ -144,6 +164,9 @@ export function installBrowserSqliteWorker(rootDir: string): {
         Worker: previous.Worker,
         BroadcastChannel: previous.BroadcastChannel,
       });
+      if (target && previous.channel)
+        Object.defineProperty(target, "BroadcastChannel", previous.channel);
+      else if (target) Reflect.deleteProperty(target, "BroadcastChannel");
       restoreProperty("locks", previous.locks);
       restoreProperty("storage", previous.storage);
     },

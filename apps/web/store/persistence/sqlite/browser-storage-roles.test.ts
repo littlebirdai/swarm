@@ -25,6 +25,14 @@ async function browserStorage(label: string, role: object, opfs: boolean) {
   const messages: unknown[] = [];
   const workers: object[] = [];
   const locks = createFakeLockAdapter();
+  Object.assign(window, {
+    BroadcastChannel: class extends EventTarget {
+      postMessage(message: unknown) {
+        messages.push(message);
+      }
+      close() {}
+    },
+  });
   const restore = replaceGlobals({
     window,
     localStorage: storage,
@@ -49,12 +57,6 @@ async function browserStorage(label: string, role: object, opfs: boolean) {
       }
       postMessage() {}
       terminate() {}
-    },
-    BroadcastChannel: class extends EventTarget {
-      postMessage(message: unknown) {
-        messages.push(message);
-      }
-      close() {}
     },
   });
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });

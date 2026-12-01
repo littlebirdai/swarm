@@ -1,4 +1,9 @@
 import { revokeCachedAccess } from "./cache-access";
+import { sqliteBackCursor } from "./persistence/sqlite/store-runtime";
+import type {
+  CacheError,
+  JournalError,
+} from "./persistence/sqlite/storage-health";
 import {
   createRelayInboxSlice,
   relayGrantAction,
@@ -45,7 +50,11 @@ import {
   type PlanStanding,
 } from "@codecast/tasks/planState";
 import { carryNodeSessions } from "../lib/workflowRun";
-import { bootInboxPersistence, hydrateConversation } from "./inbox-hydration";
+import {
+  bindInboxBootLifecycle,
+  bootInboxPersistence,
+  hydrateConversation,
+} from "./inbox-hydration";
 import {
   dropCachedMessages,
   evictDetailRows,
@@ -111,7 +120,9 @@ import {
 } from "./inbox-overlay-facts";
 import { syncTransaction } from "./syncTransaction";
 import { installStoreListenerCensus } from "./storeListenerCensus";
+import { installStoreWakeDiagnostics } from "./store-wake-diagnostics";
 import {
+  desktopPanelKind,
   isWindowStoreActive,
   subscribeWindowStoreStart,
 } from "../lib/windowRole";
@@ -6606,7 +6617,11 @@ export interface InboxStoreState
   // do about it. "blocked": the schema upgrade is waiting on another window,
   // which the user CAN end by closing or reloading it. Delivery is unaffected
   // either way; the banner tells the user durability is degraded.
-  storageDegraded: false | "stalled" | "blocked";
+  cacheError: CacheError | null;
+  journalError: JournalError | null;
+  cacheMemoryOnly: boolean;
+  evictedCollections: string[];
+  setEvictedCollections(keys: string[]): void;
   // Cross-window replication role (store/sync-replication.ts). "host" mounts the
   // global feeders and owns IDB write-through; "follower" receives the shared
   // slice from the host instead. Defaults to host: a window with no transport
@@ -9470,14 +9485,7 @@ function announceHide(
 // a pending field lock still carries the timestamp of a newer restore/unpin.
 function applyGestureInDraft(draft: any, msg: GestureMessage) {
   if (msg.kind === "revoke") {
-    revokeCachedAccess(
-      draft,
-      dropRowFieldLocks,
-      msg.ids,
-      msg.ts,
-      msg.scope === "messages",
-      msg.scope === "descendants",
-    );
+    revokeCachedAccess(draft, dropRowFieldLocks, msg.ids, msg.ts, msg.scope);
     return;
   }
   // Follow state is ephemeral window state, routed to setFollowLeader by the
@@ -9905,7 +9913,10 @@ const inboxStoreConfig = (set: any, get: any) => ({
   sessions: {},
   pending: {},
   dispatchErrors: 0,
-  storageDegraded: false,
+  cacheError: null,
+  journalError: null,
+  cacheMemoryOnly: false,
+  evictedCollections: [],
   syncRole: isWindowStoreActive() ? "host" : "follower",
   lastDispatchFailure: null,
   currentSessionId: null,
@@ -10910,28 +10921,14 @@ const inboxStoreConfig = (set: any, get: any) => ({
     descendantsOnly = false,
   ) {
     const ts = Date.now();
-    revokeCachedAccess(
-      this,
-      dropRowFieldLocks,
-      ids,
-      ts,
-      false,
-      descendantsOnly,
-    );
-    broadcastGesture(
-      {
-        kind: "revoke",
-        ids,
-        ts,
-        scope: descendantsOnly ? "descendants" : undefined,
-      },
-      bridgeUserId(this),
-    );
+    const scope = descendantsOnly ? "descendants" : undefined;
+    revokeCachedAccess(this, dropRowFieldLocks, ids, ts, scope);
+    broadcastGesture({ kind: "revoke", ids, ts, scope }, bridgeUserId(this));
   }),
 
   dropCachedMessagesDurably: sync(function (this: Draft, id: string) {
     const ts = Date.now();
-    revokeCachedAccess(this, dropRowFieldLocks, [id], ts, true);
+    revokeCachedAccess(this, dropRowFieldLocks, [id], ts, "messages");
     broadcastGesture(
       { kind: "revoke", ids: [id], scope: "messages", ts },
       bridgeUserId(this),
@@ -12837,6 +12834,10 @@ const inboxStoreConfig = (set: any, get: any) => ({
   // pushes costs ONE subscriber visit instead of N (ct-49548). State still
   // commits synchronously; only the notification is folded. A plain function,
   // not an action: the fold has to wrap the inner action's own commit.
+  setEvictedCollections: sync(function (this: Draft, keys: string[]) {
+    this.evictedCollections = keys;
+  }),
+
   syncTable(field: string, incoming: any, opts?: SyncOpts) {
     syncTransaction(() => {
       const split = DETAIL_SPLITS[field];
@@ -12847,6 +12848,18 @@ const inboxStoreConfig = (set: any, get: any) => ({
         incoming = out.rows;
       }
       get().applySyncTableRows(field, incoming, opts);
+      const state = get();
+      if (
+        desktopPanelKind() === undefined &&
+        Array.isArray(incoming) &&
+        (opts?.isDelta ?? SYNC_REGISTRY[field]?.isDelta) !== true &&
+        state.evictedCollections.includes(field)
+      ) {
+        state.setEvictedCollections(
+          state.evictedCollections.filter((key: string) => key !== field),
+        );
+        sqliteBackCursor();
+      }
       if (isDetailKey(field) && Array.isArray(incoming) && incoming.length)
         evictDetailRows(useInboxStore.getState, field, incoming);
     });
@@ -14803,7 +14816,7 @@ function freshInboxData(): Record<string, any> {
 let hydrationEpoch = 0;
 const currentHydrationEpoch = () => hydrationEpoch;
 /** Synchronous gate used before an old principal store is closed or purged. */
-export function clearProtectedInboxMemory(): void {
+export function clearProtectedInboxMemory(keepDispatch = false): void {
   deferredCache.resetDeferredCacheWindow();
   hydrationEpoch++;
   resetDetailPins();
@@ -14815,8 +14828,20 @@ export function clearProtectedInboxMemory(): void {
   messageWarmState.rowTried.clear();
   messageWarmState.syncedCount.clear();
   const state = useInboxStore.getState() as any;
-  state._clearRuntimeBindings?.();
+  state._clearRuntimeBindings?.({ keepDispatch });
   const reset = freshInboxData();
+  delete reset.cacheError;
+  delete reset.journalError;
+  delete reset.cacheMemoryOnly;
+  const scopes = new Set([
+    ...Object.keys(state.crawlResets ?? {}),
+    ...Object.keys(state.syncMeta ?? {})
+      .map(crawlWatermarkScope)
+      .filter((key) => key !== null),
+  ]);
+  reset.crawlResets = Object.fromEntries(
+    [...scopes].map((key) => [key, (state.crawlResets?.[key] ?? 0) + 1]),
+  );
   // These few device layout preferences are explicitly account-neutral and
   // already mirrored to localStorage; no server or principal data is retained.
   reset.clientState = { ui: readCriticalUiPrefs() as ClientUI };
@@ -14922,44 +14947,11 @@ export function useTrackedStore(
   );
 }
 const _depChanges = new Map<string, number>();
-if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
-  (window as any).__depChanges = (reset?: boolean) => {
-    const out = [..._depChanges.entries()].sort((a, b) => b[1] - a[1]);
-    if (reset) _depChanges.clear();
-    return out;
-  };
-  // Which sessions' STRUCTURAL signature changed since the last call, and how
-  // (the sig parts that differ). Names the field behind a sessionsWakeSig wake.
-  let _sigSnap: Record<string, string> = {};
-  (window as any).__sessionSigDiff = () => {
-    const sessions = useInboxStore.getState().sessions;
-    const next: Record<string, string> = {};
-    const changed: Array<{
-      id: string;
-      title?: string;
-      diff: Array<[number, string, string]>;
-    }> = [];
-    for (const id in sessions) {
-      const sig = sessionStructuralSig(sessions[id]);
-      next[id] = sig;
-      const prev = _sigSnap[id];
-      if (prev !== undefined && prev !== sig) {
-        const a = prev.split(","),
-          b = sig.split(",");
-        const diff: Array<[number, string, string]> = [];
-        for (let i = 0; i < Math.max(a.length, b.length); i++)
-          if (a[i] !== b[i]) diff.push([i, a[i], b[i]]);
-        changed.push({
-          id: id.slice(0, 7),
-          title: sessions[id].title?.slice(0, 40),
-          diff,
-        });
-      }
-    }
-    _sigSnap = next;
-    return changed;
-  };
-}
+installStoreWakeDiagnostics(
+  () => useInboxStore.getState().sessions,
+  sessionStructuralSig,
+  _depChanges,
+);
 
 // -- Per-conversation IDB hydration (idempotent, no hooks) --
 // Tracks in-flight hydrations (not "ever hydrated") so evicted conversations
@@ -15007,8 +14999,8 @@ export function feedPagePersistence(page: {
   return { cursor: undefined, hasMore: false };
 }
 
-function bootPersistence(): void {
-  bootInboxPersistence(
+function bootPersistence() {
+  return bootInboxPersistence(
     useInboxStore,
     currentHydrationEpoch,
     resolveInboxHome,
@@ -15021,8 +15013,8 @@ function bootPersistence(): void {
  * unbound it: write-through and the outbox rebound, then hydration, which
  * serves the disk cache only to the account that owns it (idbCache).
  */
-export function rebootPersistence(): void {
-  if (isWindowStoreActive()) bootPersistence();
+export function rebootPersistence() {
+  if (isWindowStoreActive()) return bootPersistence();
 }
 
 // Once per store, not once per module evaluation: after a dev hot swap the
@@ -15030,8 +15022,17 @@ export function rebootPersistence(): void {
 // outbox bindings, so running this again would re-open the database and re-seed
 // state that is live.
 if (!survivingInboxStore) {
-  if (isWindowStoreActive()) bootPersistence();
-  else subscribeWindowStoreStart(bootPersistence);
+  const start = () => {
+    bindInboxBootLifecycle(
+      useInboxStore,
+      () => ++hydrationEpoch,
+      currentHydrationEpoch,
+      rebootPersistence,
+    );
+    bootPersistence();
+  };
+  if (isWindowStoreActive()) start();
+  else subscribeWindowStoreStart(start);
 }
 
 // A server-deleted session that was open when the prune ran is dropped as soon

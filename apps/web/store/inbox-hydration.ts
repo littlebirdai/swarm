@@ -1,5 +1,15 @@
+import type { PendingEntry } from "@platform/engine";
+import { _hydrating } from "./persistence/hydration";
+import {
+  sqliteAfterDetach,
+  sqliteInboxBootDetached,
+  sqliteInboxBootResumed,
+  sqliteReadyEpoch,
+  sqlitePruneIncludeLocks,
+} from "./persistence/sqlite/store-runtime";
+import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
 import { desktopWindowKeys } from "./desktop-panel-keys";
-import { followerPersistencePatches } from "./followerPersistence";
+import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
 import { canHydrateDetail } from "./doc-detail-cache";
 import type { StoreApi } from "zustand";
@@ -23,10 +33,15 @@ import {
   loadOutbox,
   removeDispatch,
   writePatchesToIDB,
-  salvageLocalFirstV2Data,
   setUpgradeBlockedListener,
   PERSISTENCE_AVAILABLE,
 } from "./idb-cache";
+import {
+  INITIAL_BOOT_PHASE,
+  canReleaseClientStateOnPaint,
+  filterPaintKeysForScope,
+  transitionBoot,
+} from "./persistence/boot-machine";
 import {
   HYDRATION_CRITICAL_READ_KEYS,
   HYDRATION_CRITICAL_KEYS,
@@ -248,10 +263,7 @@ async function hydrateInboxCacheFromIDB(
   const heldKeys = desktopWindowKeys();
   (useInboxStore.getState() as any)._setIDBWrite(
     heldKeys
-      ? (patches: Parameters<typeof writePatchesToIDB>[0], state: object) => {
-          const local = followerPersistencePatches(patches);
-          if (local.length) return writePatchesToIDB(local, state);
-        }
+      ? createFollowerPersistenceWriter(useInboxStore.getState)
       : writePatchesToIDB,
   );
   (useInboxStore.getState() as any)._setOutbox(
@@ -259,33 +271,17 @@ async function hydrateInboxCacheFromIDB(
     removeDispatch,
     loadOutbox,
   );
-  const setStorageDegraded = (next: InboxStoreState["storageDegraded"]) => {
-    if (useInboxStore.getState().storageDegraded === next) return;
-    useInboxStore.setState({ storageDegraded: next });
-  };
-  (useInboxStore.getState() as any)._setStorageHealth?.((healthy: boolean) => {
-    // A write stuck behind a blocked upgrade trips the watchdog too; keep the
-    // actionable cause rather than downgrading it to a generic stall.
-    if (!healthy && useInboxStore.getState().storageDegraded === "blocked")
-      return;
-    setStorageDegraded(healthy ? false : "stalled");
-  });
-  setUpgradeBlockedListener((blocked) =>
-    setStorageDegraded(blocked ? "blocked" : false),
+  (useInboxStore.getState() as any)._setStorageHealth?.((healthy: boolean) =>
+    sqliteStorageHealth.stall(!healthy),
   );
-
-  // Salvage any writes parked in the retired local-first v2 databases, then
-  // delete those databases. Runs before the first drain can matter: the drain
-  // re-fires below once salvage lands rows.
-  void salvageLocalFirstV2Data().then((salvaged) => {
-    if (salvaged > 0) (useInboxStore.getState() as any)._drainOutbox?.();
-  });
+  setUpgradeBlockedListener(sqliteStorageHealth.block);
 
   cacheStorage.setHydrating(true);
-  // Native first paint reads only the live inbox rows (no getAllKeys of the
-  // whole SQLite cache, no conversations twin). That runs before the first
-  // await so bootPersistence() at module eval already has sessions in the
-  // store. The full critical set still loads below, after splash can hide.
+  const hasSyncPaint = typeof cacheStorage.loadPaintCacheSync === "function";
+  let bootPhase = transitionBoot(INITIAL_BOOT_PHASE, {
+    type: "start",
+    hasSyncPaint,
+  });
   let paintCached: Awaited<ReturnType<typeof cacheStorage.loadPaintCache>>;
   try {
     paintCached = cacheStorage.loadPaintCacheSync
@@ -386,7 +382,7 @@ async function hydrateInboxCacheFromIDB(
       const merge = hydrateMergeValue(key, val, cur, state.pending);
       if (merge.apply) updates[key] = merge.value;
     }
-    if (updates.pendingMessages)
+    if (updates.pendingMessages && (!scope || scope.has("queuedMessages")))
       updates.queuedMessages = queuedMessagesFromPending(
         updates.pendingMessages,
       );
@@ -395,22 +391,33 @@ async function hydrateInboxCacheFromIDB(
     }
   };
 
-  if (paintCached) {
-    apply(paintCached, [...HYDRATION_PAINT_KEYS]);
-    seedLiveInboxIdsFromCache(useInboxStore, paintCached.liveInboxIdList);
-    seedTeamInboxIdsFromCache(useInboxStore, paintCached.teamInboxIdSnapshot);
-    const paintFocus = (paintCached.lastFocusedConversationId ?? null) as
+  const scope = heldKeys && new Set<string>(heldKeys);
+  if (canReleaseClientStateOnPaint(hasSyncPaint, paintCached)) {
+    const paintKeys = filterPaintKeysForScope(HYDRATION_PAINT_KEYS, scope);
+    apply(paintCached, paintKeys);
+    if (!scope || scope.has("liveInboxIdList")) {
+      seedLiveInboxIdsFromCache(useInboxStore, paintCached!.liveInboxIdList);
+    }
+    if (!scope || scope.has("teamInboxIdSnapshot")) {
+      seedTeamInboxIdsFromCache(
+        useInboxStore,
+        paintCached!.teamInboxIdSnapshot,
+      );
+    }
+    const paintFocus = (paintCached!.lastFocusedConversationId ?? null) as
       | string
       | null;
-    if (paintFocus && !useInboxStore.getState().lastFocusedConversationId) {
+    if (
+      (!scope || scope.has("lastFocusedConversationId")) &&
+      paintFocus &&
+      !useInboxStore.getState().lastFocusedConversationId
+    ) {
       useInboxStore.setState({ lastFocusedConversationId: paintFocus });
     }
     if (!useInboxStore.getState().clientStateInitialized) {
       useInboxStore.setState({ clientStateInitialized: true });
     }
   }
-
-  const scope = heldKeys && new Set<string>(heldKeys);
   const deferredKeys = scope
     ? HYDRATION_EAGER_DEFERRED_KEYS.filter((key) => scope.has(key))
     : HYDRATION_EAGER_DEFERRED_KEYS;
@@ -468,7 +475,8 @@ async function hydrateInboxCacheFromIDB(
   // a persisted key hydrates here unless it opted into the deferred phase or
   // "manual" handling, so a new key can never silently skip hydration (the
   // ct-34920 / buckets-pop-in bug class).
-  apply(cached, HYDRATION_CRITICAL_KEYS);
+  const criticalKeys = filterPaintKeysForScope(HYDRATION_CRITICAL_KEYS, scope);
+  apply(cached, criticalKeys);
 
   // Seed the authoritative active set from its persisted twin (manual
   // hydration — see clientSyncRegistry). Same synchronous pass as the
@@ -476,8 +484,10 @@ async function hydrateInboxCacheFromIDB(
   // already filters them to the last-known server set: no cold-boot flash of
   // aged-out rows. The live subscription / recovery poll replace it within
   // ~1s of connecting.
-  seedLiveInboxIdsFromCache(useInboxStore, cached?.liveInboxIdList);
-  seedTeamInboxIdsFromCache(useInboxStore, cached?.teamInboxIdSnapshot);
+  if (!scope || scope.has("liveInboxIdList"))
+    seedLiveInboxIdsFromCache(useInboxStore, cached?.liveInboxIdList);
+  if (!scope || scope.has("teamInboxIdSnapshot"))
+    seedTeamInboxIdsFromCache(useInboxStore, cached?.teamInboxIdSnapshot);
 
   // Restore the selected session before React effects can auto-select the
   // first session (QueuePageClient's fallback effect). Prefer this client's
@@ -493,7 +503,11 @@ async function hydrateInboxCacheFromIDB(
   const healedTabs = healTabPaths(st.tabs);
   if (healedTabs !== st.tabs) useInboxStore.setState({ tabs: healedTabs });
   const ownId = (cached?.lastFocusedConversationId ?? null) as string | null;
-  if (ownId && !st.lastFocusedConversationId) {
+  if (
+    (!scope || scope.has("lastFocusedConversationId")) &&
+    ownId &&
+    !st.lastFocusedConversationId
+  ) {
     useInboxStore.setState({ lastFocusedConversationId: ownId });
   }
   if (!scope && !st.currentSessionId) {
@@ -534,7 +548,11 @@ async function hydrateInboxCacheFromIDB(
   if (focusId && !scope) await ensureHydrated(focusId);
   if (superseded()) return false;
 
-  if (!useInboxStore.getState().clientStateInitialized) {
+  bootPhase = transitionBoot(bootPhase, { type: "critical-loaded" });
+  if (
+    bootPhase.kind === "painted" &&
+    !useInboxStore.getState().clientStateInitialized
+  ) {
     useInboxStore.setState({ clientStateInitialized: true });
   }
 
@@ -546,11 +564,16 @@ async function hydrateInboxCacheFromIDB(
   // hydrate and persist. setTimeout fires (throttled) even when hidden.
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   if (superseded()) return false;
-  const deferred = await cacheStorage.loadCache(deferredKeys, {
-    pending: cached?.pending,
-  });
+  bootPhase = transitionBoot(bootPhase, { type: "begin-deferred" });
+  const deferred =
+    bootPhase.kind === "hydrating-deferred"
+      ? await cacheStorage.loadCache(deferredKeys, {
+          pending: cached?.pending,
+        })
+      : null;
   if (superseded()) return false;
   apply(deferred, deferredKeys);
+  bootPhase = transitionBoot(bootPhase, { type: "deferred-loaded" });
   // Re-enable IDB write-through only AFTER the deferred collections land.
   // If a live delta arrives while write-through is open but the store still
   // holds just the windowed payload (tasks' 300, sessions' ~30d), then
@@ -560,7 +583,16 @@ async function hydrateInboxCacheFromIDB(
   // back" race jx799py found). Post-hydration the store holds the full union,
   // so delta overlays never drop rows; write-through then deletes only on a
   // real removal (dismiss/kill) or the crawl's authoritative snapshot.
-  cacheStorage.setHydrating(false);
+  if (bootPhase.kind === "painted") cacheStorage.setHydrating(false);
+  if (cached?.pending) {
+    await pruneOrphanedIncludes(
+      useInboxStore,
+      superseded,
+      criticalKeys,
+      deferredKeys,
+    );
+    if (superseded()) return false;
+  }
   // A snapshot that landed BEFORE hydration left its omitted rows on disk:
   // the floor kept them out of memory, so no later prune will ever name them
   // and no commit is pending for that collection. Spend those drops now —
@@ -579,6 +611,97 @@ async function hydrateInboxCacheFromIDB(
   return true;
 }
 
+async function pruneOrphanedIncludes(
+  store: HydrationStore,
+  superseded: () => boolean,
+  criticalKeys: readonly string[],
+  deferredKeys: readonly string[],
+) {
+  const epoch = sqliteReadyEpoch();
+  if (!epoch) return;
+  const keys = new Set([...criticalKeys, ...deferredKeys]);
+  const before = store.getState().pending;
+  const candidates: Record<string, PendingEntry> = {};
+  const current = () => !superseded() && sqliteReadyEpoch() === epoch;
+  const stillOrphaned = (key: string) => {
+    if (!current()) return false;
+    const state = store.getState();
+    if (state.pending[key] !== before[key]) return false;
+    const separator = key.indexOf(":");
+    const data = state as unknown as Record<
+      string,
+      Record<string, unknown> | undefined
+    >;
+    return !Object.hasOwn(
+      data[key.slice(0, separator)] ?? {},
+      key.slice(separator + 1),
+    );
+  };
+  for (const [key, entry] of Object.entries(before)) {
+    const separator = key.indexOf(":");
+    if (
+      entry.type === "include" &&
+      separator > 0 &&
+      keys.has(key.slice(0, separator)) &&
+      stillOrphaned(key)
+    )
+      candidates[key] = entry;
+  }
+  if (!Object.keys(candidates).length) return;
+  const removed = await sqlitePruneIncludeLocks(
+    candidates,
+    stillOrphaned,
+  ).catch(() => []);
+  if (!removed.length || !current()) return;
+  const pending = { ...store.getState().pending };
+  for (const key of removed) {
+    if (stillOrphaned(key)) delete pending[key];
+  }
+  store.setState({ pending });
+}
+
+export function bindInboxBootLifecycle(
+  store: HydrationStore,
+  invalidate: () => number,
+  currentEpoch: () => number,
+  reboot: () => unknown,
+) {
+  if (
+    typeof window === "undefined" ||
+    typeof window.addEventListener !== "function"
+  )
+    return;
+  let detached: { epoch: number; incomplete: boolean } | undefined;
+  const detach = () => {
+    detached = {
+      epoch: invalidate(),
+      incomplete: _hydrating || !store.getState().clientStateInitialized,
+    };
+    sqliteInboxBootDetached();
+  };
+  const resume = async () => {
+    const hidden = detached;
+    if (!hidden) return;
+    await sqliteAfterDetach();
+    if (detached !== hidden) return;
+    detached = undefined;
+    if (sqliteInboxBootResumed()) return;
+    if (hidden.incomplete && hidden.epoch === currentEpoch()) void reboot();
+  };
+  const target = window;
+  const page = typeof document === "undefined" ? undefined : document;
+  target.addEventListener("pagehide", detach);
+  target.addEventListener("pageshow", resume);
+  page?.addEventListener("freeze", detach);
+  page?.addEventListener("resume", resume);
+  return () => {
+    target.removeEventListener("pagehide", detach);
+    target.removeEventListener("pageshow", resume);
+    page?.removeEventListener("freeze", detach);
+    page?.removeEventListener("resume", resume);
+  };
+}
+
 // Persistence boots with the module: wire write-through and hydrate
 // immediately. Nothing gates on auth — cached state renders first and live
 // sync reconciles after (local-first is the law).
@@ -589,23 +712,24 @@ export function bootInboxPersistence(
     ui: InboxStoreState["clientState"]["ui"],
   ) => "board" | "feed",
   ensureHydrated: (convId: string) => Promise<boolean>,
-): void {
+): Promise<boolean | void> | undefined {
   if (PERSISTENCE_AVAILABLE) {
     const epoch = currentHydrationEpoch();
-    void hydrateInboxCacheFromIDB(
+    return hydrateInboxCacheFromIDB(
       useInboxStore,
       currentHydrationEpoch,
       epoch,
       resolveInboxHome,
       ensureHydrated,
     ).catch((error) => {
-      if (epoch !== currentHydrationEpoch()) return;
+      if (epoch !== currentHydrationEpoch()) return false;
       console.error(
         "[store] IDB hydration failed; continuing with live-only state",
         error,
       );
       cacheStorage.setHydrating(false);
       useInboxStore.setState({ clientStateInitialized: true });
+      return epoch === currentHydrationEpoch();
     });
   } else {
     useInboxStore.setState({ clientStateInitialized: true });

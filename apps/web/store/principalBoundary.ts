@@ -1,72 +1,194 @@
+import { subscribeSqliteStorageHealth } from "./persistence/sqlite/storage-health";
 // What the store does at an account boundary. The tracker fires synchronously
 // at the token write (this window's own) or the storage event (a sibling's),
 // before React renders anything for the next account, and everything here
 // that must beat that render is synchronous too.
-import {
-  parseAccessIdentity,
-  type AuthPrincipalChange,
-} from "@platform/auth/web";
+import type { AuthPrincipalChange } from "@platform/auth/web";
 import { authPrincipal } from "../lib/authPrincipal";
-import { readDurableAuthValue } from "../lib/durableAuthStorage";
-import { AUTH_JWT_STORAGE_KEY } from "../lib/localAuth";
+import { desktopPanelKind, isWindowStoreActive } from "../lib/windowRole";
+import { resetReconcileCrawls } from "../hooks/reconcileCrawl";
 import { purgeLocalCache } from "./idb-cache";
-import { clearProtectedInboxMemory, rebootPersistence } from "./inboxStore";
+import {
+  bindSqliteStoreRuntime,
+  sqliteHandlesAccountChanges,
+  sqliteCachePhase,
+} from "./persistence/sqlite/store-runtime";
+import {
+  clearProtectedInboxMemory,
+  rebootPersistence,
+  useInboxStore,
+} from "./inboxStore";
 import { registerTestReopen } from "./persistence/db";
-import { stopSyncReplication } from "./sync-replication";
+import { isElectedSyncHost, stopSyncReplication } from "./sync-replication";
+
+let clearCount = 0;
+let reboot: { keepDispatch: boolean; attempt?: object } | undefined;
+let detached = false;
+
+type OutboxRuntime = {
+  _setOutboxPaused(paused: boolean): void;
+  _drainOutbox(): void;
+};
+
+const outboxRuntime = () =>
+  useInboxStore.getState() as ReturnType<typeof useInboxStore.getState> &
+    OutboxRuntime;
+
+function canBootAfterClear() {
+  const phase = sqliteCachePhase();
+  return !detached && (phase === "ready" || phase === "memoryOnly");
+}
+
+function bootAfterClear() {
+  const pending = reboot;
+  if (
+    !pending ||
+    pending.attempt ||
+    !authPrincipal.current() ||
+    !canBootAfterClear()
+  )
+    return;
+  const epoch = authPrincipal.epoch();
+  const cleared = clearCount;
+  const attempt = {};
+  pending.attempt = attempt;
+  const current = () =>
+    reboot === pending && pending.attempt === attempt && clearCount === cleared;
+  const canContinue = () =>
+    authPrincipal.epoch() === epoch && canBootAfterClear();
+  queueMicrotask(async () => {
+    if (!current()) return;
+    if (!canContinue()) {
+      pending.attempt = undefined;
+      bootAfterClear();
+      return;
+    }
+    const finished = await rebootPersistence();
+    if (!current()) return;
+    pending.attempt = undefined;
+    if (!canContinue()) {
+      bootAfterClear();
+      return;
+    }
+    if (finished === false) return;
+    reboot = undefined;
+    const outbox = outboxRuntime();
+    outbox._setOutboxPaused(false);
+    if (pending.keepDispatch) outbox._drainOutbox();
+  });
+}
+
+function clearForReboot(keepDispatch: boolean) {
+  outboxRuntime()._setOutboxPaused(true);
+  clearAccount(keepDispatch);
+  reboot = { keepDispatch };
+  bootAfterClear();
+}
+
+function clearAccount(keepDispatch: boolean) {
+  clearCount++;
+  stopSyncReplication();
+  clearProtectedInboxMemory(keepDispatch);
+  resetReconcileCrawls();
+}
 
 export function onAuthPrincipalChange({
+  source,
   previous,
   next,
 }: AuthPrincipalChange): void {
-  // The old account's channel and lock go first: a follower must not accept
-  // one more update, and a host must not answer a snapshot request.
-  stopSyncReplication();
-  // Drops every row and unbinds dispatch, the outbox and write-through, so no
-  // late callback of the old account can land or leave this window. Also on
-  // the way in from no account: whatever a signed-out window held is not the
-  // next account's.
-  clearProtectedInboxMemory();
-  if (previous !== null) void purgeAfterLeaving(previous);
-  // The next account's persistence: write-through and outbox rebound, then
-  // hydration, which serves the disk cache only if that account owns it.
-  if (next !== null) rebootPersistence();
+  if (!isWindowStoreActive()) return;
+  if (sqliteHandlesAccountChanges()) {
+    if (
+      source === "own" &&
+      previous === null &&
+      next !== null &&
+      authPrincipal.tokenState() === "named" &&
+      !reboot
+    ) {
+      clearForReboot(false);
+    }
+    return;
+  }
+  if (source === "own" && previous !== null) {
+    clearForReboot(false);
+    void purgeLocalCache({
+      reason: next === null ? "sign-out" : "left-account",
+    }).catch(() => {});
+  } else {
+    clearAccount(false);
+    if (next !== null) void rebootPersistence();
+  }
 }
 
-// The disk copy of the account we left. Every window purges, not only the one
-// that signed out: a sibling mid-write could have re-persisted rows after the
-// signing-out window deleted the database. One exception: localStorage alone
-// was wiped while the durable tier still names the same account and nobody
-// else signed in; the wrapper restores the token on its next read, and the
-// cache (with its queued writes) stays theirs.
-async function purgeAfterLeaving(previous: string): Promise<void> {
-  if (authPrincipal.current() === null) {
-    let durable: string | null = null;
-    try {
-      durable =
-        parseAccessIdentity(await readDurableAuthValue(AUTH_JWT_STORAGE_KEY))
-          ?.principalId ?? null;
-    } catch {
-      durable = null;
-    }
-    if (durable === previous && authPrincipal.current() === null) return;
-  }
-  try {
-    await purgeLocalCache({ reason: "left-account", detail: { previous } });
-  } catch (error) {
-    console.error(
-      "[auth] failed to purge the local cache after leaving an account",
-      error,
-    );
-  }
+function bindCacheRuntime() {
+  bindSqliteStoreRuntime({
+    bootDetached() {
+      detached = true;
+      if (reboot) reboot.attempt = undefined;
+    },
+    bootResumed() {
+      detached = false;
+      if (!reboot) return false;
+      bootAfterClear();
+      return true;
+    },
+    clear(keepDispatch) {
+      if (!isWindowStoreActive()) return;
+      if (sqliteCachePhase() === "signedOut") {
+        clearAccount(keepDispatch);
+        return;
+      }
+      clearForReboot(keepDispatch);
+    },
+    state(kind) {
+      const state = useInboxStore.getState();
+      const notify = kind === "memoryOnly";
+      if (
+        (notify || kind === "ready" || kind === "signedOut") &&
+        state.cacheMemoryOnly !== notify
+      )
+        useInboxStore.setState({ cacheMemoryOnly: notify });
+      if (kind === "signedOut") reboot = undefined;
+      outboxRuntime()._setOutboxPaused(kind === "purging" || Boolean(reboot));
+      bootAfterClear();
+    },
+    canPrepareEmpty: isElectedSyncHost,
+    generationRotated() {
+      useInboxStore.setState((state) => ({
+        syncLogFloorEpoch: state.syncLogFloorEpoch + 1,
+        syncLogScopeStamps: {},
+      }));
+    },
+    cursorState() {
+      const state = useInboxStore.getState();
+      return {
+        host:
+          state.syncRole === "host" &&
+          !state.cacheMemoryOnly &&
+          desktopPanelKind() === undefined,
+        state: state as unknown as Record<string, unknown>,
+        evicted: new Set(state.evictedCollections),
+      };
+    },
+  });
 }
 
 let installed: (() => void) | null = null;
 /** Subscribe the store to the window's principal tracker. Idempotent. */
 export function installAuthPrincipalBoundary(): () => void {
   if (installed) return installed;
+  bindCacheRuntime();
   const unsubscribe = authPrincipal.subscribe(onAuthPrincipalChange);
+  const unsubscribeHealth = subscribeSqliteStorageHealth((health) =>
+    useInboxStore.setState(health),
+  );
   installed = () => {
     unsubscribe();
+    unsubscribeHealth();
+    detached = false;
+    reboot = undefined;
+    outboxRuntime()._setOutboxPaused(false);
     installed = null;
   };
   return installed;

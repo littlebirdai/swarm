@@ -137,30 +137,50 @@ export function browserCacheAuth(
 export function bindCacheLifecycle(
   connection: WorkerConnection,
   auth: CacheAuth,
+  onDetach: (task?: Promise<void>) => void = () => {},
 ) {
-  const listeners = new AbortController();
-  const { signal } = listeners;
+  const target = window;
+  const page = typeof document === "undefined" ? null : document;
   let detaching: Promise<void> | undefined;
+  let lifecycleEvent = 0;
   const hide = () => {
-    detaching = connection.pagehide();
+    lifecycleEvent++;
+    if (detaching) return;
+    const task = Promise.withResolvers<void>();
+    detaching = task.promise;
+    onDetach(detaching);
+    void connection.pagehide().then(task.resolve, task.reject);
   };
   const resume = () => {
-    if (detaching) void detaching.then(() => connection.resume());
-    else connection.resume();
+    const event = ++lifecycleEvent;
+    const pending = detaching;
+    const wake = () => {
+      if (event !== lifecycleEvent) return;
+      detaching = undefined;
+      onDetach();
+      connection.resume();
+    };
+    if (pending && connection.snapshot().kind === "draining")
+      void pending.then(wake);
+    else wake();
   };
-  window.addEventListener("pagehide", hide, { signal });
-  window.addEventListener("pageshow", resume, { signal });
-  window.addEventListener("focus", auth.check, { signal });
-  if (typeof document === "undefined") return () => listeners.abort();
-  document.addEventListener("freeze", hide, { signal });
-  document.addEventListener("resume", resume, { signal });
-  document.addEventListener(
-    "visibilitychange",
-    () => {
-      auth.check();
-      if (document.visibilityState === "hidden") connection.visibilityHidden();
-    },
-    { signal },
-  );
-  return () => listeners.abort();
+  const visibility = () => {
+    auth.check();
+    if (page?.visibilityState === "hidden") connection.visibilityHidden();
+  };
+  target.addEventListener("pagehide", hide);
+  target.addEventListener("pageshow", resume);
+  target.addEventListener("focus", auth.check);
+  page?.addEventListener("freeze", hide);
+  page?.addEventListener("resume", resume);
+  page?.addEventListener("visibilitychange", visibility);
+  return () => {
+    lifecycleEvent++;
+    target.removeEventListener("pagehide", hide);
+    target.removeEventListener("pageshow", resume);
+    target.removeEventListener("focus", auth.check);
+    page?.removeEventListener("freeze", hide);
+    page?.removeEventListener("resume", resume);
+    page?.removeEventListener("visibilitychange", visibility);
+  };
 }

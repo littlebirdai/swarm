@@ -5,6 +5,7 @@ type JournalWrite = {
   pendingKey?: string;
   replacesPending?: boolean;
   protectedKeys?: readonly string[];
+  outboxPendingKeys?: readonly string[];
   write(): Promise<void>;
 };
 
@@ -103,6 +104,11 @@ export function createJournalRetry(
       return queued
         .filter((entry) => entry.accountId === accountId && current(entry))
         .flatMap((entry) => entry.protectedKeys ?? []);
+    },
+    outboxPendingKeys(accountId: string) {
+      return queued
+        .filter((entry) => entry.accountId === accountId && current(entry))
+        .flatMap((entry) => entry.outboxPendingKeys ?? []);
     },
     cancel(accountId: string, key: string) {
       queued = queued.filter(

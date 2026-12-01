@@ -62,6 +62,10 @@ export function createIdbJournalBridge(
   onHealth: (error: unknown | null) => void = () => {},
 ): JournalBridge & {
   readProtectedKeys(principal: string): Promise<ReadonlySet<string>>;
+  pruneIncludeLocks(
+    candidates: Readonly<Record<string, PendingEntry>>,
+    stillOrphaned: (key: string) => boolean,
+  ): Promise<string[]>;
   saveComposerRetry(
     accountId: string,
     key: string,
@@ -89,6 +93,44 @@ export function createIdbJournalBridge(
     retryWrites: retry.retry,
     setRetryEligible: retry.setEligible,
     retryProtectedKeys: retry.protectedKeys,
+    async pruneIncludeLocks(candidates, stillOrphaned) {
+      const principal = authPrincipal.current();
+      if (!principal) return [];
+      const authEpoch = authPrincipal.epoch();
+      const keys = Object.keys(candidates);
+      return db.transaction(
+        "rw",
+        db.meta,
+        db.dispatchOutbox,
+        db.pendingEntries,
+        async () => {
+          await checkOwner(principal, authEpoch);
+          const [outbox, entries] = await Promise.all([
+            db.dispatchOutbox.toArray(),
+            db.pendingEntries.bulkGet(keys),
+          ]);
+          checkAuth(principal, authEpoch);
+          const live = new Set([
+            ...outbox
+              .filter((row) => row.accountId === principal)
+              .flatMap((row) => decodeOutboxRow(row).pendingKeys ?? []),
+            ...retry.outboxPendingKeys(principal),
+          ]);
+          const removed = keys.filter((key, i) => {
+            const entry = entries[i];
+            return (
+              !live.has(key) &&
+              stillOrphaned(key) &&
+              (!entry ||
+                (entry.accountId === principal &&
+                  sameShape(entry.value, candidates[key])))
+            );
+          });
+          if (removed.length) await db.pendingEntries.bulkDelete(removed);
+          return removed;
+        },
+      );
+    },
     async readProtectedKeys(principal) {
       const authEpoch = authPrincipal.epoch();
       const durable = await db
@@ -209,6 +251,7 @@ export function createIdbJournalBridge(
           authEpoch,
           key: entry.id,
           protectedKeys: outboxProtectedKeys(entry),
+          outboxPendingKeys: entry.pendingKeys,
           write: () =>
             db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
               await checkOwner(accountId, authEpoch);

@@ -33,6 +33,10 @@ beforeEach(async () => {
   await _reopenForTests({ indexedDB, IDBKeyRange });
   await db.dispatchOutbox.clear();
   await db.meta.bulkDelete(["cacheOwner", "currentUser"]);
+  await db.meta.put({
+    key: "cacheOwner",
+    value: { principal: TEST_PRINCIPAL, accountEpoch: 1 },
+  });
 });
 
 afterEach(async () => {
@@ -134,13 +138,10 @@ test("a drain sends only rows belonging to the active account", async () => {
   );
   await drain.retired;
   expect(writes.map((request) => request.args)).toEqual([["bob"]]);
-  expect((await db.dispatchOutbox.toArray()).map((entry) => entry.id)).toEqual([
-    "alice",
-    "unknown",
-  ]);
+  expect(await db.dispatchOutbox.toArray()).toEqual([]);
 });
 
-test("a legacy row keeps its ID and is attributed only to its recorded cache owner", async () => {
+test("an untagged row is never attributed to the current account", async () => {
   const legacy = {
     id: "legacy",
     action: "patchConversation",
@@ -153,11 +154,7 @@ test("a legacy row keeps its ID and is attributed only to its recorded cache own
   await db.meta.put({ key: "cacheOwner", value: { principal: other } });
   expect(await loadOutbox()).toEqual([]);
   switchAccount(other);
-  expect(await loadOutbox()).toEqual([{ ...legacy, accountId: other }]);
-  expect(await db.dispatchOutbox.get(legacy.id)).toEqual({
-    ...legacy,
-    accountId: other,
-  });
+  expect(await loadOutbox()).toEqual([]);
 });
 
 test("an older validator triggers one fallback and an account change stops that fallback", async () => {
@@ -240,16 +237,23 @@ test("a wall clock change after queueing does not age a new dispatch", async () 
   }
 });
 
-test("queueing uses the tracked account with no localStorage read", async () => {
+test("queueing writes only the tracked account", async () => {
+  await enqueueDispatch({
+    id: "foreign",
+    action: "stageExpandLeaf",
+    args: [],
+    patches: [],
+    result: null,
+    ts: 1,
+    accountId: other,
+  });
   const first = makeStore();
-  const getItem = spyOn(localStorage, "getItem");
-  try {
-    first.state.stageExpandLeaf("one");
-    await first.persisted;
-    expect(getItem).not.toHaveBeenCalled();
-  } finally {
-    getItem.mockRestore();
-  }
+  first.state.stageExpandLeaf("one");
+  await first.persisted;
+  expect((await loadOutbox()).map((row) => row.accountId)).toEqual([
+    TEST_PRINCIPAL,
+  ]);
+  expect(await db.dispatchOutbox.get("foreign")).toBeUndefined();
 });
 
 test("old-server detection ignores nested validation errors and re-probes", async () => {
@@ -298,7 +302,7 @@ test("old-server detection ignores nested validation errors and re-probes", asyn
   ]);
 });
 
-test("an unstamped cache with only the principal's composer retry keeps its outbox", async () => {
+test("the owner transaction retains the new account’s composer retry and outbox", async () => {
   const retryKey = `${COMPOSER_RETRY_PREFIX}${TEST_PRINCIPAL}:conversation:retry`;
   const parked = {
     action: "stageExpandLeaf",
@@ -315,12 +319,17 @@ test("an unstamped cache with only the principal's composer retry keeps its outb
   });
   await db.dispatchOutbox.put(parked);
   try {
-    await loadCache();
+    const { createIdbJournalBridge } =
+      await import("../persistence/sqlite/journal-bridge");
+    await createIdbJournalBridge().owner.update(
+      new AbortController().signal,
+      () => ({
+        record: { principal: TEST_PRINCIPAL, accountEpoch: 1 },
+        removeOtherAccounts: true,
+      }),
+    );
     expect(await db.dispatchOutbox.get(parked.id)).toEqual(parked);
-    expect((await db.meta.get("cacheOwner"))?.value).toMatchObject({
-      principal: TEST_PRINCIPAL,
-      reason: "fresh",
-    });
+    expect(await db.meta.get(retryKey)).toBeDefined();
   } finally {
     await db.meta.delete(retryKey);
   }

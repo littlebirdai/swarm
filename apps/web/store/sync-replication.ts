@@ -1,3 +1,8 @@
+import { withReplicatedApply } from "./followerPersistence";
+import {
+  sqliteAdoptCursor,
+  sqliteInvalidateCursor,
+} from "./persistence/sqlite/store-runtime";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import {
   panelReplicationTransport,
@@ -100,6 +105,10 @@ let running: { stop: () => void; status: () => SyncReplicationStatus } | null =
  *  synchronously so no further message is sent or accepted for the old account. */
 export function stopSyncReplication(): void {
   running?.stop();
+}
+
+export function isElectedSyncHost(): boolean {
+  return running?.status().holdsLock === true;
 }
 
 export function canWriteSharedDocDetails(principalId: string): boolean {
@@ -402,7 +411,11 @@ export function applyUpdatesToStore(
   // and every one of those writes used to visit every subscriber. Replicated
   // applies ride the same transaction as a feeder's, so the page costs one
   // visit (ct-49548).
-  syncTransaction(() => applyUpdatesToStoreInner(updates, opts));
+  if (updates.some((update) => update.key === "syncMeta"))
+    sqliteAdoptCursor("replica");
+  withReplicatedApply(() =>
+    syncTransaction(() => applyUpdatesToStoreInner(updates, opts)),
+  );
 }
 
 function applyUpdatesToStoreInner(
@@ -564,6 +577,7 @@ function applyUpdatesToStoreInner(
 function setRole(role: "host" | "follower"): void {
   if (useInboxStore.getState().syncRole === role) return;
   useInboxStore.setState({ syncRole: role });
+  sqliteInvalidateCursor();
 }
 
 /**
@@ -703,6 +717,7 @@ export function startSyncReplication(opts: {
   const becomeElectedHost = () => {
     if (stopped) return;
     elected = true;
+    if (useInboxStore.getState().syncRole === "host") sqliteInvalidateCursor();
     if (soloTimer) clearTimeout(soloTimer);
     transport.activateHost();
     host = promoteToHost(follower, () =>

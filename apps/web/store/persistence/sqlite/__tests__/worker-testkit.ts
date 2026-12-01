@@ -196,10 +196,12 @@ export function createFakeJournal(): JournalBridge & {
   };
 }
 
+type ObserveRead = (rows: number, sql: string, params: SqlValue[]) => void;
+
 function wrapBunSqliteDriver(
   db: Database,
   onWriteError?: (error: unknown) => void,
-  onRead?: (rows: number) => void,
+  onRead?: ObserveRead,
 ): SqliteDriver {
   return {
     exec(sql: string) {
@@ -215,12 +217,12 @@ function wrapBunSqliteDriver(
       return {
         get: (...params: SqlValue[]) => {
           const row = query.get(...params) ?? null;
-          onRead?.(row === null ? 0 : 1);
+          onRead?.(row === null ? 0 : 1, sql, params);
           return row;
         },
         all: (...params: SqlValue[]) => {
           const rows = query.all(...params);
-          onRead?.(rows.length);
+          onRead?.(rows.length, sql, params);
           return rows;
         },
         run: (...params: SqlValue[]) => {
@@ -262,7 +264,7 @@ export function createDiskWorkerSpawner(
     hangRpc?: () => boolean;
     failOpfs?: () => boolean;
     failOpenError?: () => unknown;
-    onRead?: (rows: number) => void;
+    onRead?: ObserveRead;
   },
 ): { spawner: WorkerSpawner; openDbs: Database[] } {
   let seq = 0;

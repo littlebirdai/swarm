@@ -1,3 +1,4 @@
+import type { SqliteWorkerClientDeps } from "./worker-client-deps";
 import { recordCacheEvent } from "../../cache-events";
 import {
   cacheEvictionsFor,
@@ -10,9 +11,9 @@ import {
   browserEpochDirectories,
 } from "./browser-transport";
 import { setHydrating as setPersistenceHydrating } from "../hydration";
-import type { CacheStorage, CachedConversation } from "../storage";
+import type { CacheStorage } from "../storage";
+import { loadWorkerConversation } from "./load-worker-conversation";
 import {
-  computeLatestTimestamp,
   createMemoryCacheFallback,
   type MemoryCacheStorage,
 } from "./memory-fallback";
@@ -54,12 +55,12 @@ import {
   type ClientEvent,
   type ClientState,
 } from "./client-machine";
-import type { SqliteWorkerClientDeps } from "./worker-client-deps";
 export type SqliteWorkerCacheClient = CacheStorage & {
   close(): Promise<void> | undefined;
   claim(): void;
   adoptCursor(source: "feed" | "replica"): void;
   backCursor(): void;
+  invalidateCursor(): void;
   currentEpoch(): CacheEpoch | null;
   holdsLock(): boolean;
   isMemoryFallback(): boolean;
@@ -93,6 +94,7 @@ export function createSqliteWorkerClient(
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
   let cursorFile: CacheEpoch | null = null;
   let cursorVersion = 0;
+  let detached = false;
   let cursorSource: "none" | "file" | "feed" | "replica" = "none";
   let activeWrite: Promise<void> | null = null;
   let connectionChanged = Promise.withResolvers<void>();
@@ -112,6 +114,7 @@ export function createSqliteWorkerClient(
   };
   const stillCurrent = (authEpoch: number, principal: string | null) =>
     !isClientClosed(clientState) &&
+    !detached &&
     authEpoch === auth.epoch() &&
     auth.current() === principal;
   const syncDocDetailWorkspacesFromShadow = () => {
@@ -168,7 +171,7 @@ export function createSqliteWorkerClient(
     }
     const principal = auth.current();
     const authEpoch = auth.epoch();
-    if (isClientClosed(clientState) && !closingEpoch) return;
+    if ((detached || isClientClosed(clientState)) && !closingEpoch) return;
     if (principal === null && connection.snapshot().kind === "tokenHold")
       return;
     if (isClientMemoryFallback(clientState) || principal === null) {
@@ -184,7 +187,7 @@ export function createSqliteWorkerClient(
       auth.current() !== principal ||
       (closingEpoch
         ? !sameEpoch(connection.activeEpoch(), epoch)
-        : isClientClosed(clientState))
+        : detached || isClientClosed(clientState))
     )
       return;
     const candidate =
@@ -305,6 +308,8 @@ export function createSqliteWorkerClient(
     journal: journal.owner,
     panel: deps.panel,
     warmSpare: deps.warmSpare,
+    canPrepareEmpty: () =>
+      !isClientHydrating(clientState) && deps.canPrepareEmpty?.() === true,
     directories: opfsSupported()
       ? (deps.directories ?? browserEpochDirectories())
       : null,
@@ -327,6 +332,7 @@ export function createSqliteWorkerClient(
       connectionChanged.resolve();
       connectionChanged = Promise.withResolvers<void>();
       if (state.kind === "memoryOnly") {
+        if (state.attachedAccount) void journal.retryWrites?.();
         if (isClientMemoryFallback(clientState)) return;
         dispatchClient({ type: "enter-memory-fallback", reason: state.reason });
         onFallbackToMemory?.(state.reason);
@@ -384,11 +390,16 @@ export function createSqliteWorkerClient(
   let unbindWindowFlush: (() => void) | undefined;
   const bindWindow = () => {
     if (!unbindWindowFlush && typeof window !== "undefined")
-      unbindWindowFlush = bindCacheLifecycle(connection, cacheAuth);
+      unbindWindowFlush = bindCacheLifecycle(connection, cacheAuth, (task) => {
+        detached = Boolean(task);
+        if (task) deps.onDetach?.(task);
+      });
   };
   if (!deps.warmSpare) bindWindow();
   const inactive = () =>
-    isClientClosed(clientState) || connection.snapshot().kind === "warmSpare";
+    detached ||
+    isClientClosed(clientState) ||
+    connection.snapshot().kind === "warmSpare";
   return {
     enqueueDispatch(entry) {
       if (inactive()) return;
@@ -399,7 +410,10 @@ export function createSqliteWorkerClient(
     loadOutbox: () =>
       inactive()
         ? Promise.resolve([])
-        : connection.ensureActiveEpoch().then(journal.loadOutbox),
+        : connection
+            .ensureActiveEpoch()
+            .then(journal.retryWrites)
+            .then(journal.loadOutbox),
     outboxAccountId: journal.outboxAccountId,
     persistPendingMessageChanges: journal.persistPendingMessageChanges,
     setHydrating(value) {
@@ -507,7 +521,7 @@ export function createSqliteWorkerClient(
         docDetailWorkspaces,
       );
     },
-    loadPaintCache: async () => null,
+    loadPaintCache: () => Promise.resolve(null),
     writePatches(patches, state: Record<string, any>) {
       if (inactive() || isClientHydrating(clientState)) return;
       const principal = auth.current();
@@ -554,65 +568,18 @@ export function createSqliteWorkerClient(
       scheduleFlush();
       await flushBatchNow();
     },
-    async loadConversationMessages(conversationId) {
-      if (inactive()) return null;
-      const principal = await auth.resolve();
-      const authEpoch = auth.epoch();
-      if (!stillCurrent(authEpoch, principal)) return null;
-      if (isClientMemoryFallback(clientState)) {
-        const result = await memory.loadConversationMessages(conversationId);
-        return stillCurrent(authEpoch, principal) ? result : null;
-      }
-      if (principal === null) {
-        await connection.ensureActiveEpoch();
-        return null;
-      }
-      const buffered = buffer
-        .current(principal)
-        ?.conversations.get(conversationId);
-      if (buffered?.messages || buffered?.deleteAtAuthEpoch === authEpoch) {
-        if (!buffered.messages && !buffered.userMessages) return null;
-        const messages = buffered.messages?.rows ?? [];
-        return {
-          messages: [...messages],
-          pagination: buffered.messages?.pagination,
-          latestTimestamp: computeLatestTimestamp(messages),
-          userMessages: buffered.userMessages
-            ? [...buffered.userMessages]
-            : undefined,
-        } satisfies CachedConversation;
-      }
-      const epoch = await connection.ensureActiveEpoch();
-      if (!epoch && isClientMemoryFallback(clientState)) {
-        const result = await memory.loadConversationMessages(conversationId);
-        return stillCurrent(authEpoch, principal) ? result : null;
-      }
-      if (!epoch) return null;
-      try {
-        const result = await requests.send(
-          epoch,
-          principal,
-          "loadConversationMessages",
-          { conversationId },
-        );
-        if (!stillCurrent(authEpoch, principal)) return null;
-        if (buffered?.userMessages) {
-          return {
-            messages: result?.messages ?? [],
-            pagination: result?.pagination,
-            latestTimestamp: result?.latestTimestamp ?? 0,
-            userMessages: [...buffered.userMessages],
-          };
-        }
-        return result;
-      } catch (error) {
-        if (isClientMemoryFallback(clientState)) {
-          const result = await memory.loadConversationMessages(conversationId);
-          return stillCurrent(authEpoch, principal) ? result : null;
-        }
-        handleWorkerError(epoch, error);
-        return null;
-      }
+    loadConversationMessages(conversationId) {
+      return loadWorkerConversation(conversationId, {
+        auth,
+        buffer,
+        connection,
+        memory,
+        requests,
+        inactive,
+        inMemory: () => isClientMemoryFallback(clientState),
+        stillCurrent,
+        handleWorkerError,
+      });
     },
     writeConversationMessages(conversationId, messages, pagination) {
       if (inactive() || isClientHydrating(clientState)) return;
@@ -748,7 +715,12 @@ export function createSqliteWorkerClient(
       }
     },
     async purgeLocalCache(options) {
-      if (closeDrain || inactive()) return;
+      if (
+        closeDrain ||
+        isClientClosed(clientState) ||
+        connection.snapshot().kind === "warmSpare"
+      )
+        return;
       recordCacheEvent("purge", {
         engine: isClientMemoryFallback(clientState)
           ? "memory"
@@ -768,9 +740,14 @@ export function createSqliteWorkerClient(
         principal,
       });
     },
+    invalidateCursor() {
+      cursorFile = null;
+      cursorVersion++;
+      if (deps.cursorState) scheduleFlush();
+    },
     adoptCursor(source) {
       cursorSource = source;
-      cursorFile = null;
+      if (source === "replica") cursorFile = null;
       cursorVersion++;
       if (deps.cursorState) scheduleFlush();
     },

@@ -47,9 +47,15 @@ test("a timed-out pagehide invalidates backing even when resume reopens the same
     const flushing = client.flushPersistence();
     await waitUntil(() => tap.events.includes("g1:dropped:flushBatch"));
     window.dispatchEvent(new Event("pagehide"));
+    expect(phases.at(-1)).toBe("draining");
+    window.dispatchEvent(new Event("pageshow"));
+    window.dispatchEvent(new Event("pagehide"));
     await waitUntil(() => phases.at(-1) === "cold");
     await flushing;
     expect(phases).toContain("draining");
+    expect(await client.loadCache(["syncMeta"])).toBeNull();
+    expect(phases.at(-1)).toBe("cold");
+    expect(client.holdsLock()).toBe(false);
 
     tap.dropRequest = undefined;
     window.dispatchEvent(new Event("pageshow"));

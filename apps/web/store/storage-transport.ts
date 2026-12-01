@@ -1,7 +1,13 @@
+import { cacheEvictionsFor } from "./cache-eviction";
+import {
+  cursorCollections,
+  sqliteAdoptCursor,
+} from "./persistence/sqlite/store-runtime";
+import { useInboxStore } from "./inboxStore";
 import type { ReplicationChannel } from "@platform/engine";
 import type { Patch } from "mutative";
 import { CACHE_SCHEMA_VERSION, writePatchesToIDB } from "./idb-cache";
-import { followerPersistencePatches } from "./followerPersistence";
+import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
 
 // Election and transport are scoped to the account the window acts for: a
 // host and its followers share one principal by construction, so a window
@@ -144,10 +150,7 @@ export function replicationPersistence(getState: () => object) {
   // The shared keys skipped meanwhile are remembered; a window that ends up
   // host writes them once (a follower's host already has).
   let skippedBeforeRole: Set<string> | null = new Set();
-  const followerWrite = (patches: Patch[], state: object) => {
-    const local = followerPersistencePatches(patches);
-    if (local.length) return writePatchesToIDB(local, state);
-  };
+  const followerWrite = createFollowerPersistenceWriter(getState);
   const bootWrite = (patches: Patch[], state: object) => {
     for (const patch of patches) skippedBeforeRole?.add(String(patch.path[0]));
     return followerWrite(patches, state);
@@ -171,7 +174,29 @@ export function replicationPersistence(getState: () => object) {
   };
 
   return {
-    hostWrite: writePatchesToIDB,
+    hostWrite(patches: Patch[], state: object) {
+      if (
+        patches.some(
+          ({ path }) =>
+            path[0] === "syncMeta" &&
+            !String(path[1] ?? "").startsWith("synclog:v1:"),
+        )
+      )
+        sqliteAdoptCursor("feed");
+      const evicted = cacheEvictionsFor(
+        patches,
+        state as Record<string, unknown>,
+      ).filter(({ key }) => cursorCollections.includes(key));
+      if (evicted.length) {
+        const current = useInboxStore.getState().evictedCollections;
+        const next = [
+          ...new Set([...current, ...evicted.map(({ key }) => key)]),
+        ];
+        if (next.length !== current.length)
+          useInboxStore.getState().setEvictedCollections(next);
+      }
+      return writePatchesToIDB(patches, state);
+    },
     bootWrite,
     followerWrite,
     persistSkipped,

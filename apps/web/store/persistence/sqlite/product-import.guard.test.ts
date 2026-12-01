@@ -1,19 +1,32 @@
 import { expect, test } from "bun:test";
 import { dirname, resolve } from "node:path";
-import { preProcessFile } from "typescript";
+import * as ts from "typescript";
 
-test("the product has no imports of the SQLite cache engine", async () => {
+const { preProcessFile } = ts;
+
+const ALLOWED_PRODUCT_IMPORTERS = new Set(["apps/web/store/idb-cache.ts"]);
+const STORE_BOUNDARIES = new Set([
+  "protected-rows",
+  "storage-health",
+  "store-runtime",
+  "web-pending-input",
+]);
+
+test("the product imports the SQLite cache engine only through the storage binding", async () => {
   const root = resolve(import.meta.dir, "../../../../..");
   const web = resolve(root, "apps/web");
   const engine = import.meta.dir.toLowerCase();
   const files = Bun.spawnSync(
     [
       "git",
-      "ls-files",
-      "--cached",
-      "--others",
+      "grep",
+      "--untracked",
       "--exclude-standard",
       "-z",
+      "-li",
+      "-e",
+      "sqlite",
+      "--",
       "apps",
       "packages",
     ],
@@ -29,12 +42,12 @@ test("the product has no imports of the SQLite cache engine", async () => {
       )
     )
       continue;
+    if (ALLOWED_PRODUCT_IMPORTERS.has(relative)) continue;
     const path = resolve(root, relative);
     if (path.toLowerCase().startsWith(engine + "/")) continue;
     const file = Bun.file(path);
     if (!(await file.exists())) continue;
     const source = await file.text();
-    if (!/sqlite/i.test(source)) continue;
     for (const { fileName } of preProcessFile(source, true, true)
       .importedFiles) {
       const target = (
@@ -42,9 +55,41 @@ test("the product has no imports of the SQLite cache engine", async () => {
           ? resolve(web, fileName.slice(2))
           : resolve(dirname(path), fileName)
       ).toLowerCase();
-      if (target === engine || target.startsWith(engine + "/"))
+      const relativeTarget = target
+        .slice(engine.length + 1)
+        .replace(/\.ts$/, "");
+      if (
+        (target === engine || target.startsWith(engine + "/")) &&
+        !STORE_BOUNDARIES.has(relativeTarget)
+      )
         violations.push(relative);
     }
   }
   expect(violations).toEqual([]);
+});
+
+test("idb-cache loads SQLite storage dynamically", async () => {
+  const root = resolve(import.meta.dir, "../../../../..");
+  const idbCachePath = resolve(root, "apps/web/store/idb-cache.ts");
+  const source = await Bun.file(idbCachePath).text();
+  const sf = ts.createSourceFile(
+    idbCachePath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const staticSqliteImports: string[] = [];
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.moduleSpecifier.text.includes("sqlite") &&
+      !stmt.moduleSpecifier.text.endsWith("/web-pending-input")
+    ) {
+      staticSqliteImports.push(stmt.moduleSpecifier.text);
+    }
+  }
+  expect(staticSqliteImports).toEqual([]);
+  expect(source).not.toContain("VITE_SQLITE_CACHE");
+  expect(source).toContain('import("./persistence/sqlite/storage")');
 });
