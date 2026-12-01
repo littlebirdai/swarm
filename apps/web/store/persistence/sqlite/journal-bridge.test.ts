@@ -265,3 +265,24 @@ test("a confirmed owner read finishes an unreadable-token pending message sweep"
     removeTempDirs();
   }
 });
+
+test("the browser journal keeps retry timers stopped before a client attaches", async () => {
+  const specifier = "./storage?cold-journal";
+  const storage = (await import(specifier)) as typeof import("./storage");
+  const journal = storage.getSqliteJournal();
+  const timers = spyOn(globalThis, "setTimeout");
+  try {
+    expect(
+      await journal.enqueueDispatch({
+        id: "cold",
+        action: "startShip",
+        accountId: "userA",
+        args: [],
+        ts: 1,
+      }),
+    ).toEqual({ persisted: false });
+    expect(timers.mock.calls.some(([, delay]) => delay === 1000)).toBe(false);
+  } finally {
+    timers.mockRestore();
+  }
+});

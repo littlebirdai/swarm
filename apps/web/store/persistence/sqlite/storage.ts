@@ -57,9 +57,11 @@ let sqliteStorage: SqliteWorkerCacheClient | null = null;
 let sqliteJournal: ReturnType<typeof createIdbJournalBridge> | undefined;
 
 export function getSqliteJournal() {
-  return (sqliteJournal ??= createIdbJournalBridge(
-    sqliteStorageHealth.journal,
-  ));
+  if (!sqliteJournal) {
+    sqliteJournal = createIdbJournalBridge(sqliteStorageHealth.journal);
+    sqliteJournal.setRetryEligible?.(false);
+  }
+  return sqliteJournal;
 }
 
 export function getSqliteCacheStorage(): CacheStorage {
