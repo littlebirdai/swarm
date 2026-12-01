@@ -1,456 +1,394 @@
-import { Database } from "bun:sqlite";
-import { describe, expect, it } from "bun:test";
-import { createWorkerConnection } from "./worker-connection";
-import { createSqliteWorkerHost } from "./worker-host";
-import {
-  epochChannelName,
-  epochId,
-  epochLockName,
-  type CacheEpoch,
-  type ChannelEndpoint,
-  type ChannelTransport,
-  type EpochStore,
-  type LockAdapter,
-  type WorkerHandle,
-} from "./protocol";
-import type { SqliteDriver, SqlValue } from "./schema";
+import { afterEach, expect, test } from "bun:test";
+import { epoch, ownershipHarness, until } from "./__tests__/ownership-harness";
+import { CACHE_OWNER_LOCK } from "./cache-locks";
+import { epochId, epochLockName } from "./protocol";
 
-function makeBunDriver(): { driver: SqliteDriver; close(): void } {
-  const db = new Database(":memory:");
-  return {
-    driver: {
-      exec: (sql) => db.exec(sql),
-      prepare: <Row extends Record<string, unknown>>(sql: string) => {
-        const stmt = db.prepare(sql);
-        return {
-          get: (...params: SqlValue[]) =>
-            (stmt.get(...(params as never[])) as Row | null) ?? null,
-          all: (...params: SqlValue[]) =>
-            stmt.all(...(params as never[])) as Row[],
-          run: (...params: SqlValue[]) => stmt.run(...(params as never[])),
-          finalize: () => stmt.finalize(),
-        };
+let h = ownershipHarness();
+afterEach(() => {
+  h.close();
+  h = ownershipHarness();
+});
+
+test("cold and warm boot share one owner record and the same file", async () => {
+  const first = h.join("first");
+  const boot = first.ensureActiveEpoch();
+  expect(first.ensureActiveEpoch()).toBe(boot);
+  const published = await boot;
+  expect(published).toMatchObject({
+    principal: "A",
+    accountEpoch: 1,
+    generation: 1,
+    copyLineage: 1,
+  });
+  await until(() => first.holdsLock());
+  const peer = h.join("peer");
+  expect(await peer.ensureActiveEpoch()).toEqual(published);
+  await until(() => peer.snapshot().kind === "ready");
+  expect(peer.snapshot()).toMatchObject({ role: "peer" });
+  expect(h.mutations).toHaveLength(1);
+  if (!published) throw new Error("Epoch missing");
+  expect(await peer.send(published, "A", "ping", {})).toMatchObject({
+    epochId: epochId(published),
+  });
+});
+
+test("rotation quiesces another worker, copies its whole file and publishes only after preparation", async () => {
+  const owner = h.join("owner");
+  const attachments: string[] = [];
+  const peer = h.join("peer", {
+    onAttachment: (change) => attachments.push(change),
+  });
+  const old = await owner.ensureActiveEpoch();
+  if (!old) throw new Error("Epoch missing");
+  await until(() => owner.holdsLock());
+  await peer.ensureActiveEpoch();
+  await until(() => peer.snapshot().kind === "ready");
+  const file = h.files.get(epochId(old));
+  file?.exec(`INSERT INTO meta VALUES
+    ('synclog:v1:kept', '{"generationId":"${epochId(old)}","cursor":43}'),
+    ('synclog:v1:stale', '{"generationId":"different"}'),
+    ('scopeTombstones', '{"a":true}'),
+    ('scopeDeferredRemovals', '{"b":true}');
+    INSERT INTO collection_rows VALUES ('comments', 'commentstub-1', NULL, '{"body":"unsent"}');`);
+  const preparing = Promise.withResolvers<void>();
+  h.hooks.beforeCopy = () => preparing.promise;
+  peer.handleEpochFailure(old);
+  await until(() => h.copies.length === 1);
+  expect(h.published()).toEqual(old);
+  expect(owner.snapshot().kind).toBe("quiesced");
+  expect(h.held.has(epochLockName(old))).toBe(true);
+  expect(h.eventLog.indexOf(`terminate ${epochId(old)}`)).toBeLessThan(
+    h.eventLog.indexOf("copy v116-a1-g2"),
+  );
+  await expect(owner.send(old, "A", "ping", {})).rejects.toThrow(
+    "stopped serving",
+  );
+  preparing.resolve();
+  await until(() => peer.holdsLock() && owner.snapshot().kind === "ready");
+  const next = h.published();
+  expect(next).toMatchObject({ generation: 2, copyLineage: 1 });
+  expect(attachments).toEqual(["initial", "copied"]);
+  const copy = h.files.get("v116-a1-g2");
+  expect(copy?.query("SELECT key, value FROM meta ORDER BY key").all()).toEqual(
+    [
+      { key: "scopeDeferredRemovals", value: '{"b":true}' },
+      { key: "scopeTombstones", value: '{"a":true}' },
+      {
+        key: "synclog:v1:kept",
+        value: '{"generationId":"v116-a1-g2","cursor":43}',
       },
-      transaction: <Result>(body: () => Result) => {
-        const tx = db.transaction(body);
-        return () => tx();
-      },
-    },
-    close: () => db.close(),
+    ],
+  );
+  expect(copy?.query("SELECT id FROM collection_rows").all()).toEqual([
+    { id: "commentstub-1" },
+  ]);
+});
+
+test("an owner read after both stores disappear skips an orphaned generation", async () => {
+  h.orphan(epoch(4, 1, "another-account"));
+  const client = h.join("client");
+  expect(await client.ensureActiveEpoch()).toMatchObject({
+    generation: 5,
+    copyLineage: 5,
+  });
+});
+
+test("a same-account reset after IndexedDB loss increments the persisted account epoch", async () => {
+  h.seed(null, epoch(4, 10));
+  const client = h.join("client");
+  client.purge({ kind: "reset", principal: "A" });
+  await until(() => client.holdsLock());
+  expect(h.owned()).toEqual({ principal: "A", accountEpoch: 11 });
+  expect(h.published()).toMatchObject({ accountEpoch: 11, generation: 1 });
+});
+
+test("a blocked first owner transaction is aborted and cannot commit after timeout", async () => {
+  const delay = Promise.withResolvers<void>();
+  let attempted: AbortSignal | undefined;
+  h.hooks.beforeDecision = async (signal) => {
+    attempted = signal;
+    await delay.promise;
   };
-}
+  const client = h.join("client", { ownerTimeoutMs: 20 });
+  expect(await client.ensureActiveEpoch()).toBeNull();
+  expect(client.snapshot()).toMatchObject({
+    kind: "memoryOnly",
+    reason: "idbBlocked",
+  });
+  expect(attempted?.aborted).toBe(true);
+  expect(h.held.has(CACHE_OWNER_LOCK)).toBe(false);
+  delay.resolve();
+  await Bun.sleep(0);
+  expect(h.owned()).toBeNull();
+});
 
-function makeFakeChannels(): ChannelTransport {
-  const rooms = new Map<string, Set<(data: unknown) => void>>();
-  return {
-    open(name, onMessage): ChannelEndpoint {
-      let set = rooms.get(name);
-      if (!set) rooms.set(name, (set = new Set()));
-      set.add(onMessage);
-      return {
-        post(data) {
-          for (const listener of rooms.get(name) ?? []) {
-            if (listener !== onMessage) listener(data);
-          }
-        },
-        close() {
-          rooms.get(name)?.delete(onMessage);
-        },
-      };
-    },
+test("the token recheck runs after the journal scans and fences the old account", async () => {
+  const delay = Promise.withResolvers<void>();
+  let entered = false;
+  h.hooks.beforeDecision = async () => {
+    entered = true;
+    await delay.promise;
   };
-}
+  const client = h.join("client");
+  void client.ensureActiveEpoch();
+  await until(() => entered);
+  h.setToken({ principal: "B", state: "named" }, "tokenChanged");
+  delay.resolve();
+  await until(() => client.holdsLock());
+  expect(h.mutations.map(({ record }) => record.principal)).toEqual(["B"]);
+  expect(h.published()?.principal).toBe("B");
+});
 
-function makeFakeLocks(): LockAdapter {
-  const held = new Set<string>();
-  return {
-    async request(name, _signal, callback) {
-      if (held.has(name)) return new Promise<void>(() => {});
-      held.add(name);
-      try {
-        await callback();
-      } finally {
-        held.delete(name);
-      }
-    },
+test("tokenHold stops I/O and keeps store memory until the token returns", async () => {
+  const clears: boolean[] = [];
+  const client = h.join("client", {
+    onAccountClear: (keep) => clears.push(keep),
+  });
+  const active = await client.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
+  await until(() => client.holdsLock());
+  h.setToken({ principal: "A", state: "unreadable" }, "tokenHeld");
+  expect(client.snapshot().kind).toBe("tokenHold");
+  await expect(client.send(active, "A", "ping", {})).rejects.toThrow();
+  expect(clears).toEqual([]);
+  h.setToken({ principal: "A", state: "named" }, "tokenReleased");
+  await until(() => client.holdsLock());
+  expect(h.published()).toEqual(active);
+});
+
+test("deleting the epoch key stops service and allocates a fresh directory", async () => {
+  const client = h.join("client");
+  await client.ensureActiveEpoch();
+  await until(() => client.holdsLock());
+  h.clearStorage();
+  expect(client.snapshot().kind).toBe("ownerRead");
+  await until(() => client.holdsLock());
+  expect(h.published()).toMatchObject({ generation: 2, copyLineage: 2 });
+});
+
+test("warm spare ignores work until claim and an OPFS failure still records the owner", async () => {
+  const spare = h.join("spare", { warmSpare: true, directories: null });
+  expect(await spare.ensureActiveEpoch()).toBeNull();
+  expect(h.owned()).toBeNull();
+  spare.claim();
+  await until(() => spare.snapshot().kind === "memoryOnly");
+  expect(spare.snapshot()).toMatchObject({ reason: "opfs" });
+  expect(h.owned()).toEqual({ principal: "A", accountEpoch: 1 });
+  expect(h.published()).toBeNull();
+});
+
+test("a newer schema is never overwritten even when IndexedDB has been cleared", async () => {
+  const newer = { ...epoch(), schemaVersion: 117 };
+  h.seed(null, newer);
+  const client = h.join("client");
+  await client.ensureActiveEpoch();
+  expect(client.snapshot()).toMatchObject({
+    kind: "memoryOnly",
+    reason: "schemaNewer",
+  });
+  expect(h.published()).toEqual(newer);
+});
+
+test("an epoch write error leaves the committed owner available to the journal", async () => {
+  h.hooks.failWrite = true;
+  const client = h.join("client");
+  await client.ensureActiveEpoch();
+  expect(client.snapshot()).toMatchObject({
+    kind: "memoryOnly",
+    reason: "epochStore",
+  });
+  expect(h.owned()?.principal).toBe("A");
+  expect(h.published()).toBeNull();
+});
+
+test("pagehide detaches an owner and resume reopens the published file", async () => {
+  const client = h.join("client");
+  const initial = await client.ensureActiveEpoch();
+  await until(() => client.holdsLock());
+  client.visibilityHidden();
+  expect(client.holdsLock()).toBe(true);
+  await client.pagehide();
+  expect(client.snapshot().kind).toBe("cold");
+  client.resume();
+  await until(() => client.holdsLock());
+  expect(client.activeEpoch()).toEqual(initial);
+});
+
+test("the second owner read blocks service when the owner record moved", async () => {
+  const client = h.join("client");
+  const delayed = Promise.withResolvers<void>();
+  let confirming = false;
+  h.hooks.readOwner = async () => {
+    confirming = true;
+    await delayed.promise;
   };
-}
+  const active = await client.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
+  await until(() => confirming);
+  expect(client.holdsLock()).toBe(false);
+  expect(client.snapshot().kind).toBe("workerOpening");
+  h.seed({ principal: "B", accountEpoch: 5 }, active);
+  delayed.resolve();
+  await until(() => client.holdsLock());
+  expect(client.activeEpoch()).toMatchObject({
+    principal: "A",
+    accountEpoch: 6,
+  });
+});
 
-function makeInMemoryEpochStore(initial: CacheEpoch | null = null): {
-  store: EpochStore;
-  clear(): void;
-} {
-  let current = initial;
-  const listeners = new Set<(next: CacheEpoch | null) => void>();
-  return {
-    clear() {
-      current = null;
-    },
-    store: {
-      read: () => current,
-      write(epoch) {
-        current = epoch;
-        for (const fn of listeners) fn(epoch);
-        return true;
-      },
-      subscribe(fn) {
-        listeners.add(fn);
-        return () => listeners.delete(fn);
-      },
-    },
+test("pagehide aborts the first owner transaction before releasing the lock", async () => {
+  const delayed = Promise.withResolvers<void>();
+  let attempt: AbortSignal | undefined;
+  h.hooks.beforeDecision = async (signal) => {
+    attempt = signal;
+    await delayed.promise;
   };
-}
+  const client = h.join("client");
+  const boot = client.ensureActiveEpoch();
+  await until(() => Boolean(attempt));
+  await client.pagehide();
+  expect(attempt?.aborted).toBe(true);
+  expect(client.snapshot().kind).toBe("cold");
+  delayed.resolve();
+  expect(await boot).toBeNull();
+  expect(h.owned()).toBeNull();
+});
 
-describe("worker connection and host", () => {
-  it("persists the next generation even when epochStore.read() is null", () => {
-    const channels = makeFakeChannels();
-    const locks = makeFakeLocks();
-    const epochs = makeInMemoryEpochStore();
-    let seq = 0;
-    const conn = createWorkerConnection({
-      clientId: "c1",
-      auth: { current: () => "u1", tokenState: () => "named" },
-      schemaVersion: 1,
-      epochStore: epochs.store,
-      locks,
-      channelTransport: channels,
-      spawnWorker: (): WorkerHandle => ({
-        postMessage: () => {},
-        terminate: () => {},
-      }),
-      workerTimeoutMs: 500,
-      now: () => 1000 + seq++,
-      createId: () => `req-${++seq}`,
-      onOpfsMissing: () => {},
-    });
+test("an account switch cancels an unpublished copy and removes its target", async () => {
+  const client = h.join("client");
+  const published = await client.ensureActiveEpoch();
+  if (!published) throw new Error("Epoch missing");
+  await until(() => client.holdsLock());
+  const delayed = Promise.withResolvers<void>();
+  h.hooks.beforeCopy = () => delayed.promise;
+  client.handleEpochFailure(published);
+  await until(() => h.copies.length === 1);
+  h.setToken({ principal: "B", state: "named" }, "tokenChanged", "own");
+  delayed.resolve();
+  await until(
+    () => client.holdsLock() && client.activeEpoch()?.principal === "B",
+  );
+  expect(h.eventLog).toContain("remove v116-a1-g2");
+  expect(h.eventLog).not.toContain("publish v116-a1-g2");
+});
 
-    const first = conn.ensureActiveEpoch("u1", true);
-    expect(first).not.toBeNull();
-    expect(first!.generation).toBe(1);
+test("an abandoned rotation releases the owner lock and a quiesced peer resumes", async () => {
+  const owner = h.join("owner", { copyTimeoutMs: 15, workerTimeoutMs: 50 });
+  const peer = h.join("peer");
+  const published = await owner.ensureActiveEpoch();
+  if (!published) throw new Error("Epoch missing");
+  await until(() => owner.holdsLock());
+  await peer.ensureActiveEpoch();
+  await until(() => peer.snapshot().kind === "ready");
+  h.hooks.beforeCopy = () => new Promise<void>(() => {});
+  owner.handleEpochFailure(published);
+  await until(() => peer.holdsLock());
+  await until(() => owner.snapshot().kind === "memoryOnly");
+  expect(h.published()).toEqual(published);
+});
 
-    epochs.clear();
-    expect(epochs.store.read()).toBeNull();
+test("an own sign-out records the tombstone even while localStorage reads fail", async () => {
+  const client = h.join("client");
+  await client.ensureActiveEpoch();
+  await until(() => client.holdsLock());
+  h.setToken({ principal: null, state: "unreadable" }, "tokenChanged", "own");
+  await until(() => client.snapshot().kind === "tokenHold");
+  expect(h.owned()).toEqual({ principal: null, accountEpoch: 2 });
+  expect(h.published()).toMatchObject({ principal: null, accountEpoch: 2 });
+  h.setToken({ principal: null, state: "absent" }, "tokenReleased");
+  await until(() => client.snapshot().kind === "signedOut");
+});
 
-    conn.handleEpochFailure(first!, "flush-closed");
-    const persisted = epochs.store.read();
-    expect(persisted).not.toBeNull();
-    expect(persisted!.generation).toBe(2);
-    expect(persisted!.principal).toBe("u1");
-    conn.close();
+test("a journal open rejection leaves the SQLite file unpublished", async () => {
+  const client = h.join("client", {
+    journal: {
+      async read() {
+        throw new Error("IndexedDB is unavailable");
+      },
+      async update() {
+        throw new Error("IndexedDB is unavailable");
+      },
+    },
   });
-
-  it("serves ping over the worker host and drains cleanly on close", async () => {
-    const channels = makeFakeChannels();
-    const epoch: CacheEpoch = {
-      schemaVersion: 1,
-      accountEpoch: 1,
-      generation: 1,
-      principal: "u1",
-      updatedAt: 1,
-    };
-    const posted: unknown[] = [];
-    const host = createSqliteWorkerHost({
-      workerId: "w-1",
-      epoch,
-      channelTransport: channels,
-      openDatabase: async () => makeBunDriver(),
-      postToOwner: (msg) => posted.push(msg),
-    });
-
-    const started = await host.start();
-    expect(started).toBe(true);
-    expect(
-      posted.some((m) => (m as { type?: string }).type === "worker-ready"),
-    ).toBe(true);
-
-    await host.handleOwnerMessage({
-      type: "request",
-      id: "r1",
-      replyTo: "owner",
-      epochId: epochId(epoch),
-      principal: "u1",
-      op: "ping",
-      payload: {},
-    });
-    expect(
-      posted.some(
-        (m) =>
-          (m as { type?: string; id?: string; ok?: boolean }).type ===
-            "response" &&
-          (m as { id?: string }).id === "r1" &&
-          (m as { ok?: boolean }).ok === true,
-      ),
-    ).toBe(true);
-
-    await host.close();
-    expect(
-      posted.some((m) => (m as { type?: string }).type === "worker-closing"),
-    ).toBe(true);
+  expect(await client.ensureActiveEpoch()).toBeNull();
+  expect(client.snapshot()).toMatchObject({
+    kind: "memoryOnly",
+    reason: "idbUnavailable",
   });
+  expect(h.published()).toBeNull();
+});
 
-  it("does not spawn a zombie worker when lock grant rotates the epoch synchronously", async () => {
-    const channels = makeFakeChannels();
-    let grantFirstLock: (() => void) | null = null;
-    const locks: LockAdapter = {
-      request(_name, signal, callback) {
-        if (!grantFirstLock) {
-          return new Promise<void>((resolve) => {
-            grantFirstLock = () => {
-              if (signal.aborted) {
-                resolve();
-                return;
-              }
-              void Promise.resolve(callback()).finally(resolve);
-            };
-          });
-        }
-        return new Promise<void>(() => {});
-      },
-    };
-    const epochs = makeInMemoryEpochStore();
-    const spawnedEpochs: number[] = [];
-    let seq = 0;
-    const conn = createWorkerConnection({
-      clientId: "c1",
-      auth: { current: () => "u1", tokenState: () => "named" },
-      schemaVersion: 1,
-      epochStore: epochs.store,
-      locks,
-      channelTransport: channels,
-      spawnWorker: (epoch): WorkerHandle => {
-        spawnedEpochs.push(epoch.generation);
-        return { postMessage: () => {}, terminate: () => {} };
-      },
-      workerTimeoutMs: 500,
-      now: () => 1000 + seq++,
-      createId: () => `req-${++seq}`,
-      onOpfsMissing: () => {},
-    });
+test("a peer follows a same-account reset and clears its attached account once", async () => {
+  const clears: boolean[] = [];
+  const owner = h.join("owner");
+  const peer = h.join("peer", { onAccountClear: (keep) => clears.push(keep) });
+  await owner.ensureActiveEpoch();
+  await until(() => owner.holdsLock());
+  await peer.ensureActiveEpoch();
+  await until(() => peer.snapshot().kind === "ready");
+  owner.purge({ kind: "reset", principal: "A" });
+  await until(
+    () =>
+      peer.activeEpoch()?.accountEpoch === 2 &&
+      peer.snapshot().kind === "ready",
+  );
+  expect(clears).toEqual([true]);
+  expect(h.mutations.map(({ record }) => record.accountEpoch)).toEqual([1, 2]);
+});
 
-    const g1 = conn.ensureActiveEpoch("u1", true)!;
-    expect(epochLockName(g1).length).toBeGreaterThan(0);
-    const peerBase = channels.open(epochChannelName(g1), () => {});
-    peerBase.post({
-      type: "worker-ready",
-      workerId: "peer-1",
-      epochId: epochId(g1),
-      epoch: g1,
-    });
-    const writePromise = conn
-      .send(g1, "u1", "writePatches", { patches: [], state: {} })
-      .catch(() => {});
+test("a purge coalesces competing requests to the running request and the latest request", async () => {
+  const client = h.join("client");
+  await client.ensureActiveEpoch();
+  await until(() => client.holdsLock());
+  const gate = Promise.withResolvers<void>();
+  let inside = false;
+  h.hooks.beforeDecision = async () => {
+    inside = true;
+    await gate.promise;
+  };
+  client.purge({ kind: "reset", principal: "A" });
+  await until(() => inside);
+  client.purge({ kind: "reset", principal: "A" });
+  client.purge({ kind: "reset", principal: "A" });
+  gate.resolve();
+  await until(
+    () => client.holdsLock() && client.activeEpoch()?.accountEpoch === 3,
+  );
+  expect(h.mutations.map(({ record }) => record.accountEpoch)).toEqual([
+    1, 2, 3,
+  ]);
+});
 
-    grantFirstLock!();
-    await writePromise;
+test("an account purge cancels a drain that has an unsettled flush", async () => {
+  const flush = Promise.withResolvers<void>();
+  const client = h.join("client", { flushBeforeDetach: () => flush.promise });
+  const before = await client.ensureActiveEpoch();
+  if (!before) throw new Error("Epoch missing");
+  await until(() => client.holdsLock());
+  const hiding = client.pagehide();
+  expect(client.snapshot().kind).toBe("draining");
+  h.setToken({ principal: "B", state: "named" }, "tokenChanged", "own");
+  await until(() => client.activeEpoch()?.principal === "B");
+  expect(h.eventLog).toContain(`terminate ${epochId(before)}`);
+  flush.resolve();
+  await hiding;
+  expect(client.activeEpoch()?.principal).toBe("B");
+});
 
-    expect(conn.activeEpoch()?.generation).toBe(2);
-    expect(spawnedEpochs).toEqual([]);
-    peerBase.close();
-    conn.close();
-  });
-
-  it("rejects queued requests on a failed worker host even after close begins", async () => {
-    const channels = makeFakeChannels();
-    const epoch: CacheEpoch = {
-      schemaVersion: 1,
-      accountEpoch: 1,
-      generation: 1,
-      principal: "u1",
-      updatedAt: 1,
-    };
-    const posted: Array<Record<string, unknown>> = [];
-    const { driver, close } = makeBunDriver();
-    let failNextWrite = false;
-    const failingDriver: SqliteDriver = {
-      ...driver,
-      transaction<Result>(body: () => Result) {
-        const inner = driver.transaction(body);
-        return () => {
-          if (failNextWrite) {
-            failNextWrite = false;
-            throw new Error("disk full");
-          }
-          return inner();
-        };
-      },
-    };
-    const host = createSqliteWorkerHost({
-      workerId: "w-fail",
-      epoch,
-      channelTransport: channels,
-      openDatabase: async () => ({ driver: failingDriver, close }),
-      postToOwner: (msg) => posted.push(msg as Record<string, unknown>),
-    });
-
-    expect(await host.start()).toBe(true);
-    failNextWrite = true;
-    const req1 = host.handleOwnerMessage({
-      type: "request",
-      id: "r1",
-      replyTo: "owner",
-      epochId: epochId(epoch),
-      principal: "u1",
-      op: "writePatches",
-      payload: {
-        patches: [
-          { op: "replace", path: ["sessions", "s1"], value: { _id: "s1" } },
-        ],
-        state: { sessions: { s1: { _id: "s1" } }, pending: {} },
-      },
-    });
-    const req2 = host.handleOwnerMessage({
-      type: "request",
-      id: "r2",
-      replyTo: "owner",
-      epochId: epochId(epoch),
-      principal: "u1",
-      op: "writePatches",
-      payload: {
-        patches: [{ op: "replace", path: ["syncMeta"], value: { cursor: 2 } }],
-        state: { syncMeta: { cursor: 2 }, pending: {} },
-      },
-    });
-    const closing = host.close();
-    await Promise.all([req1, req2, closing]);
-
-    const r2Reply = posted.find((m) => m.type === "response" && m.id === "r2");
-    expect(r2Reply?.ok).toBe(false);
-    expect(r2Reply?.code).toBe("write-failed");
-  });
-
-  it("persists incremented accountEpoch on purge after rotation-limit disable and returns to idle", () => {
-    const channels = makeFakeChannels();
-    const locks = makeFakeLocks();
-    const epochs = makeInMemoryEpochStore();
-    let seq = 0;
-    const conn = createWorkerConnection({
-      clientId: "c1",
-      auth: { current: () => "u1", tokenState: () => "named" },
-      schemaVersion: 1,
-      epochStore: epochs.store,
-      locks,
-      channelTransport: channels,
-      spawnWorker: (): WorkerHandle => ({
-        postMessage: () => {},
-        terminate: () => {},
-      }),
-      workerTimeoutMs: 500,
-      now: () => 1000 + seq++,
-      createId: () => `req-${++seq}`,
-      onOpfsMissing: () => {},
-    });
-
-    for (let i = 0; i < 4; i++) {
-      const ep = conn.ensureActiveEpoch("u1", true);
-      if (ep) conn.handleEpochFailure(ep, "write-failed");
-    }
-    expect(conn.activeEpoch()).toBeNull();
-
-    conn.rotateForPurge("u2");
-    expect(epochs.store.read()?.accountEpoch).toBe(2);
-    expect(epochs.store.read()?.principal).toBe("u2");
-    conn.close();
-  });
-
-  it("closes opened channels and emits worker-closing when close runs during opening", async () => {
-    const baseChannels = makeFakeChannels();
-    let openCount = 0;
-    let closeCount = 0;
-    const trackingChannels = {
-      open(name: string, onMessage: (data: unknown) => void) {
-        openCount += 1;
-        const inner = baseChannels.open(name, onMessage);
-        let closed = false;
-        return {
-          post(data: unknown) {
-            inner.post(data);
-          },
-          close() {
-            if (closed) return;
-            closed = true;
-            closeCount += 1;
-            inner.close();
-          },
-        };
-      },
-    };
-    const epoch: CacheEpoch = {
-      schemaVersion: 1,
-      accountEpoch: 1,
-      generation: 1,
-      principal: "u1",
-    };
-    const posted: Array<Record<string, unknown>> = [];
-    let resolveDb!: () => void;
-    let dbClosed = false;
-    const host = createSqliteWorkerHost({
-      workerId: "w-open-close",
-      epoch,
-      channelTransport: trackingChannels,
-      openDatabase: async () => {
-        await new Promise<void>((resolve) => {
-          resolveDb = resolve;
-        });
-        const { driver, close } = makeBunDriver();
-        return {
-          driver,
-          close: () => {
-            dbClosed = true;
-            close();
-          },
-        };
-      },
-      postToOwner: (msg) => posted.push(msg as Record<string, unknown>),
-    });
-
-    const starting = host.start();
-    expect(openCount).toBe(2);
-    await host.close();
-    expect(closeCount).toBe(2);
-    expect(posted.some((m) => m.type === "worker-closing")).toBe(true);
-
-    resolveDb();
-    expect(await starting).toBe(false);
-    expect(dbClosed).toBe(true);
-  });
-
-  it("calls onOpfsMissing before onEpochChange(null) when epochStore.write fails during rotation", () => {
-    const channels = makeFakeChannels();
-    const locks = makeFakeLocks();
-    const epochs = makeInMemoryEpochStore();
-    let failWrites = false;
-    const events: string[] = [];
-    let seq = 0;
-    const conn = createWorkerConnection({
-      clientId: "c-rot-fail",
-      auth: { current: () => "u1", tokenState: () => "named" },
-      schemaVersion: 1,
-      epochStore: {
-        read: () => epochs.store.read(),
-        write: (epoch) => (failWrites ? false : epochs.store.write(epoch)),
-      },
-      locks,
-      channelTransport: channels,
-      spawnWorker: (): WorkerHandle => ({
-        postMessage: () => {},
-        terminate: () => {},
-      }),
-      workerTimeoutMs: 500,
-      now: () => 1000 + seq++,
-      createId: () => `req-${++seq}`,
-      onOpfsMissing: () => events.push("opfs-missing"),
-      onEpochChange: (epoch) => {
-        if (epoch === null) events.push("epoch-null");
-      },
-    });
-
-    const ep = conn.ensureActiveEpoch("u1", true);
-    expect(ep).not.toBeNull();
-    events.length = 0;
-    failWrites = true;
-    conn.handleEpochFailure(ep!, "write-failed");
-
-    expect(events).toEqual(["opfs-missing", "epoch-null"]);
-    conn.close();
-  });
+test("a warm spare cannot purge or observe a sibling account change until claim", async () => {
+  const current = h.join("current");
+  const spare = h.join("warm-spare", { warmSpare: true });
+  await current.ensureActiveEpoch();
+  await until(() => current.holdsLock());
+  spare.purge({ kind: "reset", principal: "A" });
+  h.setToken({ principal: "B", state: "named" }, "tokenChanged");
+  await until(
+    () => current.holdsLock() && current.activeEpoch()?.principal === "B",
+  );
+  expect(spare.snapshot().kind).toBe("warmSpare");
+  expect(h.mutations).toHaveLength(2);
+  spare.claim();
+  await until(() => spare.snapshot().kind === "ready");
+  expect(spare.activeEpoch()?.principal).toBe("B");
+  expect(spare.holdsLock()).toBe(false);
 });

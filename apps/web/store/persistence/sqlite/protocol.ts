@@ -1,6 +1,5 @@
-import type { AuthTokenState } from "@platform/auth/web";
 import type { Patch } from "mutative";
-import type { CachedConversation, CachedDocDetailRef } from "../storage";
+import type { CachedConversation } from "../storage";
 
 export const SQLITE_WORKER_TIMEOUT_MS = 2500;
 export const SQLITE_LOCK_PREFIX = "codecast-sqlite-lock";
@@ -9,27 +8,30 @@ export const SQLITE_EPOCH_STORAGE_KEY = "codecast:sqlite-cache-epoch:v1";
 export const SQLITE_OPFS_DIR_PREFIX = "codecast-sqlite-";
 export const SQLITE_DB_FILENAME = "/cache.sqlite3";
 
+export type CachedDocDetailRef = {
+  _id: string;
+  workspace?: string;
+  cachedAt?: number | null;
+};
+
 export type CacheEpoch = {
   schemaVersion: number;
   accountEpoch: number;
   generation: number;
   principal: string | null;
-  failed?: boolean;
-  failedReason?: string;
+  copyLineage: number;
   updatedAt: number;
 };
 
-export type EpochResolution = {
-  action: "reuse" | "create" | "hold";
-  epoch: CacheEpoch | null;
-  reason: string;
-};
-
-export function epochId(epoch: CacheEpoch): string {
+export function epochId(
+  epoch: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
+): string {
   return `v${epoch.schemaVersion}-a${epoch.accountEpoch}-g${epoch.generation}`;
 }
 
-export function epochDirectory(epoch: CacheEpoch): string {
+export function epochDirectory(
+  epoch: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
+): string {
   return `/${SQLITE_OPFS_DIR_PREFIX}${epochId(epoch)}`;
 }
 
@@ -57,20 +59,27 @@ export function compareEpochOrder(
   a: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
   b: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
 ): number {
+  if (a.schemaVersion !== b.schemaVersion)
+    return a.schemaVersion - b.schemaVersion;
   if (a.accountEpoch !== b.accountEpoch) return a.accountEpoch - b.accountEpoch;
-  if (a.generation !== b.generation) return a.generation - b.generation;
-  return a.schemaVersion - b.schemaVersion;
+  return a.generation - b.generation;
 }
 
-export function epochVfsName(epoch: CacheEpoch): string {
+export function epochVfsName(
+  epoch: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
+): string {
   return `opfs-sahpool-${epochId(epoch)}`;
 }
 
-export function epochLockName(epoch: CacheEpoch): string {
+export function epochLockName(
+  epoch: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
+): string {
   return `${SQLITE_LOCK_PREFIX}:v${epoch.schemaVersion}:a${epoch.accountEpoch}:g${epoch.generation}`;
 }
 
-export function epochChannelName(epoch: CacheEpoch): string {
+export function epochChannelName(
+  epoch: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
+): string {
   return `${SQLITE_CHANNEL_PREFIX}:v${epoch.schemaVersion}:a${epoch.accountEpoch}:g${epoch.generation}`;
 }
 
@@ -92,7 +101,7 @@ export function sameEpoch(
     a.accountEpoch === b.accountEpoch &&
     a.generation === b.generation &&
     a.principal === b.principal &&
-    Boolean(a.failed) === Boolean(b.failed)
+    a.copyLineage === b.copyLineage
   );
 }
 
@@ -106,6 +115,14 @@ export function parseCacheEpoch(raw: string | null): CacheEpoch | null {
       typeof parsed.schemaVersion !== "number" ||
       typeof parsed.accountEpoch !== "number" ||
       typeof parsed.generation !== "number" ||
+      typeof parsed.copyLineage !== "number" ||
+      ![
+        parsed.schemaVersion,
+        parsed.accountEpoch,
+        parsed.generation,
+        parsed.copyLineage,
+      ].every((n) => Number.isSafeInteger(n) && n > 0) ||
+      parsed.copyLineage > parsed.generation ||
       !(typeof parsed.principal === "string" || parsed.principal === null)
     )
       return null;
@@ -114,124 +131,12 @@ export function parseCacheEpoch(raw: string | null): CacheEpoch | null {
       accountEpoch: parsed.accountEpoch,
       generation: parsed.generation,
       principal: parsed.principal,
-      failed: parsed.failed === true ? true : undefined,
-      failedReason:
-        typeof parsed.failedReason === "string"
-          ? parsed.failedReason
-          : undefined,
+      copyLineage: parsed.copyLineage,
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : 0,
     };
   } catch {
     return null;
   }
-}
-
-export function resolveTargetEpoch(params: {
-  stored: CacheEpoch | null;
-  schemaVersion: number;
-  principal: string | null;
-  tokenState: AuthTokenState;
-  now: number;
-}): EpochResolution {
-  const { stored, schemaVersion, principal, tokenState, now } = params;
-  if (principal === null) {
-    if (tokenState === "unparsable" || tokenState === "unreadable")
-      return { action: "hold", epoch: null, reason: tokenState };
-    if (!stored) return { action: "hold", epoch: null, reason: "signed-out" };
-    if (stored.principal === null && stored.schemaVersion === schemaVersion)
-      return { action: "hold", epoch: stored, reason: "signed-out" };
-    return {
-      action: "create",
-      epoch: {
-        schemaVersion,
-        accountEpoch: stored.accountEpoch + 1,
-        generation: 1,
-        principal: null,
-        updatedAt: now,
-      },
-      reason: "sign-out",
-    };
-  }
-  if (!stored) {
-    return {
-      action: "create",
-      epoch: {
-        schemaVersion,
-        accountEpoch: 1,
-        generation: 1,
-        principal,
-        updatedAt: now,
-      },
-      reason: "initial",
-    };
-  }
-  if (stored.schemaVersion !== schemaVersion) {
-    return {
-      action: "create",
-      epoch: {
-        schemaVersion,
-        accountEpoch: stored.accountEpoch + 1,
-        generation: 1,
-        principal,
-        updatedAt: now,
-      },
-      reason: schemaVersion > stored.schemaVersion ? "upgrade" : "rollback",
-    };
-  }
-  if (stored.principal !== principal) {
-    return {
-      action: "create",
-      epoch: {
-        schemaVersion,
-        accountEpoch: stored.accountEpoch + 1,
-        generation: 1,
-        principal,
-        updatedAt: now,
-      },
-      reason: "account-switch",
-    };
-  }
-  if (stored.failed) {
-    return {
-      action: "create",
-      epoch: {
-        schemaVersion,
-        accountEpoch: stored.accountEpoch,
-        generation: stored.generation + 1,
-        principal,
-        updatedAt: now,
-      },
-      reason: stored.failedReason ?? "write-failed",
-    };
-  }
-  return { action: "reuse", epoch: stored, reason: "match" };
-}
-
-export function nextGenerationEpoch(
-  epoch: CacheEpoch,
-  reason: string,
-  now: number,
-): CacheEpoch {
-  return {
-    schemaVersion: epoch.schemaVersion,
-    accountEpoch: epoch.accountEpoch,
-    generation: epoch.generation + 1,
-    principal: epoch.principal,
-    updatedAt: now,
-  };
-}
-
-export function markEpochFailed(
-  epoch: CacheEpoch,
-  reason: string,
-  now: number,
-): CacheEpoch {
-  return {
-    ...epoch,
-    failed: true,
-    failedReason: reason,
-    updatedAt: now,
-  };
 }
 
 export type EpochStore = {
@@ -257,6 +162,7 @@ export type LockAdapter = {
     name: string,
     signal: AbortSignal,
     onAcquired: () => Promise<void> | void,
+    mode?: "exclusive" | "shared",
   ): Promise<void>;
 };
 
@@ -275,6 +181,7 @@ export type SqliteErrorCode =
   | "epoch-mismatch"
   | "owner-mismatch"
   | "write-failed"
+  | "quota-exceeded"
   | "opfs-missing"
   | "version-mismatch"
   | "internal";
@@ -387,6 +294,7 @@ export type SqliteWorkerAnnouncement =
       reason: string;
       code: SqliteErrorCode;
     }
+  | { type: "quota-exceeded"; workerId: string; epochId: string }
   | {
       type: "worker-opfs-missing";
       workerId: string;
@@ -404,9 +312,24 @@ export type SqliteChannelMessage =
   | SqliteWorkerResponse
   | SqliteWorkerAnnouncement;
 
+export type ResetPreparation = {
+  convexCollections: string[];
+  protectedRows: { collection: string; id: string }[];
+  capture: {
+    collection: string;
+    id: string;
+    timestamp: number | null;
+    value: string;
+  }[];
+};
+
 export type SqliteOwnerInitMessage = {
   type: "init";
   epoch: CacheEpoch;
+  copyFrom?: CacheEpoch;
+  unpublished?: boolean;
+  publishedEpoch?: CacheEpoch;
+  reset?: ResetPreparation;
 };
 
 export type SqliteOwnerCloseMessage = {
@@ -416,4 +339,5 @@ export type SqliteOwnerCloseMessage = {
 export type SqliteOwnerCommand =
   | SqliteOwnerInitMessage
   | SqliteOwnerCloseMessage
+  | { type: "publish" }
   | SqliteWorkerRequest;

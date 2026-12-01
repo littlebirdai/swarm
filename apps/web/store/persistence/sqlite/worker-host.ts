@@ -1,7 +1,11 @@
 import type { Patch } from "mutative";
 import { noteSnapshotSync } from "../../idb-collection-diff";
 import { createSqliteCache } from "./cache-storage";
-import { isOpfsMissingError, isVersionMismatchError } from "./driver";
+import {
+  isOpfsMissingError,
+  isQuotaError,
+  isVersionMismatchError,
+} from "./driver";
 import {
   addressedChannelName,
   epochChannelName,
@@ -39,6 +43,9 @@ export type SqliteWorkerHostDeps = {
   workerId: string;
   epoch: CacheEpoch;
   channelTransport: ChannelTransport;
+  unpublished?: boolean;
+  cleanupQuota?: (published: boolean) => Promise<void>;
+  publishedEpochId?: string;
   openDatabase: (
     epoch: CacheEpoch,
     onWriteError: (error: unknown) => void,
@@ -187,6 +194,7 @@ export function createSqliteWorkerHost(
   deps: SqliteWorkerHostDeps,
 ): SqliteWorkerHost {
   const { workerId, epoch, channelTransport, openDatabase, postToOwner } = deps;
+  const publishedEpochId = deps.publishedEpochId ?? epochId(epoch);
   const currentEpochId = epochId(epoch);
   const baseChannel = epochChannelName(epoch);
   const ownChannelName = addressedChannelName(baseChannel, workerId);
@@ -260,6 +268,13 @@ export function createSqliteWorkerHost(
       }
     }
   };
+
+  const reportQuota = () =>
+    announce({
+      type: "quota-exceeded",
+      workerId,
+      epochId: sharedChannel ? currentEpochId : publishedEpochId,
+    });
 
   const failEpoch = (reason: string, code: SqliteErrorCode) => {
     if (workerHostFailure(state) !== null) return;
@@ -396,69 +411,77 @@ export function createSqliteWorkerHost(
         return;
       }
 
-      pendingWriteError = null;
-      let writeResult: unknown = undefined;
-      if (req.op === "flushBatch") {
-        const payload = req.payload as SqliteFlushBatchPayload;
-        if (payload.snapshotDrops) {
-          for (const [key, ids] of Object.entries(payload.snapshotDrops)) {
-            if (ids.length) noteSnapshotSync(key, [], ids);
+      const storage = cache;
+      const write = async () => {
+        pendingWriteError = null;
+        let writeResult: unknown = undefined;
+        if (req.op === "flushBatch") {
+          const payload = req.payload as SqliteFlushBatchPayload;
+          if (payload.snapshotDrops) {
+            for (const [key, ids] of Object.entries(payload.snapshotDrops)) {
+              if (ids.length) noteSnapshotSync(key, [], ids);
+            }
           }
-        }
-        cache.flushBatch(payload);
-      } else if (req.op === "writePatches") {
-        const payload = req.payload as {
-          patches: Patch[];
-          state: Record<string, unknown>;
-          snapshotDrops?: Record<string, string[]>;
-        };
-        if (payload.snapshotDrops) {
-          for (const [key, ids] of Object.entries(payload.snapshotDrops)) {
-            if (ids.length) noteSnapshotSync(key, [], ids);
+          storage.flushBatch(payload);
+        } else if (req.op === "writePatches") {
+          const payload = req.payload as {
+            patches: Patch[];
+            state: Record<string, unknown>;
+            snapshotDrops?: Record<string, string[]>;
+          };
+          if (payload.snapshotDrops) {
+            for (const [key, ids] of Object.entries(payload.snapshotDrops)) {
+              if (ids.length) noteSnapshotSync(key, [], ids);
+            }
           }
+          await storage.writePatches(payload.patches, payload.state);
+        } else if (req.op === "writeConversationMessages") {
+          const payload = req.payload as {
+            conversationId: string;
+            messages: unknown[];
+            pagination: unknown;
+          };
+          storage.writeConversationMessages(
+            payload.conversationId,
+            payload.messages,
+            payload.pagination,
+          );
+        } else if (req.op === "writeConversationUserMessages") {
+          const payload = req.payload as {
+            conversationId: string;
+            messages: unknown[];
+          };
+          storage.writeConversationUserMessages(
+            payload.conversationId,
+            payload.messages,
+          );
+        } else if (req.op === "deleteDocDetails") {
+          const payload = req.payload as { ids: string[] };
+          writeResult =
+            (await storage.deleteInvalidatedDocDetails?.(
+              payload.ids,
+              () => true,
+            )) ?? [];
         }
-        await cache.writePatches(payload.patches, payload.state);
-      } else if (req.op === "writeConversationMessages") {
-        const payload = req.payload as {
-          conversationId: string;
-          messages: unknown[];
-          pagination: unknown;
-        };
-        cache.writeConversationMessages(
-          payload.conversationId,
-          payload.messages,
-          payload.pagination,
-        );
-      } else if (req.op === "writeConversationUserMessages") {
-        const payload = req.payload as {
-          conversationId: string;
-          messages: unknown[];
-        };
-        cache.writeConversationUserMessages(
-          payload.conversationId,
-          payload.messages,
-        );
-      } else if (req.op === "deleteDocDetails") {
-        const payload = req.payload as { ids: string[] };
-        writeResult =
-          (await cache.deleteInvalidatedDocDetails?.(
-            payload.ids,
-            () => true,
-          )) ?? [];
-      }
 
-      const ownerAfter = fileOwnerState(cache);
-      if (pendingWriteError || ownerAfter.blocked) {
-        const reason = pendingWriteError
-          ? String(pendingWriteError)
-          : "write-failed";
-        failEpoch(reason, "write-failed");
-        respondErr("write-failed", reason);
-        return;
-      }
+        if (pendingWriteError) throw pendingWriteError;
+        if (fileOwnerState(storage).blocked)
+          throw new Error("Database marked write-failed");
+        return writeResult;
+      };
+      const writeResult = await write().catch(async (error: unknown) => {
+        if (!isQuotaError(error) || !deps.cleanupQuota) throw error;
+        await deps.cleanupQuota(Boolean(sharedChannel));
+        return write();
+      });
       respondOk(writeResult);
     } catch (error) {
       if (!isRead) {
+        if (isQuotaError(error)) {
+          respondErr("quota-exceeded", String(error));
+          reportQuota();
+          return;
+        }
         const reason = String(error);
         failEpoch(reason, "write-failed");
         respondErr("write-failed", reason);
@@ -500,12 +523,7 @@ export function createSqliteWorkerHost(
     if (resourcesClosed) return;
     resourcesClosed = true;
     dispatch({ type: "finish-close" });
-    announce({
-      type: "worker-closing",
-      workerId,
-      epochId: currentEpochId,
-    });
-    sharedChannel?.close();
+    const channel = sharedChannel;
     sharedChannel = null;
     ownChannel?.close();
     ownChannel = null;
@@ -520,21 +538,44 @@ export function createSqliteWorkerHost(
       openedDb = null;
       await dbToClose.close();
     }
+    const message = {
+      type: "worker-closing",
+      workerId,
+      epochId: currentEpochId,
+    } as const;
+    try {
+      channel?.post(message);
+    } finally {
+      channel?.close();
+      postToOwner(message);
+    }
   };
+
+  const connectChannels = () => {
+    sharedChannel = channelTransport.open(baseChannel, handleChannelMessage);
+    ownChannel = channelTransport.open(ownChannelName, handleChannelMessage);
+  };
+  const ready = () =>
+    ({
+      type: "worker-ready",
+      workerId,
+      epochId: currentEpochId,
+      epoch,
+    }) as const;
 
   return {
     async start() {
       if (isWorkerHostStopping(state)) return false;
       dispatch({ type: "begin-open" });
-      sharedChannel = channelTransport.open(baseChannel, handleChannelMessage);
-      ownChannel = channelTransport.open(ownChannelName, handleChannelMessage);
       try {
+        if (!deps.unpublished) connectChannels();
         openedDb = await openDatabase(epoch, (error) => {
           pendingWriteError = error;
         });
       } catch (error) {
         if (isWorkerHostStopping(state)) return false;
-        if (isOpfsMissingError(error)) {
+        if (isQuotaError(error)) reportQuota();
+        else if (isOpfsMissingError(error)) {
           announce({
             type: "worker-opfs-missing",
             workerId,
@@ -565,6 +606,7 @@ export function createSqliteWorkerHost(
             epoch: () => epoch.accountEpoch,
           },
           "read-write",
+          epoch.schemaVersion,
         );
       } catch (error) {
         const code: SqliteErrorCode = isVersionMismatchError(error)
@@ -575,24 +617,31 @@ export function createSqliteWorkerHost(
         return false;
       }
       const ownerState = fileOwnerState(cache);
-      if (ownerState.blocked) {
-        failEpoch("write-failed", "write-failed");
+      if (
+        ownerState.blocked ||
+        ownerState.named.some((principal) => principal !== epoch.principal)
+      ) {
+        failEpoch("SQLite file ownership check failed", "owner-mismatch");
         await this.close();
         return false;
       }
       dispatch({ type: "open-ready" });
-      announce({
-        type: "worker-ready",
-        workerId,
-        epochId: currentEpochId,
-        epoch,
-      });
+      announce(ready());
       return true;
     },
     async handleOwnerMessage(message: unknown) {
       if (!message || typeof message !== "object") return;
       const msg = message as { type?: string };
-      if (msg.type === "request") {
+      if (
+        msg.type === "publish" &&
+        isWorkerHostReady(state) &&
+        deps.unpublished &&
+        !sharedChannel
+      ) {
+        connectChannels();
+        announce(ready());
+      }
+      if (msg.type === "request" && isWorkerHostReady(state)) {
         await enqueue(() => processRequest(message, "owner"));
       }
     },

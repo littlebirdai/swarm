@@ -60,16 +60,16 @@ describe("auth principal tracker", () => {
     const h = harness(fakeToken("userA"));
     h.siblingWrite(JWT_KEY, null);
     expect(h.tracker.current()).toBeNull();
-    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null }]);
+    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null, source: "sibling" }]);
     h.siblingWrite(JWT_KEY, fakeToken("userB"));
     expect(h.tracker.current()).toBe("userB");
-    expect(h.changes[1]).toEqual({ epoch: 2, previous: null, next: "userB" });
+    expect(h.changes[1]).toEqual({ epoch: 2, previous: null, next: "userB", source: "sibling" });
   });
 
   test("this window's own writes through the wrapper count too", () => {
     const h = harness(fakeToken("userA"));
     h.ownWrite(JWT_KEY, null);
-    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null }]);
+    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null, source: "own" }]);
     h.ownWrite(null, null); // clear() with nothing stored: still nothing
     expect(h.changes.length).toBe(1);
   });
@@ -91,22 +91,24 @@ describe("auth principal tracker", () => {
     expect(h.changes).toEqual([]);
   });
 
-  test("a storage clear (key null) is a logout", () => {
+  test("a storage clear confirms durable sign-out", async () => {
     const h = harness(fakeToken("userA"));
+    h.setDurable(null);
     h.siblingWrite(null, null);
-    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null }]);
+    await h.tracker.resolve();
+    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null, source: "sibling" }]);
   });
 
-  test("resolve adopts a durable-only token silently and the later restore is not a change", async () => {
+  test("resolve reports a durable-only token once", async () => {
     const h = harness();
     h.setDurable(fakeToken("userA"));
     expect(h.tracker.current()).toBeNull();
     expect(await h.tracker.resolve()).toBe("userA");
     expect(h.tracker.current()).toBe("userA");
-    expect(h.changes).toEqual([]);
+    expect(h.changes).toEqual([{ epoch: 1, previous: null, next: "userA", source: "sibling" }]);
     // The wrapper restores localStorage from IndexedDB on its next read.
     h.ownWrite(JWT_KEY, fakeToken("userA"));
-    expect(h.changes).toEqual([]);
+    expect(h.changes).toEqual([{ epoch: 1, previous: null, next: "userA", source: "sibling" }]);
     expect(h.tracker.current()).toBe("userA");
   });
 
@@ -121,15 +123,17 @@ describe("auth principal tracker", () => {
     const h = harness("garbage");
     expect(h.tracker.current()).toBeNull();
     h.siblingWrite(JWT_KEY, fakeToken("userA"));
-    expect(h.changes).toEqual([{ epoch: 1, previous: null, next: "userA" }]);
+    expect(h.changes).toEqual([{ epoch: 1, previous: null, next: "userA", source: "sibling" }]);
   });
 
-  test("check reports a change the events missed; dispose stops everything", () => {
+  test("check reports a durable sign-out that events missed", async () => {
     const h = harness(fakeToken("userA"));
     h.local.delete(JWT_KEY);
     expect(h.changes).toEqual([]);
+    h.setDurable(null);
     h.tracker.check();
-    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null }]);
+    await h.tracker.resolve();
+    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null, source: "sibling" }]);
     h.tracker.dispose();
     h.siblingWrite(JWT_KEY, fakeToken("userB"));
     expect(h.changes.length).toBe(1);
@@ -173,7 +177,7 @@ describe("auth principal tracker", () => {
       map.set(JWT_KEY, fakeToken("userA"));
       tracker.check();
       expect(tracker.current()).toBe("userA");
-      expect(changes).toEqual([{ epoch: 1, previous: null, next: "userA" }]);
+      expect(changes).toEqual([{ epoch: 1, previous: null, next: "userA", source: "sibling" }]);
 
       Object.defineProperty(globalThis, "localStorage", {
         configurable: true,
@@ -184,7 +188,8 @@ describe("auth principal tracker", () => {
       expect(() => {
         for (const l of storageListeners) l({ key: JWT_KEY, storageArea: dynamicStorage });
       }).not.toThrow();
-      expect(tracker.current()).toBeNull();
+      expect(tracker.current()).toBe("userA");
+      expect(tracker.tokenState()).toBe("unreadable");
     } finally {
       tracker?.dispose();
       if (hadDescriptor) Object.defineProperty(globalThis, "localStorage", hadDescriptor);
@@ -277,7 +282,7 @@ describe("unparsable token", () => {
     const h = harness(fakeToken("userA"));
     h.siblingWrite(JWT_KEY, "garbage");
     h.siblingWrite(JWT_KEY, fakeToken("userB"));
-    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: "userB" }]);
+    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: "userB", source: "sibling" }]);
     expect(h.tracker.tokenState()).toBe("named");
   });
 
@@ -285,7 +290,7 @@ describe("unparsable token", () => {
     const h = harness(fakeToken("userA"));
     h.siblingWrite(JWT_KEY, "garbage");
     h.siblingWrite(JWT_KEY, null);
-    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null }]);
+    expect(h.changes).toEqual([{ epoch: 1, previous: "userA", next: null, source: "sibling" }]);
     expect(h.tracker.tokenState()).toBe("absent");
   });
 
@@ -378,4 +383,32 @@ describe("unparsable durable token", () => {
     expect(await tracker.resolve()).toBeNull();
     expect(tracker.tokenState()).toBe("absent");
   });
+});
+
+test("an own sign-out is reported while storage reads throw, and cancels an old durable read", async () => {
+  let local: string | null = fakeToken("userA");
+  let unreadable = false;
+  const durable = Promise.withResolvers<string | null>();
+  const writes = new Set<AuthStorageWriteListener>();
+  const tracker = createAuthPrincipalTracker({
+    jwtKey: JWT_KEY,
+    subscribeWrites: (listener) => { writes.add(listener); return () => writes.delete(listener); },
+    readDurable: () => durable.promise,
+    localStorage: { getItem() { if (unreadable) throw new Error("storage inaccessible"); return local; } },
+  });
+  const events: string[] = [];
+  tracker.subscribe(({ next, source }) => events.push(`${source}:${next}`));
+  tracker.subscribeTokenState(({ tokenState }) => events.push(tokenState));
+  local = null;
+  const resolve = tracker.resolve();
+  unreadable = true;
+  expect(tracker.current()).toBe("userA");
+  for (const listener of writes) listener(JWT_KEY, null);
+  expect(tracker.snapshot()).toBeNull();
+  unreadable = false;
+  durable.resolve(fakeToken("userA"));
+  expect(await resolve).toBeNull();
+  expect(tracker.tokenState()).toBe("absent");
+  expect(events).toEqual(["unreadable", "own:null", "absent"]);
+  tracker.dispose();
 });

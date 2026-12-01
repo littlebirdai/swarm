@@ -15,29 +15,15 @@ export type SqliteDriver = {
   transaction<Result>(body: () => Result): () => Result;
 };
 
-const VERSION = 1;
-
-export function openSchema(db: SqliteDriver, readOnly: boolean) {
-  const checkVersion = () => {
-    const version = db
-      .prepare<{ version: number }>(
-        "SELECT max(version) AS version FROM migrations",
-      )
-      .get()?.version;
-    if (version !== VERSION)
-      throw new Error("Unsupported SQLite cache version");
-  };
-  if (readOnly) {
-    checkVersion();
-    return;
-  }
+export function openSchema(db: SqliteDriver, readOnly: boolean, version = 1) {
+  const pragma = db.prepare<{ user_version: number }>("PRAGMA user_version");
+  const stored = pragma.get()?.user_version;
+  pragma.finalize?.();
+  if (stored === version) return;
+  if (stored !== 0 || readOnly)
+    throw new Error("Unsupported SQLite cache version");
   db.transaction(() => {
-    const exists = db
-      .prepare("SELECT 1 FROM sqlite_schema WHERE name = 'migrations'")
-      .get();
-    if (!exists) {
-      db.exec(`
-        CREATE TABLE migrations (version INTEGER PRIMARY KEY);
+    db.exec(`
         CREATE TABLE meta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE collection_rows (
           collection TEXT NOT NULL,
@@ -62,9 +48,7 @@ export function openSchema(db: SqliteDriver, readOnly: boolean) {
         );
         CREATE INDEX message_order ON message_rows (conversation_id, position, message_key);
       `);
-      db.prepare("INSERT INTO migrations VALUES (?)").run(VERSION);
-    }
-    checkVersion();
+    db.exec(`PRAGMA user_version=${version}`);
   })();
 }
 

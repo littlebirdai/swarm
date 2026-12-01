@@ -5,7 +5,6 @@ import type {
   SqlValue as WasmSqlValue,
 } from "@sqlite.org/sqlite-wasm";
 import {
-  compareEpochOrder,
   epochDirectory,
   epochLockName,
   epochVfsName,
@@ -16,7 +15,13 @@ import {
 } from "./protocol";
 import type { SqliteDriver, SqlValue } from "./schema";
 
-const SAH_CONTENTION_RETRY_MS = [40, 120];
+import { SAH_CONTENTION_RETRY_MS } from "./opfs-copy";
+
+export function isQuotaError(error: unknown): boolean {
+  return /QuotaExceededError|SQLITE_FULL|database or disk is full/i.test(
+    String(error),
+  );
+}
 
 export function isOpfsContentionOrQuotaError(error: unknown): boolean {
   const message = String(error);
@@ -136,18 +141,22 @@ export async function openPoolOnce(
     preserveOnInitFailure: true,
     forceReinitIfPreviouslyFailed: true,
   });
-  let db: Database;
+  let db: Database | undefined;
   try {
     if (pool.isPaused()) await pool.unpauseVfs();
     db = new pool.OpfsSAHPoolDb(SQLITE_DB_FILENAME);
     db.exec("PRAGMA journal_mode=TRUNCATE; PRAGMA synchronous=NORMAL;");
   } catch (error) {
     try {
+      db?.close();
+    } catch {}
+    try {
       pool.pauseVfs();
     } catch {}
     throw error;
   }
-  const driver = createWasmSqliteDriver(db, onWriteError);
+  const opened = db;
+  const driver = createWasmSqliteDriver(opened, onWriteError);
   let closed = false;
   return {
     driver,
@@ -155,7 +164,7 @@ export async function openPoolOnce(
       if (closed) return;
       closed = true;
       try {
-        db.close();
+        opened.close();
       } catch {}
       try {
         if (!pool.isPaused()) pool.pauseVfs();
@@ -165,7 +174,7 @@ export async function openPoolOnce(
       if (!closed) {
         closed = true;
         try {
-          db.close();
+          opened.close();
         } catch {}
       }
       try {
@@ -189,7 +198,7 @@ export async function openOpfsSahPoolDatabase(
       const retryable =
         retryDelay !== undefined &&
         isOpfsContentionOrQuotaError(error) &&
-        !/QuotaExceededError/i.test(String(error));
+        !isQuotaError(error);
       if (!retryable) throw error;
       attempt++;
       await new Promise((resolve) => setTimeout(resolve, retryDelay));
@@ -232,6 +241,7 @@ export async function cleanupStaleEpochDirectories(
         opts?: { recursive?: boolean },
       ) => Promise<void>;
     }>;
+    keep?: CacheEpoch;
     getHeldLocks?: () => Promise<ReadonlySet<string> | null>;
   },
 ): Promise<void> {
@@ -252,8 +262,6 @@ export async function cleanupStaleEpochDirectories(
   if (!heldLocks) return;
   const keepName = epochDirectory({
     ...currentEpoch,
-    principal: null,
-    updatedAt: 0,
   }).replace(/^\/+/, "");
   try {
     const root = await getRoot();
@@ -267,15 +275,26 @@ export async function cleanupStaleEpochDirectories(
         continue;
       const parsed = parseEpochDirectoryName(name);
       if (!parsed) continue;
-      if (compareEpochOrder(parsed, currentEpoch) >= 0) continue;
-      const lockName = epochLockName({
-        ...parsed,
-        principal: null,
-        updatedAt: 0,
-      });
+      if (
+        parsed.schemaVersion !== currentEpoch.schemaVersion ||
+        parsed.accountEpoch !== currentEpoch.accountEpoch
+      )
+        continue;
+      if (options?.keep && name === epochDirectory(options.keep).slice(1))
+        continue;
+      const lockName = epochLockName(parsed);
       if (heldLocks.has(lockName)) continue;
       try {
-        await root.removeEntry(name, { recursive: true });
+        if (options?.getHeldLocks)
+          await root.removeEntry(name, { recursive: true });
+        else
+          await navigator.locks.request(
+            lockName,
+            { ifAvailable: true },
+            async (lock) => {
+              if (lock) await root.removeEntry?.(name, { recursive: true });
+            },
+          );
       } catch {}
     }
   } catch {}

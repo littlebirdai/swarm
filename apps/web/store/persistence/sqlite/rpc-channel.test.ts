@@ -5,6 +5,7 @@ import { createRpcChannelManager } from "./rpc-channel";
 const epoch = (generation: number): CacheEpoch => ({
   schemaVersion: 116,
   accountEpoch: 1,
+  copyLineage: 1,
   generation,
   principal: "userA",
   updatedAt: generation,

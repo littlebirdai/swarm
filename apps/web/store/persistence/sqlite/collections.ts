@@ -18,7 +18,7 @@ import {
   patchedIds,
 } from "../../idb-collection-diff";
 import { META_KEYS } from "../schema";
-import type { CachedDocDetailRef } from "../storage";
+import type { CachedDocDetailRef } from "./protocol";
 import { encode, type AfterCommit, type SqliteDriver } from "./schema";
 
 const journalKeys = new Set(["pending", "pendingMessages", "queuedMessages"]);

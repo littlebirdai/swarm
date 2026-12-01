@@ -14,7 +14,9 @@ import { useSyncExternalStore } from "react";
 import { parseAccessIdentity } from "../accessIdentity";
 import type { AuthStorageWriteListener } from "./durableAuthStorage";
 
-export type AuthPrincipalChange = { epoch: number; previous: string | null; next: string | null };
+type AuthChangeSource = "own" | "sibling";
+export type AuthPrincipalChange = { epoch: number; previous: string | null; next: string | null; source: AuthChangeSource };
+export type AuthTokenStateChange = { tokenState: AuthTokenState; source: AuthChangeSource };
 
 /**
  * absent: no token in either tier. named: the token names a principal.
@@ -29,22 +31,15 @@ export type AuthPrincipalChange = { epoch: number; previous: string | null; next
 export type AuthTokenState = "absent" | "named" | "unparsable" | "unreadable";
 
 export type AuthPrincipalTracker = {
-  /** The principal this window acts for right now. Pure: never notifies. */
   current: () => string | null;
   snapshot: () => string | null;
   tokenState: () => AuthTokenState;
-  /** Increments on every principal change; a React key for the auth tree. */
   epoch: () => number;
-  /**
-   * The principal from either storage tier. A token found only in the
-   * durable tier (localStorage wiped, IndexedDB intact) is adopted silently:
-   * nothing has rendered for anyone else yet, and the wrapper restores
-   * localStorage on its next read without that counting as a change.
-   */
   resolve: () => Promise<string | null>;
   /** Re-read storage and report a change if one was missed. */
   check: () => void;
   subscribe: (listener: (change: AuthPrincipalChange) => void) => () => void;
+  subscribeTokenState: (listener: (change: AuthTokenStateChange) => void) => () => void;
   dispose: () => void;
 };
 
@@ -59,21 +54,15 @@ export function createAuthPrincipalTracker(opts: {
   subscribeWrites: (listener: AuthStorageWriteListener) => () => void;
   readDurable: (key: string) => Promise<string | null>;
   /** Defaults to the browser globals; injected for tests and headless hosts. */
-  localStorage?: Pick<Storage, "getItem"> | null;
+  localStorage?: (Pick<Storage, "getItem"> & Partial<Pick<Storage, "setItem">>) | null;
   eventTarget?: StorageEventTarget | null;
   /** The object native storage events carry (window.localStorage). Events for another area are ignored. */
   nativeStorageArea?: unknown;
 }): AuthPrincipalTracker {
   const { jwtKey } = opts;
-  const getLocal = () => {
-    try {
-      return opts.localStorage === undefined
-        ? (typeof localStorage !== "undefined" ? localStorage : null)
-        : opts.localStorage;
-    } catch {
-      return null;
-    }
-  };
+  const getLocal = () => opts.localStorage === undefined
+    ? (typeof localStorage !== "undefined" ? localStorage : null)
+    : opts.localStorage;
   let boundTarget: StorageEventTarget | null = null;
   let disposed = false;
   function currentTarget(): StorageEventTarget | null {
@@ -95,23 +84,23 @@ export function createAuthPrincipalTracker(opts: {
   }
 
   const listeners = new Set<(change: AuthPrincipalChange) => void>();
+  const tokenListeners = new Set<(change: AuthTokenStateChange) => void>();
+  const inaccessible = Symbol("localStorage unreadable");
   let epoch = 0;
+  let writeRevision = 0;
+  let signedOutByWrite = false;
   let principal: string | null = null;
-  let durableAdopted = false;
-  // The last durable read, while localStorage is empty, threw / held a token
-  // that does not parse.
-  let durableUnreadable = false;
-  let durableUnparsable = false;
+  let durableState: AuthTokenState = "absent";
+  let tokenState: AuthTokenState = "absent";
+  let resolving: Promise<string | null> | undefined;
   let parsedToken: string | null = null;
   let parsedPrincipal: string | null = null;
-  let warnedToken: string | null = null;
 
-  function readLocal(): string | null {
-    try { return getLocal()?.getItem(jwtKey) ?? null; } catch { return null; }
+  function readLocal() {
+    try { return getLocal()?.getItem(jwtKey) ?? null; } catch { return inaccessible; }
   }
 
-  // The principal a token names, or null when it does not parse.
-  function parse(token: string): string | null {
+  function parse(token: string) {
     if (token !== parsedToken) {
       parsedToken = token;
       parsedPrincipal = parseAccessIdentity(token)?.principalId ?? null;
@@ -119,94 +108,119 @@ export function createAuthPrincipalTracker(opts: {
     return parsedPrincipal;
   }
 
-  function stateOf(token: string | null): AuthTokenState {
-    if (token === null) return durableUnreadable ? "unreadable" : durableUnparsable ? "unparsable" : "absent";
-    return parse(token) === null ? "unparsable" : "named";
-  }
+  const held = (state: AuthTokenState) => state === "unreadable" || state === "unparsable";
 
-  // What the window acts as for a stored token: the named principal, nobody
-  // for no token, and for an unparsable token whatever it acted as before.
-  function principalFor(token: string | null): string | null {
-    if (token === null) return null;
-    const named = parse(token);
-    if (named !== null) return named;
-    if (warnedToken !== token) {
-      warnedToken = token;
-      console.warn("[auth principal] the stored token could not be parsed; keeping the current account");
+  function apply(next: string | null, nextState: AuthTokenState, source: AuthChangeSource, trackPrincipal: boolean) {
+    const prevState = tokenState;
+    tokenState = nextState;
+    if (trackPrincipal && next !== principal) {
+      const previous = principal;
+      principal = next;
+      const change = { epoch: ++epoch, previous, next, source };
+      for (const listener of listeners) {
+        try { listener(change); } catch (error) { console.error("[auth principal] listener failed", error); }
+      }
     }
-    return principal;
-  }
-
-  function recompute(): void {
-    const token = readLocal();
-    if (token !== null) { durableUnreadable = false; durableUnparsable = false; }
-    const next = principalFor(token);
-    durableAdopted = false;
-    if (next === principal) return;
-    const previous = principal;
-    principal = next;
-    epoch++;
-    const change = { epoch, previous, next };
-    for (const listener of listeners) {
-      try { listener(change); } catch (error) { console.error("[auth principal] listener failed", error); }
+    if (prevState !== nextState && (held(prevState) || held(nextState))) {
+      for (const listener of tokenListeners) {
+        try { listener({ tokenState: nextState, source }); } catch (error) { console.error("[auth principal] listener failed", error); }
+      }
     }
+    return next;
   }
 
-  principal = principalFor(readLocal());
+  function inspect(local: ReturnType<typeof readLocal>, track: boolean) {
+    if (local === inaccessible) return apply(principal, "unreadable", "sibling", track);
+    if (local === null) return apply(durableState === "absent" && !track ? null : principal, durableState, "sibling", false);
+    durableState = "absent";
+    const named = parse(local);
+    if (named) signedOutByWrite = false;
+    return apply(named ?? principal, named ? "named" : "unparsable", "sibling", track || (named !== null && held(tokenState)));
+  }
+
+  function resolve() {
+    const local = readLocal();
+    if (local !== null) return Promise.resolve(inspect(local, false));
+    if (signedOutByWrite) return Promise.resolve(apply(null, "absent", "sibling", false));
+    if (resolving) return resolving;
+    const startEpoch = epoch;
+    const startWrite = writeRevision;
+    const read = async () => {
+      let durable: string | null;
+      try { durable = await opts.readDurable(jwtKey); }
+      catch {
+        if (!disposed && epoch === startEpoch && writeRevision === startWrite && readLocal() === null) {
+          durableState = "unreadable";
+          apply(principal, durableState, "sibling", false);
+        }
+        return principal;
+      }
+      if (disposed || epoch !== startEpoch || writeRevision !== startWrite || readLocal() !== null) return principal;
+      const found = durable === null ? null : parse(durable);
+      durableState = durable === null ? "absent" : found ? "named" : "unparsable";
+      if (found && durable !== null) {
+        try { getLocal()?.setItem?.(jwtKey, durable); } catch {}
+      }
+      return apply(held(durableState) ? principal : found, durableState, "sibling", true);
+    };
+    const pending = read().finally(() => { if (resolving === pending) resolving = undefined; });
+    resolving = pending;
+    return pending;
+  }
+
+  const initial = readLocal();
+  if (typeof initial === "string") principal = parse(initial);
+  tokenState = initial === inaccessible ? "unreadable"
+    : initial === null ? "absent" : principal ? "named" : "unparsable";
 
   const onStorage = (event: StorageEventLike) => {
-    const nativeArea = opts.nativeStorageArea === undefined ? getLocal() : opts.nativeStorageArea;
+    let nativeArea = opts.nativeStorageArea;
+    try { nativeArea ??= getLocal(); } catch {}
     if (nativeArea && event.storageArea !== undefined && event.storageArea !== nativeArea) return;
-    if (event.key !== null && event.key !== jwtKey) return;
-    recompute();
+    if (event.key === null) { void resolve(); return; }
+    if (event.key !== jwtKey) return;
+    const local = readLocal();
+    if (local === null) {
+      writeRevision++;
+      durableState = "absent";
+      apply(null, "absent", "sibling", true);
+    } else inspect(local, true);
   };
   syncTarget();
-  const unsubscribeWrites = opts.subscribeWrites((key) => {
+  const unsubscribeWrites = opts.subscribeWrites((key, value, source = "own") => {
     if (key !== null && key !== jwtKey) return;
-    recompute();
+    writeRevision++;
+    durableState = "absent";
+    const found = value === null ? null : parse(value);
+    if (source === "own" && value === null) signedOutByWrite = true;
+    else if (found) signedOutByWrite = false;
+    const local = readLocal();
+    const next = value === null ? null : found ?? principal;
+    const nextState = local === inaccessible ? "unreadable"
+      : value === null ? "absent" : found ? "named" : "unparsable";
+    if (local === null && found) durableState = "named";
+    apply(next, nextState, source, true);
   });
 
   return {
-    current: () => {
-      const token = readLocal();
-      if (token === null) return durableAdopted ? principal : null;
-      return principalFor(token);
-    },
+    current: () => inspect(readLocal(), false),
     snapshot: () => principal,
-    tokenState: () => stateOf(readLocal()),
+    tokenState: () => { inspect(readLocal(), false); return tokenState; },
     epoch: () => epoch,
-    resolve: async () => {
-      const token = readLocal();
-      if (token !== null) return principalFor(token);
-      let durable: string | null = null;
-      try {
-        durable = await opts.readDurable(jwtKey);
-        durableUnreadable = false;
-      } catch (error) {
-        // Unknown, not absent: nothing built on this may treat it as a sign-out.
-        durableUnreadable = true;
-        console.warn("[auth principal] the durable token store could not be read", error);
-        return principal;
-      }
-      const found = durable === null ? null : parse(durable);
-      durableUnparsable = durable !== null && found === null;
-      if (durableUnparsable && warnedToken !== durable) {
-        warnedToken = durable;
-        console.warn("[auth principal] the durable token could not be parsed; keeping the current account");
-      }
-      if (found !== null && principal === null && readLocal() === null) {
-        principal = found;
-        durableAdopted = true;
-      }
-      return principal ?? found;
-    },
+    resolve,
     check: () => {
       syncTarget();
-      recompute();
+      const local = readLocal();
+      if (local === null) void resolve();
+      else inspect(local, true);
     },
     subscribe: (listener) => {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
+    },
+    subscribeTokenState: (listener) => {
+      tokenListeners.add(listener);
+      return () => { tokenListeners.delete(listener); };
     },
     dispose: () => {
       disposed = true;
@@ -214,6 +228,7 @@ export function createAuthPrincipalTracker(opts: {
       boundTarget = null;
       unsubscribeWrites();
       listeners.clear();
+      tokenListeners.clear();
     },
   };
 }

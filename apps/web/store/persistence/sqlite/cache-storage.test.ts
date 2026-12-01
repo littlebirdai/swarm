@@ -35,16 +35,20 @@ const writeSessions = (
   store: Pick<SqliteCacheStorage, "writePatches">,
   state = sessionState,
 ) => store.writePatches([patch("sessions")], state);
-const signIn = (principal: string) =>
+const setToken = (principal: string) =>
   localStorage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken(principal));
 const originalStorage = "localStorage" in globalThis;
 if (!originalStorage) (globalThis as any).localStorage = mapStorage();
 const originalToken = localStorage.getItem(AUTH_JWT_STORAGE_KEY);
-signIn(owner);
+setToken(owner);
 const { readCacheEvents } = await import("../../cache-events");
 const { noteSnapshotSync, _resetSnapshotLedger } =
   await import("../../idb-collection-diff");
 const { authPrincipal } = await import("../../../lib/authPrincipal");
+const signIn = (principal: string) => {
+  setToken(principal);
+  authPrincipal.check();
+};
 beforeEach(() => {
   signIn(owner);
   _resetSnapshotLedger();
@@ -444,7 +448,7 @@ test("SQLite rejects an unknown schema version and keeps its rows", () => {
     rowid: 1,
   });
 
-  db.exec("INSERT INTO migrations VALUES (2)");
+  db.exec("PRAGMA user_version=2");
   expect(() => createSqliteCache(db, authPrincipal)).toThrow(
     "Unsupported SQLite cache version",
   );

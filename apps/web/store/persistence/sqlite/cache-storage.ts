@@ -1,9 +1,10 @@
 import type { AuthPrincipalTracker } from "@platform/auth/web";
 import { recordCacheEvent } from "../../cache-events";
 import type { CacheStorage } from "../storage";
+import { isQuotaError } from "./driver";
 import { collectionStorage } from "./collections";
 import { messageStorage } from "./messages";
-import type { SqliteFlushBatchPayload } from "./protocol";
+import type { CachedDocDetailRef, SqliteFlushBatchPayload } from "./protocol";
 import { openSchema, type AfterCommit, type SqliteDriver } from "./schema";
 
 export type SqliteCacheStorage = Omit<
@@ -17,6 +18,11 @@ export type SqliteCacheStorage = Omit<
   | "loadPaintCacheSync"
 > & {
   flushBatch(batch: SqliteFlushBatchPayload): void;
+  readCachedDocDetails(): Promise<CachedDocDetailRef[]>;
+  deleteInvalidatedDocDetails(
+    ids: string[],
+    current: () => boolean,
+  ): Promise<string[]>;
   ownerState(): { named: string[]; blocked: boolean };
 };
 
@@ -27,9 +33,10 @@ export function createSqliteCache(
     "current" | "resolve" | "tokenState" | "epoch"
   >,
   mode: "read-write" | "read-only" = "read-write",
+  schemaVersion = 1,
 ): SqliteCacheStorage {
   const readOnly = mode === "read-only";
-  openSchema(db, readOnly);
+  openSchema(db, readOnly, schemaVersion);
   const collections = collectionStorage(db);
   const messages = messageStorage(db);
   const residue = db.prepare(`
@@ -179,6 +186,7 @@ export function createSqliteCache(
         });
       });
     } catch (error) {
+      if (isQuotaError(error)) throw error;
       if (scope === "collections") {
         blockedOwner = principal;
         try {
