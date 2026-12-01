@@ -149,6 +149,33 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
     expect(badgeCounts).toEqual([0, 1]);
 
     await act(async () => {
+      useInboxStore.setState({ cacheMemoryOnly: false });
+    });
+    const { isElectedSyncHost } = await import("../sync-replication");
+    expect(isElectedSyncHost()).toBe(true);
+    locks.length = 0;
+    channels.length = 0;
+    const { sqliteConnectionChanged, sqliteMayPrepareEmpty } =
+      await import("../persistence/sqlite/store-runtime");
+    expect(sqliteMayPrepareEmpty()).toBe(true);
+    await act(async () => {
+      sqliteConnectionChanged({
+        kind: "memoryOnly",
+        reason: "opfs",
+        attachedAccount: null,
+        clearPending: false,
+        unhealthy: 0,
+      });
+    });
+    expect(useInboxStore.getState().cacheMemoryOnly).toBe(true);
+    expect(isElectedSyncHost()).toBe(false);
+    expect(sqliteMayPrepareEmpty()).toBe(false);
+    expect(
+      channels.some((name) => name.startsWith(replicationChannelName("userA"))),
+    ).toBe(true);
+    expect(locks).not.toContain(replicationLockName("userA"));
+
+    await act(async () => {
       durableAuthStorage.removeItem(AUTH_JWT_STORAGE_KEY);
       await Bun.sleep(20);
     });

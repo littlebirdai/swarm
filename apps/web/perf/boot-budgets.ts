@@ -17,7 +17,6 @@ const { installSignedInPrincipal, TEST_PRINCIPAL } =
   await import("../store/__tests__/fixtures/signedInPrincipal");
 installSignedInPrincipal(TEST_PRINCIPAL);
 const { db } = await import("../store/persistence/db");
-const { writeOwnerStamp } = await import("../store/persistence/ownership");
 const { WEB_COLLECTION_INDEXES } = await import("../store/clientSyncRegistry");
 const { cacheStorage } = await import("../store/idb-cache");
 const { reads } = measureIndexedDB(db);
@@ -34,8 +33,6 @@ const alternate = rest[0];
 const liveInboxIdList = [focus._id, alternate._id];
 
 await db.open();
-await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
 const seedState: Record<string, any> = {
   currentUser: { _id: TEST_PRINCIPAL },
   liveInboxIdList,

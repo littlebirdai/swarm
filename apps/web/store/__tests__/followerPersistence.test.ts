@@ -63,3 +63,35 @@ test("a follower writes its own protected stub and its deletion without echoing 
     followerPersistencePatches([retired], { chatMessages: {} }, remembered),
   ).toEqual([retired]);
 });
+
+test.each([false, true])(
+  "a follower persists retirement of an embedded unsent comment (whole collection: %s)",
+  (wholeCollection) => {
+    const parent = "a".repeat(32);
+    const comment = { _id: "b".repeat(32) };
+    const state = { taskComments: { [parent]: { comments: [comment] } } };
+    const remembered = new Set<string>();
+    const patch = {
+      op: "replace" as const,
+      path: wholeCollection
+        ? ["taskComments"]
+        : ["taskComments", parent, "comments"],
+      value: wholeCollection ? state.taskComments : [comment],
+    };
+    expect(
+      followerPersistencePatches(
+        [patch],
+        {
+          taskComments: {
+            [parent]: { comments: [comment, { _id: "temp_123" }] },
+          },
+        },
+        remembered,
+      ),
+    ).toHaveLength(1);
+    expect(followerPersistencePatches([patch], state, remembered)).toHaveLength(
+      1,
+    );
+    expect(followerPersistencePatches([patch], state, remembered)).toEqual([]);
+  },
+);

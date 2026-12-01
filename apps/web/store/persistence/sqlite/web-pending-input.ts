@@ -74,7 +74,8 @@ export function readWebPendingInput(
       if (!raw) continue;
       try {
         const record = JSON.parse(raw) as PendingMessageRecord;
-        if (record?.id && record.conversationId && record.message)
+        if (record?.removed === true) target.removeItem(key);
+        else if (record?.id && record.conversationId && record.message)
           rows.set(key, record);
       } catch {}
     }

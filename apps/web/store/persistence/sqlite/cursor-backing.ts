@@ -29,7 +29,7 @@ export function rotatedEpochToRetry(
   return active.generation > failed.generation ? active : null;
 }
 
-const cursorCollections = [
+export const cursorCollections: readonly string[] = [
   "sessions",
   "tasks",
   "docs",

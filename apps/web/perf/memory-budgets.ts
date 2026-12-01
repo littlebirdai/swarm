@@ -26,7 +26,6 @@ import {
   writePatchesToIDB,
 } from "../store/idb-cache";
 import { _reopenForTests, db } from "../store/persistence/db";
-import { writeOwnerStamp } from "../store/persistence/ownership";
 import {
   replicationFollowerFor,
   replicationHostFor,
@@ -572,8 +571,6 @@ const fixture = installSqliteBudgetFixture();
 try {
   installSignedInPrincipal(TEST_PRINCIPAL);
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
-  await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-  await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
   await measureReplayPersistedRows(fixture);
   await measureTimedDocReplayCompaction();
 } finally {

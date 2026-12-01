@@ -1,7 +1,9 @@
+import type { PendingEntry } from "@platform/engine";
 import type { ConnectionState } from "./connection-machine";
 import type { CursorBackingState } from "./cursor-backing";
 type CursorClient = {
   backCursor(): void;
+  invalidateCursor(): void;
   adoptCursor(source: "feed" | "replica"): void;
 };
 
@@ -10,40 +12,65 @@ type Hooks = {
   state(state: ConnectionState["kind"]): void;
   generationRotated(): void;
   cursorState(): CursorBackingState;
+  canPrepareEmpty(): boolean;
 };
 
 let hooks: Hooks | undefined;
-let client: CursorClient | undefined;
-let phase: ConnectionState["kind"] = "cold";
+type PruneIncludeLocks = (
+  candidates: Readonly<Record<string, PendingEntry>>,
+  stillOrphaned: (key: string) => boolean,
+) => Promise<string[]>;
+
+let client: { cursor: CursorClient; prune: PruneIncludeLocks } | undefined;
+let detach: Promise<void> | undefined;
+let connection: ConnectionState | undefined;
 
 export function bindSqliteStoreRuntime(next: Hooks) {
   hooks = next;
 }
 
-export function attachSqliteStoreClient(next: CursorClient) {
-  client = next;
+export function attachSqliteStoreClient(
+  next: CursorClient,
+  prune: PruneIncludeLocks,
+) {
+  client = { cursor: next, prune };
 }
 
+export const sqliteCachePhase = () => connection?.kind ?? "cold";
+export const sqliteReadyEpoch = () =>
+  connection?.kind === "ready" ? connection.epoch : null;
+export const sqlitePruneIncludeLocks: PruneIncludeLocks = async (
+  candidates,
+  stillOrphaned,
+) => client?.prune(candidates, stillOrphaned) ?? [];
+export const sqliteDetach = (task: Promise<void>) => {
+  detach = task;
+};
+export const sqliteAfterDetach = () => detach;
+export const sqliteInvalidateCursor = () => client?.cursor.invalidateCursor();
+
 export function sqliteHandlesAccountChanges(): boolean {
+  const phase = sqliteCachePhase();
   return Boolean(
     client && phase !== "cold" && phase !== "warmSpare" && phase !== "closed",
   );
 }
 
 export function sqliteConnectionChanged(state: ConnectionState) {
-  phase = state.kind;
-  hooks?.state(phase);
+  connection = state;
+  hooks?.state(state.kind);
 }
 
 export const sqliteAccountCleared = (keepDispatch: boolean) =>
   hooks?.clear(keepDispatch);
 export const sqliteGenerationRotated = () => hooks?.generationRotated();
+export const sqliteMayPrepareEmpty = () => hooks?.canPrepareEmpty() === true;
 export const sqliteCursorState = () =>
   hooks?.cursorState() ?? {
     host: false,
     state: {},
     evicted: new Set<string>(),
   };
-export const sqliteBackCursor = () => client?.backCursor();
+export const sqliteBackCursor = () => client?.cursor.backCursor();
 export const sqliteAdoptCursor = (source: "feed" | "replica") =>
-  client?.adoptCursor(source);
+  client?.cursor.adoptCursor(source);

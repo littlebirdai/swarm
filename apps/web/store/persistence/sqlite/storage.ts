@@ -2,6 +2,8 @@ import {
   attachSqliteStoreClient,
   sqliteAccountCleared,
   sqliteConnectionChanged,
+  sqliteDetach,
+  sqliteMayPrepareEmpty,
   sqliteCursorState,
   sqliteGenerationRotated,
 } from "./store-runtime";
@@ -94,8 +96,13 @@ export function getSqliteCacheStorage(): CacheStorage {
       onAccountClear: sqliteAccountCleared,
       onGenerationRotated: sqliteGenerationRotated,
       cursorState: sqliteCursorState,
+      canPrepareEmpty: sqliteMayPrepareEmpty,
+      onDetach: sqliteDetach,
     });
-    attachSqliteStoreClient(sqliteStorage);
+    attachSqliteStoreClient(
+      sqliteStorage,
+      getSqliteJournal().pruneIncludeLocks,
+    );
     if (!isWindowStoreActive()) subscribeWindowStoreStart(sqliteStorage.claim);
   }
   return sqliteStorage;

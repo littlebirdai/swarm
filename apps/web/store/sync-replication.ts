@@ -1,7 +1,7 @@
 import { withReplicatedApply } from "./followerPersistence";
 import {
   sqliteAdoptCursor,
-  sqliteBackCursor,
+  sqliteInvalidateCursor,
 } from "./persistence/sqlite/store-runtime";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import {
@@ -105,6 +105,10 @@ let running: { stop: () => void; status: () => SyncReplicationStatus } | null =
  *  synchronously so no further message is sent or accepted for the old account. */
 export function stopSyncReplication(): void {
   running?.stop();
+}
+
+export function isElectedSyncHost(): boolean {
+  return running?.status().holdsLock === true;
 }
 
 export function canWriteSharedDocDetails(principalId: string): boolean {
@@ -573,7 +577,7 @@ function applyUpdatesToStoreInner(
 function setRole(role: "host" | "follower"): void {
   if (useInboxStore.getState().syncRole === role) return;
   useInboxStore.setState({ syncRole: role });
-  sqliteBackCursor();
+  sqliteInvalidateCursor();
 }
 
 /**
@@ -713,6 +717,7 @@ export function startSyncReplication(opts: {
   const becomeElectedHost = () => {
     if (stopped) return;
     elected = true;
+    if (useInboxStore.getState().syncRole === "host") sqliteInvalidateCursor();
     if (soloTimer) clearTimeout(soloTimer);
     transport.activateHost();
     host = promoteToHost(follower, () =>

@@ -11,6 +11,7 @@ import { purgeLocalCache } from "./idb-cache";
 import {
   bindSqliteStoreRuntime,
   sqliteHandlesAccountChanges,
+  sqliteCachePhase,
 } from "./persistence/sqlite/store-runtime";
 import {
   clearProtectedInboxMemory,
@@ -18,11 +19,72 @@ import {
   useInboxStore,
 } from "./inboxStore";
 import { registerTestReopen } from "./persistence/db";
-import { stopSyncReplication } from "./sync-replication";
+import { isElectedSyncHost, stopSyncReplication } from "./sync-replication";
 
-let reboot: { keepDispatch: boolean } | undefined;
+let clearCount = 0;
+let reboot: { keepDispatch: boolean; started: boolean } | undefined;
+
+type OutboxRuntime = {
+  _setOutboxPaused(paused: boolean): void;
+  _drainOutbox(): void;
+};
+
+const outboxRuntime = () =>
+  useInboxStore.getState() as ReturnType<typeof useInboxStore.getState> &
+    OutboxRuntime;
+
+function bootAfterClear() {
+  const phase = sqliteCachePhase();
+  const pending = reboot;
+  if (
+    !pending ||
+    pending.started ||
+    !authPrincipal.current() ||
+    (phase !== "ready" && phase !== "memoryOnly")
+  )
+    return;
+  pending.started = true;
+  const epoch = authPrincipal.epoch();
+  const cleared = clearCount;
+  const release = () => {
+    if (reboot !== pending || clearCount !== cleared) return;
+    if (authPrincipal.epoch() !== epoch) {
+      pending.started = false;
+      bootAfterClear();
+      return;
+    }
+    reboot = undefined;
+    if (sqliteCachePhase() !== "purging") {
+      const outbox = outboxRuntime();
+      outbox._setOutboxPaused(false);
+      if (pending.keepDispatch) outbox._drainOutbox();
+    }
+  };
+  queueMicrotask(async () => {
+    if (reboot !== pending || authPrincipal.epoch() !== epoch) {
+      if (reboot === pending) {
+        pending.started = false;
+        bootAfterClear();
+      }
+      return;
+    }
+    try {
+      await rebootPersistence();
+    } finally {
+      release();
+    }
+  });
+}
+
+function clearForReboot(keepDispatch: boolean) {
+  outboxRuntime()._setOutboxPaused(true);
+  clearAccount(keepDispatch);
+  reboot = { keepDispatch, started: false };
+  bootAfterClear();
+}
 
 function clearAccount(keepDispatch: boolean) {
+  clearCount++;
   stopSyncReplication();
   clearProtectedInboxMemory(keepDispatch);
   resetReconcileCrawls();
@@ -42,29 +104,30 @@ export function onAuthPrincipalChange({
       authPrincipal.tokenState() === "named" &&
       !reboot
     ) {
-      clearAccount(false);
-      reboot = { keepDispatch: false };
+      clearForReboot(false);
     }
     return;
   }
-  clearAccount(false);
   if (source === "own" && previous !== null) {
+    clearForReboot(false);
     void purgeLocalCache({
       reason: next === null ? "sign-out" : "left-account",
-    })
-      .then(() => {
-        if (authPrincipal.current() === next && next) rebootPersistence();
-      })
-      .catch(() => {});
-  } else if (next !== null) rebootPersistence();
+    }).catch(() => {});
+  } else {
+    clearAccount(false);
+    if (next !== null) void rebootPersistence();
+  }
 }
 
 function bindCacheRuntime() {
   bindSqliteStoreRuntime({
     clear(keepDispatch) {
       if (!isWindowStoreActive()) return;
-      clearAccount(keepDispatch);
-      reboot = { keepDispatch };
+      if (sqliteCachePhase() === "signedOut") {
+        clearAccount(keepDispatch);
+        return;
+      }
+      clearForReboot(keepDispatch);
     },
     state(kind) {
       const state = useInboxStore.getState();
@@ -74,30 +137,11 @@ function bindCacheRuntime() {
         state.cacheMemoryOnly !== notify
       )
         useInboxStore.setState({ cacheMemoryOnly: notify });
-      (state as any)._setOutboxPaused?.(
-        kind === "purging" ||
-          (Boolean(reboot) && kind !== "ready" && kind !== "memoryOnly"),
-      );
       if (kind === "signedOut") reboot = undefined;
-      if (!reboot || (kind !== "ready" && kind !== "memoryOnly")) return;
-      const { keepDispatch } = reboot;
-      const epoch = authPrincipal.epoch();
-      const floorEpoch = state.syncLogFloorEpoch;
-      reboot = undefined;
-      queueMicrotask(async () => {
-        if (!authPrincipal.current() || authPrincipal.epoch() !== epoch) return;
-        await rebootPersistence();
-        const current = useInboxStore.getState();
-        if (
-          keepDispatch &&
-          authPrincipal.epoch() === epoch &&
-          current.syncLogFloorEpoch === floorEpoch
-        )
-          (
-            current as typeof current & { _drainOutbox?(): void }
-          )._drainOutbox?.();
-      });
+      outboxRuntime()._setOutboxPaused(kind === "purging" || Boolean(reboot));
+      bootAfterClear();
     },
+    canPrepareEmpty: isElectedSyncHost,
     generationRotated() {
       useInboxStore.setState((state) => ({
         syncLogFloorEpoch: state.syncLogFloorEpoch + 1,
@@ -130,6 +174,8 @@ export function installAuthPrincipalBoundary(): () => void {
   installed = () => {
     unsubscribe();
     unsubscribeHealth();
+    reboot = undefined;
+    outboxRuntime()._setOutboxPaused(false);
     installed = null;
   };
   return installed;

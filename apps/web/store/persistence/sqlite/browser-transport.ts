@@ -137,16 +137,28 @@ export function browserCacheAuth(
 export function bindCacheLifecycle(
   connection: WorkerConnection,
   auth: CacheAuth,
+  onDetach: (task?: Promise<void>) => void = () => {},
 ) {
   const target = window;
   const page = typeof document === "undefined" ? null : document;
   let detaching: Promise<void> | undefined;
   const hide = () => {
-    detaching = connection.pagehide();
+    if (detaching) return;
+    const task = Promise.withResolvers<void>();
+    detaching = task.promise;
+    onDetach(detaching);
+    void connection.pagehide().then(task.resolve, task.reject);
   };
   const resume = () => {
-    if (detaching) void detaching.then(() => connection.resume());
-    else connection.resume();
+    const pending = detaching;
+    const wake = () => {
+      if (detaching !== pending) return;
+      detaching = undefined;
+      onDetach();
+      connection.resume();
+    };
+    if (pending) void pending.then(wake);
+    else wake();
   };
   const visibility = () => {
     auth.check();

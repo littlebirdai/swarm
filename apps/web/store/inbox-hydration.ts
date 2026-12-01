@@ -1,3 +1,10 @@
+import type { PendingEntry } from "@platform/engine";
+import { _hydrating } from "./persistence/hydration";
+import {
+  sqliteAfterDetach,
+  sqliteReadyEpoch,
+  sqlitePruneIncludeLocks,
+} from "./persistence/sqlite/store-runtime";
 import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
@@ -373,7 +380,7 @@ async function hydrateInboxCacheFromIDB(
       const merge = hydrateMergeValue(key, val, cur, state.pending);
       if (merge.apply) updates[key] = merge.value;
     }
-    if (updates.pendingMessages)
+    if (updates.pendingMessages && (!scope || scope.has("queuedMessages")))
       updates.queuedMessages = queuedMessagesFromPending(
         updates.pendingMessages,
       );
@@ -466,7 +473,8 @@ async function hydrateInboxCacheFromIDB(
   // a persisted key hydrates here unless it opted into the deferred phase or
   // "manual" handling, so a new key can never silently skip hydration (the
   // ct-34920 / buckets-pop-in bug class).
-  apply(cached, HYDRATION_CRITICAL_KEYS);
+  const criticalKeys = filterPaintKeysForScope(HYDRATION_CRITICAL_KEYS, scope);
+  apply(cached, criticalKeys);
 
   // Seed the authoritative active set from its persisted twin (manual
   // hydration — see clientSyncRegistry). Same synchronous pass as the
@@ -474,8 +482,10 @@ async function hydrateInboxCacheFromIDB(
   // already filters them to the last-known server set: no cold-boot flash of
   // aged-out rows. The live subscription / recovery poll replace it within
   // ~1s of connecting.
-  seedLiveInboxIdsFromCache(useInboxStore, cached?.liveInboxIdList);
-  seedTeamInboxIdsFromCache(useInboxStore, cached?.teamInboxIdSnapshot);
+  if (!scope || scope.has("liveInboxIdList"))
+    seedLiveInboxIdsFromCache(useInboxStore, cached?.liveInboxIdList);
+  if (!scope || scope.has("teamInboxIdSnapshot"))
+    seedTeamInboxIdsFromCache(useInboxStore, cached?.teamInboxIdSnapshot);
 
   // Restore the selected session before React effects can auto-select the
   // first session (QueuePageClient's fallback effect). Prefer this client's
@@ -491,7 +501,11 @@ async function hydrateInboxCacheFromIDB(
   const healedTabs = healTabPaths(st.tabs);
   if (healedTabs !== st.tabs) useInboxStore.setState({ tabs: healedTabs });
   const ownId = (cached?.lastFocusedConversationId ?? null) as string | null;
-  if (ownId && !st.lastFocusedConversationId) {
+  if (
+    (!scope || scope.has("lastFocusedConversationId")) &&
+    ownId &&
+    !st.lastFocusedConversationId
+  ) {
     useInboxStore.setState({ lastFocusedConversationId: ownId });
   }
   if (!scope && !st.currentSessionId) {
@@ -568,6 +582,15 @@ async function hydrateInboxCacheFromIDB(
   // so delta overlays never drop rows; write-through then deletes only on a
   // real removal (dismiss/kill) or the crawl's authoritative snapshot.
   if (bootPhase.kind === "painted") cacheStorage.setHydrating(false);
+  if (cached?.pending) {
+    await pruneOrphanedIncludes(
+      useInboxStore,
+      superseded,
+      criticalKeys,
+      deferredKeys,
+    );
+    if (superseded()) return false;
+  }
   // A snapshot that landed BEFORE hydration left its omitted rows on disk:
   // the floor kept them out of memory, so no later prune will ever name them
   // and no commit is pending for that collection. Spend those drops now —
@@ -584,6 +607,93 @@ async function hydrateInboxCacheFromIDB(
     );
   }
   return true;
+}
+
+async function pruneOrphanedIncludes(
+  store: HydrationStore,
+  superseded: () => boolean,
+  criticalKeys: readonly string[],
+  deferredKeys: readonly string[],
+) {
+  const epoch = sqliteReadyEpoch();
+  if (!epoch) return;
+  const keys = new Set([...criticalKeys, ...deferredKeys]);
+  const before = store.getState().pending;
+  const candidates: Record<string, PendingEntry> = {};
+  const current = () => !superseded() && sqliteReadyEpoch() === epoch;
+  const stillOrphaned = (key: string) => {
+    if (!current()) return false;
+    const state = store.getState();
+    if (state.pending[key] !== before[key]) return false;
+    const separator = key.indexOf(":");
+    const data = state as unknown as Record<
+      string,
+      Record<string, unknown> | undefined
+    >;
+    return !Object.hasOwn(
+      data[key.slice(0, separator)] ?? {},
+      key.slice(separator + 1),
+    );
+  };
+  for (const [key, entry] of Object.entries(before)) {
+    const separator = key.indexOf(":");
+    if (
+      entry.type === "include" &&
+      separator > 0 &&
+      keys.has(key.slice(0, separator)) &&
+      stillOrphaned(key)
+    )
+      candidates[key] = entry;
+  }
+  if (!Object.keys(candidates).length) return;
+  const removed = await sqlitePruneIncludeLocks(
+    candidates,
+    stillOrphaned,
+  ).catch(() => []);
+  if (!removed.length || !current()) return;
+  const pending = { ...store.getState().pending };
+  for (const key of removed) {
+    if (stillOrphaned(key)) delete pending[key];
+  }
+  store.setState({ pending });
+}
+
+export function bindInboxBootLifecycle(
+  store: HydrationStore,
+  invalidate: () => number,
+  currentEpoch: () => number,
+  reboot: () => unknown,
+) {
+  if (
+    typeof window === "undefined" ||
+    typeof window.addEventListener !== "function"
+  )
+    return;
+  let detachedEpoch: number | undefined;
+  const detach = () => {
+    const epoch = invalidate();
+    if (_hydrating || !store.getState().clientStateInitialized)
+      detachedEpoch = epoch;
+  };
+  const resume = async () => {
+    const epoch = detachedEpoch;
+    if (epoch === undefined) return;
+    detachedEpoch = undefined;
+    await sqliteAfterDetach();
+    if (epoch === currentEpoch()) void reboot();
+  };
+  const target = window;
+  const page = typeof document === "undefined" ? undefined : document;
+  target.addEventListener("pagehide", detach);
+  target.addEventListener("pageshow", resume);
+  page?.addEventListener("freeze", detach);
+  page?.addEventListener("resume", resume);
+  return () => {
+    target.removeEventListener("pagehide", detach);
+    target.removeEventListener("pageshow", resume);
+    page?.removeEventListener("freeze", detach);
+    page?.removeEventListener("resume", resume);
+  };
 }
 
 // Persistence boots with the module: wire write-through and hydrate

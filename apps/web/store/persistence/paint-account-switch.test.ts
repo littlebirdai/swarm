@@ -209,3 +209,77 @@ test("a critical cache rejection from the old account leaves the new account alo
     hydrating.mockRestore();
   }
 });
+
+test.each([
+  ["pagehide", "pageshow"],
+  ["freeze", "resume"],
+])(
+  "%s aborts critical boot before deferred reads and %s reboots it",
+  async (hide, show) => {
+    const { bindInboxBootLifecycle } = await import("../inbox-hydration");
+    const firstRead = Promise.withResolvers<null>();
+    const started = Promise.withResolvers<void>();
+    const repainted = Promise.withResolvers<void>();
+    const paint = spyOn(cacheStorage, "loadPaintCache").mockResolvedValue(null);
+    const critical = spyOn(cacheStorage, "loadCache")
+      .mockImplementationOnce(async () => {
+        started.resolve();
+        return firstRead.promise;
+      })
+      .mockResolvedValue(null);
+    const hydrating = spyOn(cacheStorage, "setHydrating").mockImplementation(
+      () => {},
+    );
+    let epoch = 1;
+    const state = {
+      clientStateInitialized: false,
+      tabs: [],
+      lastFocusedConversationId: null,
+      currentSessionId: "current",
+      _setIDBWrite() {},
+      _setOutbox() {},
+    };
+    const store = {
+      getState: () => state,
+      setState(updates: Partial<typeof state>) {
+        Object.assign(state, updates);
+        if (state.clientStateInitialized) repainted.resolve();
+      },
+    } as unknown as Parameters<typeof bootInboxPersistence>[0];
+    let resumed: ReturnType<typeof bootInboxPersistence>;
+    const boot = () =>
+      bootInboxPersistence(
+        store,
+        () => epoch,
+        () => "feed",
+        async () => false,
+      );
+    const stop = bindInboxBootLifecycle(
+      store,
+      () => ++epoch,
+      () => epoch,
+      () => {
+        resumed = boot();
+      },
+    );
+    try {
+      const first = boot();
+      await started.promise;
+      const target = hide === "freeze" ? document : window;
+      target.dispatchEvent(new window.Event(hide));
+      firstRead.resolve(null);
+      await first;
+      expect(state.clientStateInitialized).toBe(false);
+      expect(critical).toHaveBeenCalledTimes(1);
+      target.dispatchEvent(new window.Event(show));
+      await repainted.promise;
+      await resumed;
+      expect(critical).toHaveBeenCalledTimes(3);
+    } finally {
+      stop?.();
+      hydrating.mockRestore();
+      critical.mockRestore();
+      paint.mockRestore();
+    }
+  },
+);

@@ -63,7 +63,8 @@ export function followerPersistencePatches(
         if (isProtectedRow(key, id, value, journal)) {
           remembered.add(prefix + id);
           result.push(rowPatch);
-        } else unresolved?.push(rowPatch);
+        } else if (remembered.delete(prefix + id)) result.push(rowPatch);
+        else unresolved?.push(rowPatch);
       }
       for (const name of remembered) {
         if (!name.startsWith(prefix)) continue;
@@ -84,7 +85,8 @@ export function followerPersistencePatches(
     } else if (row !== undefined && isProtectedRow(key, id, row, journal)) {
       remembered.add(prefix + id);
       result.push(patch);
-    } else unresolved?.push(patch);
+    } else if (remembered.delete(prefix + id)) result.push(patch);
+    else unresolved?.push(patch);
   }
   return result;
 }

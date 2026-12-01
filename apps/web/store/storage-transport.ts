@@ -1,3 +1,4 @@
+import { cursorCollections } from "./persistence/sqlite/cursor-backing";
 import { cacheEvictionsFor } from "./cache-eviction";
 import { sqliteAdoptCursor } from "./persistence/sqlite/store-runtime";
 import { useInboxStore } from "./inboxStore";
@@ -183,14 +184,14 @@ export function replicationPersistence(getState: () => object) {
       const evicted = cacheEvictionsFor(
         patches,
         state as Record<string, unknown>,
-      );
+      ).filter(({ key }) => cursorCollections.includes(key));
       if (evicted.length) {
         const current = useInboxStore.getState().evictedCollections;
         const next = [
           ...new Set([...current, ...evicted.map(({ key }) => key)]),
         ];
         if (next.length !== current.length)
-          useInboxStore.setState({ evictedCollections: next });
+          useInboxStore.getState().setEvictedCollections(next);
       }
       return writePatchesToIDB(patches, state);
     },

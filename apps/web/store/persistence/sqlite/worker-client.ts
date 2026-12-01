@@ -60,6 +60,7 @@ export type SqliteWorkerCacheClient = CacheStorage & {
   claim(): void;
   adoptCursor(source: "feed" | "replica"): void;
   backCursor(): void;
+  invalidateCursor(): void;
   currentEpoch(): CacheEpoch | null;
   holdsLock(): boolean;
   isMemoryFallback(): boolean;
@@ -93,6 +94,7 @@ export function createSqliteWorkerClient(
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
   let cursorFile: CacheEpoch | null = null;
   let cursorVersion = 0;
+  let detached = false;
   let cursorSource: "none" | "file" | "feed" | "replica" = "none";
   let activeWrite: Promise<void> | null = null;
   let connectionChanged = Promise.withResolvers<void>();
@@ -112,6 +114,7 @@ export function createSqliteWorkerClient(
   };
   const stillCurrent = (authEpoch: number, principal: string | null) =>
     !isClientClosed(clientState) &&
+    !detached &&
     authEpoch === auth.epoch() &&
     auth.current() === principal;
   const syncDocDetailWorkspacesFromShadow = () => {
@@ -168,7 +171,7 @@ export function createSqliteWorkerClient(
     }
     const principal = auth.current();
     const authEpoch = auth.epoch();
-    if (isClientClosed(clientState) && !closingEpoch) return;
+    if ((detached || isClientClosed(clientState)) && !closingEpoch) return;
     if (principal === null && connection.snapshot().kind === "tokenHold")
       return;
     if (isClientMemoryFallback(clientState) || principal === null) {
@@ -184,7 +187,7 @@ export function createSqliteWorkerClient(
       auth.current() !== principal ||
       (closingEpoch
         ? !sameEpoch(connection.activeEpoch(), epoch)
-        : isClientClosed(clientState))
+        : detached || isClientClosed(clientState))
     )
       return;
     const candidate =
@@ -306,7 +309,7 @@ export function createSqliteWorkerClient(
     panel: deps.panel,
     warmSpare: deps.warmSpare,
     canPrepareEmpty: () =>
-      !isClientHydrating(clientState) && deps.cursorState?.().host === true,
+      !isClientHydrating(clientState) && deps.canPrepareEmpty?.() === true,
     directories: opfsSupported()
       ? (deps.directories ?? browserEpochDirectories())
       : null,
@@ -387,11 +390,16 @@ export function createSqliteWorkerClient(
   let unbindWindowFlush: (() => void) | undefined;
   const bindWindow = () => {
     if (!unbindWindowFlush && typeof window !== "undefined")
-      unbindWindowFlush = bindCacheLifecycle(connection, cacheAuth);
+      unbindWindowFlush = bindCacheLifecycle(connection, cacheAuth, (task) => {
+        detached = Boolean(task);
+        if (task) deps.onDetach?.(task);
+      });
   };
   if (!deps.warmSpare) bindWindow();
   const inactive = () =>
-    isClientClosed(clientState) || connection.snapshot().kind === "warmSpare";
+    detached ||
+    isClientClosed(clientState) ||
+    connection.snapshot().kind === "warmSpare";
   return {
     enqueueDispatch(entry) {
       if (inactive()) return;
@@ -707,7 +715,12 @@ export function createSqliteWorkerClient(
       }
     },
     async purgeLocalCache(options) {
-      if (closeDrain || inactive()) return;
+      if (
+        closeDrain ||
+        isClientClosed(clientState) ||
+        connection.snapshot().kind === "warmSpare"
+      )
+        return;
       recordCacheEvent("purge", {
         engine: isClientMemoryFallback(clientState)
           ? "memory"
@@ -726,6 +739,11 @@ export function createSqliteWorkerClient(
               : "reset",
         principal,
       });
+    },
+    invalidateCursor() {
+      cursorFile = null;
+      cursorVersion++;
+      if (deps.cursorState) scheduleFlush();
     },
     adoptCursor(source) {
       cursorSource = source;

@@ -4,7 +4,10 @@ import {
   createReplicationHost,
   type ReplicationChannel,
   type ReplicationMessage,
+  type ReplicationUpdate,
 } from "@platform/engine";
+import { withCacheEvictions } from "../cache-eviction";
+import { waitUntil } from "../persistence/sqlite/__tests__/worker-testkit";
 import { CACHE_SCHEMA_VERSION } from "../idb-cache";
 import {
   replicationChannelName,
@@ -132,6 +135,66 @@ describe("startSyncReplication", () => {
     } finally {
       if (shell === undefined) delete g.window.__CODECAST_ELECTRON__;
       else g.window.__CODECAST_ELECTRON__ = shell;
+    }
+  });
+
+  it("broadcasts additions and full-refill removals for covered collection evictions", async () => {
+    const name = replicationChannelName("userA");
+    const transport = replicationTransport(name, "follower");
+    const updates: ReplicationUpdate[] = [];
+    const row = { _id: "doc", title: "Document" };
+    const state = useInboxStore.getState();
+    startSyncReplication({ eligible: true, principalId: "userA" });
+    useInboxStore.setState({
+      docs: { doc: row },
+      docDetails: { doc: row },
+      evictedCollections: [],
+    } as Partial<typeof state>);
+    const follower = createReplicationFollower({
+      selfId: "follower",
+      channel: transport.channel,
+      replicatedKeys: ["evictedCollections"],
+      isCollectionKey: () => false,
+      applyUpdates: (batch) => {
+        updates.push(...batch);
+      },
+      helloRetryMs: 1,
+    });
+    try {
+      await waitUntil(() => follower.synced());
+      updates.length = 0;
+      withCacheEvictions(
+        [
+          { key: "docDetails", id: "doc", observed: row },
+          { key: "docs", id: "doc", observed: row },
+        ],
+        () => {
+          state.dropRows("docDetails", ["doc"]);
+          state.dropRows("docs", ["doc"]);
+        },
+      );
+      expect(useInboxStore.getState().evictedCollections).toEqual(["docs"]);
+      await waitUntil(() =>
+        updates.some(
+          ({ key, value }) =>
+            key === "evictedCollections" &&
+            Array.isArray(value) &&
+            value.includes("docs"),
+        ),
+      );
+      useInboxStore.getState().syncTable("docs", [row], { isDelta: false });
+      await waitUntil(() =>
+        updates.some(
+          ({ key, value }) =>
+            key === "evictedCollections" &&
+            Array.isArray(value) &&
+            value.length === 0,
+        ),
+      );
+      expect(useInboxStore.getState().evictedCollections).toEqual([]);
+    } finally {
+      follower.stop();
+      transport.close();
     }
   });
 

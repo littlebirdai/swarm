@@ -50,7 +50,11 @@ import {
   type PlanStanding,
 } from "@codecast/tasks/planState";
 import { carryNodeSessions } from "../lib/workflowRun";
-import { bootInboxPersistence, hydrateConversation } from "./inbox-hydration";
+import {
+  bindInboxBootLifecycle,
+  bootInboxPersistence,
+  hydrateConversation,
+} from "./inbox-hydration";
 import {
   dropCachedMessages,
   evictDetailRows,
@@ -6617,6 +6621,7 @@ export interface InboxStoreState
   journalError: JournalError | null;
   cacheMemoryOnly: boolean;
   evictedCollections: string[];
+  setEvictedCollections(keys: string[]): void;
   // Cross-window replication role (store/sync-replication.ts). "host" mounts the
   // global feeders and owns IDB write-through; "follower" receives the shared
   // slice from the host instead. Defaults to host: a window with no transport
@@ -12829,6 +12834,10 @@ const inboxStoreConfig = (set: any, get: any) => ({
   // pushes costs ONE subscriber visit instead of N (ct-49548). State still
   // commits synchronously; only the notification is folded. A plain function,
   // not an action: the fold has to wrap the inner action's own commit.
+  setEvictedCollections: sync(function (this: Draft, keys: string[]) {
+    this.evictedCollections = keys;
+  }),
+
   syncTable(field: string, incoming: any, opts?: SyncOpts) {
     syncTransaction(() => {
       const split = DETAIL_SPLITS[field];
@@ -12846,11 +12855,9 @@ const inboxStoreConfig = (set: any, get: any) => ({
         (opts?.isDelta ?? SYNC_REGISTRY[field]?.isDelta) !== true &&
         state.evictedCollections.includes(field)
       ) {
-        useInboxStore.setState({
-          evictedCollections: state.evictedCollections.filter(
-            (key: string) => key !== field,
-          ),
-        });
+        state.setEvictedCollections(
+          state.evictedCollections.filter((key) => key !== field),
+        );
         sqliteBackCursor();
       }
       if (isDetailKey(field) && Array.isArray(incoming) && incoming.length)
@@ -15015,6 +15022,12 @@ export function rebootPersistence() {
 // outbox bindings, so running this again would re-open the database and re-seed
 // state that is live.
 if (!survivingInboxStore) {
+  bindInboxBootLifecycle(
+    useInboxStore,
+    () => ++hydrationEpoch,
+    currentHydrationEpoch,
+    rebootPersistence,
+  );
   if (isWindowStoreActive()) bootPersistence();
   else subscribeWindowStoreStart(bootPersistence);
 }

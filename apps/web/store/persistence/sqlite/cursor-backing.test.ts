@@ -161,3 +161,35 @@ test("switching to a fresh lineage announces a refill", async () => {
     await client.close();
   }
 });
+
+test("a role change invalidates file backing before the next cursor flush", async () => {
+  const view = cursorState();
+  const client = createSqliteWorkerClient(
+    clientOptions(tempDir("role-cursor-"), { cursorState: () => view }),
+  );
+  try {
+    await client.loadCache(["sessions"]);
+    await client.flushPersistence();
+    expect((await client.loadCache(["syncMeta"]))?.syncMeta).toEqual({
+      cursor: 7,
+    });
+
+    view.host = false;
+    view.state.syncMeta = { cursor: 9 };
+    client.invalidateCursor();
+    client.writePatches([patch("syncMeta")], view.state);
+    await client.flushPersistence();
+    expect((await client.loadCache(["syncMeta"]))?.syncMeta).toEqual({
+      cursor: 7,
+    });
+
+    view.host = true;
+    client.invalidateCursor();
+    await client.flushPersistence();
+    expect((await client.loadCache(["syncMeta"]))?.syncMeta).toEqual({
+      cursor: 9,
+    });
+  } finally {
+    await client.close();
+  }
+});

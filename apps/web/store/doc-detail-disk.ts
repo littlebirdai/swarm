@@ -1,5 +1,4 @@
 import { cacheStorage } from "./idb-cache";
-import { persistenceOwned } from "./persistence/ownership";
 
 export function deleteInvalidatedDocDetails(
   ids: readonly string[],
@@ -41,7 +40,6 @@ export async function pruneCachedDocDetails(
 }
 
 export async function readCachedDocDetailIds(): Promise<string[]> {
-  if (!persistenceOwned()) return [];
   const refs = (await cacheStorage.readCachedDocDetails?.()) ?? [];
   return refs.map((row) => row._id);
 }

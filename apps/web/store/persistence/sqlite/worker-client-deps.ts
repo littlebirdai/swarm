@@ -28,6 +28,8 @@ export type SqliteWorkerClientDeps = {
   onFallbackToMemory?: (reason: string) => void;
   onGenerationRotated?: (epoch: CacheEpoch) => void;
   cursorState?: () => CursorBackingState;
+  canPrepareEmpty?: () => boolean;
+  onDetach?: (task: Promise<void>) => void;
   onConnectionState?: (
     state: import("./connection-machine").ConnectionState,
   ) => void;

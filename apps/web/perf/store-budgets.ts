@@ -22,7 +22,6 @@ import {
 } from "../store/idb-cache";
 import { _reopenForTests, db } from "../store/persistence/db";
 import { createSqliteCache } from "../store/persistence/sqlite/cache-storage";
-import { writeOwnerStamp } from "../store/persistence/ownership";
 import {
   replicationFollowerFor,
   replicationHostFor,
@@ -331,8 +330,6 @@ const measurement = measureIndexedDB(db, true);
 await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
 installSignedInPrincipal(TEST_PRINCIPAL);
 try {
-  await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-  await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
   await measureWrites(measurement, fixture);
   await measureRetention();
 } finally {
