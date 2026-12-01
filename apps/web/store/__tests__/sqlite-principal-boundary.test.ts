@@ -3,7 +3,7 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { replaceGlobals } from "../../test-helpers/globals";
 import { authPrincipal } from "../../lib/authPrincipal";
 import { cacheStorage } from "../idb-cache";
-import { useInboxStore } from "../inboxStore";
+import { rebootPersistence, useInboxStore } from "../inboxStore";
 import { _reopenForTests, db } from "../persistence/db";
 import { waitUntil } from "../persistence/sqlite/__tests__/worker-testkit";
 import {
@@ -96,3 +96,68 @@ test("signed out unpauses even when an account clear was waiting for boot", asyn
     stop();
   }
 });
+
+test.each(["before boot", "before completion"] as const)(
+  "a reset waits to reboot and drain if the connection leaves service %s",
+  async (stage) => {
+    const restore = replaceGlobals({ window: new EventTarget() });
+    await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
+    await rebootPersistence();
+    const stop = installAuthPrincipalBoundary();
+    const base = {
+      attachedAccount: null,
+      unhealthy: 0,
+      clearPending: false,
+    } as const;
+    const available = { ...base, kind: "memoryOnly", reason: "opfs" } as const;
+    const cold = { ...base, kind: "cold" } as const;
+    const runtime = useInboxStore.getState() as ReturnType<
+      typeof useInboxStore.getState
+    > & {
+      _setOutboxPaused(value: boolean): void;
+      _drainOutbox(): void;
+    };
+    const pause = spyOn(runtime, "_setOutboxPaused");
+    const drain = spyOn(runtime, "_drainOutbox");
+    const paint = spyOn(cacheStorage, "loadPaintCache");
+    const setHydrating = cacheStorage.setHydrating;
+    const bootTail = Promise.withResolvers<void>();
+    const hydrating = spyOn(cacheStorage, "setHydrating").mockImplementation(
+      (value) => {
+        setHydrating(value);
+        if (
+          !value &&
+          stage === "before completion" &&
+          sqliteCachePhase() !== "cold"
+        ) {
+          sqliteConnectionChanged(cold);
+          bootTail.resolve();
+        }
+      },
+    );
+    try {
+      sqliteConnectionChanged(available);
+      sqliteAccountCleared(true);
+      if (stage === "before boot") sqliteConnectionChanged(cold);
+      else await bootTail.promise;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(paint).toHaveBeenCalledTimes(stage === "before boot" ? 0 : 1);
+      expect(pause).toHaveBeenLastCalledWith(true);
+      expect(drain).not.toHaveBeenCalled();
+      hydrating.mockRestore();
+
+      sqliteConnectionChanged(available);
+      await waitUntil(() => drain.mock.calls.length === 1);
+      expect(pause).toHaveBeenLastCalledWith(false);
+      expect(paint).toHaveBeenCalledTimes(stage === "before boot" ? 1 : 2);
+    } finally {
+      hydrating.mockRestore();
+      paint.mockRestore();
+      pause.mockRestore();
+      drain.mockRestore();
+      stop();
+      db.close();
+      restore();
+    }
+  },
+);

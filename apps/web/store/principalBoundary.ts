@@ -22,7 +22,8 @@ import { registerTestReopen } from "./persistence/db";
 import { isElectedSyncHost, stopSyncReplication } from "./sync-replication";
 
 let clearCount = 0;
-let reboot: { keepDispatch: boolean; complete?: () => void } | undefined;
+let reboot: { keepDispatch: boolean; attempt?: object } | undefined;
+let detached = false;
 
 type OutboxRuntime = {
   _setOutboxPaused(paused: boolean): void;
@@ -33,41 +34,47 @@ const outboxRuntime = () =>
   useInboxStore.getState() as ReturnType<typeof useInboxStore.getState> &
     OutboxRuntime;
 
-function bootAfterClear() {
+function canBootAfterClear() {
   const phase = sqliteCachePhase();
+  return !detached && (phase === "ready" || phase === "memoryOnly");
+}
+
+function bootAfterClear() {
   const pending = reboot;
   if (
     !pending ||
-    pending.complete ||
+    pending.attempt ||
     !authPrincipal.current() ||
-    (phase !== "ready" && phase !== "memoryOnly")
+    !canBootAfterClear()
   )
     return;
   const epoch = authPrincipal.epoch();
   const cleared = clearCount;
-  pending.complete = () => {
-    if (reboot !== pending || clearCount !== cleared) return;
-    if (authPrincipal.epoch() !== epoch) {
-      pending.complete = undefined;
+  const attempt = {};
+  pending.attempt = attempt;
+  const current = () =>
+    reboot === pending && pending.attempt === attempt && clearCount === cleared;
+  const canContinue = () =>
+    authPrincipal.epoch() === epoch && canBootAfterClear();
+  queueMicrotask(async () => {
+    if (!current()) return;
+    if (!canContinue()) {
+      pending.attempt = undefined;
       bootAfterClear();
       return;
     }
-    reboot = undefined;
-    if (sqliteCachePhase() !== "purging") {
-      const outbox = outboxRuntime();
-      outbox._setOutboxPaused(false);
-      if (pending.keepDispatch) outbox._drainOutbox();
-    }
-  };
-  queueMicrotask(async () => {
-    if (reboot !== pending || authPrincipal.epoch() !== epoch) {
-      if (reboot === pending) {
-        pending.complete = undefined;
-        bootAfterClear();
-      }
+    const finished = await rebootPersistence();
+    if (!current()) return;
+    pending.attempt = undefined;
+    if (!canContinue()) {
+      bootAfterClear();
       return;
     }
-    await rebootPersistence();
+    if (finished === false) return;
+    reboot = undefined;
+    const outbox = outboxRuntime();
+    outbox._setOutboxPaused(false);
+    if (pending.keepDispatch) outbox._drainOutbox();
   });
 }
 
@@ -116,7 +123,16 @@ export function onAuthPrincipalChange({
 
 function bindCacheRuntime() {
   bindSqliteStoreRuntime({
-    bootCompleted: () => reboot?.complete?.(),
+    bootDetached() {
+      detached = true;
+      if (reboot) reboot.attempt = undefined;
+    },
+    bootResumed() {
+      detached = false;
+      if (!reboot) return false;
+      bootAfterClear();
+      return true;
+    },
     clear(keepDispatch) {
       if (!isWindowStoreActive()) return;
       if (sqliteCachePhase() === "signedOut") {
@@ -170,6 +186,7 @@ export function installAuthPrincipalBoundary(): () => void {
   installed = () => {
     unsubscribe();
     unsubscribeHealth();
+    detached = false;
     reboot = undefined;
     outboxRuntime()._setOutboxPaused(false);
     installed = null;

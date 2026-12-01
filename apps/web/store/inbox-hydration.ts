@@ -2,6 +2,8 @@ import type { PendingEntry } from "@platform/engine";
 import { _hydrating } from "./persistence/hydration";
 import {
   sqliteAfterDetach,
+  sqliteInboxBootDetached,
+  sqliteInboxBootResumed,
   sqliteReadyEpoch,
   sqlitePruneIncludeLocks,
 } from "./persistence/sqlite/store-runtime";
@@ -669,18 +671,22 @@ export function bindInboxBootLifecycle(
     typeof window.addEventListener !== "function"
   )
     return;
-  let detachedEpoch: number | undefined;
+  let detached: { epoch: number; incomplete: boolean } | undefined;
   const detach = () => {
-    const epoch = invalidate();
-    if (_hydrating || !store.getState().clientStateInitialized)
-      detachedEpoch = epoch;
+    detached = {
+      epoch: invalidate(),
+      incomplete: _hydrating || !store.getState().clientStateInitialized,
+    };
+    sqliteInboxBootDetached();
   };
   const resume = async () => {
-    const epoch = detachedEpoch;
-    if (epoch === undefined) return;
-    detachedEpoch = undefined;
+    const hidden = detached;
+    if (!hidden) return;
     await sqliteAfterDetach();
-    if (epoch === currentEpoch()) void reboot();
+    if (detached !== hidden) return;
+    detached = undefined;
+    if (sqliteInboxBootResumed()) return;
+    if (hidden.incomplete && hidden.epoch === currentEpoch()) void reboot();
   };
   const target = window;
   const page = typeof document === "undefined" ? undefined : document;
@@ -706,7 +712,6 @@ export function bootInboxPersistence(
     ui: InboxStoreState["clientState"]["ui"],
   ) => "board" | "feed",
   ensureHydrated: (convId: string) => Promise<boolean>,
-  onComplete?: () => void,
 ): Promise<boolean | void> | undefined {
   if (PERSISTENCE_AVAILABLE) {
     const epoch = currentHydrationEpoch();
@@ -716,23 +721,17 @@ export function bootInboxPersistence(
       epoch,
       resolveInboxHome,
       ensureHydrated,
-    )
-      .catch((error) => {
-        if (epoch !== currentHydrationEpoch()) return false;
-        console.error(
-          "[store] IDB hydration failed; continuing with live-only state",
-          error,
-        );
-        cacheStorage.setHydrating(false);
-        useInboxStore.setState({ clientStateInitialized: true });
-      })
-      .then((result) => {
-        if (result !== false && epoch === currentHydrationEpoch())
-          onComplete?.();
-        return result;
-      });
+    ).catch((error) => {
+      if (epoch !== currentHydrationEpoch()) return false;
+      console.error(
+        "[store] IDB hydration failed; continuing with live-only state",
+        error,
+      );
+      cacheStorage.setHydrating(false);
+      useInboxStore.setState({ clientStateInitialized: true });
+      return epoch === currentHydrationEpoch();
+    });
   } else {
     useInboxStore.setState({ clientStateInitialized: true });
-    onComplete?.();
   }
 }

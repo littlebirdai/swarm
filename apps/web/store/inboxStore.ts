@@ -1,8 +1,5 @@
 import { revokeCachedAccess } from "./cache-access";
-import {
-  sqliteBackCursor,
-  sqliteInboxBootCompleted,
-} from "./persistence/sqlite/store-runtime";
+import { sqliteBackCursor } from "./persistence/sqlite/store-runtime";
 import type {
   CacheError,
   JournalError,
@@ -15008,7 +15005,6 @@ function bootPersistence() {
     currentHydrationEpoch,
     resolveInboxHome,
     ensureHydrated,
-    sqliteInboxBootCompleted,
   );
 }
 
