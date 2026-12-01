@@ -1,6 +1,5 @@
 import { authPrincipal } from "../lib/authPrincipal";
 import { setHydrating as setPersistenceHydrating } from "./persistence/hydration";
-import { PERSISTENCE_AVAILABLE } from "./persistence/db";
 import { outboxAccountId as readOutboxAccountId } from "./persistence/outbox";
 import { writeWebPendingInput } from "./persistence/sqlite/web-pending-input";
 import {
@@ -72,12 +71,6 @@ const lazySqliteStorage = createLazySqliteStorage(
 export const cacheStorage: CacheStorage =
   forwardCacheStorage(lazySqliteStorage);
 
-export const persistPendingMessageChanges: CacheStorage["persistPendingMessageChanges"] =
-  (...args) =>
-    PERSISTENCE_AVAILABLE
-      ? cacheStorage.persistPendingMessageChanges(...args)
-      : undefined;
-
 export const {
   deleteInvalidatedDocDetails,
   enqueueDispatch,
@@ -87,6 +80,7 @@ export const {
   loadConversationMessages,
   loadOutbox,
   outboxAccountId,
+  persistPendingMessageChanges,
   purgeLocalCache,
   removeDispatch,
   setHydrating,

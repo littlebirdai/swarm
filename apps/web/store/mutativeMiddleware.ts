@@ -1,5 +1,9 @@
 import { revalidateDroppedDocArchive } from "./doc-detail-cache";
-import { outboxAccountId, persistPendingMessageChanges } from "./idb-cache";
+import {
+  outboxAccountId,
+  persistPendingMessageChanges,
+  PERSISTENCE_AVAILABLE,
+} from "./idb-cache";
 // Codecast's binding of the @platform/engine middleware. The engine owns the
 // mechanics (mutative drafts, auto-pending, the durable dispatch outbox, the
 // storage watchdog, receipt envelopes); everything codecast-shaped — the sync
@@ -665,6 +669,7 @@ export function mutativeMiddleware(
         const previous = get();
         let value = typeof next === "function" ? next(previous) : next;
         if (
+          PERSISTENCE_AVAILABLE &&
           previous?.pendingMessages &&
           value?.pendingMessages &&
           previous.pendingMessages !== value.pendingMessages

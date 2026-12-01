@@ -1,6 +1,9 @@
 import type { ConnectionState } from "./connection-machine";
 import type { CursorBackingState } from "./cursor-backing";
-import type { SqliteWorkerCacheClient } from "./worker-client";
+type CursorClient = {
+  backCursor(): void;
+  adoptCursor(source: "feed" | "replica"): void;
+};
 
 type Hooks = {
   clear(keepDispatch: boolean): void;
@@ -10,14 +13,14 @@ type Hooks = {
 };
 
 let hooks: Hooks | undefined;
-let client: SqliteWorkerCacheClient | undefined;
+let client: CursorClient | undefined;
 let phase: ConnectionState["kind"] = "cold";
 
 export function bindSqliteStoreRuntime(next: Hooks) {
   hooks = next;
 }
 
-export function attachSqliteStoreClient(next: SqliteWorkerCacheClient) {
+export function attachSqliteStoreClient(next: CursorClient) {
   client = next;
 }
 
