@@ -2,7 +2,7 @@ import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { asUser } from "../test-helpers/database.testkit";
+import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import {
   device,
   moveDriverFixture,
@@ -12,6 +12,7 @@ import { finishMoveFiles } from "../test-helpers/move-files.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
   start,
 } from "../test-helpers/run-lease.testkit";
@@ -31,7 +32,7 @@ const ownedHandle =
     sandbox: "read-only",
     approvalPolicy: "on-request",
   });
-const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+const caps = ownedRuntimeCapabilities();
 
 type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
 
@@ -47,7 +48,10 @@ async function setupOwnedSession() {
     const binding = (await db.get(f.binding))!;
     await db.patch(f.binding, {
       handle: ownedHandle,
-      capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
+      capabilities: [
+        ...requireFixture(binding.capabilities, "binding capabilities"),
+        STEER_BATON_CAPABILITY,
+      ],
       required_capabilities: [
         ...binding.required_capabilities,
         STEER_BATON_CAPABILITY,

@@ -2,11 +2,12 @@ import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { asUser } from "../test-helpers/database.testkit";
+import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import { recordDocuments } from "../test-helpers/document-reads.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
@@ -34,7 +35,10 @@ async function setupOwnedSession() {
     const binding = (await db.get(f.binding))!;
     await db.patch(f.binding, {
       handle: ownedHandle,
-      capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
+      capabilities: [
+        ...requireFixture(binding.capabilities, "binding capabilities"),
+        STEER_BATON_CAPABILITY,
+      ],
       required_capabilities: [
         ...binding.required_capabilities,
         STEER_BATON_CAPABILITY,
@@ -354,7 +358,9 @@ test("fenced sessions without STEER_BATON_CAPABILITY keep legacy Escape and rest
   );
   const escape = commands.find((cmd) => cmd.command === "escape");
   expect(escape).toBeDefined();
-  const parsedEscape = JSON.parse(escape!.args);
+  const parsedEscape = JSON.parse(
+    requireFixture(escape?.args, "escape command arguments"),
+  );
   expect(parsedEscape.run).toBeUndefined();
   expect(parsedEscape.fencing_token).toBeUndefined();
   expect(parsedEscape.turn).toBeUndefined();
@@ -561,7 +567,7 @@ test("kill during startup cleanly stops epoch 1 and opens epoch 2 for later resu
     });
   });
 
-  const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+  const caps = ownedRuntimeCapabilities();
   const claimed = await f.t.mutation(
     api.executionBindings.claimExecutionStart,
     {
@@ -706,13 +712,19 @@ test("sendEscapeToSession stamps run, fencing_token, and open turn or explicit n
   );
   const escapes = commands.filter((cmd) => cmd.command === "escape");
   expect(escapes).toHaveLength(2);
-  expect(JSON.parse(escapes[0]!.args)).toMatchObject({
+  expect(
+    JSON.parse(requireFixture(escapes[0]?.args, "escape command arguments")),
+  ).toMatchObject({
     conversation_id: f.conversation,
     run: 1,
     fencing_token: grant.fencing_token,
     turn: null,
   });
-  expect(JSON.parse(escapes[1]!.args)).toMatchObject({
+  expect(
+    JSON.parse(
+      requireFixture(escapes[1]?.args, "second escape command arguments"),
+    ),
+  ).toMatchObject({
     conversation_id: f.conversation,
     run: 1,
     fencing_token: grant.fencing_token,

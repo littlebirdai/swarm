@@ -13,11 +13,12 @@ import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
 } from "@codecast/edge-contract";
-import { asUser } from "../test-helpers/database.testkit";
+import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import { edgePromptFixture } from "../test-helpers/edge-prompt.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
   start,
 } from "../test-helpers/run-lease.testkit";
@@ -26,7 +27,6 @@ import {
   steerDeliveryFixture,
 } from "../test-helpers/steer-delivery.testkit";
 import { api, internal } from "./_generated/api";
-import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { syncSessionStart } from "./lib/sessionStarts";
 
 const ownedHandle =
@@ -36,7 +36,7 @@ const ownedHandle =
     sandbox: "read-only",
     approvalPolicy: "on-request",
   });
-const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+const caps = ownedRuntimeCapabilities();
 
 type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
 
@@ -51,7 +51,10 @@ async function makeOwned(f: Fixture) {
     const binding = (await db.get(f.binding))!;
     await db.patch(f.binding, {
       handle: ownedHandle,
-      capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
+      capabilities: [
+        ...requireFixture(binding.capabilities, "binding capabilities"),
+        STEER_BATON_CAPABILITY,
+      ],
       required_capabilities: [
         ...binding.required_capabilities,
         STEER_BATON_CAPABILITY,
@@ -276,7 +279,10 @@ describe("prompt and steer gap traces", () => {
     await f.t.run(async ({ db }) => {
       const binding = (await db.get(f.binding))!;
       await db.patch(f.binding, {
-        capabilities: [...binding.capabilities, TAKEOVER_FENCE_CAPABILITY],
+        capabilities: [
+          ...requireFixture(binding.capabilities, "binding capabilities"),
+          TAKEOVER_FENCE_CAPABILITY,
+        ],
       });
     });
     await kill(f);
