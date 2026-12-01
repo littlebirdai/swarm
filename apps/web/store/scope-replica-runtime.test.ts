@@ -11,6 +11,8 @@ function replica() {
   let records: ScopeRecords = { cursors: {}, tombstones: {}, deferred: {} };
   const scopeMachine: Record<string, ScopeEntry> = {};
   const order: string[] = [];
+  const published: unknown[] = [];
+  const appliedModes: string[] = [];
   const runtime = createScopeReplicaRuntime(
     {
       read: () => ({ records, scopeMachine }),
@@ -25,6 +27,7 @@ function replica() {
       },
       apply({ scope, next, disk, changes }) {
         order.push("apply");
+        appliedModes.push(disk.mode);
         scopeMachine[scope] = next;
         if (disk.tombstone !== undefined)
           records.tombstones = mergeScopeRecords(records.tombstones, {
@@ -58,11 +61,12 @@ function replica() {
       },
       publish(updates) {
         if (updates.length) order.push("publish");
+        published.push(...updates);
       },
     },
     1,
   );
-  return { runtime, order, records: () => records };
+  return { runtime, order, published, appliedModes, records: () => records };
 }
 
 test("team removal tombstones the directory and its children and clear denial waits for authorized heads", async () => {
@@ -118,4 +122,66 @@ test("an authorized head refills when its protocol differs from the persisted cu
     v: 2,
   });
   expect(records().cursors[scope]).toEqual({ position: 7, v: 1 });
+});
+
+test.each(["evicted", "pruned"] as const)(
+  "releasing a %s deferral publishes and applies the actual removal",
+  async (reason) => {
+    const { runtime, records, published, appliedModes } = replica();
+    const scope = "project:one";
+    const key = "tasks:task";
+    records().deferred[key] = {
+      scope,
+      collection: "tasks",
+      id: "task",
+      reason,
+    };
+    await runtime.releaseDeferrals([key]);
+    expect(records().deferred[key]).toBeUndefined();
+    expect(appliedModes).toEqual([reason === "evicted" ? "evicted" : "settle"]);
+    expect(published).toEqual([
+      {
+        key: "tasks",
+        kind: "scopeRemoval",
+        ids: ["task"],
+        scope,
+        reason: reason === "evicted" ? "evicted" : "deleted",
+        cursor: null,
+      },
+    ]);
+  },
+);
+
+test("a SQLite rotation forgets an old cursor even while subscribing", async () => {
+  const { runtime, records } = replica();
+  const scope = "project:one";
+  records().cursors[scope] = { position: 7, v: 1 };
+  await runtime.restore();
+  runtime.transition(scope, { type: "SUBSCRIBE", now: 1, teamId: "team" });
+  const entry = runtime.entry(scope);
+  runtime.transition(scope, { type: "SQLITE_ROTATED", attempt: "1.2" });
+  expect(runtime.entry(scope)).toBe(entry);
+  expect(runtime.cursor(scope)).toBeNull();
+});
+
+test("adding a team wakes its revoked scopes even when their denials are already clear", async () => {
+  const { runtime, records } = replica();
+  records().tombstones = {
+    "dir:team": { teamId: "team", denyUntil: 99 },
+    "project:one": { teamId: "team", denyUntil: null },
+    "channel:other": { teamId: "other", denyUntil: 99 },
+  };
+  await runtime.restore();
+  await runtime.addTeam("team");
+  for (const scope of ["dir:team", "project:one"]) {
+    expect(runtime.entry(scope)).toMatchObject({
+      state: "not_subscribed",
+      tombstoned: true,
+      denyUntil: null,
+    });
+  }
+  expect(runtime.entry("channel:other")).toMatchObject({
+    state: "revoked",
+    denyUntil: 99,
+  });
 });

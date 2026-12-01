@@ -14,6 +14,7 @@ const scope = "user:viewer";
 function harness(
   initialCursor: number | null,
   read: (name: string, args: Record<string, unknown>) => unknown,
+  disowned?: (ids: string[]) => void,
 ) {
   let entry = initialScope;
   let cursor = initialCursor;
@@ -57,10 +58,12 @@ function harness(
           input.attempt,
         );
         transition(input.scope, input.event);
+        return { rows: input.rows };
       },
       revoke: async (key) =>
         transition(key, { type: "MISSING_IN_SWEEP", now: Date.now() }),
       lifecycle: async () => {},
+      disowned,
       freshness,
     },
     controller.signal,
@@ -217,3 +220,38 @@ test("an unauthenticated co-owner re-read cannot advance the range cursor", asyn
     h.stop();
   }
 });
+
+test.each([false, true])(
+  "co-owner replay only purges descendants of a removed session (kept=%s)",
+  async (kept) => {
+    const removed: string[] = [];
+    const parent = { _id: "parent", user_id: "viewer" };
+    const h = harness(
+      1,
+      (name) =>
+        name === "syncLog:getRange"
+          ? {
+              actions: [
+                {
+                  position: 2,
+                  entity_type: "session_owner",
+                  entity_id: "session-owner:parent",
+                  op: "scope_removed",
+                },
+              ],
+              hasMore: false,
+              nextFrom: 2,
+            }
+          : { status: "ok", sessions: kept ? [parent] : [] },
+      (ids) => removed.push(...ids),
+    );
+    try {
+      h.replay.wake(scope);
+      await until(() => h.entry().state === "live");
+      expect(h.commits[0][0].row).toEqual(kept ? parent : null);
+      expect(removed).toEqual(kept ? [] : ["parent"]);
+    } finally {
+      h.stop();
+    }
+  },
+);

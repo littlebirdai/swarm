@@ -1,5 +1,10 @@
-import { expect, test } from "bun:test";
+import { pending } from "../../test-helpers/testConvex";
+import { issueFakeToken } from "../../store/__tests__/fixtures/fakeAuthToken";
+import { expect, mock, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
+import { ConvexProviderWithAuth, useConvex } from "convex/react";
+import type { PlatformStoreInternals } from "@platform/engine";
+import { initialScope } from "../../store/scope-sync-state";
 import { getFunctionName } from "convex/server";
 import { act } from "react";
 import { mountWeb } from "../../test-helpers/mountWeb";
@@ -369,4 +374,133 @@ test("unpin removes a candidate and a hidden host reconciles follower views", as
       delete (document as any).hidden;
     }
   }
+});
+
+const prepareEdgeStore = (
+  backend: ReturnType<
+    typeof import("../../test-helpers/testConvex").testConvex
+  >,
+) => {
+  backend.set(api.syncLog.getHeads, pending);
+  useInboxStore.setState({ syncRole: "host", clientStateInitialized: true });
+  useInboxStore.getState().syncTable("currentUser", { _id: "viewer" });
+};
+
+test.each(["visibilitychange", "online"])(
+  "%s sends an edge and starts a catch-up",
+  async (event) => {
+    const run = Object.assign(
+      mock(() => {}),
+      {
+        cancel: () => {},
+        wakeEdge: mock(() => {}),
+      },
+    );
+    const makeRunner = () => run;
+    function Probe() {
+      useScopedSyncChangeFeed(makeRunner, resetInboxReplayLanes, {
+        debounceMs: 1500,
+        tickMs: 60_000,
+      });
+      return null;
+    }
+    await mountWeb(<Probe />, { setup: prepareEdgeStore });
+    run.mockClear();
+    run.wakeEdge.mockClear();
+    await act(async () => {
+      if (event === "visibilitychange") {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          value: "visible",
+        });
+        document.dispatchEvent(new Event(event));
+      } else window.dispatchEvent(new Event(event));
+    });
+    expect(run.wakeEdge).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledTimes(1);
+  },
+);
+
+const fetchViewerToken = async () => issueFakeToken("viewer");
+
+test("losing server auth clears the runner authorization and signing in sends a new edge", async () => {
+  const run = Object.assign(
+    mock(() => {}),
+    {
+      cancel: () => {},
+      setAuthenticated: mock((_authenticated: boolean) => {}),
+      wakeEdge: mock(() => {}),
+    },
+  );
+  const makeRunner = () => run;
+  function Probe({ authenticated }: { authenticated: boolean }) {
+    const client = useConvex();
+    return (
+      <ConvexProviderWithAuth
+        client={client}
+        useAuth={() => ({
+          isAuthenticated: authenticated,
+          isLoading: false,
+          fetchAccessToken: fetchViewerToken,
+        })}
+      >
+        <Feed />
+      </ConvexProviderWithAuth>
+    );
+  }
+  function Feed() {
+    useScopedSyncChangeFeed(makeRunner, resetInboxReplayLanes, {
+      debounceMs: 1500,
+      tickMs: 60_000,
+    });
+    return null;
+  }
+  const { rerender } = await mountWeb(<Probe authenticated />, {
+    setup: prepareEdgeStore,
+  });
+  run.setAuthenticated.mockClear();
+  await rerender(<Probe authenticated={false} />);
+  expect(run.setAuthenticated).toHaveBeenLastCalledWith(false);
+  run.wakeEdge.mockClear();
+  run.mockClear();
+  await rerender(<Probe authenticated />);
+  expect(run.setAuthenticated).toHaveBeenLastCalledWith(true);
+  expect(run.wakeEdge).toHaveBeenCalledTimes(1);
+  expect(run).toHaveBeenCalled();
+});
+
+test("the host releases a deferred removal when outbox protection becomes ready", async () => {
+  const scope = "user:viewer";
+  const task = cid("delayed-removal");
+  const key = `tasks:${task}`;
+  const seed = Promise.withResolvers<[]>();
+  let seeded: Promise<boolean> | undefined;
+  const { store } = await mountWeb(<ScopedChangeFeedProbe />, {
+    setup(backend, state) {
+      prepareEdgeStore(backend);
+      state.syncTable("tasks", [
+        { _id: task, short_id: "ct-1", user_id: "viewer" },
+      ]);
+      state.restoreScopeReplay(
+        {
+          cursors: {},
+          deferred: {
+            [key]: { scope, collection: "tasks", id: task, reason: "pruned" },
+          },
+        },
+        { [scope]: { ...initialScope, state: "subscribing" } },
+      );
+      seeded = (
+        state as unknown as PlatformStoreInternals
+      )._seedOutboxProtection?.(() => seed.promise);
+    },
+  });
+  expect(store.getState().tasks[task]).toBeDefined();
+  await act(async () => {
+    seed.resolve([]);
+    expect(await seeded).toBe(true);
+  });
+  await flushMicrotasks();
+  expect(store.getState().tasks[task]).toBeUndefined();
+  expect(store.getState().scopeRecords.deferred[key]).toBeUndefined();
 });

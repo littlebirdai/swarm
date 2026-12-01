@@ -638,12 +638,10 @@ export function startSyncReplication(opts: {
       collectCompleteDocCrawlAbsences,
     );
 
-  let soloActive = false;
   const armSoloFallback = () => {
     if (soloTimer) clearTimeout(soloTimer);
     soloTimer = setTimeout(() => {
       if (!stopped && !elected && !follower?.synced()) {
-        soloActive = true;
         takeHostRole({
           installWriter: () => {
             setActionTee(null);
@@ -693,8 +691,7 @@ export function startSyncReplication(opts: {
       details,
       keys,
       () => {
-        if (!soloActive) return;
-        soloActive = false;
+        if (elected || useInboxStore.getState().syncRole !== "host") return;
         setRole("follower");
         useInboxStore.getState().demoteScopeReplica(true);
       },

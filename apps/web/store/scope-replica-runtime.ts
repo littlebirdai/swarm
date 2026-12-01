@@ -319,7 +319,7 @@ export function createScopeReplicaRuntime(
     event: ScopeEvent;
     current: () => boolean;
   }) {
-    await commit(
+    return commit(
       input.scope,
       input.event,
       {

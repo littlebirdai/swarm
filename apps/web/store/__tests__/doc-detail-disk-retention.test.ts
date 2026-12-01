@@ -6,7 +6,7 @@ import {
 } from "./fixtures/signedInPrincipal";
 import { authPrincipal } from "../../lib/authPrincipal";
 import Dexie from "dexie";
-import { CACHE_SCHEMA_VERSION } from "../cacheSchemaVersion";
+import { CACHE_SCHEMA_VERSION } from "../persistence/schema";
 import { SYSTEM_TABLES, WEB_COLLECTION_INDEXES } from "../persistence/schema";
 import { pinDetailRows } from "../../lib/detail-rows";
 import { replaceGlobals } from "../../test-helpers/globals";

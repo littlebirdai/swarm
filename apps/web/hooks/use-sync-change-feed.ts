@@ -372,10 +372,10 @@ function createReplaySession(
     replica,
     replay,
     wakeEdge,
-    authorize(value: boolean) {
+    authorize(value: boolean, wake = true) {
       const edge = value && !authorized;
       authorized = value;
-      if (edge) wakeEdge();
+      if (edge && wake) wakeEdge();
     },
     ready() {
       if (!canPersist()) return Promise.resolve();
@@ -490,6 +490,17 @@ export function createCatchUpRunner(
   );
   return Object.assign(runner, {
     wakeEdge: () => sessions.get(convex)?.wakeEdge(),
+    setAuthenticated: (value: boolean) =>
+      sessions.get(convex)?.authorize(value, false),
+    releaseProtectedRows() {
+      const session = replaySession(convex, inboxReplaySignal(convex));
+      if (!session?.current()) return;
+      void session.replica
+        .releaseDeferrals(
+          Object.keys(useInboxStore.getState().scopeRecords.deferred),
+        )
+        .catch(() => {});
+    },
   });
 }
 

@@ -222,7 +222,8 @@ export function collectionStorage(db: SqliteDriver) {
         if (key === "removedRows") {
           if (
             tombstones?.[row.scope] ||
-            now - row.at > 7 * 24 * 60 * 60 * 1000
+            ((!removedPrefix || !id.startsWith(removedPrefix)) &&
+              now - row.at > 7 * 24 * 60 * 60 * 1000)
           ) {
             if (afterCommit) deleteRow.run(key, id);
             continue;

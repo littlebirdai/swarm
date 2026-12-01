@@ -192,3 +192,33 @@ test("an authorized delete reaches disk once and does not authorize a later remo
   clearAuthorizedDeletes("tasks", [id]);
   expect(deleteAllowed("tasks", id, {})).toBe(false);
 });
+
+test("Dexie erases legacy team cursors while reading current scope records", async () => {
+  const { loadScopeRecords } =
+    await import("../persistence/dexie-scope-commit");
+  const retired = "synclog:v1:team:legacy";
+  const current = "synclog:v1:dir:active";
+  await db.meta.bulkPut([
+    { key: retired, value: { position: 7, v: 1 } },
+    { key: current, value: { position: 8, v: 1 } },
+  ]);
+  expect((await loadScopeRecords(() => true)).cursors).toEqual({
+    "dir:active": { position: 8, v: 1 },
+  });
+  expect(await db.meta.get(retired)).toBeUndefined();
+  expect(await db.meta.get(current)).toBeDefined();
+});
+
+test("promotion without a viewer cannot match a fabricated user scope", () => {
+  useInboxStore.setState({ currentUser: null } as any);
+  const id = "f".repeat(32);
+  state().adoptScopeReplica({
+    records: {
+      cursors: {},
+      deferred: {},
+      tombstones: { "user:undefined": { teamId: null, denyUntil: null } },
+    },
+    rows: { sessions: { [id]: { _id: id, owned_by_me: true } } },
+  });
+  expect(state().sessions[id]).toBeDefined();
+});

@@ -1,3 +1,4 @@
+import { registerScopeBootTests } from "./fixtures/scope-boot-tests";
 import { initialScope } from "../scope-sync-state";
 import { registerTimedDocReplicationCases } from "./fixtures/timed-doc-replication-cases";
 import { registerArchiveFallbackCases } from "./fixtures/archive-fallback-cases";
@@ -6,7 +7,15 @@ import {
   installSignedInPrincipal,
   TEST_PRINCIPAL,
 } from "./fixtures/signedInPrincipal";
-import { afterAll, afterEach, beforeEach, expect, jest, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 import {
   createReplicationFollower,
   createReplicationHost,
@@ -159,6 +168,19 @@ test("durable outbox writes broadcast without a scope watcher or hydration", asy
   }
 });
 
+registerScopeBootTests({
+  bootCache,
+  db,
+  COLLECTION_TABLES,
+  domWindow: dom.window,
+  drainWrites,
+  globals,
+  holdHostLock,
+  sessionId,
+  startSyncReplication,
+  state,
+});
+
 function connectHost(
   hostRows: ReturnType<typeof cachedSessions>,
   scopeMachine: Record<string, typeof initialScope> = {},
@@ -206,7 +228,13 @@ test("a joining follower applies the host snapshot without writing to cache stor
     [{ ...rows[0], title: "Early feeder result" }],
     { isDelta: true },
   );
+  const solo = sessionId(100);
+  state().syncTable("sessions", [{ _id: solo, updated_at: Date.now() }], {
+    isDelta: true,
+  });
+  expect(state().sessions[solo]).toBeDefined();
   await waitFor(() => state().syncRole === "follower");
+  expect(state().sessions[solo]).toBeUndefined();
   expect(state().sessions[rows[0]._id]?.title).toBe("From the host");
   expect(state().scopeMachine["dir:archived-team"]).toEqual(tombstone);
   expect(inboxAuthoritativeFor()).toBe(TEST_PRINCIPAL);

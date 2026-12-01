@@ -1,4 +1,7 @@
-import { ScopeCommitFailure } from "../store/scope-commit";
+import {
+  ScopeCommitFailure,
+  type ScopeCommitResult,
+} from "../store/scope-commit";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { createScopeLogFreshness } from "../store/scope-log-freshness";
@@ -57,7 +60,7 @@ type ScopeReplayPorts = {
   subscribed(): ReadonlySet<string>;
   viewer(): string;
   authReady(): boolean;
-  commit(input: ReplayCommit): Promise<void>;
+  commit(input: ReplayCommit): Promise<Pick<ScopeCommitResult, "rows">>;
   revoke(scope: string): Promise<void>;
   disowned?(ids: string[]): void;
   lifecycle(
@@ -190,7 +193,7 @@ export function createScopeReplay(
     const stillCurrent = () => current(scope, attempt, request, active);
     if (!stillCurrent()) return;
     if (!fresh()) throw new ScopeConflicted();
-    await ports.commit({
+    const committed = await ports.commit({
       scope,
       attempt,
       rows,
@@ -205,7 +208,12 @@ export function createScopeReplay(
       current: () => stillCurrent() && fresh(),
     });
     if (!active.aborted) {
-      if (disowned.size) ports.disowned?.([...disowned]);
+      const removed = committed.rows.flatMap(({ collection, id, row }) =>
+        collection === "sessions" && row === null && disowned.has(id)
+          ? [id]
+          : [],
+      );
+      if (removed.length) ports.disowned?.(removed);
       if (!result.settle) ports.applied?.(direct, refetch);
       retireInboxSnapshot(convex as object, scope, result.position);
       await ports.lifecycle(result.lifecycle, scope);

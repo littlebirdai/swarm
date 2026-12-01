@@ -78,6 +78,25 @@ describe("SQLite", () => {
     await store.purgeLocalCache();
     sqlite.close();
   });
+  test("SQLite removes legacy team cursors from disk when loading scope records", async () => {
+    await setMeta("synclog:v1:team:retired", {
+      position: 7,
+      v: 1,
+      generationId: "g1",
+    });
+    await setMeta("synclog:v1:dir:kept", {
+      position: 8,
+      v: 1,
+      generationId: "g1",
+    });
+    expect((await store.loadScopeRecords("g1"))?.cursors).toEqual({
+      "dir:kept": { position: 8, v: 1, generationId: "g1" },
+    });
+    expect(
+      sqlite.query("SELECT key FROM meta WHERE key LIKE 'synclog:v1:%'").all(),
+    ).toEqual([{ key: "synclog:v1:dir:kept" }]);
+  });
+
   test("a worker flush deletes only this window's marks and explicitly authorized server rows", async () => {
     const own = "window-a:tasks:" + id;
     const sibling = "window-b:tasks:" + oldId;
@@ -98,7 +117,7 @@ describe("SQLite", () => {
       patches: [patch("removedRows"), patch("tasks")],
       state: {
         removedRows: {
-          [own]: mark(own),
+          [own]: mark(own, Date.now() - 8 * 86_400_000),
           [sibling]: mark(sibling),
           [expired]: mark(expired, Date.now() - 8 * 86_400_000),
           [revoked]: mark(revoked, Date.now(), "project:lost"),
@@ -760,4 +779,18 @@ test("scope records back deltas only in the generation that committed the full s
   expect((await store.loadCache(["tasks"]))?.tasks).toEqual({
     held: { _id: "held", short_id: "ct-1" },
   });
+});
+
+test("a memory fallback delete spends its authorization", async () => {
+  const { createMemoryCacheFallback } = await import("./memory-fallback");
+  const { noteAuthorizedDeletes, deleteAllowed } =
+    await import("../../idb-collection-diff");
+  const memory = createMemoryCacheFallback(authPrincipal);
+  await memory.writePatches([patch("sessions", id)], sessionState);
+  noteAuthorizedDeletes("sessions", [id]);
+  await memory.writePatches([patch("sessions", id)], { sessions: {} });
+  expect(
+    (await memory.loadCache(["sessions"]))?.sessions?.[id],
+  ).toBeUndefined();
+  expect(deleteAllowed("sessions", id, {})).toBe(false);
 });

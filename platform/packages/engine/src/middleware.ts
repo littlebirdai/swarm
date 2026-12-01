@@ -1098,17 +1098,19 @@ export function mutativeMiddleware(
     let onProtectionReady: (() => void) | null = null;
     let onProtectionReleased: ((keys: readonly string[]) => void) | null = null;
     const seedingRetirements = new Set<string>();
+    const notifyProtectionReleased = (keys: ReadonlySet<string> | undefined) => {
+      if (!keys?.size || !onProtectionReleased) return;
+      const callback = onProtectionReleased;
+      const epoch = outboxSeedEpoch;
+      queueMicrotask(() => {
+        if (outboxSeedEpoch === epoch && callback === onProtectionReleased) callback([...keys]);
+      });
+    };
     const untrackOutboxEntry = (id: string) => {
       if (outboxSeed) seedingRetirements.add(id);
       const keys = activeOutboxRowsById.get(id);
       activeOutboxRowsById.delete(id);
-      if (keys?.size && onProtectionReleased) {
-        const callback = onProtectionReleased;
-        const epoch = outboxSeedEpoch;
-        queueMicrotask(() => {
-          if (outboxSeedEpoch === epoch && callback === onProtectionReleased) callback([...keys]);
-        });
-      }
+      notifyProtectionReleased(keys);
     };
     const seedOutboxProtection = (load: OutboxLoadFn): Promise<boolean> => {
       if (!protectOutboxRows || outboxSeedSettled) return Promise.resolve(true);
@@ -1440,6 +1442,9 @@ export function mutativeMiddleware(
       }
       const gate = gateCommit(state, { ...state, ...next }, patches);
       set(gate.nextState, true);
+      notifyProtectionReleased(new Set(locks.flatMap(({ key, storeKey, recordId }) =>
+        recordId && state.pending?.[key] !== released.pending[key] ? [`${storeKey}:${recordId}`] : [],
+      )));
       if (idbWriteFn) {
         void Promise.resolve(idbWriteFn(gate.patches, get())).catch((error) => {
           console.error(`[local-first] failed to persist refused "${actionName}" rollback`, error);
@@ -1484,6 +1489,8 @@ export function mutativeMiddleware(
       try {
         // This hook is a sync()-wrapped, local-only reducer. It removes or
         // restores the exact optimistic row and clears its pending protection.
+        const epoch = outboxSeedEpoch;
+        const before = get().pending as Record<string, PendingEntry> | undefined;
         const affectedKeys = handler(actionName, localResult);
         if (!Array.isArray(affectedKeys) || affectedKeys.length === 0) {
           return false;
@@ -1505,6 +1512,15 @@ export function mutativeMiddleware(
           }));
           await idbWriteFn(persistencePatches, state);
         }
+        if (epoch !== outboxSeedEpoch) return true;
+        const keys = new Set(outboxId ? activeOutboxRowsById.get(outboxId) : undefined);
+        const pending = get().pending;
+        for (const key of Object.keys(before ?? {})) {
+          if (before?.[key] === pending?.[key]) continue;
+          const [storeKey, recordId] = key.split(":");
+          if (recordId) keys.add(`${storeKey}:${recordId}`);
+        }
+        notifyProtectionReleased(keys);
         return true;
       } catch (error) {
         console.error(

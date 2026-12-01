@@ -430,3 +430,24 @@ describe("scope-subscriptions pure core", () => {
     expect(r3.state.chunks[0]).not.toContain("project:p00");
   });
 });
+
+test("a routed project without a workspace grants no project subscription", () => {
+  const candidates = extractScopeCandidates(
+    {
+      currentUser: { _id: "viewer" },
+      teams: [{ _id: "team" }],
+      projects: {
+        routed: {
+          _id: "routed",
+          team_id: "team",
+          starred: true,
+          user_id: "viewer",
+        },
+      },
+    },
+    Date.now(),
+    { activePaths: ["/projects/routed"] },
+  );
+  expect(candidates.pinned).not.toContain("project:routed");
+  expect(candidates.view).not.toContain("project:routed");
+});

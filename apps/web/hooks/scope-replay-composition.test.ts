@@ -1,3 +1,4 @@
+import { missingScopeRows, scopesForEntity } from "../store/scope-replay-rows";
 import { expect, test } from "bun:test";
 import { createScopeLogFreshness } from "../store/scope-log-freshness";
 import {
@@ -214,4 +215,25 @@ test("an unheld reaction does not fetch or insert its message", async () => {
     new AbortController().signal,
   );
   expect(result.rows).toEqual([]);
+});
+
+test("a broadcast reply is in the timeline prune and an ordinary reply is not", () => {
+  const row = { channel_id: "one", thread_root_id: "root", created_at: 20 };
+  const held = {
+    chatMessages: {
+      public: { ...row, _id: "public", broadcast: true },
+      thread: { ...row, _id: "thread", broadcast: false },
+    },
+  };
+  expect(
+    missingScopeRows("channel:one", held, "viewer", new Map(), 10).map(
+      ({ id }) => id,
+    ),
+  ).toEqual(["public"]);
+});
+
+test("an ownership flag without a viewer does not claim an empty user scope", () => {
+  expect(
+    scopesForEntity("sessions", { _id: "session", owned_by_me: true }, ""),
+  ).toEqual([]);
 });

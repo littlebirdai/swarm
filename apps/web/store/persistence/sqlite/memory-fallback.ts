@@ -16,6 +16,7 @@ import {
   WEB_COLLECTION_INDEXES,
 } from "../../clientSyncRegistry";
 import {
+  clearAuthorizedDeletes,
   clearSnapshotDrops,
   deleteAllowed,
   hasSnapshotDrops,
@@ -209,8 +210,10 @@ export function createMemoryCacheFallback(
               pending,
               key === "removedRows" ? removedRowsWindowId() : undefined,
             )
-          )
+          ) {
             map.delete(id);
+            clearAuthorizedDeletes(key, [id]);
+          }
         }
         if (snapshot) clearSnapshotDrops(key);
       } else if (metaKeys.has(key)) {

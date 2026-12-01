@@ -1023,6 +1023,61 @@ describe("activeOutboxRowsById (_protectedOutboxRows)", () => {
     await waitFor(() => h.outbox.size === 0 && !h.wrapped._protectedOutboxRows().has("items:stub-r"));
   });
 
+  it("notifies release when an offline enqueue fails with no dispatch to retire it", async () => {
+    const h = makeHarness({ config: PROTECTED_CONFIG });
+    const put = Promise.withResolvers<void>();
+    const released: string[] = [];
+    h.wrapped._setProtectionReleased((keys: readonly string[]) => { released.push(...keys); });
+    h.wrapped._setOutbox(() => put.promise, async () => {}, async () => []);
+    h.wrapped.poke(SERVER_ID);
+    expect(h.wrapped._protectedOutboxRows()).toContain(`items:${SERVER_ID}`);
+    put.reject(new Error("idb write failed"));
+    await waitFor(() => !h.wrapped._protectedOutboxRows().has(`items:${SERVER_ID}`));
+    expect(released).toEqual([`items:${SERVER_ID}`]);
+  });
+
+  it("reports a refused field lock even when the write never entered the outbox", async () => {
+    const h = makeHarness({ config: { ...PROTECTED_CONFIG, outboxAccountId: () => null } });
+    h.wrapped.seedRow(SERVER_ID, { title: "original" });
+    h.wrapped._setOutbox(null, null, null);
+    const released: string[] = [];
+    h.wrapped._setProtectionReleased((keys: readonly string[]) => { released.push(...keys); });
+    h.wrapped.rename(SERVER_ID, "refused");
+    await waitFor(() => released.length > 0);
+    expect(released).toEqual([`items:${SERVER_ID}`]);
+    expect(h.state.items[SERVER_ID].title).toBe("original");
+  });
+
+  it("reports receipt rollback while its durable entry is still being retired", async () => {
+    const h = makeHarness({ config: PROTECTED_CONFIG });
+    const retire = Promise.withResolvers<void>();
+    const removing = Promise.withResolvers<void>();
+    const released: string[] = [];
+    h.wrapped._setProtectionReleased((keys: readonly string[]) => { released.push(...keys); });
+    h.wrapped._setOutbox(
+      async (entry: OutboxEntry) => { h.outbox.set(entry.id, entry); },
+      async (id: string) => {
+        removing.resolve();
+        await retire.promise;
+        h.outbox.delete(id);
+      },
+      async () => [...h.outbox.values()],
+    );
+    h.wireDispatch(async (_a, _args, _patches, result: any) => ({
+      commandId: result.commandId,
+      status: "rejected",
+      rejection: { code: "forbidden", message: "no" },
+    }));
+    try {
+      await expect(h.wrapped.createThing("stub-1")).rejects.toThrow("no");
+      await removing.promise;
+      expect(h.outbox.size).toBe(1);
+      expect(released).toContain("items:stub-1");
+    } finally {
+      retire.resolve();
+    }
+  });
+
   it("clears protection on permanent refusal without leaking", async () => {
     const h = makeHarness({ config: PROTECTED_CONFIG, retryDelays: [0] });
     h.wireDispatch(async () => {

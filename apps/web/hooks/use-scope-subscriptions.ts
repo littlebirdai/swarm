@@ -272,7 +272,7 @@ function attachScopeGraceTimer(initialExpiry: number | null): () => void {
   };
 }
 
-function startScopeProtection(follower: boolean) {
+function startScopeProtection(follower: boolean, releaseHost?: () => void) {
   const store = useInboxStore.getState() as ReturnType<
     typeof useInboxStore.getState
   > &
@@ -300,10 +300,15 @@ function startScopeProtection(follower: boolean) {
       })
     : undefined;
   if (follower) store._setProtectionReleased?.(releaseFollower);
-  store._setProtectionReady?.(() => {
+  const protectionReady = () => {
     if (follower) releaseFollower();
-    else useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
-  });
+    else {
+      useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
+      releaseHost?.();
+    }
+  };
+  store._setProtectionReady?.(protectionReady);
+  if (store._isOutboxProtectionReady?.()) protectionReady();
   const visible = () => {
     if (globalThis.document?.visibilityState !== "visible") return;
     void store._reconcileOutbox?.(loadOutboxStrict).catch(() => {});
@@ -322,6 +327,7 @@ function startScopeProtection(follower: boolean) {
 
 export function useScopeSubscriptions(opts?: {
   enabled?: boolean;
+  releaseProtectedRows?: () => void;
   onChunkWake?: (
     scopes: readonly string[],
     heads: readonly ScopeHead[],
@@ -344,8 +350,10 @@ export function useScopeSubscriptions(opts?: {
 
   useWatchEffect(
     () =>
-      hydrated && principal ? startScopeProtection(!isSyncHost) : undefined,
-    [hydrated, principal, isSyncHost],
+      hydrated && principal
+        ? startScopeProtection(!isSyncHost, opts?.releaseProtectedRows)
+        : undefined,
+    [hydrated, principal, isSyncHost, opts?.releaseProtectedRows],
   );
 
   useWatchEffect(() => {
@@ -470,6 +478,8 @@ export function useScopedSyncChangeFeed<
   R extends ((scopes?: readonly string[]) => void) & {
     cancel: () => void;
     wakeEdge?: () => void;
+    setAuthenticated?: (value: boolean) => void;
+    releaseProtectedRows?: () => void;
   },
 >(
   makeRunner: (convex: any) => R,
@@ -500,7 +510,20 @@ export function useScopedSyncChangeFeed<
     (chunkScopes: readonly string[]) => scheduleRun(chunkScopes),
     [scheduleRun],
   );
-  const { activeScopes, active } = useScopeSubscriptions({ onChunkWake });
+  const { activeScopes, active } = useScopeSubscriptions({
+    onChunkWake,
+    releaseProtectedRows: run.releaseProtectedRows,
+  });
+  const wasAuthenticated = useRef(authenticated);
+  useWatchEffect(() => {
+    const signedIn = authenticated && !wasAuthenticated.current;
+    wasAuthenticated.current = authenticated;
+    run.setAuthenticated?.(authenticated);
+    if (signedIn && hydrated && isSyncHost) {
+      run.wakeEdge?.();
+      run();
+    }
+  }, [authenticated, hydrated, isSyncHost, run]);
   useWatchEffect(() => {
     if (active && authenticated) scheduleRun();
   }, [active, activeScopes, authenticated, scheduleRun]);
@@ -528,7 +551,7 @@ export function useScopedSyncChangeFeed<
       if (next.currentUser?._id === previous.currentUser?._id) return;
       onResetReplay(convex);
       useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
-      if (next.currentUser?._id) runAll();
+      if (next.currentUser?._id) onEdge();
     });
     return () => {
       offAccount();
