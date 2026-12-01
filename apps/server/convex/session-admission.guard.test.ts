@@ -51,6 +51,7 @@ const INSERT_HELPERS = new Set([
 ]);
 const CHOKEPOINTS = new Set([
   "patchConversationLifecycle",
+  "stampConversationHide",
   "insertConversationWithStatus",
   "insertStartedConversation",
   "insertAdmittedStartCommand",
@@ -234,10 +235,7 @@ function enclosingFunction(node: ts.Node): string {
 
 type Scan = { found: Set<string>; exempted: Set<string> };
 
-function scan(): Scan {
-  const found = new Set<string>();
-  const exempted = new Set<string>();
-  const files: string[] = [];
+function* productionSources(): Generator<[string, string]> {
   for (const file of new Bun.Glob("**/*.ts").scanSync(DIR)) {
     if (
       file.startsWith("_generated/") ||
@@ -245,10 +243,14 @@ function scan(): Scan {
       /\.(test|testkit|d)\.ts$/.test(file)
     )
       continue;
-    files.push(file);
+    yield [file, readFileSync(join(DIR, file), "utf8")];
   }
-  for (const file of files) {
-    const source = readFileSync(join(DIR, file), "utf8");
+}
+
+function scan(sources: Iterable<[string, string]> = productionSources()): Scan {
+  const found = new Set<string>();
+  const exempted = new Set<string>();
+  for (const [file, source] of sources) {
     if (FIXTURE_DB_IMPORT.test(source)) continue;
     const sf = ts.createSourceFile(file, source, SOURCE_OPTIONS, true);
     const record = (
@@ -327,7 +329,7 @@ function scan(): Scan {
             ? name === "insertStartedConversation"
               ? node.arguments[2]
               : node.arguments[1]
-            : node.arguments[2];
+            : node.arguments[name === "stampConversationHide" ? 4 : 2];
           if (payloadArgument !== undefined) {
             for (const [key, value] of entries(payloadArgument)) {
               if (key === "<dynamic>") continue;
@@ -337,6 +339,11 @@ function scan(): Scan {
                   : [[key, value, false] as [string, ts.Expression, boolean]];
               for (const [innerKey, innerValue] of inner) {
                 if (innerKey === "<dynamic>") continue;
+                if (
+                  innerKey === "seat_owner_id" &&
+                  (!INSERT_HELPERS.has(name) || !SEAT_INSERT_FILES.has(file))
+                )
+                  record(node, "seat owner write");
                 if (innerKey === "owner_device_id")
                   record(node, "owner_device_id");
                 if (
@@ -453,5 +460,25 @@ describe("the session admission guard", () => {
 
   test("the placement and revive facts are written only through the gate", () => {
     expect([...violations().found].sort()).toEqual([]);
+  });
+
+  test.each([
+    [
+      "insertConversationWithStatus(ctx, { seat_owner_id: owner })",
+      "seat owner write",
+    ],
+    [
+      "insertStartedConversation(ctx, owner, { extra: { seat_owner_id: owner } })",
+      "seat owner write",
+    ],
+    [
+      'stampConversationHide(ctx, id, "inbox_killed_at", at, { cloud_placement: undefined })',
+      "cloud_placement clear",
+    ],
+  ])("the guard rejects %s", (payload, violation) => {
+    const file = "unapproved-writer.ts";
+    expect([
+      ...scan([[file, `function write() { ${payload}; }`]]).found,
+    ]).toEqual([`${file} write ${violation}`]);
   });
 });
