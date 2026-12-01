@@ -12,14 +12,17 @@ export type DigestedCard = Pick<
   | "tool_call_id"
   | "arguments_preview"
   | "aspects"
+  | "intent"
+  | "removals"
+  | "subagent_type"
 >;
 
 export function approvalCardPromptDigest(card: DigestedCard): string {
   const question = card.question;
   return promptDigest({
-    prompt_id: card.fenced_prompt_id ?? card.request_key,
+    prompt_id: card.fenced_prompt_id ?? card.request_key ?? "",
     turn_id: card.fenced_prompt_turn_id,
-    kind: card.kind,
+    kind: card.kind ?? "permission",
     summary: question?.summary,
     question_type: question?.type,
     url: question?.url,
@@ -29,7 +32,16 @@ export function approvalCardPromptDigest(card: DigestedCard): string {
       name: card.tool_name,
       call_id: card.tool_call_id,
       command: card.arguments_preview,
-      targets: card.aspects.flatMap((aspect) => aspect.patterns),
+      aspects: (card.aspects ?? []).map(({ permission, patterns, always }) => ({
+        permission,
+        patterns,
+        always,
+      })),
+    },
+    context: {
+      intent: card.intent,
+      subagent_type: card.subagent_type,
+      removals: card.removals,
     },
   });
 }

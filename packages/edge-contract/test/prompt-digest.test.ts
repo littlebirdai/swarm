@@ -21,8 +21,11 @@ const prompt: PromptDigestPayload = {
     name: "Bash",
     call_id: "call-1",
     command: "bun test",
-    targets: ["bun test"],
+    aspects: [
+      { permission: "bash", patterns: ["bun test"], always: ["bun test"] },
+    ],
   },
+  context: { intent: "Run the tests", subagent_type: "tester" },
 };
 
 describe("sha256Hex", () => {
@@ -40,8 +43,11 @@ describe("sha256Hex", () => {
 describe("promptDigest", () => {
   test("is a sha256 digest that ignores key order and absent fields", () => {
     const reordered = {
+      context: { subagent_type: "tester", intent: "Run the tests" },
       tool: {
-        targets: ["bun test"],
+        aspects: [
+          { always: ["bun test"], patterns: ["bun test"], permission: "bash" },
+        ],
         command: "bun test",
         call_id: "call-1",
         name: "Bash",
@@ -84,7 +90,57 @@ describe("promptDigest", () => {
       { ...prompt, tool: { ...prompt.tool, name: "Write" } },
       { ...prompt, tool: { ...prompt.tool, call_id: "call-2" } },
       { ...prompt, tool: { ...prompt.tool, command: "rm -rf /" } },
-      { ...prompt, tool: { ...prompt.tool, targets: ["/etc/passwd"] } },
+      {
+        ...prompt,
+        tool: {
+          ...prompt.tool,
+          aspects: [
+            {
+              permission: "bash",
+              patterns: ["/etc/passwd"],
+              always: ["bun test"],
+            },
+          ],
+        },
+      },
+      {
+        ...prompt,
+        tool: {
+          ...prompt.tool,
+          aspects: [
+            {
+              permission: "write",
+              patterns: ["bun test"],
+              always: ["bun test"],
+            },
+          ],
+        },
+      },
+      {
+        ...prompt,
+        tool: {
+          ...prompt.tool,
+          aspects: [
+            { permission: "bash", patterns: ["bun test"], always: ["bun *"] },
+          ],
+        },
+      },
+      {
+        ...prompt,
+        tool: {
+          ...prompt.tool,
+          aspects: [
+            { permission: "bash", patterns: ["bun test"], always: [] },
+            { permission: "bash", patterns: [], always: ["bun test"] },
+          ],
+        },
+      },
+      { ...prompt, context: { ...prompt.context, intent: "Tidy up" } },
+      { ...prompt, context: { ...prompt.context, subagent_type: "deployer" } },
+      {
+        ...prompt,
+        context: { ...prompt.context, removals: [{ path: "/repo", files: 9 }] },
+      },
       {
         ...prompt,
         questions: [{ id: "q", label: "Which?", options: [] }],
@@ -93,6 +149,12 @@ describe("promptDigest", () => {
     const digests = new Set(tampered.map(promptDigest));
     expect(digests.size).toBe(tampered.length);
     expect(digests.has(promptDigest(prompt))).toBe(false);
+  });
+
+  test("a payload field cannot replace the version tag", () => {
+    const untyped = { ...prompt, v: 2 } as PromptDigestPayload;
+    expect(canonicalPromptPayload(untyped)).toContain('"v":1');
+    expect(canonicalPromptPayload(untyped)).not.toContain('"v":2');
   });
 
   test("refuses values that have no canonical JSON form", () => {

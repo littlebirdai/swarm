@@ -47,6 +47,40 @@ const tampers: ReadonlyArray<
     }),
   ],
   ["kind", "permission", () => ({ kind: "question_escalation" })],
+  [
+    "aspect permission",
+    "permission",
+    (card) => ({
+      aspects: card.aspects.map((aspect) => ({
+        ...aspect,
+        permission: "write",
+      })),
+    }),
+  ],
+  [
+    "always rule",
+    "permission",
+    (card) => ({
+      aspects: card.aspects.map((aspect) => ({ ...aspect, always: ["*"] })),
+    }),
+  ],
+  [
+    "aspect grouping",
+    "permission",
+    (card) => ({
+      aspects: [
+        { ...card.aspects[0]!, always: [] },
+        { ...card.aspects[0]!, patterns: [] },
+      ],
+    }),
+  ],
+  ["intent", "permission", () => ({ intent: "Clean the build folder" })],
+  ["subagent type", "permission", () => ({ subagent_type: "deployer" })],
+  [
+    "removals",
+    "permission",
+    () => ({ removals: [{ target: "/repo", files: 900, dirs: 40 }] }),
+  ],
 ];
 
 const answerFor = (

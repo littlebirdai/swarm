@@ -101,7 +101,7 @@ export function submitApprovalAnswer(
 ) {
   const current = store.pendingPermissions[cardId] as ApprovalCard | undefined;
   if (
-    !current ||
+    !current?.prompt_digest ||
     current.status !== "pending" ||
     current.answer_pending ||
     current.answerer?.can_answer === false

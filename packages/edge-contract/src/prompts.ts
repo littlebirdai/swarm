@@ -192,7 +192,16 @@ export type PromptDigestPayload = {
     readonly name?: string;
     readonly call_id?: string;
     readonly command?: string;
-    readonly targets?: readonly string[];
+    readonly aspects?: readonly {
+      readonly permission: string;
+      readonly patterns: readonly string[];
+      readonly always: readonly string[];
+    }[];
+  };
+  readonly context?: {
+    readonly intent?: string;
+    readonly subagent_type?: string;
+    readonly removals?: unknown;
   };
 };
 
@@ -222,7 +231,7 @@ function canonicalJson(value: unknown): string | undefined {
 }
 
 export function canonicalPromptPayload(payload: PromptDigestPayload): string {
-  return canonicalJson({ v: 1, ...payload })!;
+  return canonicalJson({ ...payload, v: 1 })!;
 }
 
 export function promptDigest(payload: PromptDigestPayload): string {
