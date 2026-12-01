@@ -1,3 +1,4 @@
+import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { followerPersistencePatches } from "./followerPersistence";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
@@ -254,7 +255,7 @@ async function hydrateInboxCacheFromIDB(
   (useInboxStore.getState() as any)._setIDBWrite(
     heldKeys
       ? (patches: Parameters<typeof writePatchesToIDB>[0], state: object) => {
-          const local = followerPersistencePatches(patches);
+          const local = followerPersistencePatches(patches, state);
           if (local.length) return writePatchesToIDB(local, state);
         }
       : writePatchesToIDB,
@@ -264,20 +265,10 @@ async function hydrateInboxCacheFromIDB(
     removeDispatch,
     loadOutbox,
   );
-  const setStorageDegraded = (next: InboxStoreState["storageDegraded"]) => {
-    if (useInboxStore.getState().storageDegraded === next) return;
-    useInboxStore.setState({ storageDegraded: next });
-  };
-  (useInboxStore.getState() as any)._setStorageHealth?.((healthy: boolean) => {
-    // A write stuck behind a blocked upgrade trips the watchdog too; keep the
-    // actionable cause rather than downgrading it to a generic stall.
-    if (!healthy && useInboxStore.getState().storageDegraded === "blocked")
-      return;
-    setStorageDegraded(healthy ? false : "stalled");
-  });
-  setUpgradeBlockedListener((blocked) =>
-    setStorageDegraded(blocked ? "blocked" : false),
+  (useInboxStore.getState() as any)._setStorageHealth?.((healthy: boolean) =>
+    sqliteStorageHealth.stall(!healthy),
   );
+  setUpgradeBlockedListener(sqliteStorageHealth.block);
 
   cacheStorage.setHydrating(true);
   const hasSyncPaint = typeof cacheStorage.loadPaintCacheSync === "function";

@@ -24,6 +24,8 @@ export function useIsSyncHost(): boolean {
  *  the account the window acts for and restarts when that changes. */
 export function useSyncReplication(eligible: boolean): void {
   const { principalId } = useAuthPrincipal();
+  const floor = useInboxStore((state) => state.syncLogFloorEpoch);
+  const memoryOnly = useInboxStore((state) => state.cacheMemoryOnly);
   const active = useSyncExternalStore(
     subscribeWindowStoreStart,
     isWindowStoreActive,
@@ -32,11 +34,11 @@ export function useSyncReplication(eligible: boolean): void {
   useWatchEffect(() => {
     if (active)
       return startSyncReplication({
-        eligible,
+        eligible: eligible && !memoryOnly,
         principalId,
         detailAuthority: principalId
           ? detailAuthorityReader(principalId)
           : undefined,
       });
-  }, [active, eligible, principalId]);
+  }, [active, eligible, principalId, floor, memoryOnly]);
 }

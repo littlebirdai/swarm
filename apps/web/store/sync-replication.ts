@@ -1,3 +1,8 @@
+import { withReplicatedApply } from "./followerPersistence";
+import {
+  sqliteAdoptCursor,
+  sqliteBackCursor,
+} from "./persistence/sqlite/store-runtime";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import {
   panelReplicationTransport,
@@ -402,7 +407,11 @@ export function applyUpdatesToStore(
   // and every one of those writes used to visit every subscriber. Replicated
   // applies ride the same transaction as a feeder's, so the page costs one
   // visit (ct-49548).
-  syncTransaction(() => applyUpdatesToStoreInner(updates, opts));
+  if (updates.some((update) => update.key === "syncMeta"))
+    sqliteAdoptCursor("replica");
+  withReplicatedApply(() =>
+    syncTransaction(() => applyUpdatesToStoreInner(updates, opts)),
+  );
 }
 
 function applyUpdatesToStoreInner(
@@ -564,6 +573,7 @@ function applyUpdatesToStoreInner(
 function setRole(role: "host" | "follower"): void {
   if (useInboxStore.getState().syncRole === role) return;
   useInboxStore.setState({ syncRole: role });
+  sqliteBackCursor();
 }
 
 /**

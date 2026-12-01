@@ -5,8 +5,8 @@ import {
   enqueueDispatch,
   loadOutbox,
   removeDispatch,
-  _reopenForTests,
-} from "../idb-cache";
+} from "../persistence/outbox";
+import { _reopenForTests } from "../idb-cache";
 import { action, mutativeMiddleware } from "../mutativeMiddleware";
 
 await _reopenForTests({ indexedDB, IDBKeyRange });

@@ -1,3 +1,10 @@
+import {
+  attachSqliteStoreClient,
+  sqliteAccountCleared,
+  sqliteConnectionChanged,
+  sqliteCursorState,
+  sqliteGenerationRotated,
+} from "./store-runtime";
 import { sqliteStorageHealth } from "./storage-health";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import {
@@ -78,8 +85,15 @@ export function getSqliteCacheStorage(): CacheStorage {
       spawnWorker: spawnBrowserWorker,
       opfsSupported: browserOpfsSupported,
       journal: getSqliteJournal(),
-      onConnectionState: sqliteStorageHealth.cache,
+      onConnectionState(state) {
+        sqliteStorageHealth.cache(state);
+        sqliteConnectionChanged(state);
+      },
+      onAccountClear: sqliteAccountCleared,
+      onGenerationRotated: sqliteGenerationRotated,
+      cursorState: sqliteCursorState,
     });
+    attachSqliteStoreClient(sqliteStorage);
     if (!isWindowStoreActive()) subscribeWindowStoreStart(sqliteStorage.claim);
   }
   return sqliteStorage;

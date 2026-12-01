@@ -33,6 +33,10 @@ beforeEach(async () => {
   await _reopenForTests({ indexedDB, IDBKeyRange });
   await db.dispatchOutbox.clear();
   await db.meta.bulkDelete(["cacheOwner", "currentUser"]);
+  await db.meta.put({
+    key: "cacheOwner",
+    value: { principal: TEST_PRINCIPAL, accountEpoch: 1 },
+  });
 });
 
 afterEach(async () => {
@@ -137,7 +141,7 @@ test("a drain sends only rows belonging to the active account", async () => {
   expect(await db.dispatchOutbox.toArray()).toEqual([]);
 });
 
-test("a legacy row keeps its ID and is attributed only to its recorded cache owner", async () => {
+test("an untagged row is never attributed to the current account", async () => {
   const legacy = {
     id: "legacy",
     action: "patchConversation",
@@ -150,11 +154,7 @@ test("a legacy row keeps its ID and is attributed only to its recorded cache own
   await db.meta.put({ key: "cacheOwner", value: { principal: other } });
   expect(await loadOutbox()).toEqual([]);
   switchAccount(other);
-  expect(await loadOutbox()).toEqual([{ ...legacy, accountId: other }]);
-  expect(await db.dispatchOutbox.get(legacy.id)).toEqual({
-    ...legacy,
-    accountId: other,
-  });
+  expect(await loadOutbox()).toEqual([]);
 });
 
 test("an older validator triggers one fallback and an account change stops that fallback", async () => {
@@ -237,16 +237,23 @@ test("a wall clock change after queueing does not age a new dispatch", async () 
   }
 });
 
-test("queueing uses the tracked account with no localStorage read", async () => {
+test("queueing writes only the tracked account", async () => {
+  await enqueueDispatch({
+    id: "foreign",
+    action: "stageExpandLeaf",
+    args: [],
+    patches: [],
+    result: null,
+    ts: 1,
+    accountId: other,
+  });
   const first = makeStore();
-  const getItem = spyOn(localStorage, "getItem");
-  try {
-    first.state.stageExpandLeaf("one");
-    await first.persisted;
-    expect(getItem).not.toHaveBeenCalled();
-  } finally {
-    getItem.mockRestore();
-  }
+  first.state.stageExpandLeaf("one");
+  await first.persisted;
+  expect((await loadOutbox()).map((row) => row.accountId)).toEqual([
+    TEST_PRINCIPAL,
+  ]);
+  expect(await db.dispatchOutbox.get("foreign")).toBeUndefined();
 });
 
 test("old-server detection ignores nested validation errors and re-probes", async () => {

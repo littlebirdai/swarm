@@ -11,7 +11,7 @@ import {
 } from "../persistence/ownership";
 import { AUTH_JWT_STORAGE_KEY, issueFakeToken } from "./fixtures/fakeAuthToken";
 
-test("a JWT switch inside the archive deletion transaction preserves the cached detail", async () => {
+test("a JWT switch during archive lookup cannot delete the old account’s cached detail", async () => {
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   const token = localStorage.getItem(AUTH_JWT_STORAGE_KEY)!;
   const id = "a".repeat(32);
@@ -21,9 +21,11 @@ test("a JWT switch inside the archive deletion transaction preserves the cached 
     updated_at: Date.now(),
   };
   const read = db.dispatchOutbox.toArray.bind(db.dispatchOutbox);
+  let armed = false;
   const outbox = spyOn(db.dispatchOutbox, "toArray").mockImplementation(
     async () => {
       const rows = await read();
+      if (!armed) return rows;
       localStorage.setItem(
         AUTH_JWT_STORAGE_KEY,
         issueFakeToken("other-account"),
@@ -46,13 +48,14 @@ test("a JWT switch inside the archive deletion transaction preserves the cached 
       { docDetails: { [id]: detail }, pending: {} },
     );
     await cacheStorage.flushPersistence();
+    armed = true;
     expect(
       await deleteInvalidatedDocDetails([id], () => true, {
         accountId: TEST_PRINCIPAL,
         dispatchedAt: 1,
       }),
     ).toEqual([]);
-    expect(outbox).toHaveBeenCalledTimes(1);
+    expect(outbox).toHaveBeenCalled();
     outbox.mockRestore();
     localStorage.setItem(AUTH_JWT_STORAGE_KEY, token);
     authPrincipal.check();

@@ -1,7 +1,7 @@
 import { authPrincipal } from "../lib/authPrincipal";
 import { setHydrating as setPersistenceHydrating } from "./persistence/hydration";
 import { outboxAccountId as readOutboxAccountId } from "./persistence/outbox";
-import { persistPendingMessageChanges as persistPendingJournal } from "./persistence/pendingInputJournal";
+import { writeWebPendingInput } from "./persistence/sqlite/web-pending-input";
 import {
   createLazySqliteStorage,
   forwardCacheStorage,
@@ -44,11 +44,20 @@ export {
 } from "./persistence/outbox";
 export type { CachedConversation } from "./persistence/storage";
 
+export async function saveComposerRetry(
+  viewer: string,
+  key: string,
+  value: unknown,
+) {
+  const { getSqliteJournal } = await import("./persistence/sqlite/storage");
+  return getSqliteJournal().saveComposerRetry(viewer, key, value);
+}
+
 const lazySqliteStorage = createLazySqliteStorage(
   () => import("./persistence/sqlite/storage"),
   {
     outboxAccountId: readOutboxAccountId,
-    persistPendingMessageChanges: persistPendingJournal,
+    persistPendingMessageChanges: writeWebPendingInput,
     setHydrating: setPersistenceHydrating,
   },
   authPrincipal,

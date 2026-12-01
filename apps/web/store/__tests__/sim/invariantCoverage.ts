@@ -10,6 +10,8 @@ import { INVARIANTS } from "./invariants";
  * when it is shared.
  */
 export const NOT_COMPARED: Readonly<Record<string, string>> = {
+  evictedCollections:
+    "SQLite cursor backing; the simulation does not use durable storage",
   conversations:
     "the message page's meta twin, fed only by a conversation page the sim does not open",
   capabilityBindings:

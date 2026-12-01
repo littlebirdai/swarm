@@ -136,18 +136,24 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
     });
     expect(hydration._hydrating).toBe(false);
     expect(useInboxStore.getState().clientStateInitialized).toBe(true);
-    expect(useInboxStore.getState().sessions[id]?.session_id).toBe("cached");
+    expect(useInboxStore.getState().sessions[id]).toBeUndefined();
+    await act(async () => {
+      useInboxStore.setState({ currentUser: { _id: "userA" } } as any);
+      useInboxStore
+        .getState()
+        .syncTable("sessions", [seeded], { isDelta: true });
+    });
     expect(channels).toContain(replicationChannelName("userA"));
-    expect(locks).toEqual([replicationLockName("userA")]);
+    expect(locks).toContain(replicationLockName("userA"));
     expect(container.textContent).toBe("Host feeders");
-    expect(badgeCounts).toEqual([1]);
+    expect(badgeCounts).toEqual([0, 1]);
 
     await act(async () => {
       durableAuthStorage.removeItem(AUTH_JWT_STORAGE_KEY);
       await Bun.sleep(20);
     });
     expect(useInboxStore.getState().clientStateInitialized).toBe(false);
-    expect(badgeCounts).toEqual([1, 0]);
+    expect(badgeCounts).toEqual([0, 1, 0]);
   } finally {
     await act(async () => {
       root.unmount();

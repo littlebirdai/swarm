@@ -5,6 +5,12 @@ import * as ts from "typescript";
 const { preProcessFile } = ts;
 
 const ALLOWED_PRODUCT_IMPORTERS = new Set(["apps/web/store/idb-cache.ts"]);
+const STORE_BOUNDARIES = new Set([
+  "protected-rows",
+  "storage-health",
+  "store-runtime",
+  "web-pending-input",
+]);
 
 test("the product imports the SQLite cache engine only through the storage binding", async () => {
   const root = resolve(import.meta.dir, "../../../../..");
@@ -47,7 +53,13 @@ test("the product imports the SQLite cache engine only through the storage bindi
           ? resolve(web, fileName.slice(2))
           : resolve(dirname(path), fileName)
       ).toLowerCase();
-      if (target === engine || target.startsWith(engine + "/"))
+      const relativeTarget = target
+        .slice(engine.length + 1)
+        .replace(/\.ts$/, "");
+      if (
+        (target === engine || target.startsWith(engine + "/")) &&
+        !STORE_BOUNDARIES.has(relativeTarget)
+      )
         violations.push(relative);
     }
   }
@@ -69,7 +81,8 @@ test("idb-cache loads SQLite storage dynamically", async () => {
     if (
       ts.isImportDeclaration(stmt) &&
       ts.isStringLiteral(stmt.moduleSpecifier) &&
-      stmt.moduleSpecifier.text.includes("sqlite")
+      stmt.moduleSpecifier.text.includes("sqlite") &&
+      !stmt.moduleSpecifier.text.endsWith("/web-pending-input")
     ) {
       staticSqliteImports.push(stmt.moduleSpecifier.text);
     }

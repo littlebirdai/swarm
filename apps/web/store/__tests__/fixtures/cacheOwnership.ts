@@ -49,7 +49,11 @@ if (seedsOwner)
     value: { principal: owner, accountEpoch: 4 },
   });
 if (scenario !== "fresh") {
-  await db.pendingEntries.put({ key, value: pending });
+  await db.pendingEntries.put({
+    key,
+    accountId: scenario === "ownerless" ? "" : owner,
+    value: pending,
+  });
   await db.dispatchOutbox.put(entry);
 }
 if (scenario === "durable-token") {
@@ -72,20 +76,20 @@ if (scenario === "durable-token") {
   });
 }
 if (scenario === "caller-a-disk-b")
-  await db.meta.put({
-    key: "pendingInput:v1:userA:m1",
-    value: {
-      id: "m1",
-      conversationId: "c1",
-      message: {
-        _id: "m1",
-        role: "user",
-        content: "typed but unsent",
-        timestamp: 1,
-      },
-      stamps: {},
+  cacheStorage.persistPendingMessageChanges(
+    {},
+    {
+      c1: [
+        {
+          _id: "m1",
+          role: "user",
+          content: "typed but unsent",
+          timestamp: Date.now(),
+        },
+      ],
     },
-  });
+    "userA",
+  );
 
 const readOwner = async () => (await db.meta.get("cacheOwner"))?.value;
 const load = () => cacheStorage.loadCache(["pending", "pendingMessages"]);

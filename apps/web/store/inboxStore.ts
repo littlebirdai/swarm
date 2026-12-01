@@ -1,4 +1,9 @@
 import { revokeCachedAccess } from "./cache-access";
+import { sqliteBackCursor } from "./persistence/sqlite/store-runtime";
+import type {
+  CacheError,
+  JournalError,
+} from "./persistence/sqlite/storage-health";
 import {
   createRelayInboxSlice,
   relayGrantAction,
@@ -112,6 +117,7 @@ import {
 import { syncTransaction } from "./syncTransaction";
 import { installStoreListenerCensus } from "./storeListenerCensus";
 import {
+  desktopPanelKind,
   isWindowStoreActive,
   subscribeWindowStoreStart,
 } from "../lib/windowRole";
@@ -6606,7 +6612,10 @@ export interface InboxStoreState
   // do about it. "blocked": the schema upgrade is waiting on another window,
   // which the user CAN end by closing or reloading it. Delivery is unaffected
   // either way; the banner tells the user durability is degraded.
-  storageDegraded: false | "stalled" | "blocked";
+  cacheError: CacheError | null;
+  journalError: JournalError | null;
+  cacheMemoryOnly: boolean;
+  evictedCollections: string[];
   // Cross-window replication role (store/sync-replication.ts). "host" mounts the
   // global feeders and owns IDB write-through; "follower" receives the shared
   // slice from the host instead. Defaults to host: a window with no transport
@@ -9905,7 +9914,10 @@ const inboxStoreConfig = (set: any, get: any) => ({
   sessions: {},
   pending: {},
   dispatchErrors: 0,
-  storageDegraded: false,
+  cacheError: null,
+  journalError: null,
+  cacheMemoryOnly: false,
+  evictedCollections: [],
   syncRole: isWindowStoreActive() ? "host" : "follower",
   lastDispatchFailure: null,
   currentSessionId: null,
@@ -12847,6 +12859,20 @@ const inboxStoreConfig = (set: any, get: any) => ({
         incoming = out.rows;
       }
       get().applySyncTableRows(field, incoming, opts);
+      const state = get();
+      if (
+        desktopPanelKind() === undefined &&
+        Array.isArray(incoming) &&
+        (opts?.isDelta ?? SYNC_REGISTRY[field]?.isDelta) !== true &&
+        state.evictedCollections.includes(field)
+      ) {
+        useInboxStore.setState({
+          evictedCollections: state.evictedCollections.filter(
+            (key: string) => key !== field,
+          ),
+        });
+        sqliteBackCursor();
+      }
       if (isDetailKey(field) && Array.isArray(incoming) && incoming.length)
         evictDetailRows(useInboxStore.getState, field, incoming);
     });
@@ -14803,7 +14829,7 @@ function freshInboxData(): Record<string, any> {
 let hydrationEpoch = 0;
 const currentHydrationEpoch = () => hydrationEpoch;
 /** Synchronous gate used before an old principal store is closed or purged. */
-export function clearProtectedInboxMemory(): void {
+export function clearProtectedInboxMemory(keepDispatch = false): void {
   deferredCache.resetDeferredCacheWindow();
   hydrationEpoch++;
   resetDetailPins();
@@ -14815,8 +14841,20 @@ export function clearProtectedInboxMemory(): void {
   messageWarmState.rowTried.clear();
   messageWarmState.syncedCount.clear();
   const state = useInboxStore.getState() as any;
-  state._clearRuntimeBindings?.();
+  state._clearRuntimeBindings?.({ keepDispatch });
   const reset = freshInboxData();
+  delete reset.cacheError;
+  delete reset.journalError;
+  delete reset.cacheMemoryOnly;
+  const scopes = new Set([
+    ...Object.keys(state.crawlResets ?? {}),
+    ...Object.keys(state.syncMeta ?? {})
+      .map(crawlWatermarkScope)
+      .filter((key) => key !== null),
+  ]);
+  reset.crawlResets = Object.fromEntries(
+    [...scopes].map((key) => [key, (state.crawlResets?.[key] ?? 0) + 1]),
+  );
   // These few device layout preferences are explicitly account-neutral and
   // already mirrored to localStorage; no server or principal data is retained.
   reset.clientState = { ui: readCriticalUiPrefs() as ClientUI };

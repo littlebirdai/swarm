@@ -3,7 +3,6 @@ import { authPrincipal } from "../../lib/authPrincipal";
 import type { ComposerRetry } from "../steer-composer-state";
 import { db } from "./db";
 import { _hydrating } from "./hydration";
-import { persistenceOwned } from "./ownership";
 
 import { COMPOSER_RETRY_PREFIX } from "./schema";
 
@@ -32,7 +31,7 @@ export function safeRetry(retry: ComposerRetry): ComposerRetry {
 }
 
 function owned(viewer: string) {
-  return authPrincipal.current() === viewer && persistenceOwned();
+  return authPrincipal.current() === viewer;
 }
 
 export async function flushDraftPersistence(
@@ -43,13 +42,8 @@ export async function flushDraftPersistence(
 ): Promise<boolean> {
   if (!owned(viewer) || (retry && _hydrating)) return false;
   const key = conversationPrefix(viewer, conversation) + id;
-  try {
-    if (retry) await db.meta.put({ key, value: safeRetry(retry) });
-    else await db.meta.delete(key);
-    return owned(viewer);
-  } catch {
-    return false;
-  }
+  const { saveComposerRetry } = await import("../idb-cache");
+  return saveComposerRetry(viewer, key, retry ? safeRetry(retry) : undefined);
 }
 
 export async function loadComposerRetries(

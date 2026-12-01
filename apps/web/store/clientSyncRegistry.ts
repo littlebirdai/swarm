@@ -2181,6 +2181,7 @@ export const CLIENT_SYNC_REGISTRY = {
   feedCursors: {
     persistence: { kind: "meta", key: "feedCursors" },
   },
+  evictedCollections: { sync: { kind: "list" } },
   syncMeta: {
     persistence: { kind: "meta", key: "syncMeta" },
   },
@@ -2740,6 +2741,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   teams: "shared",
   teamMembers: "shared",
   syncMeta: "shared",
+  evictedCollections: "shared",
   docProjectPaths: "shared",
   favorites: "shared",
   bookmarks: "shared",

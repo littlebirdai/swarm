@@ -24,6 +24,11 @@ export function writeWebPendingInput(
   storage: () => Storage = () => localStorage,
 ): string[] {
   const failed: string[] = [];
+  const known = new Set(
+    Object.values(before).flatMap((rows) =>
+      rows.map((row) => row._clientId || row._id),
+    ),
+  );
   for (const write of pendingMessageWrites(before, after)) {
     try {
       if (!owner) throw new Error("A pending message must have an owner");
@@ -32,6 +37,8 @@ export function writeWebPendingInput(
       if (write.removed) target.removeItem(key);
       else {
         const raw = target.getItem(key);
+        if (raw === null && known.has(write.id)) continue;
+        if (write.fields) delete write.fields.saveFailed;
         target.setItem(
           key,
           JSON.stringify(

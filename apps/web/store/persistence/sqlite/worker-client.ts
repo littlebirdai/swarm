@@ -1,3 +1,4 @@
+import type { SqliteWorkerClientDeps } from "./worker-client-deps";
 import { recordCacheEvent } from "../../cache-events";
 import {
   cacheEvictionsFor,
@@ -305,6 +306,8 @@ export function createSqliteWorkerClient(
     journal: journal.owner,
     panel: deps.panel,
     warmSpare: deps.warmSpare,
+    canPrepareEmpty: () =>
+      !isClientHydrating(clientState) && deps.cursorState?.().host === true,
     directories: opfsSupported()
       ? (deps.directories ?? browserEpochDirectories())
       : null,
@@ -327,6 +330,7 @@ export function createSqliteWorkerClient(
       connectionChanged.resolve();
       connectionChanged = Promise.withResolvers<void>();
       if (state.kind === "memoryOnly") {
+        if (state.attachedAccount) void journal.retryWrites?.();
         if (isClientMemoryFallback(clientState)) return;
         dispatchClient({ type: "enter-memory-fallback", reason: state.reason });
         onFallbackToMemory?.(state.reason);
@@ -399,7 +403,10 @@ export function createSqliteWorkerClient(
     loadOutbox: () =>
       inactive()
         ? Promise.resolve([])
-        : connection.ensureActiveEpoch().then(journal.loadOutbox),
+        : connection
+            .ensureActiveEpoch()
+            .then(journal.retryWrites)
+            .then(journal.loadOutbox),
     outboxAccountId: journal.outboxAccountId,
     persistPendingMessageChanges: journal.persistPendingMessageChanges,
     setHydrating(value) {
@@ -507,7 +514,7 @@ export function createSqliteWorkerClient(
         docDetailWorkspaces,
       );
     },
-    loadPaintCache: async () => null,
+    loadPaintCache: () => Promise.resolve(null),
     writePatches(patches, state: Record<string, any>) {
       if (inactive() || isClientHydrating(clientState)) return;
       const principal = auth.current();
@@ -770,7 +777,7 @@ export function createSqliteWorkerClient(
     },
     adoptCursor(source) {
       cursorSource = source;
-      cursorFile = null;
+      if (source === "replica") cursorFile = null;
       cursorVersion++;
       if (deps.cursorState) scheduleFlush();
     },

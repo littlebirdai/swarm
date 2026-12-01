@@ -1,3 +1,6 @@
+import { cacheEvictionsFor } from "./cache-eviction";
+import { sqliteAdoptCursor } from "./persistence/sqlite/store-runtime";
+import { useInboxStore } from "./inboxStore";
 import type { ReplicationChannel } from "@platform/engine";
 import type { Patch } from "mutative";
 import { CACHE_SCHEMA_VERSION, writePatchesToIDB } from "./idb-cache";
@@ -144,8 +147,9 @@ export function replicationPersistence(getState: () => object) {
   // The shared keys skipped meanwhile are remembered; a window that ends up
   // host writes them once (a follower's host already has).
   let skippedBeforeRole: Set<string> | null = new Set();
+  const protectedRows = new Set<string>();
   const followerWrite = (patches: Patch[], state: object) => {
-    const local = followerPersistencePatches(patches);
+    const local = followerPersistencePatches(patches, state, protectedRows);
     if (local.length) return writePatchesToIDB(local, state);
   };
   const bootWrite = (patches: Patch[], state: object) => {
@@ -171,7 +175,29 @@ export function replicationPersistence(getState: () => object) {
   };
 
   return {
-    hostWrite: writePatchesToIDB,
+    hostWrite(patches: Patch[], state: object) {
+      if (
+        patches.some(
+          ({ path }) =>
+            path[0] === "syncMeta" &&
+            !String(path[1] ?? "").startsWith("synclog:v1:"),
+        )
+      )
+        sqliteAdoptCursor("feed");
+      const evicted = cacheEvictionsFor(
+        patches,
+        state as Record<string, unknown>,
+      );
+      if (evicted.length) {
+        const current = useInboxStore.getState().evictedCollections;
+        const next = [
+          ...new Set([...current, ...evicted.map(({ key }) => key)]),
+        ];
+        if (next.length !== current.length)
+          useInboxStore.setState({ evictedCollections: next });
+      }
+      return writePatchesToIDB(patches, state);
+    },
     bootWrite,
     followerWrite,
     persistSkipped,
