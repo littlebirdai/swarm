@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -160,7 +161,7 @@ async function setup(opts: {
       created_at: T0,
       last_used_at: T0,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: "studio",
       label: "Mac Studio",

@@ -7,6 +7,7 @@
 // site and a name, and reads back the command's outcome, a count and an
 // account name or the reason it failed.
 
+import { workerHealthFields } from "@codecast/machines/worker-health";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
@@ -102,6 +103,7 @@ type Checked = {
 /** A sample Vault's one laptop, whose Chrome always holds the site. */
 const SAMPLE_LAPTOPS: Device[] = [
   {
+    ...workerHealthFields(),
     device_id: "sample-laptop",
     label: "Sample laptop",
     platform: "darwin",

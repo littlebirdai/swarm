@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // The signal door (docs/architecture/the-line-end-to-end.md LE3, LE4, LE12),
 // run through the real action, query and mutation under convex-test with the
 // judge's model call stubbed at fetch: each attach path, the counters, and a
@@ -2287,7 +2288,7 @@ describe("signals.publishProfile", () => {
     const base = await setup(modules);
     const { id, other } = await base.t.run(async (ctx) => {
       for (const device_id of ["dev-a", "dev-b"])
-        await ctx.db.insert("devices", {
+        await insertDevice(ctx.db, {
           user_id: base.userId,
           device_id,
           label: device_id,
@@ -2295,7 +2296,7 @@ describe("signals.publishProfile", () => {
           last_seen: T0,
         } as any);
       const other = await ctx.db.insert("users", { name: "Eve" } as any);
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: other,
         device_id: "eve-mac",
         label: "Eve's Mac",

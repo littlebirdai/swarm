@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // The moments suites' shared harness: synthetic data only, the model and the
 // embedding stubbed at fetch. Two dots in the name keep it out of the Convex
 // bundle (testModules.testkit.ts).
@@ -120,7 +121,7 @@ export async function setup() {
       role: "admin",
       joined_at: T0,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: "host-1",
       label: "Host",

@@ -4,15 +4,9 @@ import { PassThrough } from "node:stream";
 import type { ChildProcess } from "node:child_process";
 import { WorkerHost } from "./host.js";
 import { encodeFrame, MAX_INFLIGHT, MAX_QUEUE } from "./protocol.js";
-import {
-  configureDaemonWorkers,
-  closeDaemonWorkers,
-  routeProbe,
-} from "./bridge.js";
 const hosts: WorkerHost[] = [];
 afterEach(() => {
   hosts.splice(0).forEach((h) => h.close());
-  closeDaemonWorkers();
 });
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 function harness(backoff = [10, 20, 30]) {
@@ -108,26 +102,14 @@ test("queue and inflight caps are enforced, timeout and close settle every calle
   await expect(p).rejects.toThrow("closed");
   expect(next.kills()).toBe(1);
 });
-test("cancel kills only the owned child, stale result cannot settle a replacement", async () => {
-  const h = harness();
-  const controller = new AbortController();
-  const p = h.host.request("ping", null, { signal: controller.signal });
-  controller.abort();
-  await expect(p).rejects.toThrow("cancelled");
-  expect(h.kills()).toBe(1);
-  await tick(15);
-  const n = ping(h.host);
-  reply(h.children[0]);
-  reply(h.children[1]);
-  expect(await n).toBe("pong");
-});
 test("malformed result, excessive diagnostics and wrong worker identity fail closed", async () => {
   for (const emit of [
     (c: any) => c.stdout.write('{"v":1}\n'),
     (c: any) => c.stderr.write(Buffer.alloc(9000)),
     (c: any) =>
       c.stdout.write(
-        encodeFrame({ v: 1, kind: "scan", type: "heartbeat", pid: c.pid }),
+        JSON.stringify({ v: 1, kind: "scan", type: "heartbeat", pid: c.pid }) +
+          "\n",
       ),
   ]) {
     const h = harness();
@@ -137,40 +119,6 @@ test("malformed result, excessive diagnostics and wrong worker identity fail clo
     expect(h.kills()).toBe(1);
   }
 });
-test("with no worker the async fallback runs with no child; crash fallback is only for validated reads", async () => {
-  const h = harness();
-  let fallbacks = 0;
-  const fallback = async () => {
-    fallbacks++;
-    return { stdout: "fallback", stderr: "" };
-  };
-  closeDaemonWorkers();
-  expect(await routeProbe("ps", ["aux"], {}, fallback)).toEqual({
-    stdout: "fallback",
-    stderr: "",
-  });
-  expect(h.children).toHaveLength(0);
-  await configureDaemonWorkers(h.options);
-  const p = routeProbe("ps", ["aux"], { timeout: 1000 }, fallback);
-  h.children[0].emit("exit", 1);
-  expect(await p).toEqual({ stdout: "fallback", stderr: "" });
-  expect(fallbacks).toBe(2);
-  await routeProbe("tmux", ["send-keys", "-t", "x", "Enter"], {}, fallback);
-  expect(h.children).toHaveLength(1);
-});
-test("shutdown does not launch fallback work after the worker is closed", async () => {
-  const h = harness();
-  await configureDaemonWorkers(h.options);
-  let called = false;
-  const p = routeProbe("ps", ["aux"], { timeout: 1000 }, async () => {
-    called = true;
-    return {};
-  });
-  closeDaemonWorkers();
-  await expect(p).rejects.toThrow("closed");
-  expect(called).toBe(false);
-});
-
 test("worker heartbeat cannot keep an expired request alive and missing heartbeats retire an idle worker", async () => {
   const h = harness();
   const p = ping(h.host, 60);
@@ -206,7 +154,7 @@ test("suspend callback order never records sleep as a crash or accepts a pre-sle
   for (let i = 0; i < 4; i++) {
     const p = ping(runtime);
     wall += 120000;
-    mono += 1;
+    mono += 1_001;
     if (i % 2) h.children[i].emit("exit", 1);
     else reply(h.children[i]);
     await expect(p).rejects.toThrow();
@@ -218,4 +166,52 @@ test("suspend callback order never records sleep as a crash or accepts a pre-sle
   const fresh = ping(runtime);
   reply(h.children[4]);
   expect(await fresh).toBe("pong");
+});
+
+test("a cancelled probe releases capacity when the worker acknowledges it", async () => {
+  const { host, children } = harness();
+  const controller = new AbortController();
+  const first = host.request("ping", null, {
+    timeoutMs: 1000,
+    signal: controller.signal,
+  });
+  const others = Array.from({ length: MAX_INFLIGHT }, () => ping(host));
+  const settled = Promise.allSettled([first, ...others]);
+  const child = children[0];
+  const initial = drain(child.stdin)
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  expect(initial).toHaveLength(MAX_INFLIGHT);
+  controller.abort();
+  const cancel = JSON.parse(drain(child.stdin));
+  expect(cancel).toMatchObject({ type: "cancel", id: initial[0].id });
+  child.stdout.write(
+    encodeFrame({
+      v: 1,
+      kind: "probe",
+      type: "error",
+      id: cancel.id,
+      error: "cancelled",
+    }),
+  );
+  const fifth = JSON.parse(drain(child.stdin));
+  expect(fifth).toMatchObject({ type: "request", operation: "ping" });
+  expect(initial.map((frame) => frame.id)).not.toContain(fifth.id);
+  for (const frame of [...initial.slice(1), fifth]) {
+    child.stdout.write(
+      encodeFrame({
+        v: 1,
+        kind: "probe",
+        type: "result",
+        id: frame.id,
+        operation: "ping",
+        result: "pong",
+      }),
+    );
+  }
+  expect((await settled).map((result) => result.status)).toEqual([
+    "rejected",
+    ...others.map(() => "fulfilled" as const),
+  ]);
 });

@@ -1,8 +1,4 @@
-import type {
-  PreparationMessage,
-  PreparationOrigin,
-  PreparedWireMessage,
-} from "./messagePreparation.js";
+import type { PreparedWireMessage } from "./messagePreparation.js";
 
 function requireValue(valid: unknown): asserts valid {
   if (!valid) throw new Error("invalid preparation schema");
@@ -31,15 +27,6 @@ function strings(value: Record<string, any>, keys: readonly string[]): void {
     requireValue(value[key] === undefined || typeof value[key] === "string");
 }
 
-function image(value: unknown): void {
-  fields(value, ["mediaType", "data", "localPath", "storageId", "toolUseId"]);
-  requireValue(typeof value.mediaType === "string");
-  strings(value, ["data", "localPath", "storageId", "toolUseId"]);
-}
-
-// A file the agent sent the human. Unlike an image it never carries a payload:
-// it is a path on the way in and a storage id on the way out, and a row with
-// neither carries the reason instead.
 export function validatePreparationFile(value: unknown): void {
   fields(value, [
     "localPath",
@@ -134,85 +121,6 @@ async function walk(
   return bytes;
 }
 
-function* input(value: unknown, origin: PreparationOrigin): Generator<number> {
-  requireValue(Array.isArray(value));
-  for (const msg of value) {
-    fields(msg, [
-      "uuid",
-      "messageUuid",
-      "sourceUuid",
-      "role",
-      "content",
-      "timestamp",
-      "thinking",
-      "toolCalls",
-      "toolResults",
-      "images",
-      "files",
-      "subtype",
-      "model",
-      "stopReason",
-    ]);
-    requireValue(
-      typeof msg.role === "string" &&
-        (origin === "transcript" ||
-          ["human", "assistant", "system"].includes(msg.role)) &&
-        typeof msg.content === "string" &&
-        Number.isFinite(msg.timestamp),
-    );
-    strings(msg, [
-      "uuid",
-      "messageUuid",
-      "sourceUuid",
-      "thinking",
-      "subtype",
-      "model",
-      "stopReason",
-    ]);
-    for (const key of ["toolCalls", "toolResults", "images", "files"])
-      requireValue(msg[key] === undefined || Array.isArray(msg[key]));
-    for (const call of msg.toolCalls ?? []) {
-      fields(call, ["id", "name", "input"]);
-      requireValue(
-        typeof call.id === "string" && typeof call.name === "string",
-      );
-      object(call.input);
-      yield* jsonBytes(call.input);
-    }
-    for (const result of msg.toolResults ?? []) {
-      fields(result, ["toolUseId", "content", "isError"]);
-      requireValue(
-        typeof result.toolUseId === "string" &&
-          typeof result.content === "string" &&
-          (result.isError === undefined || typeof result.isError === "boolean"),
-      );
-      yield 0;
-    }
-    for (const img of msg.images ?? []) {
-      image(img);
-      yield 0;
-    }
-    for (const file of msg.files ?? []) {
-      validatePreparationFile(file);
-      yield 0;
-    }
-    yield 0;
-  }
-}
-
-export async function validatePreparationInput(
-  value: unknown,
-  origin: PreparationOrigin,
-  checkpoint: () => void = () => {},
-): Promise<PreparationMessage[]> {
-  await walk(input(value, origin), checkpoint);
-  return value as PreparationMessage[];
-}
-
-export function validatePreparationImage(value: unknown): void {
-  image(value);
-}
-
 function* wire(value: unknown): Generator<number> {
   fields(value, [
     "message_uuid",
@@ -226,13 +134,22 @@ function* wire(value: unknown): Generator<number> {
     "files",
     "subtype",
     "model",
+    "usage",
+    "api_message_id",
+    "delivery_ids",
   ]);
   requireValue(
     ["user", "assistant", "system"].includes(value.role) &&
       typeof value.content === "string" &&
       Number.isFinite(value.timestamp),
   );
-  strings(value, ["message_uuid", "thinking", "subtype", "model"]);
+  strings(value, [
+    "message_uuid",
+    "thinking",
+    "subtype",
+    "model",
+    "api_message_id",
+  ]);
   for (const key of ["tool_calls", "tool_results", "images", "files"])
     requireValue(value[key] === undefined || Array.isArray(value[key]));
   for (const call of value.tool_calls ?? []) {

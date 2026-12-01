@@ -44,7 +44,13 @@ export async function custody(f: any) {
     },
     {
       get: (target, key) =>
-        key in target ? (target as any)[key] : async () => true,
+        key === "prepareForSync"
+          ? async (_conversation: string, messages: unknown[]) => messages
+          : key === "addPreparedMessages"
+            ? target.addMessages
+            : key in target
+              ? (target as any)[key]
+              : async () => true,
     },
   );
   const operations: any[] = [];
@@ -502,7 +508,13 @@ export async function scheduledCustody(f: any) {
     },
     {
       get: (target, key) =>
-        key in target ? (target as any)[key] : async () => true,
+        key === "prepareForSync"
+          ? async (_conversation: string, messages: unknown[]) => messages
+          : key === "addPreparedMessages"
+            ? target.addMessages
+            : key in target
+              ? (target as any)[key]
+              : async () => true,
     },
   );
   const run = () =>

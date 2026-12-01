@@ -11,22 +11,7 @@ import {
 import { tmuxRun } from "../../tmux.js";
 const [enabled, name, id] = process.argv.slice(2);
 const root = process.env.HOME!;
-const main = path.resolve(import.meta.dir, "../../main.ts");
-if (enabled === "true")
-  await configureDaemonWorkers(
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "probe"],
-      },
-    },
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "scan"],
-      },
-    },
-  );
+if (enabled === "true") await configureDaemonWorkers();
 let denied: string | undefined;
 try {
   const script = path.join(root, "claude");

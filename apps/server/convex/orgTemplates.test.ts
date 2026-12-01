@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -911,7 +912,7 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
       performRequestBind(ctx(db), ME, { instance_key: row.instance_key }),
     ).rejects.toThrow(/Start the codecast app/);
     // The role's standing session runs on a laptop that went quiet; another of the host's machines holds the checkout and is online.
-    const old = await db.insert("devices", {
+    const old = await insertDevice(db, {
       user_id: ME,
       device_id: "dev-old",
       label: "Old laptop",
@@ -920,7 +921,7 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
       platform: "darwin",
       provider_key_pubkey: "OLD",
     });
-    const mbp = await db.insert("devices", {
+    const mbp = await insertDevice(db, {
       user_id: ME,
       device_id: "dev-mbp",
       label: "MacBook",
@@ -1117,7 +1118,7 @@ describe("a hire's answers after the hire (org-hire.md H3)", () => {
         })
       ).config,
     ).toMatchObject({ "product.domain": "acme.dev" });
-    await db.insert("devices", {
+    await insertDevice(db, {
       user_id: ME,
       device_id: "dev-mbp",
       label: "MacBook",

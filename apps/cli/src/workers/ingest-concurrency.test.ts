@@ -5,6 +5,7 @@ import path from "node:path";
 import { loadScaledMs } from "../test-helpers/machineLoad.js";
 import {
   closeDaemonWorkers,
+  resetDaemonWorkersForTest,
   configureDaemonWorkers,
   ingestWorkerHost,
 } from "./bridge.js";
@@ -15,20 +16,7 @@ test(
   async () => {
     const root = await mkdtemp(path.join(tmpdir(), "worker-cursors-"));
     try {
-      await configureDaemonWorkers(
-        {},
-        {},
-        {
-          invocation: {
-            command: process.execPath,
-            args: [
-              path.join(import.meta.dir, "../main.ts"),
-              "_worker",
-              "ingest",
-            ],
-          },
-        },
-      );
+      await configureDaemonWorkers();
       const host = ingestWorkerHost()!;
       const inputs = await Promise.all(
         Array.from({ length: 30 }, async (_, index) => {
@@ -73,7 +61,8 @@ test(
       expect(host.state.pid).toBeGreaterThan(1);
       expect(host.state.pending).toBe(0);
     } finally {
-      closeDaemonWorkers();
+      await closeDaemonWorkers();
+      resetDaemonWorkersForTest();
       await rm(root, { recursive: true, force: true });
     }
   },

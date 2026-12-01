@@ -19,6 +19,7 @@
     "./resourceOffloadPolicy": "./src/resourceOffloadPolicy.ts",
     "./systemResources": "./src/systemResources.ts",
     "./teamHosts": "./src/teamHosts.ts",
+    "./worker-health": "./src/worker-health.ts",
     "./worktrees": "./src/worktrees.ts"
   },
   "devDependencies": {

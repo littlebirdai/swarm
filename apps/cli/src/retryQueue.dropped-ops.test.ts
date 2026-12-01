@@ -52,7 +52,7 @@ describe("RetryQueue dropped-operations file", () => {
       throw new Error("Invalid argument: field required");
     });
     for (let i = 0; i < 3; i++)
-      q.add("addMessage", {
+      q.add("updateSessionId", {
         content: `m${i}`,
         nested: { brace: "{ not an entry }" },
       });
@@ -72,7 +72,7 @@ describe("RetryQueue dropped-operations file", () => {
     const seed = [
       {
         id: "old-1",
-        type: "addMessages",
+        type: "addPreparedMessages",
         params: {},
         attempts: 3,
         createdAt: now - 40 * DAY,
@@ -80,7 +80,7 @@ describe("RetryQueue dropped-operations file", () => {
       },
       {
         id: "old-2",
-        type: "addMessages",
+        type: "addPreparedMessages",
         params: {},
         attempts: 3,
         createdAt: now - 20 * DAY,
@@ -88,7 +88,7 @@ describe("RetryQueue dropped-operations file", () => {
       },
       {
         id: "recent",
-        type: "addMessages",
+        type: "addPreparedMessages",
         params: {},
         attempts: 3,
         createdAt: now - 2 * DAY,
@@ -109,7 +109,7 @@ describe("RetryQueue dropped-operations file", () => {
     q.setExecutor(async () => {
       throw new Error("Not found");
     });
-    q.add("addMessage", { content: "fresh" });
+    q.add("updateSessionId", { content: "fresh" });
     await until(
       () => q.getQueueSize() === 0 && q.getDroppedOperationCount() !== 3,
     );
@@ -117,7 +117,7 @@ describe("RetryQueue dropped-operations file", () => {
 
     const ids = q.getDroppedOperations().map((d) => d.id);
     expect(ids).toContain("recent");
-    expect(ids.some((id) => id.startsWith("addMessage-"))).toBe(true);
+    expect(ids.some((id) => id.startsWith("updateSessionId-"))).toBe(true);
     expect(ids).not.toContain("old-1");
     expect(ids).not.toContain("old-2");
     expect(q.getDroppedOperationCount()).toBe(2);

@@ -9,7 +9,9 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./effect": "./src/effect.ts"
+    "./effect": "./src/effect.ts",
+    "./worker-pool": "./src/worker-pool-facade.ts",
+    "./worker-pool-types": "./src/worker-pool-types.ts"
   },
   "dependencies": {
     "@codecast/edge-client": "workspace:*",

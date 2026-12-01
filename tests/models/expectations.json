@@ -733,5 +733,263 @@
       "invariants": [],
       "properties": ["ServerConverges"]
     }
+  },
+  "WorkerPool": {
+    "worker-pool-host-fence-only": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": [],
+      "distinctStates": 21383
+    },
+    "worker-pool-limit2": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": [
+        "EveryJobSettles",
+        "CancelResolves",
+        "DrainStops",
+        "NoSlotStuck",
+        "PushAcked"
+      ],
+      "violations": [],
+      "distinctStates": 1139
+    },
+    "worker-pool-no-ack-timeout": {
+      "invariants": [],
+      "properties": ["PushAcked"],
+      "violations": ["PushAcked"],
+      "distinctStates": 1645
+    },
+    "worker-pool-no-cancel-hold": {
+      "invariants": ["InflightAtMostLimit"],
+      "properties": [],
+      "violations": ["InflightAtMostLimit"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 527
+    },
+    "worker-pool-no-confirm-timeout": {
+      "invariants": [],
+      "properties": ["CancelResolves"],
+      "violations": ["CancelResolves"],
+      "distinctStates": 12823
+    },
+    "worker-pool-no-cursor-hold": {
+      "invariants": ["NoCursorLostByRecycle"],
+      "properties": [],
+      "violations": ["NoCursorLostByRecycle"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 169
+    },
+    "worker-pool-no-deadline": {
+      "invariants": [],
+      "properties": ["EveryJobSettles"],
+      "violations": ["EveryJobSettles"],
+      "distinctStates": 12823
+    },
+    "worker-pool-no-drain-release": {
+      "invariants": [],
+      "properties": ["DrainStops"],
+      "violations": ["DrainStops"],
+      "distinctStates": 13912
+    },
+    "worker-pool-no-generation-fence": {
+      "invariants": ["HealthyNeverBlamed"],
+      "properties": [],
+      "violations": ["HealthyNeverBlamed"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 441
+    },
+    "worker-pool-no-incarnation-fence": {
+      "invariants": ["HealthyNeverBlamed"],
+      "properties": [],
+      "violations": ["HealthyNeverBlamed"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 196
+    },
+    "worker-pool-no-refresh-push": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": ["RedactedOnly"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 441
+    },
+    "worker-pool-no-snapshot-push": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": ["RedactedOnly"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 176
+    },
+    "worker-pool-no-spawn": {
+      "invariants": [],
+      "properties": ["EveryJobSettles"],
+      "violations": ["EveryJobSettles"],
+      "distinctStates": 19
+    },
+    "worker-pool-no-stale-start-stop": {
+      "invariants": ["NoLeakedWorker"],
+      "properties": [],
+      "violations": ["NoLeakedWorker"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 68
+    },
+    "worker-pool-no-sync-before-publish": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": ["RedactedOnly"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 4829
+    },
+    "worker-pool-no-timer-rearm": {
+      "invariants": [],
+      "properties": ["NoSlotStuck"],
+      "violations": ["NoSlotStuck"],
+      "distinctStates": 6089
+    },
+    "worker-pool-no-version-sync": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": ["RedactedOnly"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 3253
+    },
+    "worker-pool-no-wake-refresh": {
+      "invariants": ["HealthyNeverBlamed"],
+      "properties": [],
+      "violations": ["HealthyNeverBlamed"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 103
+    },
+    "worker-pool-recreate": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": [
+        "EveryJobSettles",
+        "CancelResolves",
+        "DrainStops",
+        "NoSlotStuck",
+        "PushAcked",
+        "Recovers"
+      ],
+      "violations": [],
+      "distinctStates": 2638
+    },
+    "worker-pool-recreate2": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": ["EveryJobSettles", "CancelResolves", "Recovers"],
+      "violations": [],
+      "distinctStates": 78047
+    },
+    "worker-pool-recycle": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": ["EveryJobSettles", "NoSlotStuck"],
+      "violations": [],
+      "distinctStates": 8969
+    },
+    "worker-pool-redaction": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": ["EveryJobSettles", "NoSlotStuck", "PushAcked"],
+      "violations": [],
+      "distinctStates": 21383
+    },
+    "worker-pool-supervisor": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": [
+        "EveryJobSettles",
+        "CancelResolves",
+        "DrainStops",
+        "NoSlotStuck",
+        "PushAcked",
+        "Recovers"
+      ],
+      "violations": [],
+      "distinctStates": 16679
+    },
+    "worker-pool-wake": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": [
+        "EveryJobSettles",
+        "CancelResolves",
+        "DrainStops",
+        "NoSlotStuck",
+        "PushAcked"
+      ],
+      "violations": [],
+      "distinctStates": 2761
+    },
+    "worker-pool": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed",
+        "NoCursorLostByRecycle"
+      ],
+      "properties": [
+        "EveryJobSettles",
+        "CancelResolves",
+        "DrainStops",
+        "NoSlotStuck",
+        "PushAcked"
+      ],
+      "violations": [],
+      "distinctStates": 12823
+    }
   }
 }

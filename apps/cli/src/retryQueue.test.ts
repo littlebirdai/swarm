@@ -75,10 +75,10 @@ describe("RetryQueue", () => {
   });
 
   it("should add operations to queue", () => {
-    const id = queue.add("addMessage", { content: "test" });
-    expect(id).toMatch(/^addMessage-/);
+    const id = queue.add("updateSessionId", { content: "test" });
+    expect(id).toMatch(/^updateSessionId-/);
     expect(queue.getQueueSize()).toBe(1);
-    expect(logs).toContain(`Queued addMessage for retry (id: ${id})`);
+    expect(logs).toContain(`Queued updateSessionId for retry (id: ${id})`);
   });
 
   it("should execute operations after delay", async () => {
@@ -88,7 +88,7 @@ describe("RetryQueue", () => {
       return true;
     });
 
-    queue.add("addMessage", { content: "test" });
+    queue.add("updateSessionId", { content: "test" });
     expect(executed).toBe(false);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -104,7 +104,7 @@ describe("RetryQueue", () => {
       return true;
     });
 
-    queue.add("addMessage", { content: "test" });
+    queue.add("updateSessionId", { content: "test" });
 
     await new Promise((r) => setTimeout(r, 100));
     expect(attempts).toBe(1);
@@ -145,7 +145,7 @@ describe("RetryQueue", () => {
       throw new Error("fetch failed: unable to connect");
     });
 
-    queue.add("addMessage", { content: "test" });
+    queue.add("updateSessionId", { content: "test" });
 
     // maxAttempts=3, but network errors retry unlimited — drain = success on 6th
     await until(() => queue.getQueueSize() === 0);
@@ -213,7 +213,7 @@ describe("RetryQueue", () => {
       return true;
     });
 
-    q.add("addMessage", { content: "test" });
+    q.add("updateSessionId", { content: "test" });
 
     // First attempt fires (~1s), fails while "offline", and re-arms at ~now+2s.
     await new Promise((r) => setTimeout(r, 1200));
@@ -268,7 +268,7 @@ describe("RetryQueue", () => {
           throw new Error(errMsg);
         });
 
-        q.add("addMessage", { content: "test" });
+        q.add("updateSessionId", { content: "test" });
         await new Promise((r) => setTimeout(r, 1000));
         const result = { errMsg, attempts, queueSize: q.getQueueSize() };
         q.stop();
@@ -305,7 +305,7 @@ describe("RetryQueue", () => {
         throw new Error(errMsg);
       });
 
-      q.add("addMessage", { content: "test" });
+      q.add("updateSessionId", { content: "test" });
       try {
         await until(() => q.getQueueSize() === 0);
         expect(attempts).toBe(maxAttempts);
@@ -330,7 +330,7 @@ describe("RetryQueue", () => {
       throw new Error("ECONNREFUSED");
     });
 
-    q.add("addMessage", { content: "test" });
+    q.add("updateSessionId", { content: "test" });
     // Should retry well past the maxAttempts of 2
     await until(() => attempts > 2);
     // Should still be in queue (not dropped)
@@ -345,7 +345,7 @@ describe("RetryQueue", () => {
     // the server (so they are not "network"), but they mean saturation, not a
     // bad op — they must retry indefinitely like network errors.
     const overloadErrors = [
-      "addMessages batch (1 msgs) timed out after 28000ms",
+      "addPreparedMessages batch (1 msgs) timed out after 28000ms",
       "Your request couldn't be completed. Try again later.",
       "Your request timed out performing too many system operations",
     ];
@@ -366,7 +366,7 @@ describe("RetryQueue", () => {
       });
 
       // Single-message batch so the timed-out split path can't consume the failure.
-      q.add("addMessages", {
+      q.add("addPreparedMessages", {
         conversationId: "conv1",
         messages: [{ message_uuid: "u1", content: "x" }],
       });
@@ -395,10 +395,12 @@ describe("RetryQueue", () => {
           op.createdAt = Date.now() - 49 * 60 * 60 * 1000;
         }
       }
-      throw new Error("addMessages batch (1 msgs) timed out after 28000ms");
+      throw new Error(
+        "addPreparedMessages batch (1 msgs) timed out after 28000ms",
+      );
     });
 
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "conv1",
       messages: [{ message_uuid: "u1", content: "x" }],
     });
@@ -430,7 +432,7 @@ describe("RetryQueue", () => {
       throw new Error("ECONNREFUSED");
     });
 
-    q.add("addMessage", { content: "test" });
+    q.add("updateSessionId", { content: "test" });
     // createdAt is backdated inside attempt 1's executor, so the warning can
     // fire as early as attempt 1's own failure handling.
     await until(() => testLogs.some((l) => l.includes("retrying >24h")));
@@ -452,7 +454,7 @@ describe("RetryQueue", () => {
       throw new Error("fail");
     });
 
-    queue.add("addMessage", { content: "test" });
+    queue.add("updateSessionId", { content: "test" });
 
     await new Promise((r) => setTimeout(r, 600));
 
@@ -463,7 +465,7 @@ describe("RetryQueue", () => {
 
   it("should stop processing when cleared", () => {
     queue.setExecutor(async () => true);
-    queue.add("addMessage", { content: "test" });
+    queue.add("updateSessionId", { content: "test" });
     expect(queue.getQueueSize()).toBe(1);
 
     queue.clear();
@@ -471,12 +473,12 @@ describe("RetryQueue", () => {
   });
 
   it("should return pending operations", () => {
-    queue.add("addMessage", { content: "test1" });
+    queue.add("updateSessionId", { content: "test1" });
     queue.add("createConversation", { sessionId: "test2" });
 
     const pending = queue.getPendingOperations();
     expect(pending.length).toBe(2);
-    expect(pending[0].type).toBe("addMessage");
+    expect(pending[0].type).toBe("updateSessionId");
     expect(pending[1].type).toBe("createConversation");
   });
 
@@ -494,9 +496,9 @@ describe("RetryQueue", () => {
   it("reports time without progress apart from the age of the head", async () => {
     // A long backlog drained in order keeps an old head while ops complete;
     // that is a drain, not a stall, and noProgressMs is what says so.
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "slow",
-      messages: [{ messageUuid: "s1" }],
+      messages: [{ message_uuid: "s1" }],
     });
     queue.getPendingOperations()[0].createdAt = Date.now() - 5 * 60 * 1000;
     const before = queue.getHealth();
@@ -506,9 +508,9 @@ describe("RetryQueue", () => {
     expect(before.noProgressMs).toBeLessThan(5 * 60 * 1000);
 
     queue.setExecutor(async (op) => op.params.conversationId === "fast");
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "fast",
-      messages: [{ messageUuid: "f1" }],
+      messages: [{ message_uuid: "f1" }],
     });
     queue.notifyConnectionRestored();
     await until(() => queue.getQueueSize() === 1);
@@ -519,8 +521,8 @@ describe("RetryQueue", () => {
   });
 
   it("reports backlog size and the oldest pending op's age", () => {
-    queue.add("addMessage", { content: "a" });
-    queue.add("addMessage", { content: "b" });
+    queue.add("updateSessionId", { content: "a" });
+    queue.add("updateSessionId", { content: "b" });
 
     // Backdate the first op to simulate a sustained stall. getPendingOperations
     // returns the live op objects, so mutating createdAt affects the queue.
@@ -531,19 +533,19 @@ describe("RetryQueue", () => {
     expect(health.oldestPendingMs).toBeGreaterThanOrEqual(5 * 60 * 1000);
   });
 
-  it("reports message and conversation counts across queued addMessages ops", () => {
-    // Two conversations, several messages each, plus a non-addMessages op.
-    queue.add("addMessages", {
+  it("reports message and conversation counts across queued addPreparedMessages ops", () => {
+    // Two conversations, several messages each, plus a non-addPreparedMessages op.
+    queue.add("addPreparedMessages", {
       conversationId: "hot-a",
-      messages: [{ messageUuid: "a1" }, { messageUuid: "a2" }],
+      messages: [{ message_uuid: "a1" }, { message_uuid: "a2" }],
     });
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "hot-a",
-      messages: [{ messageUuid: "a3" }],
+      messages: [{ message_uuid: "a3" }],
     });
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "hot-b",
-      messages: [{ messageUuid: "b1" }],
+      messages: [{ message_uuid: "b1" }],
     });
     queue.add("createConversation", {
       conversationId: "hot-c",
@@ -555,31 +557,34 @@ describe("RetryQueue", () => {
     oldest.createdAt = Date.now() - 160_000;
 
     const health = queue.getHealth();
-    // hot-a's two adds compact into one op → 2 addMessages ops + 1 createConversation.
+    // hot-a's two adds compact into one op → 2 addPreparedMessages ops + 1 createConversation.
     expect(health.ops).toBe(3);
-    // 4 messages from addMessages (a1,a2,a3 for hot-a coalesced; b1 for hot-b).
+    // 4 messages from addPreparedMessages (a1,a2,a3 for hot-a coalesced; b1 for hot-b).
     expect(health.messages).toBe(4);
     // hot-a, hot-b, hot-c all carry a conversationId.
     expect(health.conversations).toBe(3);
-    // Logical size: 2 addMessages-conversations + 1 non-addMessages op.
+    // Logical size: 2 addPreparedMessages-conversations + 1 non-addPreparedMessages op.
     expect(health.pending).toBe(3);
     expect(health.oldestPendingMs).toBeGreaterThanOrEqual(160_000);
   });
 
-  it("reports logical queue size by conversation for addMessages", () => {
-    queue.add("addMessages", {
+  it("reports logical queue size by conversation for addPreparedMessages", () => {
+    queue.add("addPreparedMessages", {
       conversationId: "hot-a",
-      messages: [{ messageUuid: "a1" }],
+      messages: [{ message_uuid: "a1" }],
     });
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "hot-a",
-      messages: [{ messageUuid: "a2" }],
+      messages: [{ message_uuid: "a2" }],
     });
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "hot-b",
-      messages: [{ messageUuid: "b1" }],
+      messages: [{ message_uuid: "b1" }],
     });
-    queue.add("addMessage", { conversationId: "other", content: "single" });
+    queue.add("updateSessionId", {
+      conversationId: "other",
+      content: "single",
+    });
 
     expect(queue.getQueueSize()).toBe(3);
     expect(queue.getLogicalQueueSize()).toBe(3);
@@ -599,13 +604,15 @@ describe("RetryQueue", () => {
       );
     });
 
-    queue.add("addMessages", { conversationId: "stale-conv-id" });
+    queue.add("addPreparedMessages", { conversationId: "stale-conv-id" });
     await new Promise((r) => setTimeout(r, 100));
 
     expect(attempts).toBe(1);
     expect(queue.getQueueSize()).toBe(0);
     expect(
-      logs.some((l) => l.startsWith("DROPPED addMessages: stale conversation")),
+      logs.some((l) =>
+        l.startsWith("DROPPED addPreparedMessages: stale conversation"),
+      ),
     ).toBe(true);
   });
 
@@ -616,7 +623,7 @@ describe("RetryQueue", () => {
       throw new Error("Conversation not found");
     });
 
-    queue.add("addMessage", { conversationId: "gone-conv-id" });
+    queue.add("updateSessionId", { conversationId: "gone-conv-id" });
     await new Promise((r) => setTimeout(r, 100));
 
     expect(attempts).toBe(1);
@@ -646,14 +653,17 @@ describe("RetryQueue", () => {
     ).toBe(true);
   });
 
-  it("splits oversized addMessages batches into 25-message chunks", () => {
+  it("splits oversized addPreparedMessages batches into 25-message chunks", () => {
     const msgs = Array.from({ length: 130 }, (_, i) => ({ uuid: `m${i}` }));
-    queue.add("addMessages", { conversationId: "conv", messages: msgs });
+    queue.add("addPreparedMessages", {
+      conversationId: "conv",
+      messages: msgs,
+    });
 
     const pending = queue.getPendingOperations();
     expect(pending.length).toBe(Math.ceil(130 / 25));
     for (const op of pending) {
-      expect(op.type).toBe("addMessages");
+      expect(op.type).toBe("addPreparedMessages");
       const params = op.params as { messages: unknown[] };
       expect(params.messages.length).toBeLessThanOrEqual(25);
     }
@@ -665,15 +675,18 @@ describe("RetryQueue", () => {
     expect(
       logs.some((l) =>
         l.includes(
-          "Split oversized addMessages (130 msgs) into 6 retry chunks",
+          "Split oversized addPreparedMessages (130 msgs) into 6 retry chunks",
         ),
       ),
     ).toBe(true);
   });
 
-  it("does not split addMessages batches at or below the chunk size", () => {
+  it("does not split addPreparedMessages batches at or below the chunk size", () => {
     const msgs = Array.from({ length: 25 }, (_, i) => ({ uuid: `m${i}` }));
-    queue.add("addMessages", { conversationId: "conv", messages: msgs });
+    queue.add("addPreparedMessages", {
+      conversationId: "conv",
+      messages: msgs,
+    });
 
     const pending = queue.getPendingOperations();
     expect(pending.length).toBe(1);
@@ -682,14 +695,17 @@ describe("RetryQueue", () => {
     );
   });
 
-  it("splits addMessages batches by serialized bytes, not only count", () => {
+  it("splits addPreparedMessages batches by serialized bytes, not only count", () => {
     const huge = "x".repeat(400_000);
     const msgs = [
-      { messageUuid: "a", content: huge },
-      { messageUuid: "b", content: huge },
-      { messageUuid: "c", content: huge },
+      { message_uuid: "a", content: huge },
+      { message_uuid: "b", content: huge },
+      { message_uuid: "c", content: huge },
     ];
-    queue.add("addMessages", { conversationId: "conv", messages: msgs });
+    queue.add("addPreparedMessages", {
+      conversationId: "conv",
+      messages: msgs,
+    });
 
     const pending = queue
       .getPendingOperations()
@@ -727,13 +743,13 @@ describe("RetryQueue", () => {
 
     // 4 ops for the same conversation + 1 for another, all ready at once.
     for (let i = 0; i < 4; i++)
-      q.add("addMessages", {
+      q.add("addPreparedMessages", {
         conversationId: "hot",
-        messages: [{ messageUuid: `h${i}` }],
+        messages: [{ message_uuid: `h${i}` }],
       });
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "other",
-      messages: [{ messageUuid: "o0" }],
+      messages: [{ message_uuid: "o0" }],
     });
 
     await q.waitForCompletion(2000);
@@ -757,17 +773,17 @@ describe("RetryQueue", () => {
       return true;
     });
 
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "h0" }],
+      messages: [{ message_uuid: "h0" }],
     });
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "c1",
-      messages: [{ messageUuid: "a" }],
+      messages: [{ message_uuid: "a" }],
     });
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "c2",
-      messages: [{ messageUuid: "b" }],
+      messages: [{ message_uuid: "b" }],
     });
 
     await new Promise((r) => setTimeout(r, 250));
@@ -783,39 +799,39 @@ describe("RetryQueue", () => {
     // Regression: while a batch is stuck, the live sync path re-reads the same
     // backlog every poll and re-enqueues it, piling the same messages up 12x.
     // Re-adding messages already queued for a conversation must be a no-op.
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "c1",
-      messages: [{ messageUuid: "a" }, { messageUuid: "b" }],
+      messages: [{ message_uuid: "a" }, { message_uuid: "b" }],
     });
     expect(queue.getQueueSize()).toBe(1);
 
     // Same two messages again → fully coalesced, no new op.
-    const dup = queue.add("addMessages", {
+    const dup = queue.add("addPreparedMessages", {
       conversationId: "c1",
-      messages: [{ messageUuid: "a" }, { messageUuid: "b" }],
+      messages: [{ message_uuid: "a" }, { message_uuid: "b" }],
     });
     expect(dup).toBe("");
     expect(queue.getQueueSize()).toBe(1);
 
     // Overlapping batch → only the genuinely-new message is queued.
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "c1",
-      messages: [{ messageUuid: "b" }, { messageUuid: "c" }],
+      messages: [{ message_uuid: "b" }, { message_uuid: "c" }],
     });
     const ops = queue
       .getPendingOperations()
       .filter((o) => o.params.conversationId === "c1");
     const queuedUuids = ops.flatMap((o) =>
-      (o.params.messages as Array<{ messageUuid: string }>).map(
-        (m) => m.messageUuid,
+      (o.params.messages as Array<{ message_uuid: string }>).map(
+        (m) => m.message_uuid,
       ),
     );
     expect(queuedUuids.sort()).toEqual(["a", "b", "c"]);
 
     // A different conversation is unaffected by c1's pending set.
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "c2",
-      messages: [{ messageUuid: "a" }],
+      messages: [{ message_uuid: "a" }],
     });
     expect(
       queue
@@ -824,18 +840,18 @@ describe("RetryQueue", () => {
     ).toBe(true);
   });
 
-  it("compacts a conversation backlog into chunked addMessages ops", () => {
-    queue.add("addMessages", {
+  it("compacts a conversation backlog into chunked addPreparedMessages ops", () => {
+    queue.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "a" }],
+      messages: [{ message_uuid: "a" }],
     });
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "b" }, { messageUuid: "c" }],
+      messages: [{ message_uuid: "b" }, { message_uuid: "c" }],
     });
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "d" }],
+      messages: [{ message_uuid: "d" }],
     });
 
     const hotOps = queue
@@ -843,8 +859,8 @@ describe("RetryQueue", () => {
       .filter((o) => o.params.conversationId === "hot");
     expect(hotOps.length).toBe(1);
     expect(
-      (hotOps[0].params.messages as Array<{ messageUuid: string }>).map(
-        (m) => m.messageUuid,
+      (hotOps[0].params.messages as Array<{ message_uuid: string }>).map(
+        (m) => m.message_uuid,
       ),
     ).toEqual(["a", "b", "c", "d"]);
   });
@@ -857,7 +873,7 @@ describe("RetryQueue", () => {
       return true;
     });
 
-    queue.add("addMessage", { content: "test" });
+    queue.add("updateSessionId", { content: "test" });
 
     await new Promise((r) => setTimeout(r, 100));
     expect(attempts).toBe(1);
@@ -868,7 +884,7 @@ describe("RetryQueue", () => {
     expect(queue.getQueueSize()).toBe(0);
   });
 
-  it("splits a timed-out addMessages retry into smaller chunks instead of retrying the same payload forever", async () => {
+  it("splits a timed-out addPreparedMessages retry into smaller chunks instead of retrying the same payload forever", async () => {
     const q = new RetryQueue({
       initialDelayMs: 10,
       maxDelayMs: 50,
@@ -881,14 +897,16 @@ describe("RetryQueue", () => {
       attempts.push(len);
       if (len > 3)
         throw new Error(
-          `addMessages batch (${len} msgs) timed out after 60000ms`,
+          `addPreparedMessages batch (${len} msgs) timed out after 60000ms`,
         );
       return true;
     });
 
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: Array.from({ length: 6 }, (_, i) => ({ messageUuid: `m${i}` })),
+      messages: Array.from({ length: 6 }, (_, i) => ({
+        message_uuid: `m${i}`,
+      })),
     });
 
     await q.waitForCompletion(2000);
@@ -906,11 +924,11 @@ describe("RetryQueue", () => {
     const persistPath = path.join(dir, "retry-queue.json");
     try {
       const dupOp = (n: number) => ({
-        id: `addMessages-${n}`,
-        type: "addMessages",
+        id: `addPreparedMessages-${n}`,
+        type: "addPreparedMessages",
         params: {
           conversationId: "hot",
-          messages: [{ messageUuid: "a" }, { messageUuid: "b" }],
+          messages: [{ message_uuid: "a" }, { message_uuid: "b" }],
         },
         attempts: 0,
         nextRetryAt: Date.now(),
@@ -921,9 +939,9 @@ describe("RetryQueue", () => {
       const persisted = [
         ...Array.from({ length: 12 }, (_, i) => dupOp(i)),
         {
-          id: "addMessages-other",
-          type: "addMessages",
-          params: { conversationId: "cold", messages: [{ messageUuid: "z" }] },
+          id: "addPreparedMessages-other",
+          type: "addPreparedMessages",
+          params: { conversationId: "cold", messages: [{ message_uuid: "z" }] },
           attempts: 0,
           nextRetryAt: Date.now(),
           createdAt: Date.now(),
@@ -942,8 +960,8 @@ describe("RetryQueue", () => {
       const hotUuids = ops
         .filter((o) => o.params.conversationId === "hot")
         .flatMap((o) =>
-          (o.params.messages as Array<{ messageUuid: string }>).map(
-            (m) => m.messageUuid,
+          (o.params.messages as Array<{ message_uuid: string }>).map(
+            (m) => m.message_uuid,
           ),
         );
       expect(hotUuids.sort()).toEqual(["a", "b"]);
@@ -974,9 +992,9 @@ describe("RetryQueue", () => {
         persistDebounceMs: 20,
         onLog: () => {},
       });
-      q.add("addMessages", {
+      q.add("addPreparedMessages", {
         conversationId: "c1",
-        messages: [{ messageUuid: "a" }],
+        messages: [{ message_uuid: "a" }],
       });
 
       // Debounced: the enqueue does NOT write to disk synchronously.
@@ -1001,14 +1019,17 @@ describe("RetryQueue", () => {
     }
   });
 
-  it("compacts many persisted addMessages ops for one conversation on load", () => {
+  it("compacts many persisted addPreparedMessages ops for one conversation on load", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rq-compact-"));
     const persistPath = path.join(dir, "retry-queue.json");
     try {
       const persisted = Array.from({ length: 6 }, (_, i) => ({
-        id: `addMessages-${i}`,
-        type: "addMessages",
-        params: { conversationId: "hot", messages: [{ messageUuid: `m${i}` }] },
+        id: `addPreparedMessages-${i}`,
+        type: "addPreparedMessages",
+        params: {
+          conversationId: "hot",
+          messages: [{ message_uuid: `m${i}` }],
+        },
         attempts: 0,
         nextRetryAt: Date.now(),
         createdAt: Date.now() + i,
@@ -1021,8 +1042,8 @@ describe("RetryQueue", () => {
         .filter((o) => o.params.conversationId === "hot");
       expect(ops.length).toBe(1);
       expect(
-        (ops[0].params.messages as Array<{ messageUuid: string }>).map(
-          (m) => m.messageUuid,
+        (ops[0].params.messages as Array<{ message_uuid: string }>).map(
+          (m) => m.message_uuid,
         ),
       ).toEqual(["m0", "m1", "m2", "m3", "m4", "m5"]);
     } finally {
@@ -1041,8 +1062,8 @@ describe("RetryQueue", () => {
     const firstStarted = new Promise<void>((resolve) => {
       q.setExecutor(async (op) => {
         const uuids = (
-          op.params.messages as Array<{ messageUuid: string }>
-        ).map((m) => m.messageUuid);
+          op.params.messages as Array<{ message_uuid: string }>
+        ).map((m) => m.message_uuid);
         if (uuids[0] === "m1") {
           resolve();
           await new Promise<void>((r) => {
@@ -1053,19 +1074,19 @@ describe("RetryQueue", () => {
       });
     });
 
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "m1" }],
+      messages: [{ message_uuid: "m1" }],
     });
     await firstStarted;
 
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "m2" }],
+      messages: [{ message_uuid: "m2" }],
     });
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "m3" }],
+      messages: [{ message_uuid: "m3" }],
     });
 
     const hotOps = q
@@ -1074,14 +1095,14 @@ describe("RetryQueue", () => {
     expect(hotOps.length).toBe(2);
     const waiting = hotOps.find(
       (o) =>
-        !(o.params.messages as Array<{ messageUuid: string }>).some(
-          (m) => m.messageUuid === "m1",
+        !(o.params.messages as Array<{ message_uuid: string }>).some(
+          (m) => m.message_uuid === "m1",
         ),
     );
     expect(waiting).toBeDefined();
     expect(
-      (waiting!.params.messages as Array<{ messageUuid: string }>).map(
-        (m) => m.messageUuid,
+      (waiting!.params.messages as Array<{ message_uuid: string }>).map(
+        (m) => m.message_uuid,
       ),
     ).toEqual(["m2", "m3"]);
 
@@ -1103,16 +1124,16 @@ describe("RetryQueue", () => {
       const len = (op.params.messages as Array<unknown>).length;
       if (attempts === 1)
         throw new Error(
-          `addMessages batch (${len} msgs) timed out after 60000ms`,
+          `addPreparedMessages batch (${len} msgs) timed out after 60000ms`,
         );
       return false; // keep the reshaped queue around for inspection
     });
 
     const mk = (start: number) =>
-      Array.from({ length: 25 }, (_, i) => ({ messageUuid: `m${start + i}` }));
-    q.add("addMessages", { conversationId: "hot", messages: mk(0) });
-    q.add("addMessages", { conversationId: "hot", messages: mk(100) });
-    q.add("addMessages", { conversationId: "hot", messages: mk(200) });
+      Array.from({ length: 25 }, (_, i) => ({ message_uuid: `m${start + i}` }));
+    q.add("addPreparedMessages", { conversationId: "hot", messages: mk(0) });
+    q.add("addPreparedMessages", { conversationId: "hot", messages: mk(100) });
+    q.add("addPreparedMessages", { conversationId: "hot", messages: mk(200) });
 
     await new Promise((r) => setTimeout(r, 120));
 
@@ -1128,9 +1149,9 @@ describe("RetryQueue", () => {
 
   it("reports whether a conversation already has queued work", () => {
     expect(queue.hasPendingConversation("hot")).toBe(false);
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "hot",
-      messages: [{ messageUuid: "m1" }],
+      messages: [{ message_uuid: "m1" }],
     });
     expect(queue.hasPendingConversation("hot")).toBe(true);
     expect(queue.hasPendingConversation("cold")).toBe(false);
@@ -1147,7 +1168,7 @@ describe("RetryQueue", () => {
       ran++;
       return true;
     });
-    q.add("addMessage", { content: "test" });
+    q.add("updateSessionId", { content: "test" });
     expect(q.getPendingOperations()[0].nextRetryAt).toBeGreaterThan(Date.now());
     await until(() => ran === 1 && q.getQueueSize() === 0, 5_000);
     q.stop();
@@ -1163,14 +1184,14 @@ describe("RetryQueue", () => {
         persistPath,
         JSON.stringify([
           {
-            id: "addMessages-1",
-            type: "addMessages",
+            id: "addPreparedMessages-1",
+            type: "addPreparedMessages",
             params: {
               conversationId: "hot",
               messages: [
-                { messageUuid: "a" },
-                { messageUuid: "a" },
-                { messageUuid: "b" },
+                { message_uuid: "a" },
+                { message_uuid: "a" },
+                { message_uuid: "b" },
               ],
             },
             attempts: 0,
@@ -1183,9 +1204,9 @@ describe("RetryQueue", () => {
       const loaded = new RetryQueue({ persistPath, onLog: () => {} });
       const uuids = (
         loaded.getPendingOperations()[0].params.messages as Array<{
-          messageUuid: string;
+          message_uuid: string;
         }>
-      ).map((m) => m.messageUuid);
+      ).map((m) => m.message_uuid);
       expect(uuids).toEqual(["a", "b"]);
 
       const onDisk = JSON.parse(fs.readFileSync(persistPath, "utf-8"));
@@ -1212,12 +1233,12 @@ describe("RetryQueue", () => {
       onLog: () => {},
     });
     expect(snapshots).toBe(0);
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "c1",
-      messages: [{ messageUuid: "m1" }],
+      messages: [{ message_uuid: "m1" }],
     });
     expect(snapshots).toBe(1); // refreshed on the first enqueue, before any drain
-    q.add("addMessage", { conversationId: "c2", content: "x" });
+    q.add("updateSessionId", { conversationId: "c2", content: "x" });
     expect(snapshots).toBe(2);
     q.stop();
   });

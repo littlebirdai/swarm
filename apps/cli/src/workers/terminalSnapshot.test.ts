@@ -6,7 +6,12 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import type { ChildProcess } from "node:child_process";
-import { configureDaemonWorkers, closeDaemonWorkers } from "./bridge.js";
+import {
+  configureDaemonWorkers,
+  closeDaemonWorkers,
+  activeProbeWorker,
+  resetDaemonWorkersForTest,
+} from "./bridge.js";
 import { encodeFrame } from "./protocol.js";
 import {
   handleTerminalHttp,
@@ -14,42 +19,60 @@ import {
 } from "../terminal/terminalServer.js";
 test("actual terminal HTTP handler never awaits a probe and never turns a probe timeout into an empty fleet", async () => {
   let reply!: (failed?: boolean) => void;
-  const host = (await configureDaemonWorkers({
-    invocation: { command: "synthetic-private-worker", args: [] },
-    spawnChild() {
-      const child = Object.assign(new EventEmitter(), {
-        pid: 999999,
-        stdin: new PassThrough(),
-        stdout: new PassThrough(),
-        stderr: new PassThrough(),
-      });
-      child.stdin.on("data", (chunk) => {
-        const f = JSON.parse(chunk.toString());
-        expect(f.payload.operation).toBe("tmux");
-        expect(f.payload.args[0]).toBe("list-sessions");
-        reply = (failed = false) =>
-          child.stdout.write(
-            encodeFrame({
-              v: 1,
-              kind: "probe",
-              type: "result",
-              id: f.id,
-              operation: "read",
-              result: {
-                status: failed ? null : 0,
-                code: failed ? "ETIMEDOUT" : undefined,
-                signal: failed ? "SIGKILL" : null,
-                killed: failed,
-                stdout: failed ? "" : "cast-term-still-alive|1|0|sh|/tmp\n",
-                stderr: "",
-              },
-            }),
-          );
-      });
-      return child as unknown as ChildProcess;
+  await configureDaemonWorkers({
+    probe: {
+      invocation: { command: "synthetic-private-worker", args: [] },
+      spawnChild() {
+        const child = Object.assign(new EventEmitter(), {
+          pid: 999999,
+          stdin: new PassThrough(),
+          stdout: new PassThrough(),
+          stderr: new PassThrough(),
+        });
+        child.stdin.on("data", (chunk) => {
+          const f = JSON.parse(chunk.toString());
+          if (f.operation === "ping") {
+            queueMicrotask(() =>
+              child.stdout.write(
+                encodeFrame({
+                  v: 1,
+                  kind: "probe",
+                  type: "result",
+                  id: f.id,
+                  operation: "ping",
+                  result: "pong",
+                }),
+              ),
+            );
+            return;
+          }
+          expect(f.payload.operation).toBe("tmux");
+          expect(f.payload.args[0]).toBe("list-sessions");
+          reply = (failed = false) =>
+            child.stdout.write(
+              encodeFrame({
+                v: 1,
+                kind: "probe",
+                type: "result",
+                id: f.id,
+                operation: "read",
+                result: {
+                  status: failed ? null : 0,
+                  code: failed ? "ETIMEDOUT" : undefined,
+                  signal: failed ? "SIGKILL" : null,
+                  killed: failed,
+                  stdout: failed ? "" : "cast-term-still-alive|1|0|sh|/tmp\n",
+                  stderr: "",
+                },
+              }),
+            );
+        });
+        return child as unknown as ChildProcess;
+      },
+      killChild() {},
     },
-    killChild() {},
-  }))!;
+  });
+  const host = activeProbeWorker()!;
   // The preload's tmux dir is shared by every file a --parallel worker runs, and a
   // session server another file left there turns this listing into a fleet of them.
   const tmuxDir = fs.mkdtempSync(path.join(os.tmpdir(), "term-snap-"));
@@ -92,7 +115,8 @@ test("actual terminal HTTP handler never awaits a probe and never turns a probe 
     reply(true);
     await terminalSessionSnapshot.refresh();
   } finally {
-    closeDaemonWorkers();
+    await closeDaemonWorkers();
+    resetDaemonWorkersForTest();
     terminalSessionSnapshot.invalidate();
     await new Promise<void>((r) => server.close(() => r()));
     process.env.TMUX_TMPDIR = priorTmuxDir;

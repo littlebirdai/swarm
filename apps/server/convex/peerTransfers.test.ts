@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // The folder-transfer progress row: only the owner's running machine reports
 // it, strings stay bounded, done clears it, and Cancel round-trips to the
 // daemon's next report.
@@ -49,7 +50,7 @@ async function setup() {
       [owner, "there"],
       [other, "bos-mac"],
     ] as const) {
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: user,
         device_id,
         label: device_id,

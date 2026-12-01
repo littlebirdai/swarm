@@ -1,3 +1,8 @@
+import {
+  describeWorkerHealth,
+  readDegradedWorkers,
+  type WorkerHealthFields,
+} from "@codecast/machines/worker-health";
 // The words for each daemon health state, shared by the header chip and the
 // per-message delivery note so both surfaces tell the same story. `label` is
 // the short chip text; `detail` is a full sentence for a tooltip or a bubble
@@ -91,6 +96,14 @@ export function describeDaemonHealth(
         command: "cast status",
       };
     }
+    case "workers_degraded":
+      return {
+        colorVar: "--sol-orange",
+        label: "daemon workers degraded",
+        short: "workers degraded",
+        detail: describeWorkerHealth(health) ?? "",
+        command: "cast health",
+      };
     case "sync_stalled":
     case "syncing": {
       // Prefer the honest message count; fall back to logical ops for older
@@ -164,4 +177,8 @@ export function describeDeviceFreeze(row: {
     text: `frozen ${secs(hourMs)}/h${worst}${cause}`,
     colorVar: hourMs >= OVERLOADED_HOUR_MS ? "--sol-orange" : "--sol-text-dim",
   };
+}
+
+export function describeDeviceWorkers(row: WorkerHealthFields): string | null {
+  return describeWorkerHealth(readDegradedWorkers(row));
 }

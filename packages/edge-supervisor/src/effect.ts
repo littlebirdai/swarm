@@ -53,3 +53,28 @@ export {
   type WatchdogClocks,
   type WatchdogOptions,
 } from "./watchdog";
+export {
+  WorkerPool,
+  WorkerPoolError,
+  WorkerPoolLive,
+  type WorkerPoolOptions,
+  type WorkerPoolSubmitInput,
+  type WorkerPoolSubmitResult,
+  type WorkerThreadCallbacks,
+  type WorkerThreadFactory,
+  type WorkerThreadHandle,
+} from "./worker-pool";
+export {
+  createInitialWorkerPoolState,
+  DEFAULT_WORKER_POOL_CONFIG,
+  transitionWorkerPool,
+  type PoolJob,
+  type PoolStatus,
+  type WorkerPoolAction,
+  type WorkerPoolConfig,
+  type WorkerPoolEvent,
+  type WorkerPoolFailureReason,
+  type WorkerPoolState,
+  type WorkerSlotState,
+  type WorkerSlotStatus,
+} from "./worker-pool-state";

@@ -47,7 +47,10 @@ const SPLIT_COMPILED_BUILDS =
  * file from source. `workerEntries.test.ts` holds every `new Worker` in `src/`
  * to this list and compiles the same layout in miniature.
  */
-export const WORKER_ENTRIES = ["opencodeStorage.worker.ts"];
+export const WORKER_ENTRIES = [
+  "opencodeStorage.worker.ts",
+  "daemon-pool.worker.ts",
+];
 export function workerBuildArgs(
   srcDir: string,
   entries: string[] = WORKER_ENTRIES,

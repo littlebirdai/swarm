@@ -11,7 +11,7 @@ import { DAEMON_BUILD_ID } from "../daemonBuildId.js";
 import { execFileAsync, spawn } from "../proc.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import type { WorkerHost } from "../workers/host.js";
+import type { WorkerRequestHost } from "../daemon-pool-worker-host.js";
 import { percentile } from "./stats.js";
 import type {
   WorkerPids,
@@ -121,6 +121,7 @@ async function trial(root: string, mode: Mode, profile: Profile) {
   const {
     configureDaemonWorkers,
     closeDaemonWorkers,
+    activeProbeWorker,
     ingestWorkerHost,
     scanWorkerHost,
   } = await import("../workers/bridge.js");
@@ -228,16 +229,29 @@ async function trial(root: string, mode: Mode, profile: Profile) {
   const pendingMessages = {};
   const titles = {};
   const enabled = mode === "on";
-  let hosts: Record<string, WorkerHost | null> = {};
+  let hosts: Record<
+    string,
+    | Pick<WorkerRequestHost, "state">
+    | { state: { pid: number | null; generation: number; pending: number } }
+    | null
+    | undefined
+  > = {};
   const pids = () =>
     Object.fromEntries([
       ["daemon", process.pid],
       ...Object.entries(hosts).flatMap(([kind, host]) => {
         const pid = host?.state.pid;
         assert.equal(Boolean(pid), enabled, kind);
-        return pid ? [[kind, pid] as const] : [];
+        return pid && pid !== process.pid ? [[kind, pid] as const] : [];
       }),
     ]);
+  const generations = () =>
+    Object.fromEntries(
+      Object.entries(hosts).map(([kind, host]) => [
+        kind,
+        host?.state.generation ?? 0,
+      ]),
+    );
   const entry = path.join(import.meta.dir, "../main.ts");
   const probe = async () => {
     const { stdout } = await execFileAsync(
@@ -317,14 +331,8 @@ async function trial(root: string, mode: Mode, profile: Profile) {
   };
 
   try {
-    if (!enabled) closeDaemonWorkers();
-    const probeHost = !enabled
-      ? null
-      : await configureDaemonWorkers(
-          { invocation: workerInvocation("probe", process.execPath, entry) },
-          { invocation: workerInvocation("scan", process.execPath, entry) },
-          { invocation: workerInvocation("ingest", process.execPath, entry) },
-        );
+    if (enabled) await configureDaemonWorkers();
+    const probeHost = activeProbeWorker();
     hosts = {
       probe: probeHost,
       scan: scanWorkerHost(),
@@ -342,6 +350,7 @@ async function trial(root: string, mode: Mode, profile: Profile) {
     Bun.gc(true);
     await delay(250);
     const baseline = pids();
+    const baselineGenerations = generations();
     await phaseNotice({ phase: "idle", edge: "start", pids: baseline });
     await delay(2000);
     await phaseNotice({ phase: "idle", edge: "end" });
@@ -386,6 +395,7 @@ async function trial(root: string, mode: Mode, profile: Profile) {
       await phaseNotice({ phase: "load", edge: "end" });
     }
     assert.deepEqual(pids(), baseline);
+    assert.deepEqual(generations(), baselineGenerations);
     assert.equal(events.length, sessionsPerRound * rows * rounds);
     assert.equal(
       sessions.filter(({ ack }, i) => ack > (i === 0 ? 1 : 0)).length,
@@ -401,10 +411,11 @@ async function trial(root: string, mode: Mode, profile: Profile) {
       probes: probes - firstProbe,
     };
   } finally {
-    const children = Object.values(hosts).flatMap(
-      (host) => host?.state.pid ?? [],
-    );
-    closeDaemonWorkers();
+    const children = Object.values(hosts).flatMap((host) => {
+      const pid = host?.state.pid;
+      return pid && pid !== process.pid ? [pid] : [];
+    });
+    await closeDaemonWorkers();
     await pollUntil(
       () =>
         children.every((pid) => {

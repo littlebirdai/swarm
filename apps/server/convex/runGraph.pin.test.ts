@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Every run pins the graph it started on (ct-98653). A workflows row is one per
 // (user, slug), so two checkouts that push `change` (codecast's template and
 // union-mobile's line) rewrite one row all day. On 2026-11-21 Union's push of a
@@ -234,7 +235,7 @@ describe("two checkouts push the same slug, interleaved", () => {
   test("the run's agents are its graph's, even when another checkout pushes between its push and its start", async () => {
     const { t, owner, start } = await setup();
     await t.run((ctx) =>
-      ctx.db.insert("devices", {
+      insertDevice(ctx.db, {
         user_id: owner,
         device_id: "laptop",
         label: "laptop",

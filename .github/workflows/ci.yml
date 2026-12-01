@@ -52,6 +52,7 @@ jobs:
       run_test_mobile: ${{ steps.scope.outputs.run_test_mobile }}
       run_test_electron: ${{ steps.scope.outputs.run_test_electron }}
       run_test_models: ${{ steps.scope.outputs.run_test_models }}
+      run_test_cli_worker_windows: ${{ steps.scope.outputs.run_test_cli_worker_windows }}
       run_test_injection: ${{ steps.injection_scope.outputs.run_test_injection }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -660,6 +661,19 @@ jobs:
       - name: Check protocol models
         run: JAVA_HOME="$JAVA_HOME_17_X64" bun tests/models/run-models.ts --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
+  test-cli-worker-windows:
+    name: Daemon workers (Windows)
+    needs: [code_paths]
+    if: needs.code_paths.outputs.run_test_cli_worker_windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-bun
+      - name: Worker thread and probe tests
+        working-directory: apps/cli
+        run: bun test ./src/daemon-pool-worker-host-trace.test.ts ./src/workers/probe-parent-exit.test.ts ./src/workers/host.test.ts ./src/workers/protocol.test.ts ./src/workerEntries.test.ts
+
   # `cast computer` needs a Mac, a Swift toolchain and a real signed bundle, so
   # none of it can run on the ubuntu lanes above. ADVISORY on purpose: it is
   # outside `verify`, and `continue-on-error` keeps a red here from failing the
@@ -799,6 +813,7 @@ jobs:
       - test-mobile
       - test-electron
       - test-models
+      - test-cli-worker-windows
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -829,6 +844,8 @@ jobs:
           TEST_ELECTRON_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_electron }}
           TEST_MODELS: ${{ needs.test-models.result }}
           TEST_MODELS_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_models }}
+          TEST_CLI_WORKER_WINDOWS: ${{ needs.test-cli-worker-windows.result }}
+          TEST_CLI_WORKER_WINDOWS_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_cli_worker_windows }}
         run: |
           failed=0
           # The ungated jobs. If code_paths or ci-contract did not succeed, the
@@ -877,4 +894,5 @@ jobs:
           check_job test-mobile "$TEST_MOBILE" "$TEST_MOBILE_SHOULD_RUN"
           check_job test-electron "$TEST_ELECTRON" "$TEST_ELECTRON_SHOULD_RUN"
           check_job test-models "$TEST_MODELS" "$TEST_MODELS_SHOULD_RUN"
+          check_job test-cli-worker-windows "$TEST_CLI_WORKER_WINDOWS" "$TEST_CLI_WORKER_WINDOWS_SHOULD_RUN"
           exit "$failed"

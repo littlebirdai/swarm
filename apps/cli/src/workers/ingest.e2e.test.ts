@@ -59,7 +59,7 @@ test(
   () =>
     production(
       "f3-mutant-",
-      ["true", "mutant"],
+      ["false", "mutant"],
       async (run) => {
         const outcome = await settled(run);
         expect(outcome.ok).toBe(false);
@@ -70,25 +70,6 @@ test(
       { timeoutMs: 30_000 },
     ),
   loadScaledMs(40_000),
-);
-
-test(
-  "actual production adversarial transport and failure retry controls",
-  () =>
-    production(
-      "f3-adversarial-",
-      ["true", "adversarial"],
-      async (run) => {
-        const row = resultRow((await run).stdout);
-        expect(row.adversarial.checks.length).toBeGreaterThanOrEqual(12);
-        expect(row.parentParses).toBe(0);
-        expect(row.fallbackParses).toBeGreaterThan(0);
-        expect(row.adversarial.maxLoopDelayMs).toBeLessThan(1000);
-        console.log(JSON.stringify(row));
-      },
-      { timeoutMs: 90_000, maxBuffer: 3 * 1024 * 1024 },
-    ),
-  loadScaledMs(100_000),
 );
 
 for (const mode of ["custody", "custody-mutant", "retry-mutant"])

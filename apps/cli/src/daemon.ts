@@ -1,4 +1,11 @@
 #!/usr/bin/env node
+import { LiveTranscriptRetries } from "./live-transcript-retries.js";
+import { WorkerUnavailable } from "./workers/worker-errors.js";
+import {
+  workerHealthFields,
+  type WorkerHealth,
+  type WorkerHealthFields,
+} from "@codecast/machines/worker-health";
 import * as memoryParking from "./memory-parking.js";
 import {
   commandLogContext,
@@ -917,13 +924,14 @@ import {
 import {
   configureDaemonWorkers,
   closeDaemonWorkers,
+  exitDaemonWorkersSync,
+  observeDaemonWorkers,
+  refreshWorkerRedaction,
+  daemonWorkerHealth,
   daemonWorkersEnabled,
 } from "./workers/bridge.js";
-import {
-  collectScan,
-  visitScan,
-  scanCanFallback,
-} from "./workers/scanClient.js";
+import { mapMessageForSync, mapSyncRole } from "./workers/prepared-sync.js";
+import { collectScan, visitScan } from "./workers/scanClient.js";
 import { ScanCancelled, yieldScanBatch } from "./scanBatch.js";
 import { recentScan } from "./workers/scanJobs.js";
 import type { ScanJob, ScanRow } from "./workers/scanTypes.js";
@@ -2701,6 +2709,8 @@ interface PendingMessages {
 }
 
 interface DaemonState {
+  workerPoolHealth?: WorkerHealth;
+  probeHealth?: WorkerHealth;
   connected?: boolean;
   lastSyncTime?: number;
   pendingQueueSize?: number;
@@ -5941,16 +5951,11 @@ export function refreshLocalProjectRoots(): Promise<void> {
   const promise = (async () => {
     let roots: string[];
     if (daemonWorkersEnabled()) {
-      try {
-        const rows = await collectScan({ name: "roots", home, started });
-        roots = rows.map((r) => {
-          if (r.type !== "root") throw new Error("invalid root observation");
-          return r.path;
-        });
-      } catch (error) {
-        if (!scanCanFallback(error)) throw error;
-        roots = await enumerateLocalRootsAsync(home, started);
-      }
+      const rows = await collectScan({ name: "roots", home, started });
+      roots = rows.map((r) => {
+        if (r.type !== "root") throw new Error("invalid root observation");
+        return r.path;
+      });
     } else roots = await enumerateLocalRootsAsync(home, started);
     if (
       generation === localRootsGeneration &&
@@ -6102,26 +6107,29 @@ export function freezeBeatFields(freeze: LoopFreezeSummary): {
   };
 }
 
-async function syncHealthFields(): Promise<{
-  pending_sync_count: number;
-  oldest_pending_ms: number;
-  pending_sync_messages: number;
-  pending_sync_conversations: number;
-  // How long the sync has gone without completing anything. With the head's
-  // age this is what lets the web say "syncing" over a backlog that is
-  // draining and keep "stalled" for a queue that is stuck.
-  sync_no_progress_ms: number;
-  daemon_started_at: number;
-  loop_freeze_ms: number;
-  loop_freeze_1h_ms: number;
-  loop_freeze_max_ms: number;
-  loop_freeze_top: string;
-  boot_pacing_tier: BootPacingTier;
-  boot_pacing_reason: string;
-}> {
+async function syncHealthFields(): Promise<
+  WorkerHealthFields & {
+    pending_sync_count: number;
+    oldest_pending_ms: number;
+    pending_sync_messages: number;
+    pending_sync_conversations: number;
+    sync_no_progress_ms: number;
+    daemon_started_at: number;
+    loop_freeze_ms: number;
+    loop_freeze_1h_ms: number;
+    loop_freeze_max_ms: number;
+    loop_freeze_top: string;
+    boot_pacing_tier: BootPacingTier;
+    boot_pacing_reason: string;
+  }
+> {
   const { readStuckSyncs } = await import("./syncHealth.js");
   const health = retryQueueRef?.getHealth(readStuckSyncs());
   return {
+    ...workerHealthFields(
+      daemonWorkerHealth().pool,
+      daemonWorkerHealth().probe,
+    ),
     pending_sync_count: health?.pending ?? 0,
     oldest_pending_ms: health?.oldestPendingMs ?? 0,
     pending_sync_messages: health?.messages ?? 0,
@@ -10543,38 +10551,14 @@ export async function executeRetryOperation(
     return true;
   }
 
-  if (op.type === "addMessages") {
-    const params = op.params as {
-      conversationId: string;
-      messages: Array<{
-        messageUuid?: string;
-        role: "human" | "assistant" | "system";
-        content: string;
-        timestamp: number;
-        thinking?: string;
-        toolCalls?: any;
-        toolResults?: any;
-        images?: any;
-        subtype?: string;
-      }>;
-    };
-    // Offload any still-inline images to file storage before re-sending, then
-    // persist so the queue stops carrying raw base64 across attempts. Images
-    // are normally offloaded at enqueue (syncMessagesBatch), but when the
-    // upload mutation is failing (e.g. a backend write-path stall) the base64
-    // is kept inline and persisted. The first retry after recovery replaces it
-    // with a storageId reference once, instead of re-uploading the same bytes
-    // (and re-bloating retry-queue.json / dropped-operations.json) every time.
-    const hasInlineImage = params.messages.some(
-      (m) =>
-        Array.isArray(m.images) &&
-        m.images.some((i: any) => i?.data && !i?.storageId),
-    );
-    if (hasInlineImage) {
-      await deps.syncService.offloadImages(params.messages as any);
+  if (op.type === "addPreparedMessages") {
+    const params = op.params as Parameters<
+      SyncService["addPreparedMessages"]
+    >[0];
+    if (await deps.syncService.offloadWireImages(params.messages)) {
       deps.retryQueue.persistNow();
     }
-    await deps.syncService.addMessages({
+    await deps.syncService.addPreparedMessages({
       ...params,
       reconcileRemoteExisting: true,
     });
@@ -10582,37 +10566,6 @@ export async function executeRetryOperation(
     log(
       `Retry: Batch synced ${params.messages.length} messages for ${params.conversationId.slice(0, 12)}`,
     );
-    return true;
-  }
-
-  if (op.type === "addMessage") {
-    const params = op.params as {
-      conversationId: string;
-      messageUuid?: string;
-      role: "human" | "assistant" | "system";
-      content: string;
-      timestamp: number;
-      thinking?: string;
-      toolCalls?: Array<{
-        id: string;
-        name: string;
-        input: Record<string, unknown>;
-      }>;
-      toolResults?: Array<{
-        toolUseId: string;
-        content: string;
-        isError?: boolean;
-      }>;
-      images?: Array<{
-        mediaType: string;
-        data?: string;
-        localPath?: string;
-        storageId?: string;
-      }>;
-      subtype?: string;
-    };
-    await deps.syncService.addMessage(params);
-    deps.updateState();
     return true;
   }
 
@@ -10999,8 +10952,7 @@ export async function retainPendingTranscript(
     }
     const row: PendingMessages[string][number] = {
       ...msg,
-      role: mapRole(msg.role),
-      content: redactSecrets(msg.content),
+      role: mapSyncRole(msg.role),
       filePath,
       fileSize,
       ingestKey: record?.key,
@@ -11496,46 +11448,6 @@ export type RawMessage = {
 // now belongs to a different user (Convex returns "Unauthorized: can only add messages to
 // your own conversations"). Both mean: drop the cache, let createConversation re-resolve
 // by (session_id, current user_id). Retrying without re-resolving spins forever.
-function mapRole(role: string): "human" | "assistant" | "system" {
-  return role === "user" ? "human" : role === "system" ? "system" : "assistant";
-}
-
-function prepMessageForSync(msg: RawMessage): {
-  messageUuid?: string;
-  role: "human" | "assistant" | "system";
-  content: string;
-  timestamp: number;
-  thinking?: string;
-  toolCalls?: any;
-  toolResults?: any;
-  images?: any;
-  files?: any;
-  subtype?: string;
-  model?: string;
-  usage?: ParsedMessage["usage"];
-  apiMessageId?: string;
-  sourceUuid?: string;
-} {
-  return {
-    messageUuid: msg.uuid,
-    sourceUuid: (msg as ParsedMessage).sourceUuid,
-    role: mapRole(msg.role),
-    content: redactSecrets(msg.content),
-    timestamp: msg.timestamp,
-    thinking: msg.thinking,
-    toolCalls: msg.toolCalls,
-    toolResults: msg.toolResults,
-    images: msg.images,
-    files: msg.files,
-    subtype: msg.subtype,
-    model: msg.model,
-    // Token usage and the Claude message id ride to the server, which counts
-    // usage once per id (org-roles-standing.md T4).
-    usage: (msg as ParsedMessage).usage,
-    apiMessageId: (msg as ParsedMessage).apiMessageId,
-  };
-}
-
 // Codex's app-server streams only the AGENT's output items back to us; the prompt we send
 // via turn/start is never replayed (unlike Claude, whose JSONL echoes the user turn, so
 // parseSessionFile captures it). Left to the live stream alone a Codex conversation persists
@@ -11570,12 +11482,8 @@ async function syncMessagesBatch(
   authExpired: boolean;
   conversationNotFound: boolean;
   accepted: boolean;
+  retryFromSource: boolean;
 }> {
-  // Prepare + offload images ONCE. offloadImages mutates the prepared messages in
-  // place (raw base64 → storageId, or drops oversized images), so the same small
-  // array is reused for the send, the inline retry, and the retry-queue enqueue.
-  // Previously each of those re-ran messages.map(prepMessageForSync), so the queue
-  // persisted the full raw base64 and every retry re-uploaded the same image.
   let dispatchRefused = false;
   const guard = beforeBatch
     ? () => {
@@ -11587,8 +11495,21 @@ async function syncMessagesBatch(
         }
       }
     : undefined;
-  const prepared = messages.map(prepMessageForSync);
-  await syncService.offloadImages(prepared);
+  let prepared;
+  try {
+    prepared = await syncService.prepareForSync(
+      conversationId,
+      messages.map((message) => mapMessageForSync(message, false)),
+    );
+  } catch (error) {
+    log(`Batch preparation failed (${messages.length} msgs): ${String(error)}`);
+    return {
+      authExpired: error instanceof AuthExpiredError,
+      conversationNotFound: false,
+      accepted: false,
+      retryFromSource: true,
+    };
+  }
   guard?.();
   if (retryQueue.hasPendingConversation(conversationId)) {
     log(
@@ -11596,17 +11517,22 @@ async function syncMessagesBatch(
     );
     if (enqueueOnFailure)
       retryQueue.add(
-        "addMessages",
+        "addPreparedMessages",
         {
           conversationId,
           messages: prepared,
         },
         "conversation backlog already queued",
       );
-    return { authExpired: false, conversationNotFound: false, accepted: false };
+    return {
+      authExpired: false,
+      conversationNotFound: false,
+      accepted: false,
+      retryFromSource: false,
+    };
   }
   try {
-    const synced = await syncService.addMessages(
+    await syncService.addPreparedMessages(
       {
         conversationId,
         messages: prepared,
@@ -11617,7 +11543,12 @@ async function syncMessagesBatch(
     );
     onAccepted?.();
     resetAuthFailureCount();
-    return { authExpired: false, conversationNotFound: false, accepted: true };
+    return {
+      authExpired: false,
+      conversationNotFound: false,
+      accepted: true,
+      retryFromSource: false,
+    };
   } catch (err) {
     if (dispatchRefused) throw err;
     if (err instanceof AuthExpiredError) {
@@ -11626,6 +11557,7 @@ async function syncMessagesBatch(
           authExpired: true,
           conversationNotFound: false,
           accepted: false,
+          retryFromSource: false,
         };
       }
     }
@@ -11636,31 +11568,49 @@ async function syncMessagesBatch(
         authExpired: false,
         conversationNotFound: true,
         accepted: false,
+        retryFromSource: false,
       };
     }
 
-    // Hand the failed batch straight to the retry queue instead of burning a
-    // second full inline attempt here. The old inline retry slept 2s then ran
-    // another addMessages that could itself hit the 28s timeout — ~58s total
-    // holding this file's per-file InvalidateSync slot before the op even
-    // reached the queue, during which `cast status` and the live path saw
-    // nothing. The retry queue now drains fast (collapse-on-recovery), so it's
-    // the right owner of retries; a transient single blip just lands on the
-    // queue's short initial backoff (~seconds) instead of a sub-minute freeze.
     log(
       `Batch sync failed (${messages.length} msgs), queueing for retry: ${errMsg}`,
     );
     if (enqueueOnFailure)
       retryQueue.add(
-        "addMessages",
+        "addPreparedMessages",
         {
           conversationId,
           messages: prepared,
         },
         errMsg,
       );
-    return { authExpired: false, conversationNotFound: false, accepted: false };
+    return {
+      authExpired: false,
+      conversationNotFound: false,
+      accepted: false,
+      retryFromSource: false,
+    };
   }
+}
+
+const liveTranscriptRetries = new LiveTranscriptRetries(log);
+
+function syncLiveMessages(
+  messages: RawMessage[],
+  conversation: string,
+  service: SyncService,
+  retry: RetryQueue,
+  turn?: string,
+  onSettled?: () => void,
+) {
+  return liveTranscriptRetries.send({
+    conversation,
+    turn,
+    count: messages.length,
+    bytes: Buffer.byteLength(JSON.stringify(messages)),
+    send: () => syncMessagesBatch(messages, conversation, service, retry),
+    onSettled,
+  });
 }
 
 function readFileHead(filePath: string, maxBytes: number = 8192): string {
@@ -23203,12 +23153,7 @@ async function freshSessionObservation(
   };
   let rows: ScanRow[];
   if (daemonWorkersEnabled()) {
-    try {
-      rows = await collectScan(job);
-    } catch (error) {
-      if (!scanCanFallback(error)) throw error;
-      rows = await recentScan(job);
-    }
+    rows = await collectScan(job);
   } else rows = await recentScan(job);
   if (
     home !== (process.env.HOME || "") ||
@@ -24002,20 +23947,18 @@ async function syncAppServerTurnMessagesIfChanged(
       if (!current) return;
       const signature = buildAppServerProgressSignature(messages);
       if (current.lastSyncedSignature === signature) return;
-      const batchResult = await syncMessagesBatch(
+      await syncLiveMessages(
         messages,
         conversationId,
         syncService,
         retryQueue,
+        turnId,
+        () => {
+          current.lastSyncedSignature = signature;
+          syncStats.messagesSynced += messages.length;
+          syncStats.sessionsActive.add(threadIdForLog);
+        },
       );
-      if (!batchResult.authExpired && !batchResult.conversationNotFound) {
-        current.lastSyncedSignature = signature;
-        syncStats.messagesSynced += messages.length;
-        syncStats.sessionsActive.add(threadIdForLog);
-        log(
-          `[codex-app-server] live synced ${messages.length} messages for thread ${threadIdForLog}`,
-        );
-      }
     });
   const marker = run.then(
     () => undefined,
@@ -33144,7 +33087,7 @@ async function deliverMessageIntoSession(
         });
         markTurnStarted(appServerThreadId, Date.now());
         if (retryQueueRef) {
-          await syncMessagesBatch(
+          await syncLiveMessages(
             [userTurn],
             conversationId,
             syncService,
@@ -35544,16 +35487,7 @@ export async function findStaleCursorSessions(
       .map(([file]) => file);
     for (let i = 0; i < changed.length; i += 128) {
       const paths = changed.slice(i, i + 128);
-      let rows: ScanRow[];
-      try {
-        rows = await collectScan({ name: "cursorDatabases", paths });
-      } catch (error) {
-        if (!scanCanFallback(error)) throw error;
-        const { observeCursorDatabase } =
-          await import("./workers/cursorObservation.js");
-        rows = [];
-        for (const file of paths) rows.push(await observeCursorDatabase(file));
-      }
+      const rows = await collectScan({ name: "cursorDatabases", paths });
       for (const row of rows) {
         if (row.type === "cursorError") continue;
         if (row.type !== "cursorDb")
@@ -37320,21 +37254,20 @@ function startWatchdog(deps: WatchdogDependencies): NodeJS.Timeout {
       const WATCHDOG_CONCURRENCY = bootPacingNow().watchdogSyncConcurrency;
       const WATCHDOG_MAX_STALE_PER_TYPE = 200;
 
-      const staleClaudeFiles = (await findStaleSessionFiles()).slice(
-        0,
-        WATCHDOG_MAX_STALE_PER_TYPE,
+      const find = async <T>(finder: () => Promise<T[]>): Promise<T[]> => {
+        try {
+          return (await finder()).slice(0, WATCHDOG_MAX_STALE_PER_TYPE);
+        } catch (error) {
+          if (!(error instanceof WorkerUnavailable)) throw error;
+          return [];
+        }
+      };
+      const staleClaudeFiles = await find(findStaleSessionFiles);
+      const staleCodexFiles = await find(findStaleCodexSessionFiles);
+      const staleCursorSessions = await find(findStaleCursorSessions);
+      const staleCursorTranscriptFiles = await find(
+        findStaleCursorTranscriptFiles,
       );
-      const staleCodexFiles = (await findStaleCodexSessionFiles()).slice(
-        0,
-        WATCHDOG_MAX_STALE_PER_TYPE,
-      );
-      const staleCursorSessions = (await findStaleCursorSessions()).slice(
-        0,
-        WATCHDOG_MAX_STALE_PER_TYPE,
-      );
-      const staleCursorTranscriptFiles = (
-        await findStaleCursorTranscriptFiles()
-      ).slice(0, WATCHDOG_MAX_STALE_PER_TYPE);
       const totalStale =
         staleClaudeFiles.length +
         staleCodexFiles.length +
@@ -37610,7 +37543,7 @@ async function main(): Promise<void> {
   // Skip self-respawn when running under launchd (KeepAlive handles restarts).
   const underLaunchd = isManagedByLaunchd();
   process.on("exit", (code) => {
-    closeDaemonWorkers();
+    exitDaemonWorkersSync();
     // Reap the opencode serve sidecar on EVERY exit path (crash, self-update respawn,
     // fatal, hard-exit timer) — it isn't spawned detached, but process.exit doesn't
     // kill it either, so without this a dying daemon orphans a live unauthenticated
@@ -37756,7 +37689,6 @@ async function main(): Promise<void> {
   const isRestart = process.env.CODECAST_RESTART === "1";
   const startMsg = `v${daemonVersion} PID=${process.pid}${isRestart ? " (restart after update)" : ""}${crashRecoveryInfo}`;
   logLifecycle("daemon_start", startMsg);
-  void primeSessionFileIndexAtBoot(); // warm the transcript index off the loop before the first lookup
   sendLogImmediate("info", `[LIFECYCLE] daemon_start: ${startMsg}`, {
     error_code: "daemon_start",
   });
@@ -37813,14 +37745,6 @@ async function main(): Promise<void> {
 
   const { config, convexUrl } = await waitForConfig();
   activeConfig = config;
-  // Not awaited (nothing may delay the listener below); caught because a host that cannot start leaves the in-process paths working.
-  void configureDaemonWorkers().catch((err) =>
-    logError(
-      "daemon workers failed to start; continuing without them",
-      err as Error,
-    ),
-  );
-
   log(`User ID: ${config.user_id}`);
   pendingAccountClaimUser = previousAccountToClaim(
     readDeviceAccountStamp(CONFIG_DIR),
@@ -37851,9 +37775,32 @@ async function main(): Promise<void> {
     userId: config.user_id,
   });
   syncServiceRef = syncService;
+  hookServer = startHookServer();
   // Before any transcript is read: redactSecrets replaces this machine's real
   // secret values from here on (known-value-redaction.ts).
+  liveTranscriptRetries.start();
+  let primedWorkerIndex = false;
+  const workerActive = Promise.withResolvers<void>();
+  const afterWorkerActivation = (start: () => unknown) =>
+    workerActive.promise.then(() => {
+      if (!shutdownRun) return start();
+    });
+  observeDaemonWorkers({
+    onActive: () => {
+      workerActive.resolve();
+      liveTranscriptRetries.retry();
+      if (!primedWorkerIndex)
+        void primeSessionFileIndexAtBoot().then(() => {
+          primedWorkerIndex = sessionFileIndexReady;
+        });
+    },
+    onHealth: (side, health) => saveDaemonState({ [side]: health }),
+    log,
+  });
   startKnownValueRedaction({
+    onSnapshot: (values) => {
+      void refreshWorkerRedaction(values);
+    },
     home: process.env.HOME || require("os").homedir(),
     configDir: CONFIG_DIR,
     env: () => process.env,
@@ -37880,16 +37827,11 @@ async function main(): Promise<void> {
     }),
     log,
   });
-  resumeStartedSessionDiscovery();
+  void configureDaemonWorkers().catch((error) =>
+    logError("worker configuration failed", error),
+  );
+  void afterWorkerActivation(resumeStartedSessionDiscovery);
 
-  // Listen NOW, before the forced update check, the warm restart scan and the
-  // skills sweep. Everything between daemon_start and this line used to be
-  // boot blackout: the terminal panel, the vault, the browser watch and the
-  // health probe were all unreachable, and every hook status fell back to a
-  // polled file. Config and the sync service exist by here, which is all the
-  // routes attached below need; /hook/status answers 503 until its handler
-  // registers at the end of boot (setHookStatusSink).
-  hookServer = startHookServer();
   const stopTerminalTyping = startDaemonTerminalTyping(
     convexUrl,
     config.auth_token,
@@ -37915,7 +37857,8 @@ async function main(): Promise<void> {
   const shutdown = (exitCode = 0) => (shutdownRun ??= runShutdown(exitCode));
   const runShutdown = async (exitCode: number) => {
     const terminalTypingStopped = stopTerminalTyping?.();
-    closeDaemonWorkers();
+    liveTranscriptRetries.close();
+    await closeDaemonWorkers();
     stopEvalsBridge();
     void mirrorProcess
       ?.stop()
@@ -38875,13 +38818,16 @@ async function main(): Promise<void> {
       }
     } catch {}
   };
-  setImmediate(() => {
-    void syncStartupSkills().catch((err) =>
-      logError(
-        "Startup skills scan failed",
-        err instanceof Error ? err : new Error(String(err)),
-      ),
-    );
+  void afterWorkerActivation(() => {
+    setImmediate(() => {
+      if (shutdownRun) return;
+      void syncStartupSkills().catch((err) =>
+        logError(
+          "Startup skills scan failed",
+          err instanceof Error ? err : new Error(String(err)),
+        ),
+      );
+    });
   });
 
   const retryQueue = new RetryQueue({
@@ -39330,7 +39276,7 @@ async function main(): Promise<void> {
     logError("Watcher error", error);
   });
 
-  watcher.start();
+  void afterWorkerActivation(() => watcher.start());
 
   claudeCloudRef = new ClaudeCloudWatcher({
     resolveRepoDir: resolveLocalRepoFor,
@@ -40949,110 +40895,115 @@ async function main(): Promise<void> {
   };
 
   // Run startup scan in background (don't block daemon startup)
-  syncUnsyncedFiles("Startup scan")
-    .then(runHistoryImport)
-    .then(async () => {
-      // Backfill: detect unlinked plan handoff children.
-      //
-      // Iterates FILES (one readdir per project dir), not cache entries: the old
-      // shape re-listed the projects dir and existsSync-probed every dir for each
-      // of ~14k cached sessions, then head-read nearly every transcript — hundreds
-      // of thousands of synchronous FS calls that pinned the event loop ~8s per
-      // boot (and 30s+ under load), which is what starved message delivery on
-      // 2026-08-15. A handoff prompt is the child's FIRST user message, so only
-      // recently-modified transcripts can still need linking — old ones were
-      // linked when first seen or never will be. All FS via fs.promises, with a
-      // yield per directory, so the loop stays responsive throughout.
-      const claudeProjectsDir = path.join(
-        process.env.HOME || "",
-        ".claude",
-        "projects",
-      );
-      const HANDOFF_BACKFILL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-      const cutoffMs = Date.now() - HANDOFF_BACKFILL_WINDOW_MS;
-      let linked = 0;
-      const alreadyLinked = new Set(planHandoffChildren.values());
-      const examined = new Set<string>();
-      let projDirs: string[] = [];
-      try {
-        projDirs = await fs.promises.readdir(claudeProjectsDir);
-      } catch {}
-      for (const dir of projDirs) {
-        let entries: string[] = [];
+  void afterWorkerActivation(() =>
+    syncUnsyncedFiles("Startup scan")
+      .then(runHistoryImport)
+      .then(async () => {
+        // Backfill: detect unlinked plan handoff children.
+        //
+        // Iterates FILES (one readdir per project dir), not cache entries: the old
+        // shape re-listed the projects dir and existsSync-probed every dir for each
+        // of ~14k cached sessions, then head-read nearly every transcript — hundreds
+        // of thousands of synchronous FS calls that pinned the event loop ~8s per
+        // boot (and 30s+ under load), which is what starved message delivery on
+        // 2026-08-15. A handoff prompt is the child's FIRST user message, so only
+        // recently-modified transcripts can still need linking — old ones were
+        // linked when first seen or never will be. All FS via fs.promises, with a
+        // yield per directory, so the loop stays responsive throughout.
+        const claudeProjectsDir = path.join(
+          process.env.HOME || "",
+          ".claude",
+          "projects",
+        );
+        const HANDOFF_BACKFILL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+        const cutoffMs = Date.now() - HANDOFF_BACKFILL_WINDOW_MS;
+        let linked = 0;
+        const alreadyLinked = new Set(planHandoffChildren.values());
+        const examined = new Set<string>();
+        let projDirs: string[] = [];
         try {
-          entries = await fs.promises.readdir(
-            path.join(claudeProjectsDir, dir),
-          );
-        } catch {
-          continue;
-        }
-        for (const entry of entries) {
-          if (!entry.endsWith(".jsonl")) continue;
-          const childSessionId = entry.slice(0, -".jsonl".length);
-          if (examined.has(childSessionId)) continue;
-          const childConvId = conversationCache[childSessionId];
-          if (!childConvId || alreadyLinked.has(childConvId)) continue;
-          const fp = path.join(claudeProjectsDir, dir, entry);
+          projDirs = await fs.promises.readdir(claudeProjectsDir);
+        } catch {}
+        for (const dir of projDirs) {
+          let entries: string[] = [];
           try {
-            const st = await fs.promises.stat(fp);
-            if (st.mtimeMs < cutoffMs) continue;
+            entries = await fs.promises.readdir(
+              path.join(claudeProjectsDir, dir),
+            );
           } catch {
             continue;
           }
-          examined.add(childSessionId);
-          try {
-            const headContent = readFileHeadLines(fp, 16, 1024 * 1024);
-            const msgs = parseSessionFile(headContent);
-            const userMsgs = msgs.filter((m) => m.role === "user").slice(0, 3);
-            for (const msg of userMsgs) {
-              if (!msg.content) continue;
-              const parentSessionId = handoffParentSessionId(
-                msg.content,
-                childSessionId,
-              );
-              if (parentSessionId !== null) {
-                if (parentSessionId) {
-                  const parentConvId = conversationCache[parentSessionId];
-                  if (
-                    parentConvId &&
-                    linkPlanHandoffChild(
-                      planHandoffChildren,
-                      parentConvId,
-                      childConvId,
-                    )
-                  ) {
-                    try {
-                      await syncService.linkPlanHandoff(
+          for (const entry of entries) {
+            if (!entry.endsWith(".jsonl")) continue;
+            const childSessionId = entry.slice(0, -".jsonl".length);
+            if (examined.has(childSessionId)) continue;
+            const childConvId = conversationCache[childSessionId];
+            if (!childConvId || alreadyLinked.has(childConvId)) continue;
+            const fp = path.join(claudeProjectsDir, dir, entry);
+            try {
+              const st = await fs.promises.stat(fp);
+              if (st.mtimeMs < cutoffMs) continue;
+            } catch {
+              continue;
+            }
+            examined.add(childSessionId);
+            try {
+              const headContent = readFileHeadLines(fp, 16, 1024 * 1024);
+              const msgs = parseSessionFile(headContent);
+              const userMsgs = msgs
+                .filter((m) => m.role === "user")
+                .slice(0, 3);
+              for (const msg of userMsgs) {
+                if (!msg.content) continue;
+                const parentSessionId = handoffParentSessionId(
+                  msg.content,
+                  childSessionId,
+                );
+                if (parentSessionId !== null) {
+                  if (parentSessionId) {
+                    const parentConvId = conversationCache[parentSessionId];
+                    if (
+                      parentConvId &&
+                      linkPlanHandoffChild(
+                        planHandoffChildren,
                         parentConvId,
                         childConvId,
-                      );
-                      linked++;
-                      log(
-                        `Backfill: linked plan handoff ${childSessionId.slice(0, 8)} -> parent ${parentSessionId.slice(0, 8)}`,
-                      );
-                    } catch (err) {
-                      log(
-                        `Backfill: failed to link ${childSessionId.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`,
-                      );
+                      )
+                    ) {
+                      try {
+                        await syncService.linkPlanHandoff(
+                          parentConvId,
+                          childConvId,
+                        );
+                        linked++;
+                        log(
+                          `Backfill: linked plan handoff ${childSessionId.slice(0, 8)} -> parent ${parentSessionId.slice(0, 8)}`,
+                        );
+                      } catch (err) {
+                        log(
+                          `Backfill: failed to link ${childSessionId.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`,
+                        );
+                      }
                     }
                   }
+                  break;
                 }
-                break;
               }
-            }
-          } catch {}
+            } catch {}
+          }
+          // One yield per directory keeps the backfill from monopolizing the loop.
+          await new Promise<void>((resolve) => setImmediate(resolve));
         }
-        // One yield per directory keeps the backfill from monopolizing the loop.
-        await new Promise<void>((resolve) => setImmediate(resolve));
-      }
-      if (linked > 0) log(`Backfill: linked ${linked} plan handoff session(s)`);
-    })
-    .catch((err) => {
-      logError(
-        "Startup scan failed",
-        err instanceof Error ? err : new Error(String(err)),
-      );
-    });
+        if (linked > 0)
+          log(`Backfill: linked ${linked} plan handoff session(s)`);
+      })
+      .catch((err) => {
+        logError(
+          "Startup scan failed",
+          err instanceof Error ? err : new Error(String(err)),
+        );
+      }),
+  );
 
   turnClaimRecovery = makeTurnClaimRecovery(syncService);
   // The first pass waits for what the previous daemon left on disk: the
@@ -41125,7 +41076,7 @@ async function main(): Promise<void> {
         if (process.platform === "darwin" && probe === "ok") {
           saveDaemonState({ cursorAccess: "granted" });
         }
-        cursorWatcher.start();
+        void afterWorkerActivation(() => cursorWatcher.start());
       }
     })();
   } else if (
@@ -41153,7 +41104,7 @@ async function main(): Promise<void> {
   });
 
   if (config.cursor_sync !== "off") {
-    cursorTranscriptWatcher.start();
+    void afterWorkerActivation(() => cursorTranscriptWatcher.start());
   }
 
   const pendingCloudGit = new Map<string, CloudAgentGit>();
@@ -41185,60 +41136,62 @@ async function main(): Promise<void> {
         );
       });
   };
-  cloudAgents.startWatchers({
-    syncSetting: (field) => {
-      const value = (activeConfig as Record<string, unknown> | null)?.[field];
-      return typeof value === "boolean" ? value : undefined;
-    },
-    resolveRepoDir: resolveLocalRepoFor,
-    log,
-    onTranscript: (spec, event) => {
-      const client =
-        spec.agentType !== "claude" &&
-        (INGEST_CLIENTS as readonly string[]).includes(spec.agentType)
-          ? (spec.agentType as CloudMirrorSource["mirror"])
-          : null;
-      if (!client) {
-        log(
-          `${cloudAgentLogTag({ spec })} no ingest for agent type ${spec.agentType}: its mirror is written but never synced`,
-        );
-        return;
-      }
-      void ingestLifecycle.service
-        ?.handleTranscriptFileEvent(
-          event,
-          spec.label,
-          client,
-          async () =>
-            (await readMetaJson(path.dirname(event.filePath)))?.cwd ?? null,
-          async () => {
-            await processTranscriptDeltaSession(
-              { mirror: client },
-              event.filePath,
-              event.sessionId,
-              syncService,
-              config.user_id!,
-              config.team_id,
-              conversationCache,
-              retryQueue,
-              pendingMessages,
-              updateState,
-            );
-            applyCloudGit(event.sessionId);
-          },
-        )
-        .catch((error) =>
-          logError(
-            `${spec.label} mirror event failed (${event.filePath})`,
-            error,
-          ),
-        );
-    },
-    onGit: (git) => {
-      pendingCloudGit.set(git.agentId, git);
-      applyCloudGit(git.agentId);
-    },
-  });
+  void afterWorkerActivation(() =>
+    cloudAgents.startWatchers({
+      syncSetting: (field) => {
+        const value = (activeConfig as Record<string, unknown> | null)?.[field];
+        return typeof value === "boolean" ? value : undefined;
+      },
+      resolveRepoDir: resolveLocalRepoFor,
+      log,
+      onTranscript: (spec, event) => {
+        const client =
+          spec.agentType !== "claude" &&
+          (INGEST_CLIENTS as readonly string[]).includes(spec.agentType)
+            ? (spec.agentType as CloudMirrorSource["mirror"])
+            : null;
+        if (!client) {
+          log(
+            `${cloudAgentLogTag({ spec })} no ingest for agent type ${spec.agentType}: its mirror is written but never synced`,
+          );
+          return;
+        }
+        void ingestLifecycle.service
+          ?.handleTranscriptFileEvent(
+            event,
+            spec.label,
+            client,
+            async () =>
+              (await readMetaJson(path.dirname(event.filePath)))?.cwd ?? null,
+            async () => {
+              await processTranscriptDeltaSession(
+                { mirror: client },
+                event.filePath,
+                event.sessionId,
+                syncService,
+                config.user_id!,
+                config.team_id,
+                conversationCache,
+                retryQueue,
+                pendingMessages,
+                updateState,
+              );
+              applyCloudGit(event.sessionId);
+            },
+          )
+          .catch((error) =>
+            logError(
+              `${spec.label} mirror event failed (${event.filePath})`,
+              error,
+            ),
+          );
+      },
+      onGit: (git) => {
+        pendingCloudGit.set(git.agentId, git);
+        applyCloudGit(git.agentId);
+      },
+    }),
+  );
 
   const { onApprovalRequested, ...promptHandlers } = codexPromptHandlers(
     syncService,
@@ -41533,7 +41486,7 @@ async function main(): Promise<void> {
       mapCodexAppServerThreadStatusToAgentStatus,
       sendAgentStatus,
       trackTmuxSpawns,
-      syncMessagesBatch,
+      syncMessagesBatch: syncLiveMessages,
     },
     tmux: {
       sizeArgs: TMUX_SIZE_ARGS,
@@ -43020,6 +42973,7 @@ export async function runWatchdog(): Promise<void> {
   let commands: Array<{ id: string; command: string }> = [];
   let minCliVersion: string | undefined;
   try {
+    const workerState = readDaemonState({ fresh: true });
     const response = await fetch(`${siteUrl}/cli/heartbeat`, {
       method: "POST",
       signal: AbortSignal.timeout(10_000),
@@ -43030,6 +42984,10 @@ export async function runWatchdog(): Promise<void> {
         platform: process.platform,
         pid: 0,
         autostart_enabled: true,
+        ...workerHealthFields(
+          workerState.workerPoolHealth,
+          workerState.probeHealth,
+        ),
       }),
     });
     if (response.ok) {

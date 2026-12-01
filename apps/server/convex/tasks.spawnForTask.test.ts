@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -38,7 +39,7 @@ async function setup(legacyHost = false) {
       team_id: team,
       created_at: T0,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: owner,
       device_id: "dev_linux",
       ...(legacyHost
@@ -48,7 +49,7 @@ async function setup(legacyHost = false) {
       platform: "linux",
       last_seen: legacyHost ? Date.now() : T0,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: owner,
       device_id: "dev_mac",
       ...(legacyHost ? { is_remote: true } : {}),
@@ -61,7 +62,7 @@ async function setup(legacyHost = false) {
       is_bot: true,
       team_id: team,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: bot,
       device_id: "dev_team_box",
       label: "Linux - shared",
@@ -256,7 +257,7 @@ describe("spawnForTask", () => {
         .first();
       await ctx.db.patch(mac!._id, { local_project_roots: [CHECKOUT] } as any);
       const owner = mac!.user_id;
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: owner,
         device_id: "dev_cloud",
         label: "Cloud Linux",
@@ -459,7 +460,7 @@ describe("cliUpdateSource spawn defaults", () => {
           created_at: T0,
           last_used_at: T0,
         } as any);
-        await ctx.db.insert("devices", {
+        await insertDevice(ctx.db, {
           user_id: member,
           device_id: "dev_member",
           label: "Member laptop",

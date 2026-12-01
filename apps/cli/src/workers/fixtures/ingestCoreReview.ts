@@ -131,11 +131,23 @@ export async function coreReview(f: any) {
     },
     query: async () => [],
   };
-  const realAdd = service.addMessages.bind(service);
+  const realAdd = service.addPreparedMessages.bind(service);
   const sync: any = new Proxy(
     {
+      prepareForSync: service.prepareForSync.bind(service),
+      addMessages: async (params: any, options: any) =>
+        sync.addPreparedMessages(
+          {
+            ...params,
+            messages: await service.prepareForSync(
+              params.conversationId,
+              params.messages,
+            ),
+          },
+          options,
+        ),
       offloadImages: service.offloadImages.bind(service),
-      addMessages: (params: any, options: any) => {
+      addPreparedMessages: (params: any, options: any) => {
         console.error(
           "F3_CORE_SERVICE_INVOKE " +
             JSON.stringify({
@@ -434,7 +446,7 @@ export async function coreReview(f: any) {
         });
       const lock = service.withConversationLock.bind(service),
         throttle = service.throttle.bind(service),
-        offload = sync.offloadImages;
+        offload = service.offloadImages.bind(service);
       const queueBefore = operations.length,
         writeBefore = writes.length;
       let deadline: any;
@@ -455,7 +467,7 @@ export async function coreReview(f: any) {
         };
       }
       if (kind === "backlog") {
-        sync.offloadImages = async (p: any) => {
+        service.offloadImages = async (p: any) => {
           await offload(p);
           deadline = currentTranscriptDeadline();
           entered();
@@ -474,7 +486,7 @@ export async function coreReview(f: any) {
       const outcome = await active;
       service.withConversationLock = lock;
       service.throttle = throttle;
-      sync.offloadImages = offload;
+      service.offloadImages = offload;
       queue.hasPendingConversation = () => false;
       assert.ok(outcome.error);
       assert.equal(writes.length, writeBefore);
@@ -527,7 +539,7 @@ export async function coreReview(f: any) {
     const queueBefore = operations.length;
     await assert.rejects(run(network, networkId));
     assert.equal(operations.length, queueBefore + 1);
-    assert.equal(operations.at(-1).type, "addMessages");
+    assert.equal(operations.at(-1).type, "addPreparedMessages");
     failSecond = false;
   }
   if (!selected || selected === "c4") {

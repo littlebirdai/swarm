@@ -4,9 +4,9 @@ import {
   IngestDeadlineExceeded,
   IngestCancelled,
 } from "./ingestDeadline.js";
-import { validIngestPage, type IngestJob } from "./ingestTypes.js";
+import type { IngestJob } from "./ingestTypes.js";
 import { validateIngestResult } from "./ingestValidation.js";
-import { IngestAssembler, ingestTokenPages } from "./ingestTransport.js";
+import { decodeWorkerBody, encodeWorkerBody } from "./pool-wire.js";
 import { extractCodexSessionMetadata } from "../codexSessionMeta.js";
 
 const job: IngestJob = {
@@ -134,25 +134,6 @@ test("one monotonic budget shrinks with every operation and refuses late complet
     deadline.dispose();
   }
 });
-test("cancellation is distinct from expiry and empty final pages remain valid", () => {
-  const controller = new AbortController(),
-    deadline = new IngestDeadline(100, controller.signal);
-  try {
-    controller.abort();
-    expect(() => deadline.check()).toThrow(IngestCancelled);
-  } finally {
-    deadline.dispose();
-  }
-  const page = {
-    cursor: "cursor",
-    generation: "generation",
-    sequence: 0,
-    tokens: [],
-    done: false,
-  };
-  expect(validIngestPage(page)).toBe(false);
-  expect(validIngestPage({ ...page, done: true })).toBe(true);
-});
 test("shared schema enforces client counts, signatures, metadata and nested record types", async () => {
   await expect(validateIngestResult(result(), job)).resolves.toEqual(result());
   for (const mutate of [
@@ -265,13 +246,10 @@ test("local validation and transported validation refuse the same excessive nest
   for (let i = 0; i < 130; i++) input = { nested: input };
   value.messages[0].toolCalls = [{ id: "call", name: "tool", input }];
   await expect(validateIngestResult(value, job)).rejects.toThrow("nesting");
-  const assembler = new IngestAssembler();
-  await expect(
-    (async () => {
-      for await (const page of ingestTokenPages(value)) assembler.push(page);
-      return assembler.finish();
-    })(),
-  ).rejects.toThrow("nesting");
+  const transported = decodeWorkerBody(encodeWorkerBody(value));
+  await expect(validateIngestResult(transported, job)).rejects.toThrow(
+    "nesting",
+  );
 });
 test("schema validation yields and refuses a deadline expiring during validation", async () => {
   let now = 0;

@@ -1,24 +1,17 @@
 import fs from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { ingestWorkerHost } from "./bridge.js";
-import { WorkerUnavailable } from "./host.js";
 import { yieldScanBatch } from "../scanBatch.js";
-import { IngestAssembler, ingestRetainedWeight } from "./ingestTransport.js";
+import { ingestRetainedWeight } from "./ingestTransport.js";
 import {
-  readIngestJob,
   ingestIdentity,
   sameIngestFile,
   samePersistedFile,
   sameIngestSnapshot,
   ingestWalIdentity,
   sameIngestWal,
-} from "./ingest-jobs.js";
-import {
-  validIngestPage,
-  type IngestJob,
-  type IngestPage,
-  type IngestResult,
-} from "./ingestTypes.js";
+} from "./ingest-identity.js";
+import type { IngestJob, IngestResult } from "./ingestTypes.js";
 import { validateIngestResult } from "./ingestValidation.js";
 import {
   IngestDeadline,
@@ -36,8 +29,8 @@ export {
   samePersistedFile,
   sameIngestSnapshot,
 };
-let activeIngestCursors = 0;
-const ingestCursorWaiters = new Set<() => void>();
+let activeIngestReads = 0;
+const ingestReadWaiters = new Set<() => void>();
 const ingestSources = new WeakMap<object, IngestJob>();
 export const ingestSource = (result: object): Readonly<IngestJob> | undefined =>
   ingestSources.get(result);
@@ -187,47 +180,42 @@ export async function readTranscriptIngest(
     if (host && (host.state.closed || ingestWorkerHost() !== host))
       throw new IngestCancelled("ingest stopped");
   };
-  let cursor: string | undefined,
-    sequence = 0,
-    closeSequence = 0,
-    hostGeneration: number | undefined;
-  let job: IngestJob | undefined;
-  let releaseCursor: (() => void) | undefined;
-  let grantCursor: (() => void) | undefined;
+  let releaseRead: (() => void) | undefined;
+  let grantRead: (() => void) | undefined;
   try {
     current();
     if (host) {
-      const reserveCursor = () => {
-        activeIngestCursors++;
-        releaseCursor = () => {
-          activeIngestCursors--;
-          while (activeIngestCursors < MAX_INFLIGHT && ingestCursorWaiters.size)
-            ingestCursorWaiters.values().next().value?.();
+      const reserveRead = () => {
+        activeIngestReads++;
+        releaseRead = () => {
+          activeIngestReads--;
+          while (activeIngestReads < MAX_INFLIGHT && ingestReadWaiters.size)
+            ingestReadWaiters.values().next().value?.();
         };
       };
-      if (activeIngestCursors < MAX_INFLIGHT) reserveCursor();
+      if (activeIngestReads < MAX_INFLIGHT) reserveRead();
       else {
-        if (ingestCursorWaiters.size >= MAX_QUEUE)
+        if (ingestReadWaiters.size >= MAX_QUEUE)
           throw new IngestCapacityError();
         const turn = new Promise<void>((resolve, reject) => {
-          grantCursor = () => {
-            ingestCursorWaiters.delete(grantCursor!);
+          grantRead = () => {
+            ingestReadWaiters.delete(grantRead!);
             try {
               current();
             } catch (error) {
               reject(error);
               return;
             }
-            reserveCursor();
+            reserveRead();
             resolve();
           };
-          ingestCursorWaiters.add(grantCursor);
+          ingestReadWaiters.add(grantRead);
         });
         await waitForTranscriptReservation(turn, budget);
       }
       current();
     }
-    job = {
+    const job: IngestJob = {
       ...input,
       generation: randomUUID(),
       identity: ingestIdentity(await fs.promises.stat(input.file)),
@@ -261,89 +249,23 @@ export async function readTranscriptIngest(
       current();
       return result;
     };
-    if (!host) return await finish(await readIngestJob(job, current));
-    const assembler = new IngestAssembler();
-    try {
-      for (;;) {
-        current();
-        const page = (await host.request(
-          "ingest",
-          cursor
-            ? { action: "next", cursor, generation: job.generation, sequence }
-            : { action: "open", job },
-          { timeoutMs: budget.remaining(), signal: budget.signal },
-        )) as IngestPage;
-        closeSequence = sequence + 1;
-        if (!cursor) {
-          cursor = page.cursor;
-          hostGeneration = host.state.generation;
-        }
-        current();
-        if (!validIngestPage(page))
-          throw new Error("invalid ingest page or no progress");
-        if (
-          (hostGeneration !== undefined &&
-            hostGeneration !== host.state.generation) ||
-          page.generation !== job.generation ||
-          page.sequence !== sequence ||
-          (cursor && page.cursor !== cursor)
-        )
-          throw new Error("ingest response identity mismatch");
-        hostGeneration = host.state.generation;
-        cursor = page.cursor;
-        sequence++;
-        assembler.push(page.tokens);
-        await yieldScanBatch();
-        current();
-        if (page.done) {
-          cursor = undefined;
-          break;
-        }
-      }
-      return await finish(assembler.finish());
-    } catch (error) {
-      current();
-      if (
-        !(error instanceof WorkerUnavailable) ||
-        job.identity.size > 256 * 1024 ||
-        ["cursorDb", "opencode"].includes(job.client) ||
-        job.recoverBackup
-      )
-        throw error;
-      const result = await readIngestJob(job, current);
-      current();
-      return await finish(result);
+    if (!host) {
+      const { readIngestJob } = await import("./ingest-jobs.js");
+      return await finish(await readIngestJob(job, current));
     }
+    const result = await host.request("ingestDirect", job, {
+      timeoutMs: Math.ceil(budget.remaining()),
+      signal: budget.signal,
+    });
+    current();
+    return await finish(result);
   } finally {
-    try {
-      if (
-        cursor &&
-        job &&
-        host &&
-        !host.state.closed &&
-        host.state.pid !== null &&
-        host.state.generation === hostGeneration
-      ) {
-        await host
-          .request(
-            "ingest",
-            {
-              action: "close",
-              cursor,
-              generation: job.generation,
-              sequence: closeSequence,
-            },
-            { timeoutMs: 1000 },
-          )
-          .catch(() => {});
-      }
-    } finally {
-      if (grantCursor) ingestCursorWaiters.delete(grantCursor);
-      releaseCursor?.();
-      budget.dispose();
-    }
+    if (grantRead) ingestReadWaiters.delete(grantRead);
+    releaseRead?.();
+    budget.dispose();
   }
 }
+
 const fileTails = new Map<string, Promise<void>>();
 let transcriptReservations = 0;
 const capacityWaiters = new Set<() => void>();

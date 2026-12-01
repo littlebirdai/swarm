@@ -1,7 +1,8 @@
+import type { WorkerHealthFields } from "@codecast/machines/worker-health";
 // A machine as the devices feed sends it, with no UI attached, so logic that
 // only needs its shape (managed policy, the phone) can import it without the
 // device badge's components.
-export type Device = {
+export type Device = WorkerHealthFields & {
   device_id: string;
   label: string;
   /** A name set in Settings. Absent means the automatic name from the hostname. */

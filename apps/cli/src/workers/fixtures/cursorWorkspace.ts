@@ -27,17 +27,7 @@ mock.module("bun:sqlite", () => ({
 }));
 const d = await import("../../daemon.js");
 const { CursorWatcher } = await import("../../cursorWatcher.js");
-const main = path.resolve(import.meta.dir, "../../main.ts");
-if (enabled)
-  await configureDaemonWorkers(
-    {},
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "scan"],
-      },
-    },
-  );
+if (enabled) await configureDaemonWorkers();
 const storage = (h: string) =>
   path.join(
     h,
@@ -257,7 +247,13 @@ try {
     },
     {
       get: (target, key) =>
-        key in target ? (target as any)[key] : async () => true,
+        key === "prepareForSync"
+          ? async (_conversation: string, messages: unknown[]) => messages
+          : key === "addPreparedMessages"
+            ? target.addMessages
+            : key in target
+              ? (target as any)[key]
+              : async () => true,
     },
   );
   const deps: any = {

@@ -1,4 +1,5 @@
 import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
+import { insertDevice } from "../test-helpers/device.testkit";
 import { TURN_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
 import { purgeAccountPass } from "./accountDelete";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
@@ -473,7 +474,7 @@ test.each(["move", "reparent", "ownership claim"] as const)(
 
     const destination = "destination";
     await f.t.run(({ db }) =>
-      db.insert("devices", {
+      insertDevice(db, {
         user_id: f.owner,
         device_id: destination,
         label: "Destination",

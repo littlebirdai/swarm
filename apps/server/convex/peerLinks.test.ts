@@ -1,3 +1,5 @@
+import { workerHealthFields } from "@codecast/machines/worker-health";
+import { insertDevice } from "../test-helpers/device.testkit";
 // Peer transport plumbing (docs/architecture/peer-transport.md): the beat's
 // tailnet report on the device row, the owner-only roster projection, the
 // "Accept direct links" switch, and the per-pair transfer outcomes.
@@ -49,7 +51,7 @@ async function setup() {
       [owner, "there"],
       [other, "bos-mac"],
     ] as const) {
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: user,
         device_id,
         label: device_id,
@@ -71,6 +73,7 @@ async function setup() {
     );
   const beat = (tailnet?: unknown) =>
     t.mutation(api.users.daemonHeartbeat, {
+      ...workerHealthFields(),
       api_token: token,
       version: "1.0.0",
       platform: "darwin",

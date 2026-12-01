@@ -242,8 +242,14 @@ export function computeDaemonBuildId(repoRoot = findRepoRoot()): BuildIdResult {
 
   const visited = new Set<string>();
   const external = new Set<string>();
-  const worker = path.join(repoRoot, "apps/cli/src/workers/runtime.ts");
-  const queue: string[] = [entry, ...(isFile(worker) ? [worker] : [])];
+  const workers = [
+    "apps/cli/src/daemon-pool.worker.ts",
+    "apps/cli/src/workers/probe-runtime.ts",
+  ];
+  const queue = [
+    entry,
+    ...workers.map((file) => path.join(repoRoot, file)).filter(isFile),
+  ];
 
   while (queue.length) {
     const file = queue.pop()!;

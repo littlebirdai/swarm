@@ -48,7 +48,13 @@ export async function custodyReview(f: any) {
     },
     {
       get: (target, key) =>
-        key in target ? (target as any)[key] : async () => true,
+        key === "prepareForSync"
+          ? async (_conversation: string, messages: unknown[]) => messages
+          : key === "addPreparedMessages"
+            ? target.addMessages
+            : key in target
+              ? (target as any)[key]
+              : async () => true,
     },
   );
   const queue: any = {

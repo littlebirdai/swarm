@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { WorkerHost } from "./host.js";
 const built = process.env.F1_WORKER_BUILT_DIR;
-for (const runtime of ["node", "bun", "compiled"]) {
+for (const runtime of ["bun", "compiled"]) {
   test.skipIf(!built)(
     `actual ${runtime} packaged main entry runs worker only`,
     async () => {

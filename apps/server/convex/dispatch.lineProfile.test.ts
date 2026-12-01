@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // /line/settings edits a project's line file through dispatch's
 // editLineProfile (plan pl-838): it queues line_profile_edit for the daemon on
 // the machine that published the profile, with the checkout the row names and
@@ -27,14 +28,14 @@ async function seed(profile: Record<string, unknown> | null) {
   const ids = await t.run(async (ctx) => {
     const ana = await ctx.db.insert("users", { name: "Ana" } as any);
     const eve = await ctx.db.insert("users", { name: "Eve" } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "ana-mac",
       label: "Ana's Mac",
       platform: "darwin",
       last_seen: now,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: eve,
       device_id: "eve-mac",
       label: "Eve's Mac",

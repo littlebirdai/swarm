@@ -8,7 +8,6 @@ import {
   type ScanJob,
   type ScanRow,
 } from "./scanTypes.js";
-import { isAppServerManagedCodexSessionHead } from "../codexWatcher.js";
 export const scanPathMissing = (error: unknown) =>
   ["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException)?.code ?? "");
 export const scanYield = () =>
@@ -53,7 +52,7 @@ export async function* walkScanRows(
     const subdirs: typeof stack = [];
     for (const entry of entries) {
       if (++visited % SCAN_PAGE_ROWS === 0) await scanYield();
-      if (job.requireComplete && entry.isSymbolicLink())
+      if (job.rejectSymlinks && entry.isSymbolicLink())
         throw new Error("incomplete scan symlink");
       const full = path.join(dir, entry.name),
         rel = path.relative(job.root, full);
@@ -64,11 +63,11 @@ export async function* walkScanRows(
         let stat: fs.Stats | undefined;
         try {
           if (job.stats) stat = await fs.promises.stat(full);
-          if (
-            job.excludeCodexAppServer &&
-            isAppServerManagedCodexSessionHead(await head(full))
-          )
-            continue;
+          if (job.excludeCodexAppServer) {
+            const { isAppServerManagedCodexSessionHead } =
+              await import("../codexWatcher.js");
+            if (isAppServerManagedCodexSessionHead(await head(full))) continue;
+          }
         } catch (error) {
           if (job.requireComplete && !scanPathMissing(error)) throw error;
           continue;

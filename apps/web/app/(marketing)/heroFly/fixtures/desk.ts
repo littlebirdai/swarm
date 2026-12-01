@@ -8,6 +8,7 @@
 
 import type { InboxSession } from "@/store/inboxStore";
 import type { Device } from "@/components/DeviceBadge";
+import { workerHealthFields } from "@codecast/machines/worker-health";
 import { CAMERA, type Beat } from "../world";
 import { CUES, HOUR, MIN, OBJECTS, PEOPLE, PROMPT, SESSIONS } from "./story";
 
@@ -60,6 +61,7 @@ const row = (
 };
 
 export const CLOUD_HOST: Device = {
+  ...workerHealthFields(),
   device_id: "hero-dev-linux",
   label: OBJECTS.hosts.cloud,
   platform: "linux",

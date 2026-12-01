@@ -41,6 +41,11 @@ deploys resume, record the removed `fn:conversations:*` names that the gate
 prints in `scripts/swarm-production-drops.json`. Once Swarm has users, a
 moved public function keeps a compatibility export until clients upgrade.
 
+The worker-health schema requires six fields on each `devices` row. When a dev
+deployment first takes this schema, reset its `devices` table before applying
+the schema. Daemons running this build recreate their rows on the next
+heartbeat.
+
 ## DP1. A deploy is an object
 
 `deploys` (convex), one row per version that went live, or was asked to, on

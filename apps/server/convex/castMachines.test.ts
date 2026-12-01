@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { dispatch } from "./dispatch";
@@ -118,7 +119,7 @@ describe("Cast on a cast machine", () => {
     // No heartbeat yet: nothing starts, and it checks again.
     await (startHeld as any)._handler(ctx, { machine_id: machineId, tries: 0 });
     expect(db._tables.daemon_commands).toEqual([]);
-    await db.insert("devices", {
+    await insertDevice(db, {
       user_id: ME,
       device_id: "machine-1",
       platform: "linux",

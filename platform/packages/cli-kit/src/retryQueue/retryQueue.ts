@@ -135,17 +135,36 @@ export interface RetryQueueHealth {
   lastSuccessAt: number;
 }
 
+type QueueState<P> = {
+  queue: Map<string, RetryOperation<P>>;
+  activeKeys: Set<string>;
+  activeOpIds: Set<string>;
+  rateLimitedUntil: number;
+  lastSuccessAt: number;
+};
+
+type QueueEvent<P> =
+  | { type: "restore"; operations: RetryOperation<P>[]; retryAt: number }
+  | { type: "replace"; removeIds: string[]; operations: RetryOperation<P>[]; keepOrder: boolean }
+  | { type: "add"; op: RetryOperation<P> }
+  | { type: "remove"; id: string }
+  | { type: "clear" }
+  | { type: "reconnect"; now: number }
+  | { type: "rateLimit"; until: number }
+  | { type: "claim" | "release"; id: string; key: string }
+  | { type: "success"; id: string; now: number }
+  | { type: "backoff"; op: RetryOperation<P>; nextRetryAt: number; rateLimitDelayMs?: number }
+  | { type: "failure"; op: RetryOperation<P>; error: string };
+
 export class RetryQueue<P = Record<string, unknown>> {
-  private queue = new Map<string, RetryOperation<P>>();
+  private readonly state: QueueState<P> = {
+    queue: new Map(), activeKeys: new Set(), activeOpIds: new Set(), rateLimitedUntil: 0, lastSuccessAt: 0,
+  };
   private timer: ReturnType<typeof setTimeout> | null = null;
   private executor: ((op: RetryOperation<P>) => Promise<boolean>) | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private exitFlushRegistered = false;
   private processing = false;
-  private rateLimitedUntil = 0;
-  private lastSuccessAt = 0;
-  private activeKeys = new Set<string>();
-  private activeOpIds = new Set<string>();
   private readonly cfg: typeof DEFAULTS & RetryQueueConfig<P>;
   private readonly log: (message: string, level?: LogLevel) => void;
   private readonly now: () => number;
@@ -155,6 +174,78 @@ export class RetryQueue<P = Record<string, unknown>> {
     this.log = config.onLog ?? (() => {});
     this.now = config.now ?? (() => Date.now());
     this.load();
+  }
+
+  private transition(event: QueueEvent<P>): number {
+    const state = this.state;
+    switch (event.type) {
+      case "restore":
+        for (const op of event.operations) {
+          op.nextRetryAt = event.retryAt;
+          state.queue.set(op.id, op);
+        }
+        break;
+      case "replace": {
+        const removed = new Set(event.removeIds);
+        if (event.keepOrder) {
+          const entries = [...state.queue.values()];
+          const first = entries.findIndex((op) => removed.has(op.id));
+          if (first < 0) return 0;
+          const remaining = entries.filter((op) => !removed.has(op.id));
+          remaining.splice(first, 0, ...event.operations);
+          state.queue = new Map(remaining.map((op) => [op.id, op]));
+        } else {
+          for (const id of removed) state.queue.delete(id);
+          for (const op of event.operations) state.queue.set(op.id, op);
+        }
+        break;
+      }
+      case "add":
+        state.queue.set(event.op.id, event.op);
+        break;
+      case "remove":
+        return Number(state.queue.delete(event.id));
+      case "clear":
+        state.queue.clear();
+        break;
+      case "reconnect":
+        for (const op of state.queue.values()) op.nextRetryAt = Math.min(op.nextRetryAt, event.now);
+        break;
+      case "rateLimit":
+        state.rateLimitedUntil = event.until;
+        break;
+      case "claim": {
+        state.activeKeys.add(event.key);
+        state.activeOpIds.add(event.id);
+        state.queue.get(event.id)!.attempts++;
+        break;
+      }
+      case "release":
+        state.activeKeys.delete(event.key);
+        state.activeOpIds.delete(event.id);
+        break;
+      case "success": {
+        state.queue.delete(event.id);
+        state.lastSuccessAt = event.now;
+        const floor = Math.max(state.rateLimitedUntil, event.now);
+        let changed = 0;
+        for (const op of state.queue.values()) {
+          if (state.activeOpIds.has(op.id) || op.nextRetryAt <= floor) continue;
+          op.nextRetryAt = floor;
+          op.rateLimitDelayMs = undefined;
+          changed++;
+        }
+        return changed;
+      }
+      case "backoff":
+        event.op.nextRetryAt = event.nextRetryAt;
+        event.op.rateLimitDelayMs = event.rateLimitDelayMs;
+        break;
+      case "failure":
+        event.op.lastError = event.error;
+        break;
+    }
+    return 1;
   }
 
   // ── persistence ──
@@ -168,15 +259,12 @@ export class RetryQueue<P = Record<string, unknown>> {
       let ops: RetryOperation<P>[] = data.filter((op) => op && op.id && op.type && op.params);
       const before = ops.length;
       if (this.cfg.onRestore) ops = this.cfg.onRestore(ops);
-      for (const op of ops) {
-        op.nextRetryAt = this.now() + 1000;
-        this.queue.set(op.id, op);
+      this.transition({ type: "restore", operations: ops, retryAt: this.now() + 1000 });
+      if (this.state.queue.size > 0) {
+        const healed = before !== this.state.queue.size ? ` (healed ${before} -> ${this.state.queue.size})` : "";
+        this.log(`Restored ${this.state.queue.size} operations from disk${healed}`);
       }
-      if (this.queue.size > 0) {
-        const healed = before !== this.queue.size ? ` (healed ${before} -> ${this.queue.size})` : "";
-        this.log(`Restored ${this.queue.size} operations from disk${healed}`);
-      }
-      if (before !== this.queue.size) this.persistSync();
+      if (before !== this.state.queue.size) this.persistSync();
     } catch {
       this.log("Failed to load retry queue from disk");
     }
@@ -194,7 +282,7 @@ export class RetryQueue<P = Record<string, unknown>> {
   }
 
   private serializeQueue(): string {
-    return JSON.stringify(Array.from(this.queue.values()));
+    return JSON.stringify(Array.from(this.state.queue.values()));
   }
 
   private async writeQueueFile(): Promise<void> {
@@ -243,7 +331,7 @@ export class RetryQueue<P = Record<string, unknown>> {
   }
 
   start(): void {
-    if (this.queue.size > 0) this.scheduleNextCheck();
+    if (this.state.queue.size > 0) this.scheduleNextCheck();
   }
 
   stop(): void {
@@ -251,7 +339,7 @@ export class RetryQueue<P = Record<string, unknown>> {
   }
 
   clear(): void {
-    this.queue.clear();
+    this.transition({ type: "clear" });
     this.persistSync();
     this.stopTimer();
   }
@@ -259,19 +347,16 @@ export class RetryQueue<P = Record<string, unknown>> {
   /** Pull every retry forward to now after a reconnect. A server side rate
    *  limit hold is still honored by scheduleNextCheck. */
   notifyConnectionRestored(): void {
-    if (this.queue.size === 0) return;
-    const now = this.now();
-    for (const op of this.queue.values()) {
-      if (op.nextRetryAt > now) op.nextRetryAt = now;
-    }
-    this.log(`Connection restored — retrying ${this.queue.size} queued operation(s) now`);
+    if (this.state.queue.size === 0) return;
+    this.transition({ type: "reconnect", now: this.now() });
+    this.log(`Connection restored — retrying ${this.state.queue.size} queued operation(s) now`);
     this.scheduleNextCheck();
   }
 
   // ── enqueue ──
   add(type: string, params: P, error?: string): string {
     const op = this.buildOperation(type, params, error);
-    this.queue.set(op.id, op);
+    this.transition({ type: "add", op });
     this.schedulePersist();
     this.log(`Queued ${type} for retry${op.rateLimitDelayMs ? ` (rate limited, ${op.rateLimitDelayMs}ms)` : ""} (id: ${op.id})`);
     this.scheduleNextCheck();
@@ -299,14 +384,19 @@ export class RetryQueue<P = Record<string, unknown>> {
   /** Replace queued operations with new ones in one step (used by an
    *  `onFailure` hook that splits or merges work). Preserves nothing else. */
   replace(removeIds: string[], ops: RetryOperation<P>[]): void {
-    for (const id of removeIds) this.queue.delete(id);
-    for (const op of ops) this.queue.set(op.id, op);
+    this.transition({ type: "replace", removeIds, operations: ops, keepOrder: false });
+    this.schedulePersist();
+    this.scheduleNextCheck();
+  }
+
+  replaceInPlace(removeIds: string[], ops: RetryOperation<P>[]): void {
+    if (!this.transition({ type: "replace", removeIds, operations: ops, keepOrder: true })) return;
     this.schedulePersist();
     this.scheduleNextCheck();
   }
 
   remove(id: string): boolean {
-    const removed = this.queue.delete(id);
+    const removed = this.transition({ type: "remove", id }) > 0;
     if (removed) this.schedulePersist();
     return removed;
   }
@@ -320,16 +410,24 @@ export class RetryQueue<P = Record<string, unknown>> {
     return Math.min(this.cfg.initialDelayMs * Math.pow(2, attempts), this.cfg.maxDelayMs);
   }
 
+  private *eligibleHeads(): Iterable<RetryOperation<P>> {
+    const seen = new Set(this.state.activeKeys);
+    for (const op of this.state.queue.values()) {
+      const key = this.keyOf(op);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      yield op;
+    }
+  }
+
   private scheduleNextCheck(): void {
     this.stopTimer();
-    if (this.queue.size === 0) return;
-    const now = this.now();
-    let earliest = this.rateLimitedUntil > now ? this.rateLimitedUntil : Infinity;
-    for (const op of this.queue.values()) {
-      if (op.nextRetryAt < earliest) earliest = op.nextRetryAt;
-    }
-    if (this.rateLimitedUntil > now && earliest < this.rateLimitedUntil) earliest = this.rateLimitedUntil;
-    this.timer = setTimeout(() => this.processQueue(), Math.max(10, earliest - now));
+    if (this.state.activeKeys.size >= this.cfg.concurrency) return;
+    let earliest = Infinity;
+    for (const op of this.eligibleHeads()) earliest = Math.min(earliest, op.nextRetryAt);
+    if (earliest === Infinity) return;
+    const due = Math.max(this.state.rateLimitedUntil, earliest);
+    this.timer = setTimeout(() => this.processQueue(), Math.max(10, due - this.now()));
   }
 
   private stopTimer(): void {
@@ -340,57 +438,34 @@ export class RetryQueue<P = Record<string, unknown>> {
   }
 
   private async processQueue(): Promise<void> {
-    if (this.processing || !this.executor || this.queue.size === 0) return;
+    if (this.processing || !this.executor || this.state.queue.size === 0) return;
     this.processing = true;
     const now = this.now();
-    if (this.rateLimitedUntil > now) {
+    if (this.state.rateLimitedUntil > now) {
       this.processing = false;
       this.scheduleNextCheck();
       return;
     }
-    const ready: RetryOperation<P>[] = [];
-    for (const op of this.queue.values()) {
-      if (op.nextRetryAt <= now && !this.activeKeys.has(this.keyOf(op))) ready.push(op);
-    }
-    if (ready.length === 0) {
-      this.processing = false;
-      if (this.activeKeys.size === 0) this.scheduleNextCheck();
-      return;
-    }
-    // At most one ready op per serial key per cycle; siblings wait.
     const batch: RetryOperation<P>[] = [];
-    const claimed = new Set<string>();
-    const slots = Math.max(0, this.cfg.concurrency - this.activeKeys.size);
-    for (const op of ready) {
+    const slots = this.cfg.concurrency - this.state.activeKeys.size;
+    for (const op of this.eligibleHeads()) {
       if (batch.length >= slots) break;
-      const key = this.keyOf(op);
-      if (claimed.has(key)) continue;
-      claimed.add(key);
-      batch.push(op);
+      if (op.nextRetryAt <= now) batch.push(op);
     }
-    if (batch.length === 0) {
-      this.processing = false;
-      return;
-    }
-    for (const op of batch) {
-      this.activeKeys.add(this.keyOf(op));
-      this.activeOpIds.add(op.id);
-      void this.runOne(op);
-    }
+    for (const op of batch) this.transition({ type: "claim", key: this.keyOf(op), id: op.id });
+    for (const op of batch) void this.runOne(op);
     this.processing = false;
     this.scheduleNextCheck();
   }
 
   private async runOne(op: RetryOperation<P>): Promise<void> {
-    op.attempts++;
     this.log(`Retrying ${op.type} (attempt ${op.attempts}/${this.cfg.maxAttempts}, id: ${op.id})`);
     try {
       const success = await this.executor!(op);
       if (success) {
-        this.queue.delete(op.id);
-        this.lastSuccessAt = this.now();
+        const collapsed = this.transition({ type: "success", id: op.id, now: this.now() });
         this.log(`Retry succeeded for ${op.type} (id: ${op.id})`);
-        this.collapseBackoffOnRecovery(this.keyOf(op));
+        if (collapsed) this.log(`Backend recovered (drained ${this.keyOf(op)}); collapsed backoff on ${collapsed} queued op(s)`);
       } else {
         this.handleFailure(op, "Operation returned false");
       }
@@ -398,38 +473,15 @@ export class RetryQueue<P = Record<string, unknown>> {
       const msg = err instanceof Error ? err.message : String(err);
       const rateLimitDelay = parseRateLimitDelay(msg);
       if (rateLimitDelay) {
-        this.rateLimitedUntil = this.now() + rateLimitDelay;
+        this.transition({ type: "rateLimit", until: this.now() + rateLimitDelay });
         this.log(`Rate limited globally for ${rateLimitDelay}ms`, "warn");
       }
       this.handleFailure(op, msg);
     } finally {
-      this.activeKeys.delete(this.keyOf(op));
-      this.activeOpIds.delete(op.id);
+      this.transition({ type: "release", key: this.keyOf(op), id: op.id });
       this.schedulePersist();
       this.scheduleNextCheck();
       this.processQueue().catch(() => {});
-    }
-  }
-
-  /** One success proves the backend is up: pull every parked retry to now
-   *  (never earlier than a rate limit hold, never touching in flight ops,
-   *  never zeroing attempts so a poisoned op still ages out). */
-  private collapseBackoffOnRecovery(succeededKey: string): void {
-    const now = this.now();
-    const floor = this.rateLimitedUntil > now ? this.rateLimitedUntil : now;
-    let collapsed = 0;
-    for (const op of this.queue.values()) {
-      if (this.activeOpIds.has(op.id)) continue;
-      if (op.nextRetryAt > floor) {
-        op.nextRetryAt = floor;
-        op.rateLimitDelayMs = undefined;
-        collapsed++;
-      }
-    }
-    if (collapsed > 0) {
-      this.log(`Backend recovered (drained ${succeededKey}); collapsed backoff on ${collapsed} queued op(s)`);
-      this.schedulePersist();
-      this.scheduleNextCheck();
     }
   }
 
@@ -441,7 +493,7 @@ export class RetryQueue<P = Record<string, unknown>> {
   drop(op: RetryOperation<P>, message?: string, level: LogLevel = "error"): void {
     if (message) this.log(message, level);
     this.recordDroppedOperation(op);
-    this.queue.delete(op.id);
+    this.transition({ type: "remove", id: op.id });
   }
 
   private dropContext(op: RetryOperation<P>): string {
@@ -449,7 +501,7 @@ export class RetryQueue<P = Record<string, unknown>> {
   }
 
   private handleFailure(op: RetryOperation<P>, error: string): void {
-    op.lastError = error;
+    this.transition({ type: "failure", op, error });
     if (this.cfg.onFailure?.(op, error, this)) return;
 
     const cls = (this.cfg.classifyError ?? defaultClassifyError)(error, op);
@@ -481,8 +533,7 @@ export class RetryQueue<P = Record<string, unknown>> {
     const maxDelay = isTransient ? this.cfg.transientMaxDelayMs : this.cfg.maxDelayMs;
     const effectiveAttempts = isTransient ? Math.min(op.attempts, 10) : op.attempts;
     const nextDelay = Math.min(rateLimitDelay ?? this.calculateNextDelay(effectiveAttempts), maxDelay);
-    op.nextRetryAt = this.now() + nextDelay;
-    op.rateLimitDelayMs = rateLimitDelay ?? undefined;
+    this.transition({ type: "backoff", op, nextRetryAt: this.now() + nextDelay, rateLimitDelayMs: rateLimitDelay ?? undefined });
     this.log(
       `Retry failed for ${op.type}: ${error}. Next retry in ${nextDelay}ms${rateLimitDelay ? " (rate limited)" : ""}${isTransient ? ` (${cls}, indefinite)` : ""} (id: ${op.id})`,
       "warn",
@@ -548,38 +599,38 @@ export class RetryQueue<P = Record<string, unknown>> {
 
   // ── inspection ──
   getQueueSize(): number {
-    return this.queue.size;
+    return this.state.queue.size;
   }
 
   getPendingOperations(): RetryOperation<P>[] {
-    return Array.from(this.queue.values());
+    return Array.from(this.state.queue.values());
   }
 
   hasPending(predicate: (op: RetryOperation<P>) => boolean): boolean {
-    for (const op of this.queue.values()) if (predicate(op)) return true;
+    for (const op of this.state.queue.values()) if (predicate(op)) return true;
     return false;
   }
 
   isActive(id: string): boolean {
-    return this.activeOpIds.has(id);
+    return this.state.activeOpIds.has(id);
   }
 
   getHealth(): RetryQueueHealth {
     const now = this.now();
     let oldestPendingMs = 0;
     const keys = new Set<string>();
-    for (const op of this.queue.values()) {
+    for (const op of this.state.queue.values()) {
       oldestPendingMs = Math.max(oldestPendingMs, now - op.createdAt);
       keys.add(this.keyOf(op));
     }
-    return { ops: this.queue.size, keys: keys.size, oldestPendingMs, lastSuccessAt: this.lastSuccessAt };
+    return { ops: this.state.queue.size, keys: keys.size, oldestPendingMs, lastSuccessAt: this.state.lastSuccessAt };
   }
 
   async waitForCompletion(timeoutMs = 10000): Promise<boolean> {
     const start = this.now();
-    while (this.queue.size > 0) {
+    while (this.state.queue.size > 0) {
       if (this.now() - start > timeoutMs) {
-        this.log(`Timeout waiting for retry queue to drain (${this.queue.size} operations remaining)`);
+        this.log(`Timeout waiting for retry queue to drain (${this.state.queue.size} operations remaining)`);
         return false;
       }
       await new Promise((r) => setTimeout(r, 100));

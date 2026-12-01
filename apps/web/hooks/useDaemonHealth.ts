@@ -1,3 +1,8 @@
+import {
+  readDegradedWorkers,
+  workerHealthFields,
+  type WorkerHealthFields,
+} from "@codecast/machines/worker-health";
 import { useMemo, useSyncExternalStore } from "react";
 import { PRESENCE_BUCKET_MS } from "@codecast/convex/convex/presenceState";
 import { useInboxStore } from "../store/inboxStore";
@@ -102,7 +107,7 @@ export function formatDuration(ms: number): string {
   return `${mins} min`;
 }
 
-export interface DaemonHealthInput {
+export interface DaemonHealthInput extends Partial<WorkerHealthFields> {
   daemon_last_seen?: number | null;
   last_heartbeat?: number | null;
   daemon_pending_sync_count?: number | null;
@@ -128,6 +133,7 @@ export type DaemonHealth =
   // No daemon has ever checked in for this user — nothing to warn about.
   | { kind: "unknown" }
   | { kind: "ok" }
+  | ({ kind: "workers_degraded" } & ReturnType<typeof readDegradedWorkers>)
   | { kind: "offline"; tier: OfflineTier; offlineMs: number }
   // Several beats missed but not yet "offline": frozen, restarting or asleep.
   | { kind: "quiet"; quietMs: number }
@@ -196,7 +202,7 @@ export const holdsUndeliveredMessage = (h: DaemonHealth): boolean =>
 
 // One machine's row from the device roster (devices.listDevices), as the
 // heartbeat writes it: last_seen plus the per-device health fields.
-export interface DaemonDeviceRow {
+export interface DaemonDeviceRow extends WorkerHealthFields {
   device_id: string;
   label?: string;
   last_seen?: number | null;
@@ -228,6 +234,12 @@ function stampFloor(bucketMs: number | undefined): (ts: number) => number {
 
 export function deviceHealthInput(d: DaemonDeviceRow): DaemonHealthInput {
   return {
+    worker_pool_status: d.worker_pool_status,
+    worker_pool_code: d.worker_pool_code,
+    worker_pool_retry_at: d.worker_pool_retry_at,
+    probe_status: d.probe_status,
+    probe_code: d.probe_code,
+    probe_retry_at: d.probe_retry_at,
     daemon_last_seen: d.last_seen,
     daemon_started_at: d.daemon_started_at,
     // The roster's last_seen arrives floored to the minute while
@@ -311,6 +323,9 @@ export function computeDaemonHealth(
   // carries it until lunch. Reporting it over a live backlog would hide the
   // count of waiting messages for that whole hour, which is the half a person
   // can act on.
+  const workers = readDegradedWorkers(user);
+  if (workers.pool || workers.probe)
+    return { kind: "workers_degraded", ...workers };
   const pending = user?.daemon_pending_sync_count ?? 0;
   const oldest = user?.daemon_oldest_pending_ms ?? 0;
   if (pending > 0 && oldest >= SYNC_STALL_AFTER_MS) {
@@ -433,6 +448,12 @@ const ROSTER_SIG_FIELDS: Array<keyof DaemonDeviceRow> = [
   "loop_freeze_max_ms",
   "loop_freeze_top",
   "sync_no_progress_ms",
+  "worker_pool_status",
+  "worker_pool_code",
+  "worker_pool_retry_at",
+  "probe_status",
+  "probe_code",
+  "probe_retry_at",
 ];
 
 // One cell of the roster signature: never empty of meaning, never carrying a
@@ -466,9 +487,10 @@ export function useDaemonHealth(
 ): DeviceDaemonHealth {
   const rosterSig = useInboxStore((s) => {
     const row = deviceId
-      ? (s.machineRoster as DaemonDeviceRow[]).find(
-          (d) => d.device_id === deviceId,
-        )
+      ? (
+          s.machineRoster as ((typeof s.machineRoster)[number] &
+            DaemonDeviceRow)[]
+        ).find((d) => d.device_id === deviceId)
       : undefined;
     return row
       ? ROSTER_SIG_FIELDS.map((f) =>
@@ -479,6 +501,8 @@ export function useDaemonHealth(
   const row = useMemo<DaemonDeviceRow | null>(() => {
     if (!rosterSig) return null;
     const v = rosterSig.split("|");
+    const status = (value: string) =>
+      value === "degraded" || value === "starting" ? value : "ok";
     const num = (i: number) => (v[i] === "" ? null : Number(v[i]));
     return {
       device_id: v[0],
@@ -495,6 +519,10 @@ export function useDaemonHealth(
       loop_freeze_max_ms: num(11),
       loop_freeze_top: v[12] || undefined,
       sync_no_progress_ms: num(13),
+      ...workerHealthFields(
+        { status: status(v[14]), code: v[15] ?? "", retryAt: num(16) || 0 },
+        { status: status(v[17]), code: v[18] ?? "", retryAt: num(19) || 0 },
+      ),
     };
   }, [rosterSig]);
   const { now, wokeAt } = useSyncExternalStore(

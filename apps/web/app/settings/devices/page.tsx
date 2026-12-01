@@ -46,7 +46,10 @@ import {
   canRemoveMachine,
   splitStaleMachines,
 } from "../../../lib/staleMachines";
-import { describeDeviceFreeze } from "../../../lib/daemonHealthCopy";
+import {
+  describeDeviceFreeze,
+  describeDeviceWorkers,
+} from "../../../lib/daemonHealthCopy";
 import { useSettingsData } from "../../../hooks/useSyncSettings";
 import { Bot, Users } from "lucide-react";
 import { DeviceShareControl } from "../../../components/settings/DeviceShareControl";
@@ -582,6 +585,11 @@ function DeviceDetails({ d }: { d: Device }) {
         <span className="font-mono opacity-60">{d.device_id.slice(0, 12)}</span>
       </div>
       <DeviceFreezeLine d={d} />
+      {describeDeviceWorkers(d) && (
+        <div className="mt-1 text-meta font-mono text-sol-orange">
+          {describeDeviceWorkers(d)}
+        </div>
+      )}
       {d.is_remote && <CloudHostPanel d={d} />}
       {(d.git_plane?.length ?? 0) > 0 && (
         <ul className="mt-2 space-y-1">

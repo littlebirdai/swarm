@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -47,7 +48,7 @@ test("resource report to authenticated read uses real schema and isolates machin
   const [owner, other] = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", { name: "Owner" });
     const other = await ctx.db.insert("users", { name: "Other" });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: owner,
       device_id: "mac",
       label: "Mac",
@@ -91,7 +92,7 @@ test("malformed or oversized reports cannot overwrite the last good reading", as
   const now = Date.now();
   const user = await t.run(async (ctx) => {
     const id = await ctx.db.insert("users", {});
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: id,
       device_id: "mac",
       label: "Mac",
@@ -120,7 +121,7 @@ test("daemon bearer report reaches the authenticated dashboard and rejects inval
   const token = "resource-test-token";
   const user = await t.run(async (ctx) => {
     const id = await ctx.db.insert("users", {});
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: id,
       device_id: "mac",
       label: "Mac",
@@ -160,7 +161,7 @@ test("a session put at background priority reaches its machine's daemon in the n
   const token = "resource-bg-token";
   const user = await t.run(async (ctx) => {
     const id = await ctx.db.insert("users", {});
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: id,
       device_id: "mac",
       label: "Mac",
@@ -273,7 +274,7 @@ test("a laptop's sustained overload rings once from the sample that confirms it"
   const start = Date.now() - 10 * 60_000;
   const user = await t.run(async (ctx) => {
     const id = await ctx.db.insert("users", { name: "Owner" });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: id,
       device_id: "mac",
       label: "macOS - MacBook-Pro-182",
@@ -309,7 +310,7 @@ test("the governor's unattended set leaves out a person's session that hosts a w
   const now = Date.now();
   const user = await t.run(async (ctx) => {
     const id = await ctx.db.insert("users", {});
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: id,
       device_id: "mac",
       label: "Mac",
@@ -398,7 +399,7 @@ test("the governor's unattended set leaves out a session with a message still on
   const now = Date.now();
   const { user, waiting } = await t.run(async (ctx) => {
     const id = await ctx.db.insert("users", {});
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: id,
       device_id: "mac",
       label: "Mac",
@@ -459,7 +460,7 @@ test("one device's report reads alone, scoped to its owner", async () => {
   const [owner, other] = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", { name: "Owner" });
     const other = await ctx.db.insert("users", { name: "Other" });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: owner,
       device_id: "mac",
       label: "Mac",
@@ -492,7 +493,7 @@ test("a report whose process capture timed out keeps the last list while it is r
   const now = Date.now();
   const user = await t.run(async (ctx) => {
     const id = await ctx.db.insert("users", {});
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: id,
       device_id: "mac",
       label: "Mac",

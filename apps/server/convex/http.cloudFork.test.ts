@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
@@ -26,7 +27,7 @@ async function fixture() {
       created_at: now,
       last_used_at: now,
     });
-    await db.insert("devices", {
+    await insertDevice(db, {
       user_id: userId,
       device_id: deviceId,
       label: "Cloud host",
@@ -34,7 +35,7 @@ async function fixture() {
       is_remote: true,
       last_seen: now,
     });
-    await db.insert("devices", {
+    await insertDevice(db, {
       user_id: userId,
       device_id: "laptop",
       label: "Laptop",

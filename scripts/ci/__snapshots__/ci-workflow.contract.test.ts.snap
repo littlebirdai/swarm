@@ -410,6 +410,24 @@ ffmpeg -version
       },
     ],
   },
+  "test-cli-worker-windows": {
+    "defaults": undefined,
+    "env": undefined,
+    "services": undefined,
+    "steps": [
+      {
+        "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      },
+      {
+        "uses": "./.github/actions/setup-bun",
+      },
+      {
+        "name": "Worker thread and probe tests",
+        "run": "bun test ./src/daemon-pool-worker-host-trace.test.ts ./src/workers/probe-parent-exit.test.ts ./src/workers/host.test.ts ./src/workers/protocol.test.ts ./src/workerEntries.test.ts",
+        "working-directory": "apps/cli",
+      },
+    ],
+  },
   "test-convex": {
     "defaults": undefined,
     "env": undefined,
@@ -649,6 +667,8 @@ fi
           "TEST_ALWAYS": "\${{ needs.test-always.result }}",
           "TEST_CLI": "\${{ needs.test-cli.result }}",
           "TEST_CLI_SHOULD_RUN": "\${{ needs.code_paths.outputs.run_test_cli }}",
+          "TEST_CLI_WORKER_WINDOWS": "\${{ needs.test-cli-worker-windows.result }}",
+          "TEST_CLI_WORKER_WINDOWS_SHOULD_RUN": "\${{ needs.code_paths.outputs.run_test_cli_worker_windows }}",
           "TEST_CONVEX": "\${{ needs.test-convex.result }}",
           "TEST_CONVEX_SHOULD_RUN": "\${{ needs.code_paths.outputs.run_test_convex }}",
           "TEST_ELECTRON": "\${{ needs.test-electron.result }}",
@@ -715,6 +735,7 @@ check_job test-shared "$TEST_SHARED" "$TEST_SHARED_SHOULD_RUN"
 check_job test-mobile "$TEST_MOBILE" "$TEST_MOBILE_SHOULD_RUN"
 check_job test-electron "$TEST_ELECTRON" "$TEST_ELECTRON_SHOULD_RUN"
 check_job test-models "$TEST_MODELS" "$TEST_MODELS_SHOULD_RUN"
+check_job test-cli-worker-windows "$TEST_CLI_WORKER_WINDOWS" "$TEST_CLI_WORKER_WINDOWS_SHOULD_RUN"
 exit "$failed"
 "
 ,

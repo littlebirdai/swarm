@@ -95,7 +95,7 @@ test("resumed sessions, missing files, untouched files, and never-synced entries
 test("transcript and network backlogs count an affected conversation only once", () => {
   const queue = new RetryQueue();
   try {
-    queue.add("addMessages", {
+    queue.add("addPreparedMessages", {
       conversationId: "conv",
       messages: [{ messageUuid: "one" }],
     });

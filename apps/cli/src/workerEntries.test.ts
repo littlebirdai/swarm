@@ -43,11 +43,12 @@ test("every new Worker in src names a built entrypoint by its .js name", () => {
   }) as string[]) {
     if (!/\.tsx?$/.test(rel) || /\.test\.tsx?$/.test(rel)) continue;
     const source = fs.readFileSync(path.join(import.meta.dir, rel), "utf8");
-    if (RUNTIME_WORKERS[rel]) {
+    const runtimeWorker = RUNTIME_WORKERS[rel.replaceAll("\\", "/")];
+    if (runtimeWorker) {
       expect(
         source.match(/new Worker\([^;]*/g),
         `${rel}: only its runtime worker`,
-      ).toEqual([RUNTIME_WORKERS[rel]]);
+      ).toEqual([runtimeWorker]);
       continue;
     }
     for (const match of source.matchAll(/new Worker\(([^;]*)/g)) {

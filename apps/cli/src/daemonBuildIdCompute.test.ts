@@ -250,13 +250,18 @@ describe("the scanner reads the real closure without losing specifiers", () => {
 });
 
 test("worker-only runtime changes affect the daemon fingerprint without importing CLI boot", () => {
-  write("apps/cli/src/workers/runtime.ts", 'import "./probeOnly.js";\n');
+  write("apps/cli/src/workers/probe-runtime.ts", 'import "./probeOnly.js";\n');
   write("apps/cli/src/workers/probeOnly.ts", "export const n = 1;\n");
+  write("apps/cli/src/daemon-pool.worker.ts", "export const thread = 1;\n");
   const before = computeDaemonBuildId(root);
-  expect(before.files).toContain("apps/cli/src/workers/runtime.ts");
+  expect(before.files).toContain("apps/cli/src/daemon-pool.worker.ts");
+  expect(before.files).toContain("apps/cli/src/workers/probe-runtime.ts");
   expect(before.files).toContain("apps/cli/src/workers/probeOnly.ts");
   write("apps/cli/src/workers/probeOnly.ts", "export const n = 2;\n");
-  expect(computeDaemonBuildId(root).id).not.toBe(before.id);
+  const probeChanged = computeDaemonBuildId(root).id;
+  expect(probeChanged).not.toBe(before.id);
+  write("apps/cli/src/daemon-pool.worker.ts", "export const thread = 2;\n");
+  expect(computeDaemonBuildId(root).id).not.toBe(probeChanged);
 });
 
 test("worker fast entry is fingerprinted without pulling the CLI-only import closure into the hash", () => {

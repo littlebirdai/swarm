@@ -1,3 +1,7 @@
+import {
+  selectWorkerHealth,
+  workerHealthValidators,
+} from "./lib/worker-health.validators";
 import { enqueuePendingMessage } from "./pendingMessages";
 import {
   enrollLocalOwnedLaunch,
@@ -561,6 +565,7 @@ export const daemonHeartbeat = mutation({
     oldest_pending_ms: v.optional(v.number()),
     pending_sync_messages: v.optional(v.number()),
     pending_sync_conversations: v.optional(v.number()),
+    ...workerHealthValidators,
     sync_no_progress_ms: v.optional(v.number()),
     daemon_started_at: v.optional(v.number()),
     loop_freeze_ms: v.optional(v.number()),
@@ -800,6 +805,7 @@ export const daemonHeartbeat = mutation({
           )
         : null;
       const devicePatch = {
+        ...selectWorkerHealth(args),
         ...deviceLabelWrite({
           deviceLabel: teamHost?.name ?? args.device_label,
           platform: args.platform,

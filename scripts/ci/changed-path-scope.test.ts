@@ -119,7 +119,13 @@ describe("classifyChangedPaths", () => {
     "apps/cli/src/daemon.ts",
     "tests/codex-driver-parity/parity.test.ts",
   ])("%s runs build, lint, typecheck and the cli tests", (file) => {
-    expect(ran([file])).toEqual(["build", "lint", "test-cli", "typecheck"]);
+    expect(ran([file])).toEqual([
+      "build",
+      "lint",
+      "test-cli",
+      "test-cli-worker-windows",
+      "typecheck",
+    ]);
   });
 
   // convex source imports web code. The cli test files that read web files
@@ -170,6 +176,7 @@ describe("classifyChangedPaths", () => {
       "build",
       "lint",
       "test-cli",
+      "test-cli-worker-windows",
       "test-convex",
       "test-mobile",
       "test-shared",
@@ -260,6 +267,7 @@ describe("classifyChangedPaths", () => {
       "build",
       "lint",
       "test-cli",
+      "test-cli-worker-windows",
     ]);
   });
 

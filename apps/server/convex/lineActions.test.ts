@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // The line workspace's actions (line-workspace.md LW4): a push records where a
 // graph lives and a version per new hash; a save and a try go to the machine
 // that pushed it, and only for its owner or someone who pushed the same graph;
@@ -93,7 +94,7 @@ async function seed() {
       created_at: now,
       last_used_at: now,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "dev-ana",
       created_at: now,
@@ -280,7 +281,7 @@ describe("saving a step", () => {
     const s = await seed();
     const { id } = await s.push("tok-ana", "i1");
     await s.t.run((ctx: any) =>
-      ctx.db.insert("devices", {
+      insertDevice(ctx.db, {
         user_id: s.bo,
         device_id: "dev-bo",
         created_at: Date.now(),

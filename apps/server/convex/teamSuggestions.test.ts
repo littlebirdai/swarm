@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, test } from "bun:test";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
@@ -1160,7 +1161,7 @@ test("a client that does not ask as a proposer gets only the runner's prompts, a
 test("an owner whose tab stopped reporting no longer holds messages, whatever their machine's input", async () => {
   const w = world();
   await w.db.patch("p1", { last_seen: Date.now() - 10 * 60_000 });
-  await w.db.insert("devices", {
+  await insertDevice(w.db, {
     user_id: "uRiley",
     device_id: "d1",
     last_seen: Date.now(),

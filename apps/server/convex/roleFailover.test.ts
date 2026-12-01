@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // A standing session fails over on its own when its host goes quiet with work
 // waiting (ct-93807). The incident: a role's standing session ran on a
 // teammate's Mac, the Mac went quiet, four wakes sat undelivered until a
@@ -76,7 +77,7 @@ async function world(
       role: "member",
       joined_at: now,
     });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: jason,
       device_id: "jason-mac",
       label: "Jason's MacBook",
@@ -84,7 +85,7 @@ async function world(
       last_seen: now - opts.macQuietMs,
     });
     if (opts.cloudHost !== false) {
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: ashot,
         device_id: "cloud-1",
         label: "cloud-1",
@@ -94,7 +95,7 @@ async function world(
       });
     }
     // Ashot's own laptop, also quiet: not always-on, never a destination.
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ashot,
       device_id: "ashot-mac",
       label: "Ashot's MacBook",

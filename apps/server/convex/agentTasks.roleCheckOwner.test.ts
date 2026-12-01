@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // A role's check reaches its standing session whoever armed it, and a
 // recurring trigger outlives a run that used up its retries (ct-95585).
 //
@@ -73,14 +74,14 @@ async function world() {
     });
     // The session runs on Samvit's laptop, which goes quiet; Ashot (who owns
     // the session) has an always-on host it fails over to.
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: samvit,
       device_id: "samvit-mac",
       label: "Samvit's MacBook",
       platform: "darwin",
       last_seen: now - ROLE_FAILOVER_QUIET_MS - MIN,
     });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ashot,
       device_id: "ashot-cloud",
       label: "ashot-cloud",

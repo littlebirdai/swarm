@@ -1,3 +1,4 @@
+import { insertDevice } from "./device.testkit";
 import { testFaker } from "@codecast/test-helpers/faker";
 import type { Doc, Id, TableNames } from "../convex/_generated/dataModel";
 import type { DatabaseWriter } from "../convex/_generated/server";
@@ -108,7 +109,7 @@ export function fixtureRows(db: DatabaseWriter, seed: string) {
       });
     },
     device(user: Id<"users">, fields: Partial<NewRow<"devices">> = {}) {
-      return db.insert("devices", {
+      return insertDevice(db, {
         user_id: user,
         device_id: faker.string.uuid(),
         label: faker.word.noun(),

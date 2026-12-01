@@ -26,7 +26,10 @@ import {
   hashImageBytes,
 } from "./imagePayload.js";
 import { countingSemaphore } from "./semaphore.js";
-import { redactSecrets } from "./redact.js";
+import type {
+  PreparationMessage,
+  PreparedWireMessage,
+} from "./messagePreparation.js";
 import { deviceId } from "./remote/device.js";
 import { hashPath } from "./hash.js";
 import {
@@ -48,7 +51,7 @@ import {
   fileBasename,
   mediaTypeForFile,
 } from "@codecast/files";
-import { filesForWire, type SyncFile } from "./userFiles.js";
+import type { SyncFile } from "./userFiles.js";
 import { callFrameAtPath, referenceCallFrames } from "./callFrameRefs.js";
 import type { SessionErrorOptions } from "./execution/codex-pilot-cleanup.js";
 export { filesForWire, type SyncFile } from "./userFiles.js";
@@ -62,8 +65,6 @@ const fetchWithIngestDeadline = ((input, init) => {
   return fetch(input, { ...init, signal: AbortSignal.any(signals) });
 }) as typeof fetch;
 
-const MAX_CONTENT_SIZE = 100_000;
-const MAX_TOOL_RESULT_SIZE = 50_000;
 import { MAX_IMAGE_SIZE } from "./imageDownscale.js";
 export { MAX_IMAGE_SIZE };
 
@@ -150,13 +151,6 @@ export class AuthExpiredError extends Error {
     super(message);
     this.name = "AuthExpiredError";
   }
-}
-
-function truncate(str: string, maxLen: number): string {
-  if (str.length <= maxLen) return str;
-  return (
-    str.slice(0, maxLen) + `\n... [truncated ${str.length - maxLen} chars]`
-  );
 }
 
 function isAuthError(error: any): boolean {
@@ -1689,116 +1683,14 @@ export class SyncService {
     apiMessageId?: string;
   }): Promise<string> {
     await this.throttle();
-    await this.rescueLocalImageLinks([params]);
-    // Before the images are copied out of the message: a frame's reference
-    // lands on the message's own tool result (callFrameRefs.ts).
-    referenceCallFrames([params]);
-    const imageHolder = [
-      {
-        images: params.images
-          ? params.images.map((image) => ({ ...image }))
-          : undefined,
-      },
-    ];
-    await this.offloadImages(imageHolder);
-    const fileHolder = [
-      {
-        files: params.files
-          ? params.files.map((file) => ({ ...file }))
-          : undefined,
-      },
-    ];
-    await this.offloadFiles(fileHolder);
-    const redactedContent = truncate(
-      redactSecrets(
-        params.role === "human"
-          ? withoutDeliveryId(params.content)
-          : params.content,
-      ),
-      MAX_CONTENT_SIZE,
-    );
-    const redactedThinking = params.thinking
-      ? truncate(redactSecrets(params.thinking), MAX_CONTENT_SIZE)
-      : undefined;
-    const roleMap: Record<string, "user" | "assistant" | "system" | "tool"> = {
-      human: "user",
-      assistant: "assistant",
-      system: "system",
-    };
-
-    const toolCalls = params.toolCalls?.map((tc) => ({
-      id: tc.id,
-      name: tc.name,
-      input: truncate(
-        redactSecrets(JSON.stringify(tc.input)),
-        MAX_TOOL_RESULT_SIZE,
-      ),
-    }));
-
-    const toolResults = params.toolResults?.map((tr) => ({
-      tool_use_id: tr.toolUseId,
-      content: truncate(redactSecrets(tr.content), MAX_TOOL_RESULT_SIZE),
-      is_error: tr.isError,
-    }));
-
-    const images: Array<{
-      media_type: string;
-      storage_id?: string;
-      data?: string;
-      tool_use_id?: string;
-    }> = [];
-    if (imageHolder[0].images && imageHolder[0].images.length > 0) {
-      const imagesToProcess = imageHolder[0].images.slice(
-        0,
-        MAX_IMAGES_PER_MESSAGE,
-      );
-      for (const img of imagesToProcess) {
-        if (img.storageId) {
-          images.push({
-            media_type: img.mediaType,
-            storage_id: img.storageId,
-            tool_use_id: img.toolUseId,
-          });
-          continue;
-        }
-        if (!img.data) continue;
-        const storageId = await this.uploadImage(img.data, img.mediaType);
-        if (storageId) {
-          images.push({
-            media_type: img.mediaType,
-            storage_id: storageId,
-            tool_use_id: img.toolUseId,
-          });
-        } else {
-          const decoded = decodeImageBase64(img.data);
-          if (decoded && decoded.data.length <= MAX_INLINE_IMAGE_SIZE) {
-            images.push({
-              media_type: decoded.mediaType,
-              data: img.data,
-              tool_use_id: img.toolUseId,
-            });
-          }
-        }
-      }
-    }
-
+    const [prepared] = await this.prepareForSync(params.conversationId, [
+      params,
+    ]);
     const write = () =>
       this.guarded(async () => {
         const messageId = await this.mutate("messages:addMessage" as any, {
           conversation_id: params.conversationId,
-          message_uuid: params.messageUuid,
-          role: roleMap[params.role],
-          content: redactedContent,
-          thinking: redactedThinking,
-          tool_calls: toolCalls,
-          tool_results: toolResults,
-          images: images.length > 0 ? images : undefined,
-          files: filesForWire(fileHolder[0].files),
-          subtype: params.subtype,
-          model: params.model,
-          timestamp: params.timestamp,
-          usage: params.usage,
-          api_message_id: params.apiMessageId,
+          ...transcriptWrite.withoutDeliveryIds(prepared),
           api_token: this.apiToken,
         });
         return messageId as string;
@@ -1808,42 +1700,52 @@ export class SyncService {
       : write();
   }
 
+  async offloadWireImages(messages: PreparedWireMessage[]): Promise<boolean> {
+    const uploads = countingSemaphore(IMAGE_UPLOAD_CONCURRENCY);
+    let changed = false;
+    await Promise.all(
+      messages.flatMap((message) =>
+        (message.images ?? []).map(async (image) => {
+          if (image.storage_id || !image.data) return;
+          const storageId = await uploads.run(() =>
+            this.uploadImage(image.data!, image.media_type),
+          );
+          if (!storageId) return;
+          image.storage_id = storageId;
+          delete image.data;
+          changed = true;
+        }),
+      ),
+    );
+    return changed;
+  }
+
+  async prepareForSync(
+    conversationId: string,
+    messages: PreparationMessage[],
+  ): Promise<PreparedWireMessage[]> {
+    if (!messages.length) return [];
+    const stamped =
+      this.deliveryEchoes?.stamp(conversationId, messages) ?? messages;
+    const input = stamped.map((message) => ({
+      ...message,
+      content:
+        message.role === "human" && message.content.includes(' delivery="')
+          ? withoutDeliveryId(message.content)
+          : message.content,
+    }));
+    await this.rescueLocalImageLinks(input);
+    await this.offloadImages(input);
+    await this.offloadFiles(input);
+    const { prepareMessagesForSync } =
+      await import("./workers/prepared-sync.js");
+    return prepareMessagesForSync(input);
+  }
+
   async addMessages(
     params: {
       conversationId: string;
-      messages: Array<{
-        messageUuid?: string;
-        role: "human" | "assistant" | "system";
-        content: string;
-        timestamp: number;
-        thinking?: string;
-        toolCalls?: Array<{
-          id: string;
-          name: string;
-          input: Record<string, unknown>;
-        }>;
-        toolResults?: Array<{
-          toolUseId: string;
-          content: string;
-          isError?: boolean;
-        }>;
-        images?: Array<{
-          mediaType: string;
-          data?: string;
-          localPath?: string;
-          storageId?: string;
-          toolUseId?: string;
-        }>;
-        files?: SyncFile[];
-        subtype?: string;
-        model?: string;
-        usage?: import("./parser.js").ClaudeUsage;
-        apiMessageId?: string;
-        /** The uuid the turn was sent under, when Claude recorded it under its own (parser.ts ParsedMessage.sourceUuid). Read by the ledger stamp; never uploaded. */
-        sourceUuid?: string;
-        /** Set by the ledger stamp below; a caller never passes it. */
-        deliveryIds?: string[];
-      }>;
+      messages: PreparationMessage[];
       reconcileRemoteExisting?: boolean;
     },
     options?: {
@@ -1851,134 +1753,32 @@ export class SyncService {
       beforeBatch?: () => void;
     },
   ): Promise<{ inserted: number; ids: string[] }> {
-    const onBatchAccepted = options?.onBatchAccepted;
-    const beforeBatch = options?.beforeBatch;
-    if (params.messages.length === 0) {
-      return { inserted: 0, ids: [] };
-    }
+    const sendOptions = options && { ...options };
+    const messages = await this.prepareForSync(
+      params.conversationId,
+      params.messages,
+    );
+    return this.addPreparedMessages({ ...params, messages }, sendOptions);
+  }
+
+  async addPreparedMessages(
+    params: {
+      conversationId: string;
+      messages: PreparedWireMessage[];
+      reconcileRemoteExisting?: boolean;
+    },
+    options?: {
+      onBatchAccepted?: (inputIndexes: readonly number[]) => void;
+      beforeBatch?: () => void;
+    },
+  ): Promise<{ inserted: number; ids: string[] }> {
+    const { onBatchAccepted, beforeBatch } = options ?? {};
+    if (!params.messages.length) return { inserted: 0, ids: [] };
     const echoes = this.deliveryEchoes;
-    if (echoes)
-      params = {
-        ...params,
-        messages: echoes.stamp(params.conversationId, params.messages),
-      };
-    params = {
-      ...params,
-      messages: params.messages.map((m) =>
-        m.role === "human" && m.content.includes(' delivery="')
-          ? { ...m, content: withoutDeliveryId(m.content) }
-          : m,
-      ),
-    };
-    await this.rescueLocalImageLinks(params.messages);
-    await this.offloadImages(params.messages);
-    await this.offloadFiles(params.messages);
-
-    const roleMap: Record<string, "user" | "assistant" | "system" | "tool"> = {
-      human: "user",
-      assistant: "assistant",
-      system: "system",
-    };
-
-    const preparedMessages: Array<any> = [];
     const preparedIndexes = onBatchAccepted
-      ? new Map<object, number>()
+      ? new Map(params.messages.map((message, index) => [message, index]))
       : undefined;
-    for (const [inputIndex, msg] of params.messages.entries()) {
-      const redactedContent = truncate(
-        redactSecrets(msg.content),
-        MAX_CONTENT_SIZE,
-      );
-      const redactedThinking = msg.thinking
-        ? truncate(redactSecrets(msg.thinking), MAX_CONTENT_SIZE)
-        : undefined;
-      const toolCalls = msg.toolCalls?.map((tc) => ({
-        id: tc.id,
-        name: tc.name,
-        input: truncate(
-          redactSecrets(JSON.stringify(tc.input)),
-          MAX_TOOL_RESULT_SIZE,
-        ),
-      }));
-      const toolResults = msg.toolResults?.map((tr) => ({
-        tool_use_id: tr.toolUseId,
-        content: truncate(redactSecrets(tr.content), MAX_TOOL_RESULT_SIZE),
-        is_error: tr.isError,
-      }));
-
-      const images: Array<{
-        media_type: string;
-        storage_id?: string;
-        data?: string;
-        tool_use_id?: string;
-      }> = [];
-      if (msg.images && msg.images.length > 0) {
-        const imagesToProcess = msg.images.slice(0, MAX_IMAGES_PER_MESSAGE);
-        for (const img of imagesToProcess) {
-          // Already offloaded (e.g. by offloadImages before enqueue) — pass through.
-          if (img.storageId) {
-            images.push({
-              media_type: img.mediaType,
-              storage_id: img.storageId,
-              tool_use_id: img.toolUseId,
-            });
-            continue;
-          }
-          if (!img.data) continue;
-          const storageId = await this.uploadImage(img.data, img.mediaType);
-          if (storageId) {
-            images.push({
-              media_type: img.mediaType,
-              storage_id: storageId,
-              tool_use_id: img.toolUseId,
-            });
-          } else {
-            const decoded = decodeImageBase64(img.data);
-            const dataBytes = decoded?.data.length;
-            if (
-              decoded &&
-              dataBytes !== undefined &&
-              dataBytes <= MAX_INLINE_IMAGE_SIZE
-            ) {
-              images.push({
-                media_type: decoded.mediaType,
-                data: img.data,
-                tool_use_id: img.toolUseId,
-              });
-            } else {
-              console.warn(
-                decoded
-                  ? `[SyncService] Image dropped: upload failed and too large for inline (${dataBytes} bytes)`
-                  : "[SyncService] Image dropped: unsupported or invalid image payload",
-              );
-            }
-          }
-        }
-      }
-
-      preparedMessages.push({
-        message_uuid: msg.messageUuid,
-        role: roleMap[msg.role],
-        content: redactedContent,
-        thinking: redactedThinking,
-        tool_calls: toolCalls,
-        tool_results: toolResults,
-        images: images.length > 0 ? images : undefined,
-        files: filesForWire(msg.files),
-        subtype: msg.subtype,
-        model: msg.model,
-        timestamp: msg.timestamp,
-        usage: msg.usage,
-        api_message_id: msg.apiMessageId,
-        ...(msg.deliveryIds?.length ? { delivery_ids: msg.deliveryIds } : {}),
-      });
-      preparedIndexes?.set(
-        preparedMessages[preparedMessages.length - 1],
-        inputIndex,
-      );
-    }
-
-    let sendMessages = preparedMessages;
+    let sendMessages = params.messages;
     if (params.reconcileRemoteExisting) {
       const uuids = sendMessages
         .map((msg) => msg.message_uuid)

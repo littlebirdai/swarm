@@ -63,8 +63,9 @@ function recordingServer(): { syncService: SyncService; calls: string[] } {
     get: (_target, method) =>
       typeof method === "symbol" || method === "then"
         ? undefined
-        : async () => {
+        : async (...args: unknown[]) => {
             calls.push(method);
+            if (method === "prepareForSync") return args[1];
             return method === "createConversation"
               ? "conversation-created"
               : undefined;
@@ -75,7 +76,7 @@ function recordingServer(): { syncService: SyncService; calls: string[] } {
 
 function expectUploaded(calls: string[]): void {
   expect(calls).toEqual(
-    expect.arrayContaining(["createConversation", "addMessages"]),
+    expect.arrayContaining(["createConversation", "addPreparedMessages"]),
   );
 }
 
@@ -493,7 +494,7 @@ test("Codex: a conversation gets no more messages once its folder leaves the sel
 
   setActiveConfigForTests(BOTH_SELECTED);
   await pass(server.syncService, conversations);
-  expect(server.calls).toContain("addMessages");
+  expect(server.calls).toContain("addPreparedMessages");
   expect(server.calls).not.toContain("createConversation");
 }, 90_000);
 

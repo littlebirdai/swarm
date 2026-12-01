@@ -11,7 +11,7 @@
 //   serialKey       one op at a time per conversation ("conv:<id>")
 //   onRestore       load-time heal: dedupe by message uuid, split oversized
 //                   ops, compact a conversation's backlog into chunks
-//   onFailure       split an addMessages op that timed out; drop an op whose
+//   onFailure       split an addPreparedMessages op that timed out; drop an op whose
 //                   conversation is permanently stale
 //   dropContext     name the session in the drop log line
 //   droppedFields   keep sessionId/conversationId as columns in the drop file,
@@ -41,8 +41,7 @@ export type { LogLevel };
 
 export type RetryOperationType =
   | "createConversation"
-  | "addMessage"
-  | "addMessages"
+  | "addPreparedMessages"
   | "updateSessionId";
 
 export interface RetryOperation extends GenericRetryOperation<
@@ -119,7 +118,7 @@ function definedOnly<T extends object>(value: T): Partial<T> {
 
 const messageUuidOf = (msg: unknown): string | undefined =>
   msg && typeof msg === "object"
-    ? (msg as { messageUuid?: string }).messageUuid
+    ? (msg as { message_uuid?: string }).message_uuid
     : undefined;
 
 const conversationIdOf = (op: {
@@ -133,7 +132,8 @@ const isAddMessagesFor = (
   op: RetryOperation,
   conversationId: string,
 ): boolean =>
-  op.type === "addMessages" && op.params.conversationId === conversationId;
+  op.type === "addPreparedMessages" &&
+  op.params.conversationId === conversationId;
 
 // Errors that mean the cached conversation_id is permanently invalid against the
 // current api_token. Retrying with the same params will fail forever — the only
@@ -183,7 +183,7 @@ export function isSessionRefusal(error: string): boolean {
 }
 
 /**
- * Merge the given addMessages ops for one conversation into a single ordered,
+ * Merge the given addPreparedMessages ops for one conversation into a single ordered,
  * de-duplicated message list and re-chunk it. Returns null when there is
  * nothing to merge; the caller decides which ops are eligible.
  */
@@ -194,7 +194,6 @@ function compactConversation(
 ): { removeIds: string[]; replacements: RetryOperation[] } | null {
   if (ops.length <= 1) return null;
 
-  const ordered = [...ops].sort((a, b) => a.createdAt - b.createdAt);
   const mergedMessages: unknown[] = [];
   const seen = new Set<string>();
   let attempts = 0;
@@ -202,7 +201,7 @@ function compactConversation(
   let nextRetryAt = Date.now() + 1000;
   let lastError: string | undefined;
 
-  for (const op of ordered) {
+  for (const op of ops) {
     attempts = Math.max(attempts, op.attempts);
     createdAt = Math.min(createdAt, op.createdAt);
     nextRetryAt = Math.min(nextRetryAt, op.nextRetryAt);
@@ -220,8 +219,8 @@ function compactConversation(
 
   const chunks = chunkRetryMessages(mergedMessages, maxCount);
   const replacements = chunks.map((chunk, i) => ({
-    id: `addMessages-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-c${i}`,
-    type: "addMessages" as const,
+    id: `addPreparedMessages-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-c${i}`,
+    type: "addPreparedMessages" as const,
     params: { conversationId, messages: chunk },
     attempts,
     nextRetryAt,
@@ -239,17 +238,45 @@ function compactConversation(
  * duplicates one slow op at a time. Oversized ops are split so each fits a
  * single mutation budget and can't jam a concurrency slot.
  */
+function preparedRuns(
+  ops: RetryOperation[],
+  conversation: string,
+  active: (id: string) => boolean = () => false,
+) {
+  const runs: RetryOperation[][] = [];
+  let current: RetryOperation[] = [];
+  for (const op of ops) {
+    if (conversationIdOf(op) !== conversation) continue;
+    if (isAddMessagesFor(op, conversation) && !active(op.id)) {
+      current.push(op);
+    } else if (current.length) {
+      runs.push(current);
+      current = [];
+    }
+  }
+  if (current.length) runs.push(current);
+  return runs;
+}
+
 function healRestoredOperations(
   ops: RetryOperation[],
   log: (message: string, level?: LogLevel) => void,
 ): { ops: RetryOperation[]; changed: boolean } {
+  let discarded = 0;
   let splitFrom = 0;
   let dedupedMsgs = 0;
   const kept: RetryOperation[] = [];
   const seenByConv = new Map<string, Set<string>>();
 
   for (const op of ops) {
-    if (op.type === "addMessages" && Array.isArray(op.params?.messages)) {
+    if (["addMessage", "addMessages"].includes(op.type)) {
+      discarded++;
+      continue;
+    }
+    if (
+      op.type === "addPreparedMessages" &&
+      Array.isArray(op.params?.messages)
+    ) {
       const convId = conversationIdOf(op);
       if (convId) {
         let seen = seenByConv.get(convId);
@@ -295,18 +322,19 @@ function healRestoredOperations(
   const preCompact = kept.length;
   let healed = kept;
   for (const convId of seenByConv.keys()) {
-    const matching = healed.filter((op) => isAddMessagesFor(op, convId));
-    const compacted = compactConversation(matching, convId, RETRY_BATCH_CHUNK);
-    if (!compacted) continue;
-    const removed = new Set(compacted.removeIds);
-    healed = [
-      ...healed.filter((op) => !removed.has(op.id)),
-      ...compacted.replacements,
-    ];
+    for (const run of preparedRuns(healed, convId)) {
+      const compacted = compactConversation(run, convId, RETRY_BATCH_CHUNK);
+      if (!compacted) continue;
+      const removed = new Set(compacted.removeIds);
+      const index = healed.findIndex((op) => removed.has(op.id));
+      healed = healed.filter((op) => !removed.has(op.id));
+      healed.splice(index, 0, ...compacted.replacements);
+    }
   }
   const compactedOps = preCompact - healed.length;
 
   const heals = [
+    discarded > 0 ? `discarded ${discarded} legacy message operations` : "",
     splitFrom > 0 ? `split ${splitFrom} oversized` : "",
     dedupedMsgs > 0 ? `deduped ${dedupedMsgs} duplicate msgs` : "",
     compactedOps > 0 ? `compacted ${compactedOps} ops` : "",
@@ -333,15 +361,19 @@ function compactQueuedConversation(
   conversationId: string,
   limits: Map<string, number>,
 ): void {
-  const matching = (queue.getPendingOperations() as RetryOperation[]).filter(
-    (op) => isAddMessagesFor(op, conversationId) && !queue.isActive(op.id),
-  );
-  const compacted = compactConversation(
-    matching,
+  for (const run of preparedRuns(
+    queue.getPendingOperations() as RetryOperation[],
     conversationId,
-    chunkLimitFor(limits, conversationId),
-  );
-  if (compacted) queue.replace(compacted.removeIds, compacted.replacements);
+    (id) => queue.isActive(id),
+  )) {
+    const compacted = compactConversation(
+      run,
+      conversationId,
+      chunkLimitFor(limits, conversationId),
+    );
+    if (compacted)
+      queue.replaceInPlace(compacted.removeIds, compacted.replacements);
+  }
 }
 
 /**
@@ -355,7 +387,7 @@ function splitTimedOutAddMessages(
   limits: Map<string, number>,
   log: (message: string, level?: LogLevel) => void,
 ): boolean {
-  if (op.type !== "addMessages") return false;
+  if (op.type !== "addPreparedMessages") return false;
   const conversationId = conversationIdOf(op);
   const msgs = Array.isArray(op.params.messages) ? op.params.messages : [];
   if (!conversationId || msgs.length <= 1) return false;
@@ -368,7 +400,7 @@ function splitTimedOutAddMessages(
   const halves = [msgs.slice(0, mid), msgs.slice(mid)].filter(
     (chunk) => chunk.length > 0,
   );
-  queue.replace(
+  queue.replaceInPlace(
     [op.id],
     halves.map((half, i) => ({
       id: `${op.type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-s${i}`,
@@ -382,7 +414,7 @@ function splitTimedOutAddMessages(
   );
   compactQueuedConversation(queue, conversationId, limits);
   log(
-    `Split timed-out addMessages retry for ${conversationId} from ${msgs.length} msgs into ${halves.map((h) => h.length).join("+")} (new limit ${chunkLimitFor(limits, conversationId)})`,
+    `Split timed-out addPreparedMessages retry for ${conversationId} from ${msgs.length} msgs into ${halves.map((h) => h.length).join("+")} (new limit ${chunkLimitFor(limits, conversationId)})`,
   );
   return true;
 }
@@ -428,7 +460,7 @@ export class RetryQueue {
         // inside one op shrinks the file without changing the count, and it
         // cannot see that — so remember it and rewrite below. A restart must
         // see the collapsed file, not the bloat it just healed.
-        healedInPlace = healed.changed && healed.ops.length === ops.length;
+        healedInPlace = healed.changed;
         return healed.ops;
       },
       classifyError: classifyRetryError,
@@ -488,7 +520,8 @@ export class RetryQueue {
     params: Record<string, unknown>,
     error?: string,
   ): string {
-    if (type !== "addMessages") return this.queue.add(type, params, error);
+    if (type !== "addPreparedMessages")
+      return this.queue.add(type, params, error);
 
     let msgs = (params as { messages?: unknown[] }).messages;
     const conversationId = (params as { conversationId?: string })
@@ -506,13 +539,13 @@ export class RetryQueue {
         msgs = msgs.filter((m) => !pending.has(messageUuidOf(m) ?? ""));
         if (msgs.length === 0) {
           this.log(
-            `Coalesced addMessages: all ${before} msgs already queued for ${conversationId}, skipping`,
+            `Coalesced addPreparedMessages: all ${before} msgs already queued for ${conversationId}, skipping`,
           );
           return "";
         }
         if (msgs.length < before) {
           this.log(
-            `Coalesced addMessages: dropped ${before - msgs.length}/${before} already-queued msgs for ${conversationId}`,
+            `Coalesced addPreparedMessages: dropped ${before - msgs.length}/${before} already-queued msgs for ${conversationId}`,
           );
         }
         params = { ...params, messages: msgs };
@@ -540,7 +573,7 @@ export class RetryQueue {
         this.queue.persistNow();
       }
       this.log(
-        `Split oversized addMessages (${msgArr.length} msgs) into ${ids.length} retry chunks`,
+        `Split oversized addPreparedMessages (${msgArr.length} msgs) into ${ids.length} retry chunks`,
       );
       return ids[0] ?? "";
     }
@@ -623,7 +656,7 @@ export class RetryQueue {
     const pendingAddMessagesConversations = new Set<string>();
     for (const op of this.getPendingOperations()) {
       if (
-        op.type === "addMessages" &&
+        op.type === "addPreparedMessages" &&
         typeof op.params.conversationId === "string"
       ) {
         pendingAddMessagesConversations.add(op.params.conversationId);
@@ -638,9 +671,9 @@ export class RetryQueue {
   // to make "synced" stop lying while data sits in the queue, so it reports what
   // a human needs to gauge how far behind we are:
   //   - ops:           queued retry operations (raw work units)
-  //   - pending:       logical size (per-conversation for addMessages) — kept for
+  //   - pending:       logical size (per-conversation for addPreparedMessages) — kept for
   //                    back-compat with the existing heartbeat field
-  //   - messages:      total messages waiting across all addMessages ops
+  //   - messages:      total messages waiting across all addPreparedMessages ops
   //   - conversations: distinct conversations with any queued work
   //   - oldestPendingMs: age of the longest-waiting op = how far behind we are
   //   - noProgressMs:  how long the sync has gone without completing anything.
@@ -674,7 +707,7 @@ export class RetryQueue {
     let oldestPendingMs = 0;
     let messages = 0;
     const conversations = new Set<string>();
-    const addMessagesConversations = new Set<string>();
+    const addPreparedMessagesConversations = new Set<string>();
     let nonAddMessagesOps = 0;
     const ops = this.getPendingOperations();
     for (const op of ops) {
@@ -682,9 +715,12 @@ export class RetryQueue {
       if (age > oldestPendingMs) oldestPendingMs = age;
       const convId = conversationIdOf(op);
       if (convId) conversations.add(convId);
-      if (op.type === "addMessages" && Array.isArray(op.params.messages)) {
+      if (
+        op.type === "addPreparedMessages" &&
+        Array.isArray(op.params.messages)
+      ) {
         messages += op.params.messages.length;
-        if (convId) addMessagesConversations.add(convId);
+        if (convId) addPreparedMessagesConversations.add(convId);
         else nonAddMessagesOps++;
       } else {
         nonAddMessagesOps++;
@@ -703,7 +739,7 @@ export class RetryQueue {
     return {
       ops: ops.length,
       // Logical size mirrors getLogicalQueueSize without a second pass.
-      pending: addMessagesConversations.size + nonAddMessagesOps,
+      pending: addPreparedMessagesConversations.size + nonAddMessagesOps,
       messages,
       conversations: conversations.size,
       oldestPendingMs,

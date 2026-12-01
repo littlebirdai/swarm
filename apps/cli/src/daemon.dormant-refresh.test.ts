@@ -23,6 +23,7 @@ import {
 } from "./daemon.js";
 import {
   closeDaemonWorkers,
+  resetDaemonWorkersForTest,
   configureDaemonWorkers,
 } from "./workers/bridge.js";
 import { writeThreadStatePulse } from "./threadStateStamp.js";
@@ -153,15 +154,7 @@ describe("dormant background task refresh", () => {
       fs.symlinkSync("missing.jsonl", path.join(project, "unrelated.jsonl"));
       writeThreadStatePulse(id, "dormant");
       resetSessionFileIndexForTests();
-      await configureDaemonWorkers(
-        {},
-        {
-          invocation: {
-            command: process.execPath,
-            args: [path.resolve(import.meta.dir, "main.ts"), "_worker", "scan"],
-          },
-        },
-      );
+      await configureDaemonWorkers();
       await primeSessionFileIndexAtBoot();
       expect(findSessionFile(id, { staleOk: true })?.path).toBe(file);
       expect(resolveTurnEndStatus(id)).toBe("dormant");
@@ -171,7 +164,8 @@ describe("dormant background task refresh", () => {
       fs.symlinkSync(file, path.join(codex, `rollout-${id}.jsonl`));
       expect(await acquireSessionProcessOwnership(id)).toBe("unknown");
     } finally {
-      closeDaemonWorkers();
+      await closeDaemonWorkers();
+      resetDaemonWorkersForTest();
       process.env.HOME = priorHome;
       if (priorConfig === undefined) delete process.env.CODECAST_DIR;
       else process.env.CODECAST_DIR = priorConfig;

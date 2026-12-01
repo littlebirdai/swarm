@@ -1,3 +1,4 @@
+import { WorkerUnavailable } from "./worker-errors.js";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,6 +10,7 @@ import { scanPredicates } from "./scanPolicy.js";
 import {
   configureDaemonWorkers,
   closeDaemonWorkers,
+  resetDaemonWorkersForTest,
   scanWorkerHost,
 } from "./bridge.js";
 import type { ScanPolicy } from "./scanTypes.js";
@@ -31,22 +33,7 @@ const workerClock = {
   mono: performance.now.bind(performance),
 };
 const start = (enabled: boolean) =>
-  enabled
-    ? configureDaemonWorkers(
-        {},
-        {
-          clock: workerClock,
-          invocation: {
-            command: process.execPath,
-            args: [
-              path.resolve(import.meta.dir, "../main.ts"),
-              "_worker",
-              "scan",
-            ],
-          },
-        },
-      )
-    : Promise.resolve(closeDaemonWorkers());
+  enabled ? configureDaemonWorkers() : Promise.resolve();
 async function until(f: () => boolean) {
   const until = Date.now() + 5000;
   while (!f()) {
@@ -56,7 +43,8 @@ async function until(f: () => boolean) {
 }
 afterEach(async () => {
   for (const w of watchers.splice(0)) w.stop();
-  closeDaemonWorkers();
+  await closeDaemonWorkers();
+  resetDaemonWorkersForTest();
   await pause(40);
   for (const d of dirs.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
@@ -120,7 +108,7 @@ for (const mode of ["native", "chokidar"] as const)
       15000,
     );
 
-test("both watcher backends discard delayed priming after stop; crash fallback publishes existing files once", async () => {
+test("both watcher backends discard delayed priming after stop; failed scan waits for a replacement to publish existing files", async () => {
   for (const mode of ["native", "chokidar"] as const) {
     if (mode === "native" && process.platform !== "darwin") continue;
     const base = root();
@@ -153,17 +141,26 @@ test("both watcher backends discard delayed priming after stop; crash fallback p
       const result: any = await request(...args);
       if (args[0] === "scan" && result.rows.length && !killed) {
         killed = true;
-        process.kill(host.state.pid!, "SIGKILL");
+        throw new WorkerUnavailable("worker stopped during scan");
       }
       return result;
     };
+    try {
+      await w.restart();
+      await expect(w.whenPrimed()).rejects.toBeInstanceOf(WorkerUnavailable);
+    } finally {
+      host.request = request;
+    }
+    expect(primes).toBe(0);
+    await configureDaemonWorkers();
     await w.restart();
     await w.whenPrimed();
     expect(primes).toBe(1);
     expect(existing).toHaveLength(350);
     expect(new Set(existing).size).toBe(350);
     w.stop();
-    closeDaemonWorkers();
+    await closeDaemonWorkers();
+    resetDaemonWorkersForTest();
   }
 }, 20000);
 
@@ -229,7 +226,8 @@ test("production Claude, Codex, Pi, Grok and vault policies prime actual watcher
     expect(rows).toEqual([layout.good]);
     expect(scanWorkerHost()!.state.pid).toBeGreaterThan(1);
     w.stop();
-    closeDaemonWorkers();
+    await closeDaemonWorkers();
+    resetDaemonWorkersForTest();
   }
 }, 15000);
 
@@ -375,7 +373,8 @@ test.skipIf(process.platform !== "darwin")(
         schedule.mockRestore();
         time.mockRestore();
         await Promise.allSettled(rescans);
-        closeDaemonWorkers();
+        await closeDaemonWorkers();
+        resetDaemonWorkersForTest();
       }
     }
   },
