@@ -4,16 +4,11 @@ import type {
   SimBackend,
   SimClient,
 } from "@codecast/convex/convex/simBackend.testing";
+import { readScopeHeads } from "../../../../hooks/sync-heads";
 import { catchUpScope } from "../../../../hooks/use-sync-change-feed";
 import { createWindowStore, runInWindow } from "../realm";
 import type { Person } from "./model";
 import { fixtureId } from "./workload";
-
-type Head = {
-  scope_key: string;
-  position: number;
-  floor: number;
-};
 
 export type PopulationMode = "team" | "interest";
 
@@ -45,7 +40,10 @@ export function populationReplica(
   const subscribedScopes =
     mode === "interest"
       ? [...interestScopesForPerson(person), ...extraDeniedScopes]
-      : undefined;
+      : [
+          `user:${fixtureId("users", person.id)}`,
+          `team:${fixtureId("teams", 0)}`,
+        ];
   const encoder = new TextEncoder();
   const refused = new Set<string>();
   const totals = {
@@ -88,15 +86,15 @@ export function populationReplica(
 
   return {
     async poll() {
-      const { heads }: { heads: Head[] } = await meter.query(
-        api.syncLog.getHeads,
-        subscribedScopes ? { scopes: subscribedScopes } : {},
-      );
-      if (subscribedScopes) {
-        const returned = new Set(heads.map((h) => h.scope_key));
-        for (const requested of subscribedScopes) {
-          if (!returned.has(requested)) refused.add(requested);
-        }
+      const reply = await meter.query(api.syncLog.getHeads, {
+        scopes: subscribedScopes,
+      });
+      const { authState, heads } = readScopeHeads(subscribedScopes, reply);
+      if (authState !== "authenticated")
+        throw new Error("Expected authenticated population heads");
+      const returned = new Set(heads.map((h) => h.scope_key));
+      for (const requested of subscribedScopes) {
+        if (!returned.has(requested)) refused.add(requested);
       }
       await runInWindow(window, async () => {
         const purgedTeams = new Set<string>();

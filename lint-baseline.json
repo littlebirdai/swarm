@@ -21782,7 +21782,7 @@
     "swarm/no-comments": 3
   },
   "apps/web/hooks/__tests__/useSyncTaskThreads.mount.test.tsx": {
-    "swarm/no-comments": 20
+    "swarm/no-comments": 19
   },
   "apps/web/hooks/__tests__/useTeamRoster.roles.test.ts": {
     "swarm/no-comments": 4
@@ -21861,7 +21861,7 @@
     "swarm/no-comments": 4
   },
   "apps/web/hooks/use-sync-change-feed.ts": {
-    "swarm/no-comments": 152,
+    "swarm/no-comments": 146,
     "swarm/no-direct-use-effect": 2
   },
   "apps/web/hooks/use-sync-docs.ts": {
@@ -27901,7 +27901,7 @@
     "swarm/no-comments": 12
   },
   "apps/web/store/__tests__/syncLogClient.test.ts": {
-    "swarm/no-comments": 40
+    "swarm/no-comments": 38
   },
   "apps/web/store/__tests__/syncNoUpdatedAt.test.ts": {
     "swarm/no-comments": 8

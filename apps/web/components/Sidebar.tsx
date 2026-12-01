@@ -55,7 +55,6 @@ import {
   trackNativeAppClick,
 } from "../lib/nativeApps";
 import { SetupMeter } from "./setup/SetupMeter";
-import { useSyncTeams } from "../hooks/useSyncTeams";
 import { AppPopOutButton } from "./desktop/AppPopOutButton";
 import { WorkbenchSection } from "./WorkbenchSection";
 import { PinnedRail } from "./sidebar/PinnedRail";
@@ -260,11 +259,8 @@ export const Sidebar = memo(function Sidebar({
   const activeTeamId = useInboxStore(
     (s) => s.clientState.ui?.active_team_id,
   ) as Id<"teams"> | undefined;
-  const teamsQuery = useSyncTeams();
   const teams = useInboxStore((s) => s.teams);
-  const activeTeam = (teamsQuery ?? teams)?.find(
-    (t: any) => t?._id === activeTeamId,
-  );
+  const activeTeam = teams?.find((t: any) => t?._id === activeTeamId);
   const openCompose = useInboxStore((s) => s.openCompose);
   const hasUsedDesktop = useInboxStore(
     (s) => s.clientState.dismissed?.has_used_desktop ?? false,

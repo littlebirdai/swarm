@@ -84,9 +84,11 @@ const client: any = {
     expect(getFunctionName(ref)).toBe("taskWebList:webGetByIds");
     asked.push(args.ids);
     if (gate) await gate;
-    // tasks.webGetByIds answers a caller it does not know with no rows.
-    if (!authenticated) return { items: [] };
-    return { items: args.ids.map((i) => answers.get(i)).filter(Boolean) };
+    if (!authenticated) return { status: "unauthenticated" };
+    return {
+      status: "ok",
+      items: args.ids.map((i) => answers.get(i)).filter(Boolean),
+    };
   },
 };
 const state = () => useInboxStore.getState() as any;

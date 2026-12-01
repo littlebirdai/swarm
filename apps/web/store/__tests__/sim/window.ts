@@ -37,6 +37,10 @@
 // both once from the world, so a server-side change to either (another
 // device's workspace switch, the CLI's) never reaches a sim window.
 
+import {
+  syncHeadScopes,
+  MAX_SYNC_HEAD_SCOPES,
+} from "../../../hooks/sync-heads";
 import { getFunctionName } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type {
@@ -232,6 +236,17 @@ export class SimWindow implements RealmWindow {
         "currentUser",
         userRow ? structuredClone(userRow) : { _id: this.user.userId },
       );
+      const teamIds = new Set(
+        this.world.backend.db._tables.team_memberships
+          ?.filter((row: any) => row.user_id === this.user.userId)
+          .map((row: any) => row.team_id),
+      );
+      s.syncTable(
+        "teams",
+        (this.world.backend.db._tables.teams ?? []).filter((row: any) =>
+          teamIds.has(row._id),
+        ),
+      );
       const team = typeof this.scope === "object" ? this.scope.team : undefined;
       s.syncTable("clientState", {
         ui: {
@@ -344,12 +359,34 @@ export class SimWindow implements RealmWindow {
         (data) => void applyTeamLivenessPayload(team, data),
       );
     }
+    this.mount(
+      "teams",
+      api.teams.getUserTeams,
+      () => ({}),
+      (teams) => {
+        const { currentUser, teams: before } = this.store.getState();
+        applyCollectionFeed("teams", teams);
+        if (
+          syncHeadScopes(currentUser?._id, before).join() !==
+          syncHeadScopes(currentUser?._id, teams).join()
+        ) {
+          this.lastHeads = null;
+          this.world.net.markDirty(`live:${this.name}:heads`);
+        }
+      },
+    );
     // The wake signal: the heads subscription. A change of any head runs
     // catch-up (production debounces this by 1.5s; the sim runs it at once).
     this.mount(
       "heads",
       api.syncLog.getHeads,
-      () => ({}),
+      () => {
+        const state = this.store.getState();
+        const scopes = syncHeadScopes(state.currentUser?._id, state.teams);
+        return scopes.length
+          ? { scopes: scopes.slice(0, MAX_SYNC_HEAD_SCOPES) }
+          : "skip";
+      },
       (data) => {
         const sig = JSON.stringify(data ?? null);
         if (sig === this.lastHeads) return;

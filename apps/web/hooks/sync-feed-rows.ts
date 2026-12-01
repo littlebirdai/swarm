@@ -1,9 +1,7 @@
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import { api } from "@codecast/convex/convex/_generated/api";
 import { awaitReplayResult, checkReplaySignal } from "./inbox-replay-lane";
 import { queryWithSignal } from "../lib/queryWithSignal";
 import { useInboxStore, type InboxSession } from "../store/inboxStore";
-
-const api = _api as any;
 
 export type Collection = "sessions" | "tasks" | "docs" | "plans" | "projects";
 
@@ -32,55 +30,29 @@ export async function queryReplay(
   return awaitReplayResult(convex.query(query, args), signal);
 }
 
+const BY_IDS = {
+  sessions: {
+    query: api.inboxShelves.getInboxSessionsByIds,
+    field: "sessions",
+  },
+  tasks: { query: api.taskWebList.webGetByIds, field: "items" },
+  docs: { query: api.docs.webGetByIds, field: "docs" },
+  plans: { query: api.plans.webGetByIds, field: "plans" },
+  projects: { query: api.projects.webGetByIds, field: "projects" },
+} as const satisfies Record<Collection, { query: unknown; field: string }>;
+
 async function batchGetChunk(
   convex: any,
   coll: Collection,
   ids: string[],
   signal?: AbortSignal,
 ): Promise<any[]> {
-  switch (coll) {
-    case "sessions":
-      return (
-        (
-          await queryReplay(
-            convex,
-            api.inboxShelves.getInboxSessionsByIds,
-            { ids },
-            signal,
-          )
-        )?.sessions ?? []
-      );
-    case "tasks":
-      return (
-        (
-          await queryReplay(
-            convex,
-            api.taskWebList.webGetByIds,
-            { ids },
-            signal,
-          )
-        )?.items ?? []
-      );
-    case "docs":
-      return (
-        (await queryReplay(convex, api.docs.webGetByIds, { ids }, signal))
-          ?.docs ?? []
-      );
-    case "plans":
-      return (
-        (await queryReplay(convex, api.plans.webGetByIds, { ids }, signal)) ??
-        []
-      );
-    case "projects":
-      return (
-        (await queryReplay(
-          convex,
-          api.projects.webGetByIds,
-          { ids },
-          signal,
-        )) ?? []
-      );
-  }
+  const { query, field } = BY_IDS[coll];
+  const reply = await queryReplay(convex, query, { ids }, signal);
+  const rows = reply?.[field];
+  if (reply?.status === "unauthenticated" || !Array.isArray(rows))
+    throw new Error(`No authorized ${coll} by-ID result`);
+  return rows;
 }
 
 export async function batchGet(

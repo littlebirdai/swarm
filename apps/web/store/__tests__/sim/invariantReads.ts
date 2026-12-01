@@ -8,6 +8,12 @@
 // file is a dependency here. Window state is read inside the window's own
 // turn (`run`), because the store's placement memos and the sync code reach
 // the store through the facade.
+import { chunkIds } from "../../../hooks/sync-feed-rows";
+import {
+  MAX_SYNC_HEAD_SCOPES,
+  readScopeHeads,
+  syncHeadScopes,
+} from "../../../hooks/sync-heads";
 import { isSessionOwner } from "@codecast/convex/convex/sessionOwners";
 import { parseChatMentionClientId } from "@codecast/convex/convex/lib/chatWakeIds";
 import {
@@ -139,10 +145,22 @@ export async function cursorLag(
   world: InvariantWorld,
   w: InvariantWindow,
 ): Promise<{ message: string; held: boolean }[]> {
-  const res: any = await asUser(world, userOf(w)).query("syncLog:getHeads", {});
-  const heads = new Map<string, number>(
-    (res?.heads ?? []).map((h: any) => [h.scope_key, h.position]),
-  );
+  const userId = userOf(w);
+  const teams = tableRows(world, "team_memberships")
+    .filter((row) => row.user_id === userId)
+    .map((row) => ({ _id: String(row.team_id) }));
+  const heads = new Map<string, number>();
+  const client = asUser(world, userId);
+  for (const scopes of chunkIds(
+    syncHeadScopes(userId, teams),
+    MAX_SYNC_HEAD_SCOPES,
+  )) {
+    const reply = await client.query("syncLog:getHeads", { scopes });
+    const decoded = readScopeHeads(scopes, reply);
+    if (decoded.authState !== "authenticated")
+      throw new Error("Expected authenticated invariant heads");
+    for (const head of decoded.heads) heads.set(head.scope_key, head.position);
+  }
   const meta = w.store.getState().syncMeta as Record<
     string,
     { cursor?: number }

@@ -259,6 +259,7 @@ function fixture(seed: number): Fixture {
       const user = await backend.db.get(userId);
       await w.run(async () => {
         const s = useInboxStore.getState();
+        s.syncTable("teams", await w.client.query("teams:getUserTeams", {}));
         useInboxStore.setState({
           currentUser: { ...user },
           clientState: {

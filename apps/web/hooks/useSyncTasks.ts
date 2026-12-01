@@ -557,12 +557,11 @@ export function useSyncTaskThreads(
         while (next < chunks.length) {
           const chunk = chunks[next++];
           try {
-            const items: any[] =
-              (
-                await convex.query(api.taskWebList.webGetByIds, {
-                  ids: chunk.map((c) => c.id),
-                })
-              )?.items ?? [];
+            const result = await convex.query(_api.taskWebList.webGetByIds, {
+              ids: chunk.map((c) => c.id),
+            });
+            if (result.status !== "ok") continue;
+            const items = result.items;
             rows.push(...items);
             // An answer that arrives while the socket has no identity is a
             // stranger's: it names no task, and says nothing about any.
