@@ -283,6 +283,7 @@ describe("a scope with no cursor", () => {
       (name) =>
         name === "taskWebList:webGetByIds"
           ? {
+              status: "ok",
               items: [
                 {
                   _id: tId,
@@ -293,7 +294,7 @@ describe("a scope with no cursor", () => {
                 },
               ],
             }
-          : { items: [] },
+          : { status: "ok", items: [] },
     );
     await catchUp(convex);
     off();
@@ -551,10 +552,11 @@ describe("a scope with no cursor", () => {
                 home_scope: `project:${P}`,
               });
             }
-            return { items };
+            return { status: "ok", items };
           }
           if (name === "docs:webGetByIds") {
             return {
+              status: "ok",
               docs: [
                 {
                   _id: editedDoc,
@@ -580,7 +582,7 @@ describe("a scope with no cursor", () => {
               next_cursor: null,
             };
           }
-          return { items: [], docs: [] };
+          return { status: "ok", items: [], docs: [] };
         },
       );
 
