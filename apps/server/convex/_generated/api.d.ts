@@ -895,6 +895,8 @@ import type * as teamKit from "../teamKit.js";
 import type * as teamReadKeys from "../teamReadKeys.js";
 import type * as teamReadKeysSchema from "../teamReadKeysSchema.js";
 import type * as teamScopeSweep from "../teamScopeSweep.js";
+import type * as teamSso from "../teamSso.js";
+import type * as teamSsoSchema from "../teamSsoSchema.js";
 import type * as teamSuggestions from "../teamSuggestions.js";
 import type * as teamVisibility from "../teamVisibility.js";
 import type * as teams from "../teams.js";
@@ -1827,6 +1829,8 @@ declare const fullApi: ApiFromModules<{
   teamReadKeys: typeof teamReadKeys;
   teamReadKeysSchema: typeof teamReadKeysSchema;
   teamScopeSweep: typeof teamScopeSweep;
+  teamSso: typeof teamSso;
+  teamSsoSchema: typeof teamSsoSchema;
   teamSuggestions: typeof teamSuggestions;
   teamVisibility: typeof teamVisibility;
   teams: typeof teams;

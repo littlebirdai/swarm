@@ -38,6 +38,9 @@ export const AUTHORITY_EVENT_KINDS = [
   "ext_grant_requested",
   "ext_grant_changed",
   "ext_grant_revoked",
+  "sso_config_changed",
+  "sso_enforcement_changed",
+  "sso_recovery_bypass_changed",
 ] as const;
 export type AuthorityEventKind = (typeof AUTHORITY_EVENT_KINDS)[number];
 
