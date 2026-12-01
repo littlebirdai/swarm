@@ -6,6 +6,7 @@ import { db } from "./db";
 import { takeBootReadPhase } from "./hydration";
 import { persistenceOwned } from "./ownership";
 import { timeBootRead } from "./storage-timings";
+import { decodeOutboxRow, encodeOutboxRow } from "./outbox-row";
 
 import type { OutboxEntry } from "@platform/engine";
 import { authPrincipal } from "../../lib/authPrincipal";
@@ -31,11 +32,11 @@ export function enqueueDispatch(entry: OutboxEntry): Promise<void> {
       : entry.accountId !== accountId)
   )
     return Promise.resolve();
-  const row = {
+  const row = encodeOutboxRow({
     ...entry,
     accountId,
     args: storableActionArgs(entry.action, entry.args),
-  };
+  });
   return retryOutboxPut(() => db.dispatchOutbox.put(row));
 }
 
@@ -78,7 +79,7 @@ export async function loadOutbox(): Promise<OutboxEntry[]> {
       },
     );
     return accountId === outboxAccountId()
-      ? rows.sort((a, b) => a.ts - b.ts)
+      ? rows.sort((a, b) => a.ts - b.ts).map(decodeOutboxRow)
       : [];
   } catch {
     return [];
@@ -129,7 +130,7 @@ export async function salvageLocalFirstV2Data(): Promise<number> {
           if (accountId !== outboxAccountId()) return salvaged;
           const entry = row as OutboxEntry;
           if (entry.accountId && entry.accountId !== accountId) continue;
-          await db.dispatchOutbox.put({ ...entry, accountId });
+          await db.dispatchOutbox.put(encodeOutboxRow({ ...entry, accountId }));
           salvaged++;
         }
       }

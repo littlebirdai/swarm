@@ -11,6 +11,7 @@ import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
 import { expireExcludeTombstones } from "../../cacheRetention";
 import { queuedMessagesFromPending } from "../../pendingMessageJournal";
 import { db } from "../db";
+import { decodeOutboxRow, encodeOutboxRow } from "../outbox-row";
 
 import {
   readWebPendingInput,
@@ -114,6 +115,7 @@ export function createIdbJournalBridge(
             return [
               ...outbox
                 .filter((row) => row.accountId === principal)
+                .map(decodeOutboxRow)
                 .flatMap(outboxProtectedKeys),
               ...Object.entries(locks).map(([key, value]) =>
                 pendingRowKey(key, value.type),
@@ -196,11 +198,11 @@ export function createIdbJournalBridge(
       )
         return;
       const authEpoch = authPrincipal.epoch();
-      const row = {
+      const row = encodeOutboxRow({
         ...entry,
         accountId,
         args: storableActionArgs(entry.action, entry.args),
-      };
+      });
       return retry
         .enqueue({
           accountId,
@@ -244,7 +246,9 @@ export function createIdbJournalBridge(
           async () => {
             const rows = await db.dispatchOutbox.toArray();
             await checkOwner(principal, authEpoch);
-            return rows.filter((row) => row.accountId === principal);
+            return rows
+              .filter((row) => row.accountId === principal)
+              .map(decodeOutboxRow);
           },
         );
       } catch {

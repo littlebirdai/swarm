@@ -3,7 +3,7 @@ import type { PendingEntry } from "@platform/engine";
 import { DOCS_SHOTS } from "../../lib/docsShots/flag";
 import { recordCacheEvent } from "../cache-events";
 import { conversationsToRows } from "./migrations/conversationsToRows";
-import type { OutboxEntry } from "./outbox";
+import type { OutboxRow } from "./outbox-row";
 import {
   CACHE_SCHEMA_VERSION,
   SYSTEM_TABLES,
@@ -42,7 +42,7 @@ class CacheDB extends Dexie {
     { convId: string; userMessages: any[] },
     string
   >;
-  dispatchOutbox!: Dexie.Table<OutboxEntry, string>;
+  dispatchOutbox!: Dexie.Table<OutboxRow, string>;
 
   constructor() {
     super("codecast-store");

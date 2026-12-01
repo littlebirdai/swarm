@@ -79,6 +79,34 @@ describe("createIdbJournalBridge", () => {
     const bridge = createIdbJournalBridge();
     await setOwner(bridge, "userA");
     const sid = "a".repeat(32);
+    const locks = [
+      {
+        key: `conversations:${sid}:title`,
+        storeKey: "conversations",
+        recordId: sid,
+        field: "title",
+        ts: 100,
+        value: "Renamed",
+        prior: "Original",
+        hadPrior: true,
+        lock: "rename.1",
+        rowKey: "_id",
+        priorLock: { type: "field" as const, value: "Original", ts: 90 },
+      },
+      {
+        key: "sessions:deleted",
+        storeKey: "sessions",
+        recordId: "deleted",
+        field: "",
+        ts: 100,
+        value: undefined,
+        prior: { _id: "deleted" },
+        hadPrior: true,
+        membership: "exclude" as const,
+        rowKey: "_id",
+        index: 0,
+      },
+    ];
 
     await bridge.writePendingEntries(
       [
@@ -96,6 +124,8 @@ describe("createIdbJournalBridge", () => {
       args: ["c1", "hello"],
       ts: 100,
       accountId: "userA",
+      locks,
+      pendingKeys: locks.map(({ key }) => key),
     });
 
     const ownerRow = await db.meta.get("cacheOwner");
@@ -105,7 +135,12 @@ describe("createIdbJournalBridge", () => {
     expect(loaded.pending).toEqual({
       [`sessions:${sid}`]: { type: "include" },
     });
-    expect(await bridge.loadOutbox()).toHaveLength(1);
+    expect(await bridge.loadOutbox()).toEqual([
+      expect.objectContaining({
+        locks,
+        pendingKeys: locks.map(({ key }) => key),
+      }),
+    ]);
   });
 
   test("refuses and purges account A pendingEntries when account B boots without context.currentUser", async () => {
