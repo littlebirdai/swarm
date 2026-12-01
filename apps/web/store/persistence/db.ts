@@ -7,7 +7,7 @@ import { SYSTEM_TABLES } from "./schema";
 import { storageTimings } from "./storage-timings";
 
 export const JOURNAL_DB_NAME = "codecast-durable-v1";
-export const JOURNAL_DB_VERSION = 1;
+export const JOURNAL_DB_VERSION = 2;
 const LEGACY_STORE_DB_NAME = "codecast-store";
 const LEGACY_STORE_DELETE_LOCK = `${JOURNAL_DB_NAME}:legacy-store-delete`;
 
@@ -40,7 +40,13 @@ class CacheDB extends Dexie {
 
   constructor() {
     super(JOURNAL_DB_NAME);
-    this.version(JOURNAL_DB_VERSION).stores(SYSTEM_TABLES);
+    this.version(JOURNAL_DB_VERSION)
+      .stores(SYSTEM_TABLES)
+      .upgrade(async (tx) => {
+        await Promise.all(
+          Object.keys(SYSTEM_TABLES).map((name) => tx.table(name).clear()),
+        );
+      });
   }
 
   async deleteLegacyStoreOnce(

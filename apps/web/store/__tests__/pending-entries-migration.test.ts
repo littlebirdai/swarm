@@ -13,7 +13,7 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { db, _reopenForTests } from "../persistence/db";
 import { SYSTEM_TABLES } from "../persistence/schema";
 
-test("the journal uses codecast-durable-v1 at fixed version 1 and deletes legacy codecast-store once without writing meta", async () => {
+test("the journal uses codecast-durable-v1 at fixed version 2 and deletes legacy codecast-store once without writing meta", async () => {
   const indexedDB = new IDBFactory();
   const legacy = new Dexie("codecast-store", { indexedDB, IDBKeyRange });
   legacy.version(115).stores({ ...SYSTEM_TABLES, sessions: "_id" });
@@ -32,7 +32,7 @@ test("the journal uses codecast-durable-v1 at fixed version 1 and deletes legacy
 
     await _reopenForTests({ indexedDB, IDBKeyRange });
     expect(db.name).toBe("codecast-durable-v1");
-    expect(db.verno).toBe(1);
+    expect(db.verno).toBe(2);
     expect(db.tables.map((table) => table.name).sort()).toEqual(
       Object.keys(SYSTEM_TABLES).sort(),
     );
@@ -46,6 +46,43 @@ test("the journal uses codecast-durable-v1 at fixed version 1 and deletes legacy
     expect(await db.meta.count()).toBe(0);
   } finally {
     legacy.close();
+    db.close();
+  }
+});
+
+test("the journal resets older unpacked rows before opening and retains new rows on reopen", async () => {
+  const indexedDB = new IDBFactory();
+  const old = new Dexie("codecast-durable-v1", { indexedDB, IDBKeyRange });
+  old.version(1).stores(SYSTEM_TABLES);
+  const key = "sessions:old:title";
+  try {
+    await old.table("dispatchOutbox").put({
+      id: "old",
+      accountId: TEST_PRINCIPAL,
+      locks: [{ key, storeKey: "sessions", recordId: "old", field: "title" }],
+    });
+    await old.table("pendingEntries").put({ key, value: { type: "field" } });
+    await old.table("meta").put({
+      key: "cacheOwner",
+      value: { principal: TEST_PRINCIPAL, accountEpoch: 1 },
+    });
+    old.close();
+
+    await _reopenForTests({ indexedDB, IDBKeyRange });
+    for (const table of db.tables) expect(await table.count()).toBe(0);
+    const kept = {
+      id: "new",
+      action: "renameSession",
+      args: [],
+      patches: null,
+      result: null,
+      ts: 1,
+    };
+    await db.dispatchOutbox.put(kept);
+    await _reopenForTests({ indexedDB, IDBKeyRange });
+    expect(await db.dispatchOutbox.toArray()).toEqual([kept]);
+  } finally {
+    old.close();
     db.close();
   }
 });
