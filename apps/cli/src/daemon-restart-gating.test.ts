@@ -170,12 +170,13 @@ describe("daemon restart gating", () => {
 
   test.each([
     { version: "1.1.125", build: "def456def456", restarts: 1 },
+    { version: "1.1.125", build: "def456def456", restarts: 0, ownedBusy: true },
     { version: "1.1.124", build: "def456def456", restarts: 0 },
     { version: "1.1.125", build: "abc123abc123", restarts: 0 },
     { version: "invalid", build: null, restarts: 0 },
   ])(
     "disk update poll uses the installed package version: %j",
-    async ({ version, build, restarts }) => {
+    async ({ version, build, restarts, ownedBusy = false }) => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), "cast-disk-version-"));
       const moduleDir = path.join(root, "src");
       const restarted: string[] = [];
@@ -194,6 +195,7 @@ describe("daemon restart gating", () => {
           daemonBuildUnchanged,
           DAEMON_BUILD_ID: "abc123abc123",
           readDiskBuildId: async () => build,
+          processExecutionHasWorkInFlight: () => ownedBusy,
           vetoedDiskVersion: null,
           log: () => {},
           logLifecycle: () => {},

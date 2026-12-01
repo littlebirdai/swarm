@@ -95,15 +95,22 @@ const moveSourceStoppedRequest: Reader<
   ReturnType<typeof readMoveSourceStoppedRequest>
 > = (value, path) => {
   const request = readMoveSourceStoppedRequest(value, path);
-  const valid = request.parked
-    ? !request.runtime && !request.fencing_token
-    : Boolean(request.runtime && request.fencing_token);
-  if (!valid)
-    throw new EdgeParseError(
-      "invalid_value",
-      path,
-      "expected parked or leased source proof",
-    );
+  if (request.parked) {
+    if (request.runtime || request.fencing_token)
+      throw new EdgeParseError(
+        "invalid_value",
+        path,
+        "parked source proof cannot name a runtime or lease",
+      );
+  } else {
+    for (const field of ["fencing_token", "runtime"] as const)
+      if (request[field] === undefined)
+        throw new EdgeParseError(
+          "missing_field",
+          `${path}.${field}`,
+          "required field",
+        );
+  }
   return request;
 };
 const moveSourceStoppedResponse = response(

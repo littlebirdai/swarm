@@ -315,7 +315,7 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       parkingMemoryRoots(new Map(), first),
     );
     expect(memory?.usedBytes).toBeGreaterThan(0);
-    expect(memory?.rssBySession.size).toBe(0);
+    expect(memory?.rssBySession.get(pilotConversation)).toBeGreaterThan(0);
     await original.runtime.stop();
     expect(first.getProcessId()).toBeUndefined();
     expect(releases).toEqual(["lease-boot-1"]);

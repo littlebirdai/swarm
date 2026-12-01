@@ -446,7 +446,7 @@ test("the owned recovery warning opens the earlier machine and clears when proof
     inbox_closed_at: null,
     inbox_pinned_at: null,
     has_pending_messages: false,
-    agent_type: "claude" as const,
+    agent_type: "claude_code" as const,
     closed: false,
     orphan_warning_epoch: 3,
     orphan_warning_device_id: "previous-device",
