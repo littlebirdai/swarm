@@ -12,6 +12,7 @@ type MessageListener = (event: { data: unknown }) => void;
 
 export function installBrowserSqliteWorker(rootDir: string): {
   rowsRead(): number;
+  takeReadGroups(): string[];
   rowChanges(): number;
   databases: Database[];
   restore(): void;
@@ -19,9 +20,15 @@ export function installBrowserSqliteWorker(rootDir: string): {
   const transport = createFakeChannelTransport();
   const locks = createFakeLockAdapter();
   let rowsRead = 0;
+  const readGroups = new Set<string>();
   const { spawner, openDbs } = createDiskWorkerSpawner(rootDir, transport, {
-    onRead: (rows) => {
+    onRead: (rows, sql, params) => {
       rowsRead += rows;
+      const table = /\bFROM\s+(\w+)/i.exec(sql)?.[1];
+      if (table)
+        readGroups.add(
+          table === "collection_rows" ? `${table}:${params[0]}` : table,
+        );
     },
   });
 
@@ -127,6 +134,11 @@ export function installBrowserSqliteWorker(rootDir: string): {
 
   return {
     rowsRead: () => rowsRead,
+    takeReadGroups() {
+      const groups = [...readGroups];
+      readGroups.clear();
+      return groups;
+    },
     rowChanges: () => {
       let changes = 0;
       for (const db of openDbs) {

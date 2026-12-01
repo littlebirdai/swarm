@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import type { Database } from "bun:sqlite";
 import type { ReplicationChannel } from "@platform/engine";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
-import { TEST_PRINCIPAL } from "../store/__tests__/fixtures/signedInPrincipal";
+import {
+  installSignedInPrincipal,
+  TEST_PRINCIPAL,
+} from "../store/__tests__/fixtures/signedInPrincipal";
 import {
   REGISTERED_COLLECTION_KEYS,
   REPLICATED_STORE_KEYS,
@@ -13,33 +17,15 @@ import {
   pruneCachedDocDetails,
 } from "../store/doc-detail-disk";
 import { clearProtectedInboxMemory, useInboxStore } from "../store/inboxStore";
-import { loadCache } from "../store/persistence/boot-loader";
 import {
-  _resetPersistedShadow,
-  flushPendingMetaWrites,
-  hasPendingCollectionWrites,
-  resetCollectionWrites,
-  writePatchesToIDB,
-} from "../store/persistence/collection-writer";
-import {
-  _reopenForTests,
-  COLLECTION_TABLES,
-  db,
-} from "../store/persistence/db";
-import {
-  flushLivenessWrites,
-  hasPendingLivenessWrites,
-} from "../store/persistence/idb-liveness-lane";
-import {
-  dropPendingMessageWrites,
-  flushConversationMessages,
-  hasPendingMessageWrites,
-} from "../store/persistence/message-cache";
-import {
+  cacheStorage,
   enqueueDispatch,
+  loadCache,
   loadOutbox,
   removeDispatch,
-} from "../store/persistence/outbox";
+  writePatchesToIDB,
+} from "../store/idb-cache";
+import { _reopenForTests, db } from "../store/persistence/db";
 import { writeOwnerStamp } from "../store/persistence/ownership";
 import {
   replicationFollowerFor,
@@ -58,6 +44,7 @@ import {
   retainedRows,
   session,
 } from "./store-budget-fixture";
+import { installSqliteBudgetFixture } from "./sqlite-budget-fixture";
 import { checkStoreBudget } from "./store-budget-limits";
 
 const state = useInboxStore.getState;
@@ -253,8 +240,10 @@ const REPLAY_TABLE_BASELINES: Record<string, number> = {
   tasks: 50,
 };
 
-async function snapshotTableCounts(): Promise<Record<string, number>> {
-  return awaitWithin(
+async function snapshotPersistedCounts(
+  sqliteDb: Database,
+): Promise<Record<string, number>> {
+  const idbCounts = await awaitWithin(
     db.transaction("r", db.tables, async () =>
       Object.fromEntries(
         await Promise.all(
@@ -263,72 +252,79 @@ async function snapshotTableCounts(): Promise<Record<string, number>> {
       ),
     ),
     5000,
-    "Timed out reading IndexedDB table counts",
+    "Timed out reading IndexedDB journal table counts",
   );
-}
-
-async function settleReplayIDB(
-  maxAttempts = 128,
-): Promise<Record<string, number>> {
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    flushPendingMetaWrites();
-    flushLivenessWrites();
-    flushConversationMessages();
-    if (
-      !hasPendingMessageWrites() &&
-      !hasPendingCollectionWrites() &&
-      !hasPendingLivenessWrites()
-    ) {
-      return snapshotTableCounts();
-    }
-    await awaitWithin(
-      db.transaction("r", db.tables, () => {}),
-      5000,
-      "IndexedDB transaction stalled while settling replay writers",
-    );
+  const collectionRows = sqliteDb
+    .prepare<{ collection: string; count: number }>(
+      "SELECT collection, COUNT(*) AS count FROM collection_rows GROUP BY collection",
+    )
+    .all();
+  const messageMetaCount = sqliteDb
+    .prepare<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM conversation_meta",
+    )
+    .get()!.count;
+  const messageRowCount = sqliteDb
+    .prepare<{ count: number }>("SELECT COUNT(*) AS count FROM message_rows")
+    .get()!.count;
+  const userMessageCount = sqliteDb
+    .prepare<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM conversation_meta WHERE user_messages IS NOT NULL",
+    )
+    .get()!.count;
+  const sqliteMetaCount = sqliteDb
+    .prepare<{ count: number }>("SELECT COUNT(*) AS count FROM meta")
+    .get()!.count;
+  const counts: Record<string, number> = {
+    conversationMessageMeta: messageMetaCount,
+    conversationMessageRows: messageRowCount,
+    conversationUserMessages: userMessageCount,
+    meta: (idbCounts.meta ?? 0) + sqliteMetaCount,
+    pendingEntries: idbCounts.pendingEntries ?? 0,
+    ...(idbCounts.dispatchOutbox
+      ? { dispatchOutbox: idbCounts.dispatchOutbox }
+      : {}),
+  };
+  for (const row of collectionRows) {
+    counts[row.collection] = row.count;
   }
-  throw new Error(
-    `IndexedDB replay writers did not settle within ${maxAttempts} flush cycles (message=${hasPendingMessageWrites()}, collection=${hasPendingCollectionWrites()}, liveness=${hasPendingLivenessWrites()})`,
-  );
+  for (const [table, count] of Object.entries(idbCounts)) {
+    if (count && !["meta", "pendingEntries", "dispatchOutbox"].includes(table))
+      counts[`IndexedDB:${table}`] = count;
+  }
+  return counts;
 }
 
-async function measureReplayPersistedRows() {
+async function measureReplayPersistedRows(
+  fixture: ReturnType<typeof installSqliteBudgetFixture>,
+) {
   clearProtectedInboxMemory();
-  resetCollectionWrites();
-  _resetPersistedShadow();
-  dropPendingMessageWrites();
-  await awaitWithin(
-    _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange }),
-    5000,
-    "Timed out reopening replay test IndexedDB",
-  );
+  useInboxStore.setState({ syncRole: "host" });
   try {
-    await awaitWithin(
-      db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } }),
-      5000,
-      "Timed out writing replay currentUser metadata",
-    );
-    await awaitWithin(
-      writeOwnerStamp(TEST_PRINCIPAL, "test-fixture"),
-      5000,
-      "Timed out writing replay owner stamp",
-    );
+    const seedState: Record<string, any> = {
+      currentUser: { _id: TEST_PRINCIPAL },
+    };
     for (const [key, size] of Object.entries(fixtureSizes)) {
       const rows =
         key === "docDetails"
           ? calibratedDocDetailRows(size)
           : retainedRows(key, size);
-      await awaitWithin(
-        COLLECTION_TABLES[key].bulkPut(rows),
-        5000,
-        `Timed out seeding replay ${key} table`,
-      );
+      seedState[key] = Object.fromEntries(rows.map((row) => [row._id, row]));
     }
-    await awaitWithin(
-      COLLECTION_TABLES.docs.bulkPut(calibratedDocRows(200)),
-      5000,
-      "Timed out seeding replay docs table",
+    seedState.docs = Object.fromEntries(
+      calibratedDocRows(200).map((row) => [row._id, row]),
     );
+    cacheStorage.setHydrating(false);
+    const seedPatches = Object.keys(seedState)
+      .filter((key) => key !== "currentUser")
+      .map((key) => ({
+        op: "replace" as const,
+        path: [key],
+        value: seedState[key],
+      }));
+    cacheStorage.writePatches(seedPatches, seedState);
+    await cacheStorage.flushPersistence();
+
     await awaitWithin(
       db.pendingEntries.bulkPut(
         Array.from({ length: 400 }, (_, index) => ({
@@ -444,7 +440,7 @@ async function measureReplayPersistedRows() {
       hasMoreAbove: false,
     });
     state().setUserMessages(id(4), budgetTail().slice(0, 5));
-    flushConversationMessages();
+    await cacheStorage.flushPersistence();
     state().setMessages(id(4), budgetMessages(4), {
       initialized: true,
       hasMoreAbove: false,
@@ -460,22 +456,27 @@ async function measureReplayPersistedRows() {
       201,
     );
 
-    flushLivenessWrites();
     state().syncTable("threadUnread", 7);
 
-    const tableCounts = await awaitWithin(
-      settleReplayIDB(),
+    await awaitWithin(
+      cacheStorage.flushPersistence(),
       5000,
-      "IndexedDB replay settle timed out",
+      "Persistence replay flush timed out",
     );
-    const sortedTables = Object.keys(tableCounts).sort();
+    const tableCounts = await snapshotPersistedCounts(fixture.database());
+    const sortedTables = [
+      ...new Set([
+        ...Object.keys(tableCounts),
+        ...Object.keys(REPLAY_TABLE_BASELINES),
+      ]),
+    ].sort();
     for (const table of sortedTables) {
-      const actual = tableCounts[table];
+      const actual = tableCounts[table] ?? 0;
       const expected = REPLAY_TABLE_BASELINES[table] ?? 0;
       const delta = actual - expected;
       const sign = delta > 0 ? `+${delta}` : String(delta);
       console.log(
-        `idb   ${table}: ${actual} (${sign} vs baseline ${expected})`,
+        `cache ${table}: ${actual} (${sign} vs baseline ${expected})`,
       );
     }
     const totalRows = Object.values(tableCounts).reduce(
@@ -483,24 +484,20 @@ async function measureReplayPersistedRows() {
       0,
     );
     for (const table of sortedTables) {
-      const actual = tableCounts[table];
+      const actual = tableCounts[table] ?? 0;
       const expected = REPLAY_TABLE_BASELINES[table] ?? 0;
       const delta = actual - expected;
       const sign = delta > 0 ? `+${delta}` : String(delta);
       assert.equal(
         actual,
         expected,
-        `IndexedDB table ${table} row count changed after replay: ${actual} (${sign} vs baseline ${expected})\nIf the growth is intended, update REPLAY_TABLE_BASELINES in apps/web/perf/memory-budgets.ts, apps/web/perf/store-budget-limits.ts, and apps/web/perf/README.md.`,
+        `Persisted cache table ${table} row count changed after replay: ${actual} (${sign} vs baseline ${expected})\nIf the growth is intended, update REPLAY_TABLE_BASELINES in apps/web/perf/memory-budgets.ts, apps/web/perf/store-budget-limits.ts, and apps/web/perf/README.md.`,
       );
     }
-    checkStoreBudget("Persisted IndexedDB rows after replay", totalRows);
+    checkStoreBudget("Persisted cache rows after replay", totalRows);
   } finally {
-    flushPendingMetaWrites();
-    flushLivenessWrites();
-    resetCollectionWrites();
-    dropPendingMessageWrites();
     state()._setIDBWrite(null);
-    db.close();
+    state()._setOutbox(null, null, null);
   }
 }
 
@@ -509,30 +506,16 @@ async function measureTimedDocReplayCompaction() {
     document: Object.assign(new EventTarget(), { hidden: false }),
   });
   clearProtectedInboxMemory();
-  resetCollectionWrites();
-  _resetPersistedShadow();
-  dropPendingMessageWrites();
-  await awaitWithin(
-    _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange }),
-    5000,
-    "Timed out reopening timed compaction test IndexedDB",
-  );
   try {
-    await awaitWithin(
-      db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } }),
-      5000,
-      "Timed out writing timed compaction currentUser",
+    const seedDocDetails = Object.fromEntries(
+      calibratedDocDetailRows(1200).map((row) => [row._id, row]),
     );
-    await awaitWithin(
-      writeOwnerStamp(TEST_PRINCIPAL, "test-fixture"),
-      5000,
-      "Timed out writing timed compaction owner stamp",
+    cacheStorage.setHydrating(false);
+    cacheStorage.writePatches(
+      [{ op: "replace", path: ["docDetails"], value: seedDocDetails }],
+      { currentUser: { _id: TEST_PRINCIPAL }, docDetails: seedDocDetails },
     );
-    await awaitWithin(
-      COLLECTION_TABLES.docDetails.bulkPut(calibratedDocDetailRows(1200)),
-      5000,
-      "Timed out seeding timed compaction docDetails",
-    );
+    await cacheStorage.flushPersistence();
     const loaded = await awaitWithin(
       loadCache(["docDetails"]),
       5000,
@@ -557,12 +540,14 @@ async function measureTimedDocReplayCompaction() {
       "Timed out compacting docDetails disk cache",
     );
     await awaitWithin(
-      settleReplayIDB(),
+      cacheStorage.flushPersistence(),
       5000,
       "Timed out settling after timed docDetails compaction",
     );
     const persisted = await awaitWithin(
-      COLLECTION_TABLES.docDetails.count(),
+      (cacheStorage.readCachedDocDetails?.() ?? Promise.resolve([])).then(
+        (rows) => rows.length,
+      ),
       5000,
       "Timed out counting compacted docDetails",
     );
@@ -576,16 +561,22 @@ async function measureTimedDocReplayCompaction() {
       `pass  Timed docDetails disk compaction: ${persisted} (limit ${MAX_DOC_DETAILS_ON_DISK})`,
     );
   } finally {
-    flushPendingMetaWrites();
-    flushLivenessWrites();
-    resetCollectionWrites();
-    dropPendingMessageWrites();
+    await cacheStorage.flushPersistence();
     state()._setIDBWrite(null);
-    db.close();
     restore();
   }
 }
 
 await measureDesktopWindowCollections();
-await measureReplayPersistedRows();
-await measureTimedDocReplayCompaction();
+const fixture = installSqliteBudgetFixture();
+try {
+  installSignedInPrincipal(TEST_PRINCIPAL);
+  await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
+  await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
+  await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
+  await measureReplayPersistedRows(fixture);
+  await measureTimedDocReplayCompaction();
+} finally {
+  db.close();
+  fixture.restore();
+}
