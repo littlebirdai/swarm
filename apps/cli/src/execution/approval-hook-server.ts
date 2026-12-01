@@ -245,6 +245,7 @@ export async function serveUnfencedClaudeHook(
       },
       '-H "x-codecast-elicitation-id: $request_id"',
     )}`,
+    refused: `${invoke(38)} || printf '{}'`,
     end: `${invoke(38)} || true`,
     close() {
       server.closeAllConnections();
