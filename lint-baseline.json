@@ -11086,7 +11086,7 @@
     "swarm/no-comments": 22
   },
   "apps/server/convex/managedSessions.ts": {
-    "swarm/no-comments": 189
+    "swarm/no-comments": 180
   },
   "apps/server/convex/managedSessionsList.ts": {
     "swarm/no-comments": 33
@@ -12217,7 +12217,7 @@
     "swarm/no-comments": 15
   },
   "apps/server/convex/sessionMigrations.ts": {
-    "swarm/no-comments": 56
+    "swarm/no-comments": 54
   },
   "apps/server/convex/sessionOwners.ts": {
     "swarm/no-comments": 55
