@@ -1,4 +1,4 @@
-import { headFor, transitionSyncHead } from "./sync-head-state";
+import { headFor, transitionSyncHead } from "./syncHeadState";
 // Append-only per-scope sync action log — emission and read side.
 // Design: docs/architecture/sync-log-migration.md (pl-399).
 //
@@ -20,7 +20,7 @@ import {
   type AccessStamp,
 } from "./lib/accessKeys";
 import { addHomeScope } from "./lib/interestScopes";
-import { CHANNEL_ENTITIES } from "./lib/channel-sync";
+import { CHANNEL_ENTITIES } from "./lib/channelSync";
 export { accessStampFromDoc, authorizedFor, type AccessStamp };
 
 export type SyncScopeKey = string; // "user:<id>" | "team:<id>"

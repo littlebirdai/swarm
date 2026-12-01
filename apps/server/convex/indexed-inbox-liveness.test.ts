@@ -28,9 +28,9 @@ afterEach(() => {
 type AsyncSyscall = (op: string, args: string) => Promise<string>;
 
 async function measureReads<T>(run: () => Promise<T>) {
+  const measured = new AsyncLocalStorage<boolean>();
   const runtime = (globalThis as unknown as { Convex: object }).Convex;
   const original = Object.getOwnPropertyDescriptor(runtime, "asyncSyscall")!;
-  const measured = new AsyncLocalStorage<boolean>();
   let bytes = 0;
   let managed = 0;
   let heartbeats = 0;

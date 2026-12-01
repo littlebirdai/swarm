@@ -515,12 +515,12 @@ export async function canAccessPlan(
   ctx: AccessCtx,
   userId: Id<"users">,
   plan: any,
+  heldKeys?: ReadonlySet<string>,
 ): Promise<boolean> {
-  return authorizedForCtx(
-    ctx,
-    await accessStampFor(ctx, "plans", plan),
-    userId,
-  );
+  const stamp = await accessStampFor(ctx, "plans", plan);
+  return heldKeys
+    ? authorizedFor(stamp, String(userId), heldKeys)
+    : authorizedForCtx(ctx, stamp, userId);
 }
 
 // A signal is born with its stored key (signals.ingest), so the pure stamp is

@@ -718,8 +718,9 @@ export async function scopedFetchByIds<
   table: T,
   userId: Id<"users">,
   ids: readonly string[],
+  viewerKeys?: ReadonlySet<string>,
 ) {
-  const heldKeys = await heldKeysFor(ctx, userId);
+  const heldKeys = viewerKeys ?? (await heldKeysFor(ctx, userId));
   const rows: import("./_generated/dataModel").Doc<T>[] = [];
   for (const raw of ids.slice(0, 300)) {
     const id = ctx.db.normalizeId(table, raw);

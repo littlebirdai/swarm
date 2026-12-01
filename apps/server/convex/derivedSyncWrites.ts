@@ -1,11 +1,11 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import type { DatabaseWriter } from "./_generated/server";
-import { admitsChatMessage, channelSyncScope } from "./lib/channel-sync";
+import { admitsChatMessage, channelSyncScope } from "./lib/channelSync";
 import {
   appendSyncAction,
   buildCargo,
   type SyncAckCollector,
-} from "./sync-log-state";
+} from "./syncLogState";
 
 type ChannelEntity = "chat_messages" | "chat_reactions";
 type ChannelRow = Doc<ChannelEntity>;
@@ -111,20 +111,18 @@ export async function transitionTaskComment(
     const removed = before?.task_id === taskId && after?.task_id !== taskId;
     const added = after?.task_id === taskId && before?.task_id !== taskId;
     const now = Date.now();
-    const last = removed
+    const remaining = removed
       ? await db
           .query("task_comments")
           .withIndex("by_task_created", (q) => q.eq("task_id", taskId))
           .order("desc")
-          .first()
+          .collect()
       : null;
     await patchTask(taskId, {
       updated_at: now,
-      last_comment_at: removed ? last?.created_at : now,
-      comment_count: Math.max(
-        0,
-        (task.comment_count ?? 0) + Number(added) - Number(removed),
-      ),
+      last_comment_at: remaining ? remaining[0]?.created_at : now,
+      comment_count:
+        remaining?.length ?? (task.comment_count ?? 0) + Number(added),
     });
   }
 }

@@ -1,3 +1,4 @@
+import { heldKeysFor } from "./lib/accessKeys";
 import { scopedFetchByIds } from "./data";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { paginationOptsValidator } from "convex/server";
@@ -299,8 +300,18 @@ export const webGetByIds = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return { status: "unauthenticated" } as const;
-    const result = await scopedFetchByIds(ctx, "tasks", userId, args.ids);
-    await enrichTasks(ctx, userId, result, { includeComments: false });
+    const heldKeys = await heldKeysFor(ctx, userId);
+    const result = await scopedFetchByIds(
+      ctx,
+      "tasks",
+      userId,
+      args.ids,
+      heldKeys,
+    );
+    await enrichTasks(ctx, userId, result, {
+      includeComments: false,
+      heldKeys,
+    });
     return { status: "ok", items: result } as const;
   },
 });

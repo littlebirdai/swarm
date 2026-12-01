@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { pruneScope, SYNC_ACTIONS_RETENTION_MS } from "./syncLogPrune";
-import { CHURN_ONLY_FIELDS } from "./sync-log-state";
-import { readRangePage } from "./sync-range";
+import { CHURN_ONLY_FIELDS } from "./syncLogState";
+import { readRangePage } from "./syncRange";
 
 // The retention floor (design D10, sync-convergence C9): the prune walk deletes
 // a contiguous prefix from the old floor, moves the floor to the last deleted

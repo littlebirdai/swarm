@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { getFunctionName } from "convex/server";
 import { describe, expect, test } from "bun:test";
 import {
@@ -5,6 +6,9 @@ import {
   CALL_KNOCK_TTL_MS,
   CALL_MEMBER_STALE_MS,
 } from "./calls";
+
+const designChannel = () =>
+  channelFixture({ _id: "ch1", team_id: "t1", name: "design" });
 
 describe("lease constants", () => {
   test("stale window comfortably exceeds the heartbeat", () => {
@@ -43,6 +47,8 @@ describe("joinRoom rejoin after lease lapse", () => {
     const inserted: any[] = [];
     const ctx: any = {
       db: {
+        normalizeId: (table: string, id: string) =>
+          table === "teams" && id === "t1" ? id : null,
         query: (_t: string) => ({
           withIndex: (_i: string, builder: any) => {
             const eqs: Array<[string, any]> = [];
@@ -69,7 +75,7 @@ describe("joinRoom rejoin after lease lapse", () => {
           id === "u1"
             ? { _id: "u1", name: "U" }
             : id === "ch1"
-              ? { _id: "ch1", team_id: "t1" }
+              ? channelFixture({ _id: "ch1", team_id: "t1" })
               : id === "t1"
                 ? {
                     _id: "t1",
@@ -127,6 +133,8 @@ describe("heartbeat sweeps the room it beats in", () => {
         }),
       },
       db: {
+        normalizeId: (table: string, id: string) =>
+          table === "teams" && id === "t1" ? id : null,
         query: (_t: string) => ({
           withIndex: (_i: string, builder: any) => {
             const eqs: Array<[string, any]> = [];
@@ -271,6 +279,8 @@ describe("joinRoom answers the joiner's ring into the room", () => {
       },
       scheduler: { runAfter: async () => {} },
       db: {
+        normalizeId: (table: string, id: string) =>
+          table === "teams" && id === "t1" ? id : null,
         query: (_t: string) => ({
           withIndex: (_i: string, builder: any) => {
             const eqs: Array<[string, any]> = [];
@@ -295,7 +305,7 @@ describe("joinRoom answers the joiner's ring into the room", () => {
           id === "u1"
             ? { _id: "u1", name: "U" }
             : id === "ch1"
-              ? { _id: "ch1", team_id: "t1" }
+              ? channelFixture({ _id: "ch1", team_id: "t1" })
               : id === "t1"
                 ? {
                     _id: "t1",
@@ -362,6 +372,8 @@ describe("joinRoom: stamping a deliberate step into a burst", () => {
         }),
       },
       db: {
+        normalizeId: (table: string, id: string) =>
+          table === "teams" && id === "t1" ? id : null,
         query: (_t: string) => ({
           withIndex: (_i: string, builder: any) => {
             const eqs: Array<[string, any]> = [];
@@ -386,7 +398,7 @@ describe("joinRoom: stamping a deliberate step into a burst", () => {
           id === "u1"
             ? { _id: "u1", name: "U" }
             : id === "ch1"
-              ? { _id: "ch1", team_id: "t1" }
+              ? channelFixture({ _id: "ch1", team_id: "t1" })
               : id === "t1"
                 ? {
                     _id: "t1",
@@ -649,7 +661,12 @@ describe("invite fan-out", () => {
     // it, but the channel is still the authority on who belongs there.
     const { ctx, rows, now } = fakeCtx();
     rows.chat_channels = [
-      { _id: "chp", team_id: "t1", name: "founders", kind: "private" },
+      channelFixture({
+        _id: "chp",
+        team_id: "t1",
+        name: "founders",
+        kind: "private",
+      }),
     ];
     rows.chat_channel_members = [
       { _id: "cmb1", channel_id: "chp", user_id: "ub" },
@@ -707,7 +724,7 @@ describe("invite fan-out", () => {
 
   test("a re-ring into a DIFFERENT room cancels the old ring and mints a fresh one", async () => {
     const { ctx, rows } = fakeCtx();
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [designChannel()];
     const h = await handler();
     await h(ctx, { room_key: "dm:ua:ub", to_users: ["ub"] });
     const first = rows.call_invites.find((i) => i.to_user === "ub");
@@ -795,7 +812,7 @@ describe("invite fan-out", () => {
 
   test("channel/session rooms keep the caller's line, capped at 140 chars", async () => {
     const { ctx, rows } = fakeCtx();
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [designChannel()];
     await (
       await handler()
     )(ctx, {
@@ -966,7 +983,7 @@ describe("transcript ends with the room", () => {
         updated_at: now - 90_000,
       },
     ];
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [designChannel()];
     await (
       await fn("joinRoom")
     )(ctx, { room_key: "channel:ch1", muted: true });
@@ -987,7 +1004,7 @@ describe("transcript ends with the room", () => {
     const { ctx, rows, now } = fakeCtx();
     seat(rows, "ub", now - HUDDLE_GRACE_MS - 1000);
     transcript(rows);
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [designChannel()];
     await (
       await fn("joinRoom")
     )(ctx, { room_key: "channel:ch1", muted: true });
@@ -1031,7 +1048,7 @@ describe("transcript ends with the room", () => {
         updated_at: now - 1000,
       },
     ];
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [designChannel()];
     await (
       await fn("setRoomTranscribeOff")
     )(ctx, { room_key: "channel:ch1", off: false });
@@ -1159,7 +1176,7 @@ describe("who scribes", () => {
     });
   }
   function room(rows: Record<string, any[]>) {
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [designChannel()];
     rows.transcripts = [];
     rows.call_room_state = [];
   }
@@ -1357,6 +1374,8 @@ describe("prewarm: a connection held open by somebody who is not here", () => {
         }),
       },
       db: {
+        normalizeId: (table: string, id: string) =>
+          table === "teams" && id === "t1" ? id : null,
         query: (t: string) => ({
           withIndex: (_i: string, builder: any) => {
             const eqs: Array<[string, any]> = [];
@@ -1383,9 +1402,9 @@ describe("prewarm: a connection held open by somebody who is not here", () => {
           id === "u1"
             ? { _id: "u1", name: "U" }
             : id === "ch1"
-              ? { _id: "ch1", team_id: "t1" }
+              ? channelFixture({ _id: "ch1", team_id: "t1" })
               : id === "ch2"
-                ? { _id: "ch2", team_id: "t1" }
+                ? channelFixture({ _id: "ch2", team_id: "t1" })
                 : id === "t1"
                   ? {
                       _id: "t1",

@@ -122,17 +122,27 @@ test("scope positions and home fields have one write boundary", () => {
       !file.startsWith("schema/") &&
       !file.startsWith("_generated/"),
   );
+  const otherPositionWriters = new Set(["pageData.ts", "syncOutbox.ts"]);
   const offenders = files.flatMap((file) => {
     const source = readFileSync(join(DIR, file), "utf8");
     const writesHead =
-      /\.insert\(\s*["']sync_heads["']|\.patch\(\s*head\._id\s*,\s*\{[^}]*\b(?:position|floor)\s*:/.test(
-        source,
-      );
-    const stampsHome = /\bhome_scope\s*:\s*(?!v\.)/.test(source);
-    return (writesHead && file !== "sync-head-state.ts") ||
-      (stampsHome &&
+      /\.(?:insert|patch|replace)\(\s*["']sync_heads["']/.test(source) ||
+      (!otherPositionWriters.has(file) &&
+        /\.patch\(\s*[^,]+,\s*\{[^}]*\b(?:position|floor)\s*(?:[:,}])/.test(
+          source,
+        ));
+    const stampsHome = /\bhome_scope\s*:/.test(source);
+    const stampsTimeline =
+      /(?:^\s*|[{,]\s*)timeline\s*:/m.test(source) &&
+      file !== "sessionInsights.ts";
+    const stampsCommentCount =
+      /\bcomment_count\s*:/.test(source) &&
+      file !== "artifacts.ts" &&
+      file !== "artifactsHttp.ts";
+    return (writesHead && file !== "syncHeadState.ts") ||
+      ((stampsHome || stampsTimeline || stampsCommentCount) &&
         file !== "changeLog.ts" &&
-        file !== "derived-sync-writes.ts")
+        file !== "derivedSyncWrites.ts")
       ? [file]
       : [];
   });

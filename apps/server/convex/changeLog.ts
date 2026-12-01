@@ -4,7 +4,7 @@ import {
   patchedChannelFields,
   transitionChannelRow,
   transitionTaskComment,
-} from "./derived-sync-writes";
+} from "./derivedSyncWrites";
 // Cross-entity change feed — emission side.
 //
 // The write interceptor in functions.ts calls into here on every insert / patch
@@ -27,7 +27,7 @@ import {
   userScopeKey,
   type ActionExtra,
   type SyncAckCollector,
-} from "./sync-log-state";
+} from "./syncLogState";
 import {
   accessStampFor,
   computeHomeScopeDb,

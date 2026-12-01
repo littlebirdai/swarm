@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, spyOn, test } from "bun:test";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
@@ -112,8 +113,8 @@ function world(
       transcripts: [],
       transcript_segments: [],
       conversations: [],
-      chat_channels: [],
       ...extra,
+      chat_channels: (extra.chat_channels ?? []).map(channelFixture),
     },
     {
       strictPatch: true,

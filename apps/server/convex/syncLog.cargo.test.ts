@@ -9,12 +9,12 @@ import {
   makeSyncAckCollector,
   teamScopeKey,
   userScopeKey,
-} from "./sync-log-state";
+} from "./syncLogState";
 import {
   readRangePage,
   projectAction,
   RANGE_PAGE_MAX_BYTES,
-} from "./sync-range";
+} from "./syncRange";
 import { canAccessTask, heldKeysFor } from "./lib/access";
 
 import { withSyncStore } from "../test-helpers/syncLog.testkit";

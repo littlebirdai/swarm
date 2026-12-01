@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { makeChangeTrackedDb } from "./changeLog";
-import { wireBytes } from "./lib/convex-wire";
+import { wireBytes } from "./lib/convexWire";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { request, scopeOf, seed } from "../test-helpers/interest-scope.testkit";

@@ -11,8 +11,8 @@ import {
   scopesForChange,
   teamScopeKey,
   userScopeKey,
-} from "./sync-log-state";
-import { readRangePage, projectAction } from "./sync-range";
+} from "./syncLogState";
+import { readRangePage, projectAction } from "./syncRange";
 import { prunablePrefix } from "./syncLogPrune";
 import { accessStampFor } from "./lib/accessKeys";
 
@@ -654,9 +654,9 @@ describe("source guards", () => {
       .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
   test("access_key is read only by the stamp builder, the projection, the interceptor and the schema", () => {
     const allowed = new Set([
-      "sync-range.ts",
-      "sync-log-state.ts",
-      "derived-sync-writes.ts",
+      "syncRange.ts",
+      "syncLogState.ts",
+      "derivedSyncWrites.ts",
       "schema/sync.tables.ts",
       "changeLog.ts",
     ]);

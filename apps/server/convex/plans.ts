@@ -1,8 +1,5 @@
 import { scopedFetchByIds } from "./data";
-import {
-  enrichPlansWithLiveness,
-  scopePlanEnricher,
-} from "./lib/plan-liveness";
+import { enrichPlansWithLiveness, scopePlanEnricher } from "./lib/planLiveness";
 import { v } from "convex/values";
 import { claimShareToken } from "./lib/shareToken";
 import { charterPatch, planCharterArgs } from "./lib/orgCharter";

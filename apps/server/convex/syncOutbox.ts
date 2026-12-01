@@ -6,7 +6,7 @@ import {
   isLifecycleEntity,
   makeSyncAckCollector,
   syncLogDisabled,
-} from "./sync-log-state";
+} from "./syncLogState";
 import type { Id } from "./_generated/dataModel";
 import { heldKeysFor } from "./lib/accessKeys";
 import { canReadSyncScope } from "./lib/interestScopes";

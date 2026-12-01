@@ -78,14 +78,18 @@ describe("task comment session authors", () => {
     expect(tables.conversations[0].is_private).toBe(true);
   });
 
+  test("sync by-ID rows carry the count without comment bodies", async () => {
+    const { ctx } = await fixture();
+    const result = await (webGetByIds as any)._handler(ctx, { ids: [TASK] });
+    expect(result.items[0].comment_count).toBe(1);
+    expect(result.items[0]).not.toHaveProperty("comments");
+  });
+
   const readers = {
     "task detail": async (ctx: any) =>
       (await (webGetTaskDetail as any)._handler(ctx, { id: "ct-1" })).comments,
     "task reference": async (ctx: any) =>
       (await (webGet as any)._handler(ctx, { short_id: "ct-1" })).comments,
-    "change feed": async (ctx: any) =>
-      (await (webGetByIds as any)._handler(ctx, { ids: [TASK] })).items[0]
-        .comments,
     "CLI show": async (ctx: any) =>
       (await (get as any)._handler(ctx, { api_token: TOKEN, short_id: "ct-1" }))
         .comments,
