@@ -1,3 +1,4 @@
+import { UnreadableCopy } from "./opfs-copy";
 import { afterEach, expect, test } from "bun:test";
 import { epoch, ownershipHarness, until } from "./__tests__/ownership-harness";
 import { CACHE_OWNER_LOCK } from "./cache-locks";
@@ -668,3 +669,66 @@ test("a peer closes immediately without flushing an owner drain", async () => {
   peer.close();
   expect(peer.snapshot().kind).toBe("closed");
 });
+
+test.each([true, false])(
+  "a corrupt copy uses the empty-file fallback only for the sync host (%s)",
+  async (host) => {
+    const client = h.join("client", {
+      canPrepareEmpty: () => host,
+      workerTimeoutMs: 40,
+    });
+    const active = await client.ensureActiveEpoch();
+    if (!active) throw new Error("Epoch missing");
+    await until(() => client.holdsLock());
+    h.hooks.beforeCopy = async () => {
+      throw new UnreadableCopy("Corrupt source");
+    };
+    client.handleEpochFailure(active);
+    if (host) {
+      await until(
+        () => client.holdsLock() && client.activeEpoch()?.generation === 2,
+      );
+      expect(h.published()).toMatchObject({ generation: 2, copyLineage: 2 });
+    } else {
+      await until(() => client.snapshot().kind === "memoryOnly");
+      expect(client.snapshot()).toMatchObject({ reason: "opfs" });
+      expect(h.published()).toEqual(active);
+    }
+    expect(h.copies).toHaveLength(1);
+  },
+);
+
+test("a quota error in rotation leaves the source published and removes the target", async () => {
+  const client = h.join("client", { canPrepareEmpty: () => true });
+  const active = await client.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
+  await until(() => client.holdsLock());
+  h.hooks.beforeCopy = async () => {
+    throw new DOMException("Disk full", "QuotaExceededError");
+  };
+  client.handleEpochFailure(active);
+  await until(() => client.snapshot().kind === "memoryOnly");
+  expect(client.snapshot()).toMatchObject({ reason: "opfsQuota" });
+  expect(h.published()).toEqual(active);
+  expect(h.eventLog).toContain("remove v116-a1-g2");
+});
+
+test.each(["epochStore", "idbBlocked", "idbUnavailable"] as const)(
+  "purge exits to %s without publishing on failure",
+  async (reason) => {
+    const client = h.join("client", { ownerTimeoutMs: 20 });
+    const active = await client.ensureActiveEpoch();
+    if (!active) throw new Error("Epoch missing");
+    await until(() => client.holdsLock());
+    if (reason === "epochStore") h.hooks.failWrite = true;
+    else if (reason === "idbUnavailable")
+      h.hooks.beforeDecision = async () => {
+        throw new Error("Journal closed");
+      };
+    else h.hooks.beforeDecision = () => new Promise(() => {});
+    await client.purge({ kind: "reset", principal: "A" });
+    expect(client.snapshot()).toMatchObject({ kind: "memoryOnly", reason });
+    expect(h.published()).toEqual(active);
+    expect(h.owned()?.accountEpoch).toBe(reason === "epochStore" ? 2 : 1);
+  },
+);
