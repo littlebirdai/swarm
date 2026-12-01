@@ -1,6 +1,7 @@
 import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
+import type { Id } from "./_generated/dataModel";
 import { dispatch } from "./dispatch";
 import { makeFakeDb } from "./testDb";
 import { bindDevice, castMachineUserData, startHeld } from "./castMachines";
@@ -12,7 +13,7 @@ import {
 } from "./cloudWake";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 
-const ME = "users_me";
+const ME = "users_me" as Id<"users">;
 const keys = [
   "CAST_MACHINES_USERS",
   "CAST_MACHINES_AWS_ACCESS_KEY_ID",
@@ -122,6 +123,7 @@ describe("Cast on a cast machine", () => {
     await insertDevice(db, {
       user_id: ME,
       device_id: "machine-1",
+      label: "Cast machine",
       platform: "linux",
       is_remote: true,
       last_seen: Date.now(),

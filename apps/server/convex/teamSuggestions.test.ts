@@ -1,5 +1,6 @@
 import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, test } from "bun:test";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
 import { performSessionSend } from "./pendingMessages";
@@ -23,6 +24,7 @@ import {
 } from "./teamSuggestions";
 
 const run = (fn: any) => fn._handler ?? fn.handler;
+const RILEY = "uRiley" as Id<"users">;
 
 // Riley runs c1, shared with team t1; Jordan is on the team; Sam is not.
 function world(
@@ -37,7 +39,7 @@ function world(
   const db = makeFakeDb(
     {
       users: [
-        { _id: "uRiley", name: "Riley", active_team_id: "t1" },
+        { _id: RILEY, name: "Riley", active_team_id: "t1" },
         { _id: "uJordan", name: "Jordan", active_team_id: "t1" },
         { _id: "uSam", name: "Sam", active_team_id: "t1" },
         { _id: "uBot", name: "Bot", is_bot: true },
@@ -1150,20 +1152,20 @@ test("a client that does not ask as a proposer gets only the runner's prompts, a
     }),
   ).toEqual([]);
   expect(
-    (
-      await run(getPendingPermissions)(w.as("uRiley"), {
-        conversation_id: "c1",
-      })
-    ).length,
-  ).toBe(1);
+    await run(getPendingPermissions)(w.as("uRiley"), {
+      conversation_id: "c1",
+    }),
+  ).toHaveLength(1);
 });
 
 test("an owner whose tab stopped reporting no longer holds messages, whatever their machine's input", async () => {
   const w = world();
   await w.db.patch("p1", { last_seen: Date.now() - 10 * 60_000 });
   await insertDevice(w.db, {
-    user_id: "uRiley",
+    user_id: RILEY,
     device_id: "d1",
+    label: "Riley's Mac",
+    platform: "darwin",
     last_seen: Date.now(),
     last_input_at: Date.now(),
   });
