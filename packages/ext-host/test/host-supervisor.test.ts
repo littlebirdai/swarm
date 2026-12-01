@@ -51,6 +51,7 @@ const SECRET_ENV = {
   CONVEX_DEPLOY_KEY: "convex-leak",
   MY_SERVICE_SECRET: "svc-leak",
   DB_PASSWORD: "db-leak",
+  DATABASE_URL: "postgres://app:leak@db.internal/app",
 };
 
 function grant(
