@@ -82,13 +82,14 @@ export const openAcp = Effect.fn("acp.open")(function* (
       "invalid-options",
       "No ACP profile matches this provider",
     );
+  const capabilities = new Set(profile.capabilities);
   const updateMethods = new Set([
     "session/update",
     ...(profile.updateMethods ?? []),
   ]);
   const receipts = yield* providerReceipts(
     spec,
-    profile.capabilities.includes("own") ? options.receiptJournal : undefined,
+    capabilities.has("own") ? options.receiptJournal : undefined,
   );
   const transport = yield* ownProviderProcess(
     { ...options, env: options.env ?? {} },
@@ -267,6 +268,14 @@ export const openAcp = Effect.fn("acp.open")(function* (
       }
       yield* transport.settle(id, result, error);
     } else if (id !== undefined && method) {
+      if (
+        method === "session/request_permission" &&
+        !capabilities.has("prompts")
+      ) {
+        yield* retain(line, "decoded");
+        Queue.offerUnsafe(replies, cancelledReply(id));
+        return;
+      }
       const permission = yield* Effect.result(
         Schema.decodeUnknownEffect(Permission)(params),
       );
@@ -360,6 +369,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
           );
           if (!outOfTurn && !oversizedUser) {
             yield* events.awaitSpace();
+            if (unavailable()) return;
             output.update(payload, active);
             if (
               active &&
@@ -480,10 +490,8 @@ export const openAcp = Effect.fn("acp.open")(function* (
   function checkSteer(request: SteerRequest) {
     if (unavailable()) return closed;
     if (!validFence(request.expected)) return staleTurn();
-    if (state.phase !== "idle") {
-      const existing = receipts.retry(request.delivery_id);
-      if (existing) return existing;
-    }
+    const existing = receipts.retry(request.delivery_id);
+    if (existing) return existing;
     if (request.expected.turn !== (state.turn?.id ?? null)) return staleTurn();
     if (state.phase !== "idle") return unsupported("steer-mid-turn");
   }
@@ -575,28 +583,30 @@ export const openAcp = Effect.fn("acp.open")(function* (
     return inDoubt("unknown", code, message);
   }
 
-  function writeControl<Failure>(
-    plan: () => Result.Result<readonly object[], Failure>,
+  function writeControl<Kind extends "turn" | "prompt">(
+    capability: "interrupt" | "prompts",
+    plan: () => Result.Result<readonly object[], ControlOutcome<Kind>>,
   ) {
-    return Effect.suspend(() =>
-      unavailable()
-        ? Effect.succeed(closed)
-        : Effect.match(transport.write(plan), {
-            onFailure: (error) =>
-              error instanceof AdapterError ? writeOutcome(error) : error,
-            onSuccess: () =>
-              inDoubt(
-                "best-effort",
-                "no-control-ack",
-                "ACP does not acknowledge this control write",
-              ),
-          }),
-    );
+    return Effect.suspend<ControlOutcome<Kind>, never, never>(() => {
+      if (unavailable()) return Effect.succeed(closed);
+      if (!capabilities.has(capability))
+        return Effect.succeed(unsupported(capability));
+      return Effect.match(transport.write(plan), {
+        onFailure: (error) =>
+          error instanceof AdapterError ? writeOutcome(error) : error,
+        onSuccess: () =>
+          inDoubt(
+            "best-effort",
+            "no-control-ack",
+            "ACP does not acknowledge this control write",
+          ),
+      });
+    });
   }
 
   const interrupt = Effect.fn("acp.interrupt")(
     (request: InterruptRequest): Effect.Effect<ControlOutcome<"turn">> =>
-      writeControl<ControlOutcome<"turn">>(() => {
+      writeControl<"turn">("interrupt", () => {
         if (unavailable()) return Result.fail(closed);
         const active = state.turn;
         if (
@@ -619,7 +629,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
     request: AnswerRequest,
   ): Effect.fn.Return<ControlOutcome<"prompt">> {
     const { prompt_id } = request.expected;
-    return yield* writeControl<ControlOutcome<"prompt">>(() => {
+    return yield* writeControl<"prompt">("prompts", () => {
       if (unavailable()) return Result.fail(closed);
       const prompt = state.prompts.get(prompt_id);
       if (!validFence(request.expected) || !prompt)

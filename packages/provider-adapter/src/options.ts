@@ -1,6 +1,7 @@
 import type {
   DeliveryReceiptJournal,
   InDoubt,
+  ProviderCapability,
   ProviderIdentity,
   ProviderOffer,
   Refused,
@@ -52,6 +53,13 @@ export interface ProviderAdapterOptions {
   readonly onStderr?: (text: string) => void;
 }
 
+const acpCapabilities = new Set<ProviderCapability>([
+  "own",
+  "interrupt",
+  "prompts",
+  "resume",
+]);
+
 export function providerOffer({
   provider,
   receiptJournal,
@@ -76,7 +84,9 @@ export function providerOffer({
     };
   }
   const profile = resolveAcpProfile(provider, acp);
-  const base = profile?.capabilities.filter((cap) => cap !== "receipts") ?? [];
+  const base = [
+    ...new Set(profile?.capabilities.filter((cap) => acpCapabilities.has(cap))),
+  ];
   return {
     ...provider,
     capabilities:

@@ -11,7 +11,14 @@ import {
   GROK_ACP_PROFILE,
   type AcpProfile,
 } from "../src";
-import { fixture, installAcpFixtureHooks, scope, steer } from "./acp-fixture";
+import {
+  answer,
+  fixture,
+  installAcpFixtureHooks,
+  interrupt,
+  scope,
+  steer,
+} from "./acp-fixture";
 import { journalAt } from "./receipt-journal";
 
 installAcpFixtureHooks();
@@ -273,4 +280,146 @@ it.effect("a profile without own cannot offer receipts", () =>
     });
     expect(adapter.provider.capabilities).toEqual(["prompts"]);
   }),
+);
+
+it.effect("ACP only advertises supported capabilities once", () =>
+  Effect.sync(() => {
+    const adapter = createProviderAdapter({
+      provider: GROK_ACP_PROFILE.provider,
+      acp: {
+        ...GROK_ACP_PROFILE,
+        capabilities: ["own", "steer-mid-turn", "own", "prompts", "prompts"],
+      },
+      retainRaw: () => {},
+    });
+    expect(adapter.provider.capabilities).toEqual(["own", "prompts"]);
+  }),
+);
+
+it.effect("a profile with only own cannot interrupt", () =>
+  Effect.promise(async () => {
+    const fake = fixture();
+    const adapter = createProviderAdapter({
+      ...fake.options,
+      acp: { ...GROK_ACP_PROFILE, capabilities: ["own"] },
+    });
+    try {
+      const opened = await adapter.start(fake.spec);
+      if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+      const session = opened.session;
+      const unavailableInterrupt = {
+        status: "unsupported",
+        requires: "interrupt",
+      } as const;
+      expect(await session.interrupt(interrupt)).toEqual(unavailableInterrupt);
+      await session.steer(steer);
+      await fake.waitObserved((items) => items.length > 0);
+      expect(await session.interrupt(interrupt)).toEqual(unavailableInterrupt);
+      await fake.wrote({ complete: true });
+      expect(fake.observed().map(({ action }) => action)).toEqual(["steer"]);
+    } finally {
+      await adapter.dispose();
+    }
+  }),
+);
+
+it.effect(
+  "a profile with only own denies inbound permissions without opening prompts",
+  () =>
+    Effect.promise(async () => {
+      const fake = fixture();
+      const adapter = createProviderAdapter({
+        ...fake.options,
+        acp: { ...GROK_ACP_PROFILE, capabilities: ["own"] },
+      });
+      try {
+        const opened = await adapter.start(fake.spec);
+        if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+        const session = opened.session;
+        await session.steer(steer);
+        await fake.waitObserved((items) => items.length > 0);
+        await fake.wrote({
+          frame: {
+            id: "permission",
+            method: "session/request_permission",
+            params: {
+              sessionId: session.getCheckpoint(),
+              options: [{ optionId: "allow", kind: "allow_once" }],
+            },
+          },
+        });
+        expect(session.getPendingPrompts?.()).toEqual([]);
+        expect(await session.answer(answer)).toEqual({
+          status: "unsupported",
+          requires: "prompts",
+        });
+        await fake.waitObserved((items) => items.length >= 2);
+        expect(fake.observed().at(-1)?.message.result).toEqual({
+          outcome: { outcome: "cancelled" },
+        });
+        await fake.wrote({ complete: true });
+        const events = session.events[Symbol.asyncIterator]();
+        expect(await events.next()).toMatchObject({
+          value: { kind: "turn.started" },
+        });
+        expect(await events.next()).toMatchObject({
+          value: { kind: "turn.ended" },
+        });
+      } finally {
+        await adapter.dispose();
+      }
+    }),
+);
+
+it.effect(
+  "termination suppresses a session update suspended in raw retention",
+  () =>
+    Effect.promise(async () => {
+      const fake = fixture();
+      const retained = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const adapter = createProviderAdapter({
+        ...fake.options,
+        async retainRaw(frame) {
+          if (!frame.line.includes("buffered-model")) return;
+          retained.resolve();
+          await release.promise;
+        },
+      });
+      try {
+        const opened = await adapter.start(fake.spec);
+        if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+        const session = opened.session;
+        await fake.wrote(
+          {
+            frame: {
+              method: "session/update",
+              params: {
+                sessionId: session.getCheckpoint(),
+                update: {
+                  sessionUpdate: "model_changed",
+                  model_id: "buffered-model",
+                },
+              },
+            },
+          },
+          false,
+        );
+        await retained.promise;
+        session.terminate();
+        release.resolve();
+        const kinds = [];
+        const events = session.events[Symbol.asyncIterator]();
+        for (
+          let row = await events.next();
+          !row.done;
+          row = await events.next()
+        )
+          kinds.push(row.value.kind);
+        expect(kinds).toEqual(["session.ended"]);
+      } finally {
+        release.resolve();
+        await adapter.dispose();
+      }
+    }),
 );

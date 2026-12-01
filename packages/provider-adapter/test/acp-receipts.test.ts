@@ -519,3 +519,138 @@ for (const ending of [
     }),
   );
 }
+
+it.effect(
+  "a late reply confirms delivery after an uncertain prompt write",
+  () =>
+    Effect.promise(async () => {
+      const fake = fixture();
+      const journal = journalAt(fake.directory);
+      fake.interceptWrite((data, write) => {
+        const written = write(data);
+        if (
+          typeof data !== "string" ||
+          !data.includes('"method":"session/prompt"')
+        )
+          return written;
+        return Promise.resolve(written).then(() => {
+          throw new Error("late sink failure");
+        });
+      });
+      const adapter = createProviderAdapter({
+        ...fake.options,
+        receiptJournal: journal,
+      });
+      try {
+        const opened = await adapter.start(fake.spec);
+        if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+        const session = opened.session;
+        expect(await session.steer(steer)).toMatchObject({
+          status: "in-doubt",
+          reason: "unknown",
+          code: "write-failed",
+        });
+        await fake.waitObserved((items) => items.length > 0);
+        await fake.wrote({ complete: true });
+        const events = session.events[Symbol.asyncIterator]();
+        expect(await events.next()).toMatchObject({
+          value: { kind: "turn.started" },
+        });
+        const receipt = { delivery_id: steer.delivery_id };
+        expect(await events.next()).toMatchObject({
+          value: { kind: "receipt", body: receipt },
+        });
+        expect(await events.next()).toMatchObject({
+          value: { kind: "turn.ended" },
+        });
+        const checkpoint = session.getCheckpoint();
+        expect(
+          await journal.find(
+            fake.spec.session,
+            checkpoint,
+            steer.delivery_id,
+            journalSignal,
+          ),
+        ).toMatchObject(receipt);
+        const duplicate = { status: "duplicate", receipt } as const;
+        expect(await session.steer(steer)).toEqual(duplicate);
+        await session.close();
+
+        const run = fake.spec.run + 1;
+        const resumed = await adapter.resume({
+          ...fake.spec,
+          run,
+          checkpoint,
+          inDoubtDeliveryIds: [steer.delivery_id],
+        });
+        if (resumed.status !== "opened")
+          throw new Error(JSON.stringify(resumed));
+        expect(resumed.session.recoveredReceipts).toContainEqual(receipt);
+        expect(
+          await resumed.session.events[Symbol.asyncIterator]().next(),
+        ).toMatchObject({
+          value: { kind: "receipt", body: receipt },
+        });
+        expect(
+          await resumed.session.steer({
+            ...steer,
+            expected: { ...steer.expected, run },
+          }),
+        ).toEqual(duplicate);
+        expect(fake.observed().map(({ action }) => action)).toEqual(["steer"]);
+      } finally {
+        await adapter.dispose();
+      }
+    }),
+);
+
+it.effect(
+  "a steer rechecks for a committed duplicate after its journal lookup",
+  () =>
+    Effect.promise(async () => {
+      const fake = fixture();
+      const journal = journalAt(fake.directory);
+      const readStarted = Promise.withResolvers<void>();
+      const releaseRead = Promise.withResolvers<void>();
+      let holdFirstRead = true;
+      const adapter = createProviderAdapter({
+        ...fake.options,
+        receiptJournal: {
+          ...journal,
+          async find(...args) {
+            const hold = holdFirstRead;
+            holdFirstRead = false;
+            const result = await journal.find(...args);
+            if (hold) {
+              readStarted.resolve();
+              await releaseRead.promise;
+            }
+            return result;
+          },
+        },
+      });
+      try {
+        const opened = await adapter.start(fake.spec);
+        if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+        const session = opened.session;
+        const delayed = session.steer({ ...steer, input: [] });
+        await readStarted.promise;
+        await session.steer(steer);
+        await fake.waitObserved((items) => items.length > 0);
+        await fake.wrote({ complete: true });
+        await nextCanonical(
+          session.events[Symbol.asyncIterator](),
+          (event) => event.kind === "turn.ended",
+        );
+        releaseRead.resolve();
+        expect(await delayed).toEqual({
+          status: "duplicate",
+          receipt: { delivery_id: steer.delivery_id },
+        });
+        expect(fake.observed().map(({ action }) => action)).toEqual(["steer"]);
+      } finally {
+        releaseRead.resolve();
+        await adapter.dispose();
+      }
+    }),
+);

@@ -44,8 +44,7 @@ type Transition =
   | "ignore"
   | "open"
   | "begin"
-  | "sent"
-  | "send_uncertain"
+  | "activate_turn"
   | "confirm"
   | "finish"
   | "cancel"
@@ -91,8 +90,8 @@ const sessionTransitions = {
     opened: "ignore",
     open_failed: "ignore",
     steer_requested: "ignore",
-    prompt_sent: "sent",
-    prompt_send_failed: "send_uncertain",
+    prompt_sent: "activate_turn",
+    prompt_send_failed: "activate_turn",
     turn_confirmed: "confirm",
     turn_finished: "finish",
     cancel_requested: "cancel",
@@ -218,10 +217,8 @@ export function transitionAcpSession<Turn, Prompt>(
         turn: event.turn,
         receipt: event.tracked ? "reserved" : "untracked",
       };
-    case "sent":
+    case "activate_turn":
       return { ...state, phase: "turn_active" };
-    case "send_uncertain":
-      return { ...state, phase: "turn_active", receipt: receipt.ambiguous };
     case "confirm":
       if (event.type !== "turn_confirmed") return state;
       return {
