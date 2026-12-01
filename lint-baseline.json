@@ -28083,6 +28083,9 @@
   "apps/web/store/chipFilterClicks.ts": {
     "swarm/no-comments": 10
   },
+  "apps/web/store/client-sync-registry-line.ts": {
+    "swarm/no-comments": 66
+  },
   "apps/web/store/client-sync-registry.scope.ts": {
     "swarm/no-comments": 46
   },
@@ -28111,7 +28114,7 @@
     "swarm/no-comments": 10
   },
   "apps/web/store/clientSyncRegistry.ts": {
-    "swarm/no-comments": 862
+    "swarm/no-comments": 796
   },
   "apps/web/store/composeSlice.ts": {
     "swarm/no-comments": 28

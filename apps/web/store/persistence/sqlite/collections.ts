@@ -1,3 +1,4 @@
+import { stripScopeCursors } from "./sync-meta";
 import type { Patch } from "mutative";
 import {
   COLLECTION_RETENTION,
@@ -75,14 +76,7 @@ export function collectionStorage(db: SqliteDriver) {
       deleteMeta.run(key);
       return;
     }
-    const persisted =
-      key === "syncMeta" && value && typeof value === "object"
-        ? Object.fromEntries(
-            Object.entries(value).filter(
-              ([name]) => !name.startsWith("synclog:v1:"),
-            ),
-          )
-        : value;
+    const persisted = key === "syncMeta" ? stripScopeCursors(value) : value;
     putMeta.run(key, encode(persisted, key));
   }
   function load(

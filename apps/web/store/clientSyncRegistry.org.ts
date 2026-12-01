@@ -10,7 +10,11 @@ export const ORG_SYNC_COLLECTIONS = {
   // retires the lock. Most of the row is nested objects the identity reuse
   // skips, so the feeder stamps `rev`, a digest of the whole row.
   orgTemplateInstances: {
-    persistence: { kind: "collection", key: "orgTemplateInstances" },
+    persistence: {
+      kind: "collection",
+      key: "orgTemplateInstances",
+      idKind: "convex",
+    },
     hydration: { phase: "deferred" },
     localFirst: true,
     sync: { isDelta: true },

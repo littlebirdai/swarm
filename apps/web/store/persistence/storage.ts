@@ -10,6 +10,12 @@ export type CachedConversation = {
   userMessages?: any[];
 };
 
+export type CachedDocDetailRef = {
+  _id: string;
+  workspace?: string;
+  cachedAt?: number | null;
+};
+
 export type CacheStorage = {
   loadCache(
     keys?: readonly string[],
@@ -33,17 +39,25 @@ export type CacheStorage = {
     messages: unknown[],
   ): void;
   enqueueDispatch: OutboxEnqueueFn;
-  removeDispatch(id: string): void | Promise<void>;
+  removeDispatch(id: string, accountId?: string): void | Promise<void>;
   loadOutbox(): Promise<OutboxEntry[]>;
   outboxAccountId(): string | null;
   persistPendingMessageChanges(
     before: PendingMessages,
     after: PendingMessages,
     ownerId?: string,
-  ): void;
+  ): void | readonly string[];
   purgeLocalCache(options?: {
     keepPendingInputFor?: string | null;
     reason?: string;
     detail?: Record<string, unknown>;
   }): Promise<void>;
+  deleteInvalidatedDocDetails?(
+    ids: readonly string[],
+    current: (id: string) => boolean,
+    archive?: { accountId: string; dispatchedAt: number },
+  ): Promise<string[]>;
+  readCachedDocDetails?(): Promise<CachedDocDetailRef[]>;
+  persistedDocDetailWorkspace?(id: string): string | undefined;
+  compactPersistedDocDetails?(ids: readonly string[]): void;
 };

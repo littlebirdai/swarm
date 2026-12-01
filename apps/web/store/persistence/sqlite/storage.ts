@@ -1,0 +1,85 @@
+import { sqliteStorageHealth } from "./storage-health";
+import { authPrincipal } from "../../../lib/authPrincipal";
+import {
+  desktopPanelKind,
+  isWindowStoreActive,
+  subscribeWindowStoreStart,
+} from "../../../lib/windowRole";
+import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
+import { CACHE_SCHEMA_VERSION } from "../schema";
+import type { CacheStorage } from "../storage";
+import { createIdbJournalBridge } from "./journal-bridge";
+import {
+  browserEpochStore,
+  browserLocks,
+  spawnBrowserWorker,
+} from "./browser-transport";
+import type { ChannelTransport } from "./protocol";
+import {
+  createSqliteWorkerClient,
+  type SqliteWorkerCacheClient,
+} from "./worker-client";
+
+function createBrowserChannelTransport(): ChannelTransport | null {
+  if (typeof BroadcastChannel === "undefined") return null;
+  return {
+    open(channelName, onMessage) {
+      const channel = new BroadcastChannel(channelName);
+      const handler = (event: MessageEvent) => onMessage(event.data);
+      channel.addEventListener("message", handler);
+      return {
+        post(data) {
+          channel.postMessage(data);
+        },
+        close() {
+          channel.removeEventListener("message", handler);
+          channel.close();
+        },
+      };
+    },
+  };
+}
+
+function browserOpfsSupported(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    !DOCS_SHOTS &&
+    typeof Worker !== "undefined" &&
+    typeof BroadcastChannel !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    typeof (navigator as { locks?: { request?: unknown } }).locks?.request ===
+      "function" &&
+    typeof navigator.storage?.getDirectory === "function"
+  );
+}
+
+let sqliteStorage: SqliteWorkerCacheClient | null = null;
+let sqliteJournal: ReturnType<typeof createIdbJournalBridge> | undefined;
+
+export function getSqliteJournal() {
+  if (!sqliteJournal) {
+    sqliteJournal = createIdbJournalBridge(sqliteStorageHealth.journal);
+    sqliteJournal.setRetryEligible?.(false);
+  }
+  return sqliteJournal;
+}
+
+export function getSqliteCacheStorage(): CacheStorage {
+  if (!sqliteStorage) {
+    sqliteStorage = createSqliteWorkerClient({
+      auth: authPrincipal,
+      schemaVersion: CACHE_SCHEMA_VERSION,
+      panel: desktopPanelKind() !== undefined,
+      warmSpare: !isWindowStoreActive(),
+      epochStore: browserEpochStore(),
+      locks: browserLocks(),
+      channelTransport: createBrowserChannelTransport(),
+      spawnWorker: spawnBrowserWorker,
+      opfsSupported: browserOpfsSupported,
+      journal: getSqliteJournal(),
+      onConnectionState: sqliteStorageHealth.cache,
+    });
+    if (!isWindowStoreActive()) subscribeWindowStoreStart(sqliteStorage.claim);
+  }
+  return sqliteStorage;
+}

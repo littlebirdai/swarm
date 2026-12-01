@@ -1,3 +1,5 @@
+import { readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import type { CacheEpoch, WorkerHandle } from "../protocol";
 import {
@@ -86,19 +88,33 @@ export function installBrowserSqliteWorker(rootDir: string): {
     value: {
       request: (
         name: string,
-        options: { signal?: AbortSignal },
+        options: { signal?: AbortSignal; mode?: LockMode },
         onAcquired: () => Promise<void> | void,
       ) =>
         locks.request(
           name,
           options.signal ?? new AbortController().signal,
           onAcquired,
+          options.mode,
         ),
     },
   });
   Object.defineProperty(navigatorObject, "storage", {
     configurable: true,
-    value: { getDirectory: async () => ({}) },
+    value: {
+      getDirectory: async () => ({
+        async *entries() {
+          for (const item of readdirSync(rootDir, { withFileTypes: true }))
+            yield [
+              item.name,
+              { kind: item.isDirectory() ? "directory" : "file" },
+            ];
+        },
+        async removeEntry(name: string) {
+          rmSync(join(rootDir, name), { recursive: true, force: true });
+        },
+      }),
+    },
   });
 
   const restoreProperty = (

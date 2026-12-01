@@ -36,6 +36,7 @@ export type OwnershipDeps = {
   schemaVersion: number;
   now(): number;
   ownerTimeoutMs?: number;
+  onOwnerResolved?(reused: boolean): void;
 };
 
 export function createOwnershipOperations(deps: OwnershipDeps) {
@@ -176,6 +177,7 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
               stored,
               false,
             );
+            deps.onOwnerResolved?.(reused);
             readToken(auth, principal);
             const attachment =
               sameOwner(stored, owner) && stored

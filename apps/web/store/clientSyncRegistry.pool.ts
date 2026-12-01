@@ -12,7 +12,7 @@ export const POOL_SYNC_COLLECTIONS = {
   // the server row supersedes it. The meter and the split are nested and
   // change with no scalar beside them, so they compare by content.
   accountPool: {
-    persistence: { kind: "collection", key: "accountPool" },
+    persistence: { kind: "collection", key: "accountPool", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
     sync: { rowKey: "share_key", deepFields: ["usage", "split"] },

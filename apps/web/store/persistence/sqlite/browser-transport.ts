@@ -20,8 +20,10 @@ export function browserEpochStore(): EpochStore {
         if (event.key === null || event.key === SQLITE_EPOCH_STORAGE_KEY)
           listener(parseCacheEpoch(event.newValue));
       };
-      window.addEventListener("storage", handle);
-      return () => window.removeEventListener("storage", handle);
+      if (typeof window === "undefined") return () => {};
+      const target = window;
+      target.addEventListener("storage", handle);
+      return () => target.removeEventListener("storage", handle);
     },
   };
 }
@@ -89,8 +91,19 @@ export function browserEpochDirectories() {
   };
 }
 
+type AuthTracker = import("@platform/auth/web").AuthPrincipalTracker;
+export type BrowserCacheTracker = Pick<
+  AuthTracker,
+  "current" | "resolve" | "tokenState" | "epoch"
+> &
+  Partial<
+    Pick<
+      AuthTracker,
+      "check" | "snapshot" | "subscribe" | "subscribeTokenState"
+    >
+  >;
 export function browserCacheAuth(
-  tracker: import("@platform/auth/web").AuthPrincipalTracker,
+  tracker: BrowserCacheTracker,
 ): import("./epoch-ownership").CacheAuth {
   return {
     read() {
@@ -98,14 +111,14 @@ export function browserCacheAuth(
       return { principal, state: tracker.tokenState() };
     },
     resolve: tracker.resolve,
-    snapshot: tracker.snapshot,
+    snapshot: tracker.snapshot ?? tracker.current,
     epoch: tracker.epoch,
-    check: tracker.check,
+    check: tracker.check ?? (() => {}),
     subscribe(listener) {
-      const principal = tracker.subscribe(({ source, previous, next }) =>
+      const principal = tracker.subscribe?.(({ source, previous, next }) =>
         listener("tokenChanged", source, { previous, next }),
       );
-      const token = tracker.subscribeTokenState(({ tokenState, source }) =>
+      const token = tracker.subscribeTokenState?.(({ tokenState, source }) =>
         listener(
           tokenState === "unreadable" || tokenState === "unparsable"
             ? "tokenHeld"
@@ -114,8 +127,8 @@ export function browserCacheAuth(
         ),
       );
       return () => {
-        principal();
-        token();
+        principal?.();
+        token?.();
       };
     },
   };
@@ -138,6 +151,7 @@ export function bindCacheLifecycle(
   window.addEventListener("pagehide", hide, { signal });
   window.addEventListener("pageshow", resume, { signal });
   window.addEventListener("focus", auth.check, { signal });
+  if (typeof document === "undefined") return () => listeners.abort();
   document.addEventListener("freeze", hide, { signal });
   document.addEventListener("resume", resume, { signal });
   document.addEventListener(

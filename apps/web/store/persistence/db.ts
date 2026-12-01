@@ -3,7 +3,7 @@ import type { PendingEntry } from "@platform/engine";
 import { DOCS_SHOTS } from "../../lib/docsShots/flag";
 import { recordCacheEvent } from "../cache-events";
 import { conversationsToRows } from "./migrations/conversationsToRows";
-import type { OutboxEntry } from "./outbox";
+import type { OutboxRow } from "./outbox-row";
 import {
   CACHE_SCHEMA_VERSION,
   SYSTEM_TABLES,
@@ -29,7 +29,10 @@ type ConversationMessageMeta = {
 
 class CacheDB extends Dexie {
   meta!: Dexie.Table<{ key: string; value: any }, string>;
-  pendingEntries!: Dexie.Table<{ key: string; value: PendingEntry }, string>;
+  pendingEntries!: Dexie.Table<
+    { key: string; accountId: string; value: PendingEntry },
+    string
+  >;
   conversationMessageMeta!: Dexie.Table<ConversationMessageMeta, string>;
   conversationMessageRows!: Dexie.Table<
     ConversationMessageRow,
@@ -39,14 +42,21 @@ class CacheDB extends Dexie {
     { convId: string; userMessages: any[] },
     string
   >;
-  dispatchOutbox!: Dexie.Table<OutboxEntry, string>;
+  dispatchOutbox!: Dexie.Table<OutboxRow, string>;
 
   constructor() {
     super("codecast-store");
+    const tables = { ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES };
     this.version(CACHE_SCHEMA_VERSION)
-      .stores({ ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES })
+      .stores(tables)
       // Keep this callback on the current version for users who skip releases.
       .upgrade(async (tx) => {
+        if (await tx.table("dispatchOutbox").count()) {
+          await Promise.all(
+            Object.keys(tables).map((name) => tx.table(name).clear()),
+          );
+          return;
+        }
         await conversationsToRows(tx);
         const meta = tx.table("meta");
         const pending = await meta.get("pending");
@@ -197,8 +207,9 @@ export function registerTestReopen(fn: () => void): void {
   testReopenListeners.push(fn);
 }
 
-export function bindWindowFlush(flush: () => void): void {
+export function bindWindowFlush(flush: () => void): () => void {
   let boundWindow: Window | null = null;
+  let disposed = false;
   const onVisibilityChange = () => {
     if (
       typeof document !== "undefined" &&
@@ -206,13 +217,17 @@ export function bindWindowFlush(flush: () => void): void {
     )
       flush();
   };
-  const rebind = () => {
+  const detach = () => {
     if (boundWindow && typeof boundWindow.removeEventListener === "function") {
       boundWindow.removeEventListener("pagehide", flush);
       boundWindow.removeEventListener("visibilitychange", onVisibilityChange);
     }
     boundWindow = null;
+  };
+  const rebind = () => {
+    detach();
     if (
+      disposed ||
       typeof window === "undefined" ||
       typeof window.addEventListener !== "function"
     )
@@ -223,6 +238,12 @@ export function bindWindowFlush(flush: () => void): void {
   };
   rebind();
   registerTestReopen(rebind);
+  return () => {
+    disposed = true;
+    detach();
+    const index = testReopenListeners.indexOf(rebind);
+    if (index >= 0) testReopenListeners.splice(index, 1);
+  };
 }
 
 // Test hook: Dexie copies the IndexedDB API into the instance at construction

@@ -115,6 +115,7 @@ export type OutboxEntry = {
   // permanent refusal can lift them and put the prior values back
   // (releaseActionFieldLocks). Absent when the action protected no field.
   locks?: ActionFieldLock[];
+  pendingKeys?: string[];
   // Outbox ids this row must not overtake (an undo after the write it
   // reverses). A drain holds the row while one of them is still undelivered.
   after?: string[];
@@ -537,8 +538,8 @@ export type DispatchFn = (
 ) => Promise<any>;
 export type MaybePromise<T> = T | Promise<T>;
 export type IDBWriteFn = (patches: any[], state: any) => MaybePromise<void>;
-export type OutboxEnqueueFn = (entry: OutboxEntry) => MaybePromise<void>;
-export type OutboxRemoveFn = (id: string) => MaybePromise<void>;
+export type OutboxEnqueueFn = (entry: OutboxEntry) => MaybePromise<void | { persisted: boolean }>;
+export type OutboxRemoveFn = (id: string, accountId?: string) => MaybePromise<void>;
 export type OutboxLoadFn = () => Promise<OutboxEntry[]>;
 
 export type PlatformStoreInternals = {
@@ -553,7 +554,8 @@ export type PlatformStoreInternals = {
     remove: OutboxRemoveFn | null,
     load: OutboxLoadFn | null,
   ) => void;
-  _clearRuntimeBindings: () => void;
+  _clearRuntimeBindings: (options?: { keepDispatch?: boolean }) => void;
+  _setOutboxPaused: (paused: boolean) => void;
   _discardPreBindWrites: () => void;
   _setDispatchError: (fn: (action: string, error: unknown, args?: unknown) => void) => void;
   _setStorageHealth: (fn: ((healthy: boolean, elapsedMs: number) => void) | null) => void;

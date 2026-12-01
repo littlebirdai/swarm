@@ -86,3 +86,85 @@ test("a write lost to a replaced worker is reported before its promise settles",
   expect(lost).toEqual(["Worker replaced during write"]);
   expect(await settled).toBe("rejected");
 });
+
+test("synchronous postMessage failure on a write calls onWriteLost synchronously", async () => {
+  const lost: string[] = [];
+  const rpc = createRpcChannelManager({
+    clientId: "c1",
+    channelTransport: null,
+    workerTimeoutMs: 50,
+    now: () => 0,
+    getState: () => ({
+      closed: false,
+      disabled: false,
+      activeEpoch: epoch(1),
+      ownedWorker: {
+        postMessage: () => {
+          throw new Error("worker dead");
+        },
+        terminate: () => {},
+      },
+      ownedWorkerId: "w1",
+      ownedWorkerReady: true,
+      knownWorkerId: "w1",
+      sharedChannel: null,
+    }),
+    clearKnownWorker: () => {},
+    onTimeout: () => {},
+    onWriteLost: (_epoch, reason) => lost.push(reason),
+  });
+
+  const write = rpc.enqueueAndDispatch({
+    epoch: epoch(1),
+    principal: "userA",
+    op: "flushBatch",
+    payload: {},
+    reqId: "req-sync-fail",
+    deadline: 50,
+  });
+  expect(lost).toEqual(["Error: worker dead"]);
+  await expect(write).rejects.toThrow("Error: worker dead");
+});
+
+test("write dispatched when target vanishes after waitForReadyOrTimeout calls onWriteLost synchronously", async () => {
+  const lost: string[] = [];
+  let ready = false;
+  const rpc = createRpcChannelManager({
+    clientId: "c1",
+    channelTransport: null,
+    workerTimeoutMs: 50,
+    now: () => 0,
+    getState: () => ({
+      closed: false,
+      disabled: false,
+      activeEpoch: epoch(1),
+      ownedWorker: ready
+        ? { postMessage: () => {}, terminate: () => {} }
+        : null,
+      ownedWorkerId: ready ? "w1" : null,
+      ownedWorkerReady: ready,
+      knownWorkerId: ready ? "w1" : null,
+      sharedChannel: null,
+    }),
+    clearKnownWorker: () => {},
+    onTimeout: () => {},
+    onWriteLost: (_epoch, reason) => lost.push(reason),
+  });
+
+  const waiting = rpc.waitForReadyOrTimeout("v116-a1-g1", 50);
+  ready = true;
+  rpc.notifyReadyWaiters();
+  ready = false;
+  expect(await waiting).toBe("ready");
+
+  const write = rpc.enqueueAndDispatch({
+    epoch: epoch(1),
+    principal: "userA",
+    op: "flushBatch",
+    payload: {},
+    reqId: "req-no-target",
+    deadline: 50,
+  });
+  expect(lost).toEqual(["No worker target available"]);
+  await expect(write).rejects.toThrow("No worker target available");
+});
