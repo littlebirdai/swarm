@@ -870,6 +870,24 @@
         "@types/bun": "^1.3.3",
       },
     },
+    "packages/ext-host": {
+      "name": "@codecast/ext-host",
+      "version": "0.0.1",
+      "dependencies": {
+        "@codecast/effect-kit": "workspace:*",
+        "@codecast/network": "workspace:*",
+        "effect": "catalog:",
+      },
+    },
+    "packages/ext-runner": {
+      "name": "@codecast/ext-runner",
+      "version": "0.0.1",
+      "dependencies": {
+        "@codecast/effect-kit": "workspace:*",
+        "@codecast/network": "workspace:*",
+        "effect": "catalog:",
+      },
+    },
     "packages/fence": {
       "name": "@codecast/fence",
       "version": "0.0.1",
@@ -1787,6 +1805,10 @@
     "@codecast/evals": ["@codecast/evals@workspace:apps/evals"],
 
     "@codecast/evals-api": ["@codecast/evals-api@workspace:packages/evals-api"],
+
+    "@codecast/ext-host": ["@codecast/ext-host@workspace:packages/ext-host"],
+
+    "@codecast/ext-runner": ["@codecast/ext-runner@workspace:packages/ext-runner"],
 
     "@codecast/fence": ["@codecast/fence@workspace:packages/fence"],
 
