@@ -78,6 +78,26 @@ counterexamples from the original bounded checks.
 - **PromptAnswer** models the path from an answer on a prompt card to the agent.
   It checks that one eligible person can settle the current prompt and that a
   stale answer cannot reach a later prompt.
+- **ScopeSync**, **ScopeReplica** and **ScopeOverlap** model interest-scope
+  sync (docs/architecture/interest-scope-sync.md). ScopeSync checks the refill
+  protocol of one scope while the outbox assigns positions late: the settle
+  read gives the exact rows, stale replies are fenced, pushed heads are kept,
+  an unauthenticated reply waits for the auth to return and is reissued
+  whenever the window is signed in, visible and holds heads, and every
+  behavior settles. ScopeReplica checks the windows, the disk and the shared
+  outbox: removals persist and reach the follower, a Dexie delete re-reads
+  the outbox in its transaction, a SQLite commit re-reads it after its
+  transaction and removes a row whose protection retired while the commit
+  ran, a generation rotation leaves the scope unbacked until its next
+  commit refills the rows and the cursor into the new file together, unsent
+  writes survive reloads and promotion, revocations purge every window, and
+  an open page is marked honestly through its probe, an unauthenticated
+  answer included. ScopeOverlap checks one row in two
+  followed scopes and one unfollowed scope: range reads are in flight, deletes
+  and prunes go through byIds, a range reply that another write made older
+  goes through byIds too, an unauthenticated byIds answer waits, an unheld
+  delete still records the sequence, and an
+  answer that conflicts with a newer write is read again.
 - **StaleSteer** models a steer or interrupt that names the turn from which it
   was sent. It checks that the action affects only that turn and that the
   machine check also works by itself.

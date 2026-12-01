@@ -952,6 +952,418 @@
       "properties": ["ServerConverges"]
     }
   },
+  "ScopeSync": {
+    "scope-sync": {
+      "violations": [],
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone",
+        "AuthFailsCapped"
+      ],
+      "properties": [],
+      "distinctStates": 598302,
+      "stopAfterCounterexamples": false
+    },
+    "scope-sync-liveness": {
+      "violations": [],
+      "invariants": [],
+      "properties": ["Converges"],
+      "distinctStates": 598302,
+      "stopAfterCounterexamples": false
+    },
+    "scope-sync-no-attempt-fence": {
+      "violations": ["RefillExact"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone",
+        "AuthFailsCapped"
+      ],
+      "properties": [],
+      "distinctStates": 276308
+    },
+    "scope-sync-no-auth-level": {
+      "violations": ["Converges"],
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["Converges"],
+      "distinctStates": 1796
+    },
+    "scope-sync-no-auth-reissue": {
+      "violations": ["Converges"],
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["Converges"],
+      "distinctStates": 1814
+    },
+    "scope-sync-no-breaker-cooldown": {
+      "violations": ["Converges"],
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["Converges"],
+      "distinctStates": 1820
+    },
+    "scope-sync-no-epoch-fence": {
+      "violations": ["NoCrossAccount"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone",
+        "AuthFailsCapped"
+      ],
+      "properties": [],
+      "distinctStates": 508
+    },
+    "scope-sync-no-floor-restart": {
+      "violations": ["RefillExact"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone",
+        "AuthFailsCapped"
+      ],
+      "properties": [],
+      "distinctStates": 124329
+    },
+    "scope-sync-no-latest-head": {
+      "violations": ["Converges"],
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["Converges"],
+      "distinctStates": 2284
+    },
+    "scope-sync-no-pending-in-settle": {
+      "violations": ["RefillExact"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone",
+        "AuthFailsCapped"
+      ],
+      "properties": [],
+      "distinctStates": 44598
+    },
+    "scope-sync-no-auth-backoff": {
+      "violations": ["AuthFailsCapped"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone",
+        "AuthFailsCapped"
+      ],
+      "properties": [],
+      "distinctStates": 1757175
+    }
+  },
+  "ScopeReplica": {
+    "scope-replica": {
+      "violations": [],
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 782996,
+      "stopAfterCounterexamples": true
+    },
+    "scope-replica-no-dirty-protect": {
+      "violations": ["NoLostLocalWrites", "HeldBacked"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 454345
+    },
+    "scope-replica-no-follower-pinned-purge": {
+      "violations": ["RevokedGone"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 27446
+    },
+    "scope-replica-no-persist-prune": {
+      "violations": ["LiveExact", "HeldBacked"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 205694
+    },
+    "scope-replica-no-probe-auth": {
+      "violations": ["DetailHonest"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 28527
+    },
+    "scope-replica-no-probe-fence": {
+      "violations": ["DetailHonest"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 73030
+    },
+    "scope-replica-no-promote-tombstone": {
+      "violations": ["RevokedGone", "HeldBacked"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 42058
+    },
+    "scope-replica-no-replicate-removal": {
+      "violations": ["FollowerSynced"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 2148
+    },
+    "scope-replica-no-post-commit-recheck": {
+      "violations": ["DeferralJustified"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 70922
+    },
+    "scope-replica-no-disk-tombstone": {
+      "violations": ["RevokedGone"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 489820
+    },
+    "scope-replica-no-commit-fence": {
+      "violations": ["SwitchClean"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 4325
+    },
+    "scope-replica-no-targeted-boot-delete": {
+      "violations": ["NoSiblingWipe"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 99
+    },
+    "scope-replica-no-follower-protect": {
+      "violations": ["NoLostLocalWrites"],
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 12654,
+      "stopAfterCounterexamples": true
+    },
+    "scope-replica-no-promote-regen-check": {
+      "violations": ["HeldBacked"],
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe",
+        "HeldBacked"
+      ],
+      "properties": [],
+      "distinctStates": 3026,
+      "stopAfterCounterexamples": true
+    }
+  },
+  "ScopeOverlap": {
+    "scope-overlap": {
+      "violations": [],
+      "distinctStates": 1838189,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-auth-byids": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 46350,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-delete-byids": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 4802,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-fresh-byids": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 720713,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-prune-byids": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 373289,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-range-fence": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 30913,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-reread": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 761484,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-unheld-record": {
+      "violations": ["OverlapExact"],
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": [],
+      "distinctStates": 61371
+    }
+  },
   "WorkerPool": {
     "worker-pool-host-fence-only": {
       "invariants": ["RedactedOnly"],
