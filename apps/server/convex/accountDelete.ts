@@ -11,6 +11,7 @@ import {
 } from "./lib/terminalWatchRows";
 import { deleteBookmarkWithRevision } from "./bookmarkViewWrites";
 import { nextTerminalControl } from "./lib/claims";
+import { assertNoTeamLosesLastRecoveryAdmin } from "./lib/teamSsoConfig";
 import { endPersonBatons, releaseGrantsBy } from "./lib/participant-rung.state";
 import {
   releaseClearedTaskClaim,
@@ -253,6 +254,7 @@ export async function startAccountDeletion(ctx: MutationCtx) {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new Error("Not authenticated");
   if (!(await ctx.db.get(userId))) throw new Error("User not found");
+  await assertNoTeamLosesLastRecoveryAdmin(ctx, userId);
   await ctx.scheduler.runAfter(0, internal.accountDelete.purgeAccount, {
     user_id: userId,
   });

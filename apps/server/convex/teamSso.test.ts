@@ -1,152 +1,17 @@
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  setDefaultTimeout,
-  test,
-} from "bun:test";
-import { api, internal } from "./_generated/api";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { serverTest } from "../test-helpers/database.testkit";
+import {
+  CLIENT_SECRET,
+  ISSUER,
+  refusal,
+  setupTeamSso as setup,
+  withSsoSecretKey,
+} from "../test-helpers/team-sso.testkit";
 import { evaluateSignIn } from "./teamSso";
 
 setDefaultTimeout(120_000);
-
-const KEY_ENV = "CONNECTION_SECRETS_KEY";
-const CLIENT_SECRET = "idp-client-secret-" + "x".repeat(24);
-const ISSUER = "https://idp.acme.dev/oauth2";
-let previousKey: string | undefined;
-beforeAll(() => {
-  previousKey = process.env[KEY_ENV];
-  process.env[KEY_ENV] = "test-deployment-key-0123456789abcdef";
-});
-afterAll(() => {
-  if (previousKey === undefined) delete process.env[KEY_ENV];
-  else process.env[KEY_ENV] = previousKey;
-});
-
-async function setup() {
-  const t = serverTest();
-  const ids = await t.run(async (ctx) => {
-    const user = (name: string) =>
-      ctx.db.insert("users", {
-        name,
-        email: `${name.toLowerCase()}@acme.dev`,
-      } as any);
-    const [ada, bo, mo, guest] = [
-      await user("Ada"),
-      await user("Bo"),
-      await user("Mo"),
-      await user("Guest"),
-    ];
-    const team = await ctx.db.insert("teams", {
-      name: "Acme",
-      invite_code: "ACME1234",
-      created_at: 1,
-    } as any);
-    const join = (user_id: Id<"users">, role: "admin" | "member") =>
-      ctx.db.insert("team_memberships", {
-        user_id,
-        team_id: team,
-        role,
-        visibility: "full",
-        joined_at: 1,
-      } as any);
-    await join(ada, "admin");
-    await join(bo, "admin");
-    await join(mo, "member");
-    const eve = await ctx.db.insert("users", {
-      name: "Eve",
-      email: "eve@rival.dev",
-    } as any);
-    const rival = await ctx.db.insert("teams", {
-      name: "Rival",
-      invite_code: "RIVL1234",
-      created_at: 1,
-    } as any);
-    await ctx.db.insert("team_memberships", {
-      user_id: eve,
-      team_id: rival,
-      role: "admin",
-      visibility: "full",
-      joined_at: 1,
-    } as any);
-    return { ada, bo, mo, guest, team, eve, rival };
-  });
-  const as = (user: Id<"users">) =>
-    t.withIdentity({ subject: `${user}|session` });
-  const draft = (
-    user: Id<"users">,
-    extra: Partial<{
-      protocol: "oidc" | "saml";
-      client_id: string;
-      issuer_url: string;
-      domains: string[];
-      recovery_admin_ids: Id<"users">[];
-      client_secret: string;
-    }> = {},
-  ) =>
-    as(user).mutation(api.teamSso.saveDraft, {
-      team_id: ids.team,
-      protocol: "oidc",
-      issuer_url: ISSUER,
-      domains: ["ACME.dev"],
-      recovery_admin_ids: [ids.ada],
-      client_id: "codecast",
-      ...extra,
-    });
-  const row = () =>
-    t.run((ctx) =>
-      ctx.db
-        .query("team_sso_configs")
-        .withIndex("by_team_id", (q) => q.eq("team_id", ids.team))
-        .first(),
-    );
-  const events = () =>
-    t.run((ctx) =>
-      ctx.db
-        .query("authority_events")
-        .withIndex("by_workspace_created", (q) =>
-          q.eq("workspace", `team:${ids.team}`),
-        )
-        .collect(),
-    );
-  const enforce = async () => {
-    await draft(ids.ada);
-    const ada = as(ids.ada);
-    await ada.mutation(api.teamSso.recordVerification, {
-      team_id: ids.team,
-      succeeded: true,
-    });
-    await ada.mutation(api.teamSso.setEnforcementMode, {
-      team_id: ids.team,
-      mode: "enforced",
-    });
-  };
-  const signIn = (
-    user: Id<"users"> | undefined,
-    email: string,
-    auth_method: "password" | "sso" | "oauth" = "password",
-  ) =>
-    t.query(internal.teamSso.evaluateSignIn, {
-      email,
-      auth_method,
-      ...(user ? { user_id: user } : {}),
-    });
-  return { t, ...ids, as, draft, row, events, enforce, signIn };
-}
-
-async function refusal(p: Promise<unknown>): Promise<string> {
-  try {
-    await p;
-  } catch (error: any) {
-    const data = error?.data;
-    if (data?.code === "FORBIDDEN") return `FORBIDDEN ${data.message ?? ""}`;
-    return data?.code ?? String(error?.message ?? error);
-  }
-  return "accepted";
-}
+withSsoSecretKey();
 
 describe("team SSO lifecycle", () => {
   test("draft, verify, optional, enforce, bypass, end, disable; each step audited in its transaction", async () => {
@@ -593,77 +458,17 @@ describe("team SSO relaxing and clearing", () => {
   });
 });
 
-describe("team membership keeps a live SSO recovery admin", () => {
-  test("demoting the last recovery admin is refused while enforced", async () => {
-    const s = await setup();
-    await s.enforce();
-    expect(
-      await refusal(
-        s.as(s.bo).mutation(api.teams.setMemberRole, {
-          team_id: s.team,
-          member_user_id: s.ada,
-          role: "member",
-        }),
-      ),
-    ).toContain("last SSO recovery admin");
-    await s.as(s.ada).mutation(api.teams.setMemberRole, {
-      team_id: s.team,
-      member_user_id: s.bo,
-      role: "member",
-    });
-  });
-
-  test("removing the last recovery admin is refused while enforced", async () => {
-    const s = await setup();
-    await s.enforce();
-    expect(
-      await refusal(
-        s.as(s.bo).mutation(api.teams.removeFromTeam, {
-          team_id: s.team,
-          user_id: s.ada,
-        }),
-      ),
-    ).toContain("last SSO recovery admin");
-    expect(
-      await refusal(
-        s.as(s.bo).mutation(api.teams.removeMember, {
-          team_id: s.team,
-          member_user_id: s.ada,
-        }),
-      ),
-    ).toContain("last SSO recovery admin");
-  });
-
-  test("the last recovery admin cannot leave while enforced, and can once another is named", async () => {
-    const s = await setup();
-    await s.enforce();
-    const leave = () =>
-      s.as(s.ada).mutation(api.teams.removeMember, {
-        team_id: s.team,
-        member_user_id: s.ada,
-      });
-    expect(await refusal(leave())).toContain("last SSO recovery admin");
-    await s.t.run(async (ctx) => {
-      const r = await ctx.db
-        .query("team_sso_configs")
-        .withIndex("by_team_id", (q) => q.eq("team_id", s.team))
-        .first();
-      await ctx.db.patch(r!._id, { recovery_admin_ids: [s.ada, s.bo] });
-    });
-    expect(await refusal(leave())).toBe("accepted");
-  });
-
-  test("membership changes are free while SSO is not enforced", async () => {
+describe("disabling unconfigured SSO", () => {
+  test("a second disable writes nothing", async () => {
     const s = await setup();
     await s.draft(s.ada);
+    await s.as(s.ada).mutation(api.teamSso.disableSso, { team_id: s.team });
+    const before = await s.row();
+    const count = (await s.events()).length;
     expect(
-      await refusal(
-        s.as(s.bo).mutation(api.teams.setMemberRole, {
-          team_id: s.team,
-          member_user_id: s.ada,
-          role: "member",
-        }),
-      ),
-    ).toBe("accepted");
+      await s.as(s.ada).mutation(api.teamSso.disableSso, { team_id: s.team }),
+    ).toEqual({ phase: "unconfigured" });
+    expect(await s.row()).toEqual(before);
+    expect((await s.events()).length).toBe(count);
   });
 });

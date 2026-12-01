@@ -103,6 +103,8 @@ async function refuseClaimedDomains(
   if (domains.length === 0) return;
   for (const row of await claimsByPhase(ctx, CLAIMING_PHASES)) {
     if (row.team_id === teamId) continue;
+    const owner = await ctx.db.get(row.team_id);
+    if (!owner || owner.deleted_at) continue;
     const taken = domains.find((d) => row.domains.includes(d));
     if (taken)
       throw new ConvexError({
@@ -245,7 +247,14 @@ export const getTeamSsoConfig = query({
       ...stored,
       recoveryAdminIds: stored.recoveryAdminIds.filter((id) => admins.has(id)),
     };
-    const phase = effectiveSsoPhase(state, now);
+    const viewerIsRecoveryAdmin = state.recoveryAdminIds.includes(
+      String(userId),
+    );
+    const livePhase = effectiveSsoPhase(state, now);
+    const phase =
+      livePhase === "recovery_bypass" && !viewerIsRecoveryAdmin
+        ? "enforced"
+        : livePhase;
     const people = async (ids: Iterable<string>) =>
       Promise.all(
         [...ids].map(async (id) => ({
@@ -263,12 +272,14 @@ export const getTeamSsoConfig = query({
       has_client_secret: !!row?.client_secret_enc,
       metadata_xml_sha256: row?.metadata_xml_sha256 ?? null,
       domains: state.domains,
-      recovery_admins: await people(state.recoveryAdminIds),
+      recovery_admins: viewerIsAdmin
+        ? await people(state.recoveryAdminIds)
+        : [],
       verified_at: state.verifiedAt,
       bypass_until: phase === "recovery_bypass" ? state.bypassUntil : null,
       updated_at: row?.updated_at ?? null,
       viewer_is_admin: viewerIsAdmin,
-      viewer_is_recovery_admin: state.recoveryAdminIds.includes(String(userId)),
+      viewer_is_recovery_admin: viewerIsRecoveryAdmin,
       team_admins: viewerIsAdmin ? await people(admins) : [],
     };
   },
@@ -368,6 +379,8 @@ export const saveDraft = mutation({
     if (normalized.ok)
       await refuseClaimedDomains(ctx, args.team_id, normalized.domains);
     const current = await configOf(ctx, args.team_id);
+    if (effectiveSsoPhase(stateOf(current), Date.now()) === "recovery_bypass")
+      await requireRecoveryStanding(ctx, args.team_id, actor);
     const protocolChanged =
       !!current?.protocol && current.protocol !== args.protocol;
     const clientId =
@@ -469,6 +482,7 @@ export const endRecoveryBypass = mutation({
   args: { team_id: v.id("teams") },
   handler: async (ctx, args) => {
     const actor = await requireAdmin(ctx, args.team_id);
+    await requireRecoveryStanding(ctx, args.team_id, actor);
     const state = await applyEvent(ctx, args.team_id, actor, {
       type: "end_recovery_bypass",
       now: Date.now(),
@@ -481,7 +495,8 @@ export const disableSso = mutation({
   args: { team_id: v.id("teams") },
   handler: async (ctx, args) => {
     const actor = await requireAdmin(ctx, args.team_id);
-    if (!(await configOf(ctx, args.team_id)))
+    const existing = await configOf(ctx, args.team_id);
+    if (!existing || existing.phase === "unconfigured")
       return { phase: "unconfigured" as const };
     await requireRecoveryStanding(ctx, args.team_id, actor);
     const state = await applyEvent(ctx, args.team_id, actor, {

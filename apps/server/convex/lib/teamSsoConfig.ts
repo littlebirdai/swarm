@@ -77,3 +77,19 @@ export async function assertSsoRecoveryAdminRemains(
   if (!state.recoveryAdminIds.some((id) => admins.has(id)))
     throw new Error(LAST_SSO_RECOVERY_ADMIN);
 }
+
+export async function assertNoTeamLosesLastRecoveryAdmin(
+  ctx: { db: any },
+  userId: Id<"users">,
+): Promise<void> {
+  const memberships: Doc<"team_memberships">[] = await ctx.db
+    .query("team_memberships")
+    .withIndex("by_user_id", (q: any) => q.eq("user_id", userId))
+    .collect();
+  for (const m of memberships) {
+    if (m.role !== "admin") continue;
+    const team = await ctx.db.get(m.team_id);
+    if (!team || team.deleted_at) continue;
+    await assertSsoRecoveryAdminRemains(ctx, m.team_id, userId);
+  }
+}
