@@ -33,6 +33,101 @@ function tempDir(prefix: string): string {
 }
 
 describe("SQLite worker client flush ordering and post-purge writes", () => {
+  test("worker deletion clears the durable transcript and navigator after buffered writes", async () => {
+    const dir = tempDir("sqlite-transcript-delete-");
+    const channelTransport = createFakeChannelTransport();
+    const disk = createDiskWorkerSpawner(dir, channelTransport);
+    let authEpoch = 0;
+    const client = createSqliteWorkerClient({
+      auth: { ...createTestAuth("userA"), epoch: () => authEpoch },
+      schemaVersion: 116,
+      epochStore: createFakeEpochStore(),
+      locks: createFakeLockAdapter(),
+      channelTransport,
+      spawnWorker: disk.spawner,
+      journal: createFakeJournal(),
+      directories: diskEpochDirectories(dir),
+      opfsSupported: () => true,
+    });
+    const message = { _id: "message", timestamp: Date.now() };
+    try {
+      for (const id of ["revoked", "retained", "reopened"]) {
+        client.writeConversationMessages(id, [message], {});
+        client.writeConversationUserMessages(id, [message]);
+      }
+      await client.flushPersistence();
+      expect(await client.loadConversationMessages("revoked")).toMatchObject({
+        messages: [message],
+        userMessages: [message],
+      });
+
+      const staleDeletion = client.deleteConversationMessages(["retained"]);
+      authEpoch++;
+      await staleDeletion;
+      client.writeConversationMessages("revoked", [message], {});
+      const deletion = client.deleteConversationMessages([
+        "revoked",
+        "reopened",
+      ]);
+      client.writeConversationUserMessages("reopened", [message]);
+      await deletion;
+
+      const db = disk.openDbs[0]!;
+      expect(
+        db
+          .query(
+            "SELECT conversation_id FROM message_rows ORDER BY conversation_id",
+          )
+          .all(),
+      ).toEqual([{ conversation_id: "retained" }]);
+      expect(
+        db.query("SELECT id FROM conversation_meta ORDER BY id").all(),
+      ).toEqual([{ id: "reopened" }, { id: "retained" }]);
+      expect(await client.loadConversationMessages("revoked")).toBeNull();
+      expect(await client.loadConversationMessages("reopened")).toMatchObject({
+        messages: [],
+        userMessages: [message],
+      });
+    } finally {
+      await client.close();
+    }
+  });
+
+  test("cold SQLite fallback replays a transcript deletion before newer writes", async () => {
+    const client = createSqliteWorkerClient({
+      auth: createTestAuth("userA"),
+      schemaVersion: 116,
+      epochStore: createFakeEpochStore(),
+      locks: createFakeLockAdapter(),
+      channelTransport: createFakeChannelTransport(),
+      spawnWorker: () => {
+        throw new Error("OPFS is unavailable");
+      },
+      journal: createFakeJournal(),
+      opfsSupported: () => false,
+    });
+    const message = { _id: "message", timestamp: Date.now() };
+    try {
+      client.writeConversationMessages("revoked", [message], {});
+      client.writeConversationUserMessages("revoked", [message]);
+      const deletion = client.deleteConversationMessages(["revoked"]);
+      client.writeConversationMessages("retained", [message], {});
+      client.writeConversationUserMessages("retained", [message]);
+      await deletion;
+
+      expect(client.isMemoryFallback()).toBe(true);
+      expect(await client.loadConversationMessages("revoked")).toBeNull();
+      expect(await client.loadConversationMessages("retained")).toMatchObject({
+        messages: [message],
+        userMessages: [message],
+      });
+      await client.deleteConversationMessages(["retained"]);
+      expect(await client.loadConversationMessages("retained")).toBeNull();
+    } finally {
+      await client.close();
+    }
+  });
+
   test("a second flush waits behind the first SQLite request", async () => {
     const dir = tempDir("sqlite-serial-flush-");
     const channelTransport = createFakeChannelTransport();
@@ -192,9 +287,15 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
             pending: {},
           },
         );
+        const transcript = { _id: "replayed-message", timestamp: now };
+        client.writeConversationMessages("revoked-in-flight", [transcript], {});
+        client.writeConversationUserMessages("revoked-in-flight", [transcript]);
         const flushing = client.flushPersistence();
         await waitUntil(() => heldFlush !== null, 1000, "flush dispatched");
 
+        const deleting = client.deleteConversationMessages([
+          "revoked-in-flight",
+        ]);
         client.writePatches([patch("sessions", "s1")], {
           sessions: { s1: { _id: "s1", title: "v2", updated_at: now + 1 } },
           pending: {},
@@ -218,9 +319,12 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
                 code: "quota-exceeded",
               },
         );
-        await flushing;
+        await Promise.all([flushing, deleting]);
         client.setHydrating(false);
         expect(client.isMemoryFallback()).toBe(true);
+        expect(
+          await client.loadConversationMessages("revoked-in-flight"),
+        ).toBeNull();
 
         const loaded = await client.loadCache(["sessions"]);
         expect(

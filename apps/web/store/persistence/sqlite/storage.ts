@@ -55,6 +55,7 @@ function browserOpfsSupported(): boolean {
 
 let sqliteStorage: SqliteWorkerCacheClient | null = null;
 let sqliteJournal: ReturnType<typeof createIdbJournalBridge> | undefined;
+const SQLITE_CACHE_SCHEMA_VERSION = CACHE_SCHEMA_VERSION + 1;
 
 export function getSqliteJournal() {
   if (!sqliteJournal) {
@@ -68,7 +69,7 @@ export function getSqliteCacheStorage(): CacheStorage {
   if (!sqliteStorage) {
     sqliteStorage = createSqliteWorkerClient({
       auth: authPrincipal,
-      schemaVersion: CACHE_SCHEMA_VERSION,
+      schemaVersion: SQLITE_CACHE_SCHEMA_VERSION,
       panel: desktopPanelKind() !== undefined,
       warmSpare: !isWindowStoreActive(),
       epochStore: browserEpochStore(),

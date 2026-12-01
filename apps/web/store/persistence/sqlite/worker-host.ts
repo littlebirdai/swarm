@@ -95,6 +95,8 @@ function isValidFlushConversations(value: unknown): boolean {
   return value.every((item) => {
     if (!isPlainObject(item) || typeof item.conversationId !== "string")
       return false;
+    if (item.deleteFirst !== undefined && item.deleteFirst !== true)
+      return false;
     if (item.messages !== undefined) {
       if (!isPlainObject(item.messages) || !Array.isArray(item.messages.rows))
         return false;

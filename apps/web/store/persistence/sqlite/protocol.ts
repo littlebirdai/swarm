@@ -196,6 +196,7 @@ export type SqliteWritePatchPayload = {
 
 export type SqliteFlushConversation = {
   conversationId: string;
+  deleteFirst?: true;
   messages?: { rows: unknown[]; pagination: unknown };
   userMessages?: unknown[];
 };

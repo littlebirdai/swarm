@@ -8,6 +8,11 @@ import type { CacheEpoch } from "./protocol";
 export type WriteBuffer = {
   current(principal: string): PendingWriteBatch | null;
   ensure(principal: string): PendingWriteBatch;
+  deleteConversationMessages(
+    principal: string,
+    ids: readonly string[],
+    authEpoch: number,
+  ): void;
   take(): PendingWriteBatch | null;
   requeue(failed: PendingWriteBatch): void;
   clear(): void;
@@ -99,6 +104,11 @@ export function createWriteBuffer(): WriteBuffer {
       };
       return batch;
     },
+    deleteConversationMessages(principal, ids, authEpoch) {
+      const { conversations } = this.ensure(principal);
+      for (const id of ids)
+        conversations.set(id, { deleteAtAuthEpoch: authEpoch });
+    },
     take() {
       const taken = batch;
       batch = null;
@@ -123,7 +133,9 @@ export function createWriteBuffer(): WriteBuffer {
         );
       for (const [id, value] of failed.conversations) {
         const newer = batch.conversations.get(id);
+        if (newer?.deleteAtAuthEpoch !== undefined) continue;
         batch.conversations.set(id, {
+          deleteAtAuthEpoch: value.deleteAtAuthEpoch,
           messages: newer?.messages ?? value.messages,
           userMessages: newer?.userMessages ?? value.userMessages,
         });

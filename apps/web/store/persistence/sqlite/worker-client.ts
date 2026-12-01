@@ -167,6 +167,7 @@ export function createSqliteWorkerClient(
       flushTimer = null;
     }
     const principal = auth.current();
+    const authEpoch = auth.epoch();
     if (isClientClosed(clientState) && !closingEpoch) return;
     if (principal === null && connection.snapshot().kind === "tokenHold")
       return;
@@ -178,8 +179,12 @@ export function createSqliteWorkerClient(
     const epoch = closingEpoch ?? (await connection.ensureActiveEpoch());
     if (
       !epoch ||
+      epoch.principal !== principal ||
+      auth.epoch() !== authEpoch ||
       auth.current() !== principal ||
-      (closingEpoch && !sameEpoch(connection.activeEpoch(), epoch))
+      (closingEpoch
+        ? !sameEpoch(connection.activeEpoch(), epoch)
+        : isClientClosed(clientState))
     )
       return;
     const candidate =
@@ -199,19 +204,20 @@ export function createSqliteWorkerClient(
         [],
       );
     const batch = buffer.take();
-    if (!batch || batch.principal !== principal) {
+    if (
+      !batch ||
+      batch.principal !== principal ||
+      batch.accountKey !== accountKeyOf(epoch)
+    ) {
       dispatchClient({ type: "buffer-cleared" });
-      return Promise.resolve();
-    }
-    if (batch.accountKey !== accountKeyOf(epoch)) {
-      dispatchClient({ type: "buffer-cleared" });
-      return Promise.resolve();
+      return;
     }
     let built: ReturnType<typeof buildFlushPayload>;
     try {
       built = buildFlushPayload({
         batch,
         knownIds,
+        authEpoch,
         writeSyncMeta: Boolean(fullWrite) || sameEpoch(cursorFile, epoch),
       });
       if (built) encode(built.payload, "flush batch");
@@ -539,6 +545,15 @@ export function createSqliteWorkerClient(
       }
       await memory.flushPersistence();
     },
+    async deleteConversationMessages(ids) {
+      const principal = auth.current();
+      if (inactive() || !principal || !ids.length) return;
+      if (isClientMemoryFallback(clientState))
+        return memory.deleteConversationMessages(ids);
+      buffer.deleteConversationMessages(principal, ids, auth.epoch());
+      scheduleFlush();
+      await flushBatchNow();
+    },
     async loadConversationMessages(conversationId) {
       if (inactive()) return null;
       const principal = await auth.resolve();
@@ -555,11 +570,13 @@ export function createSqliteWorkerClient(
       const buffered = buffer
         .current(principal)
         ?.conversations.get(conversationId);
-      if (buffered?.messages) {
+      if (buffered?.messages || buffered?.deleteAtAuthEpoch === authEpoch) {
+        if (!buffered.messages && !buffered.userMessages) return null;
+        const messages = buffered.messages?.rows ?? [];
         return {
-          messages: [...buffered.messages.rows],
-          pagination: buffered.messages.pagination,
-          latestTimestamp: computeLatestTimestamp(buffered.messages.rows),
+          messages: [...messages],
+          pagination: buffered.messages?.pagination,
+          latestTimestamp: computeLatestTimestamp(messages),
           userMessages: buffered.userMessages
             ? [...buffered.userMessages]
             : undefined,
@@ -608,8 +625,8 @@ export function createSqliteWorkerClient(
       const batch = buffer.ensure(principal);
       const prev = batch.conversations.get(conversationId);
       batch.conversations.set(conversationId, {
+        ...prev,
         messages: { rows: messages, pagination },
-        userMessages: prev?.userMessages,
       });
       scheduleFlush();
     },
@@ -624,7 +641,7 @@ export function createSqliteWorkerClient(
       const batch = buffer.ensure(principal);
       const prev = batch.conversations.get(conversationId);
       batch.conversations.set(conversationId, {
-        messages: prev?.messages,
+        ...prev,
         userMessages: messages,
       });
       scheduleFlush();

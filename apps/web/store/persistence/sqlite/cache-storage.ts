@@ -156,6 +156,7 @@ export function createSqliteCache(
           }
           if (batch.conversations?.length) {
             for (const item of batch.conversations) {
+              if (item.deleteFirst) messages.delete([item.conversationId]);
               if (item.messages) {
                 messages.write(
                   item.conversationId,

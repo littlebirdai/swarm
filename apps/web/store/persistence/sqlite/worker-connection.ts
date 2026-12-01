@@ -709,14 +709,11 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
         if (unlisten.length === 0 && !control) listen();
         dispatch({ type: "boot" });
       }
-      return (
-        pendingBoot ??
-        Promise.resolve(
-          state.kind === "ready" || state.kind === "workerOpening"
-            ? state.epoch
-            : null,
-        )
-      );
+      const available =
+        state.kind === "ready" || state.kind === "workerOpening"
+          ? state.epoch
+          : null;
+      return pendingBoot ?? Promise.resolve(available);
     },
     async send<K extends SqliteWorkerOp>(
       epoch: CacheEpoch,
@@ -733,6 +730,7 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       if (state.kind === "workerOpening")
         await rpc.waitForReadyOrTimeout(id, deadline);
       if (
+        auth.epoch() !== authEpoch ||
         (state.kind !== "ready" && state.kind !== "draining") ||
         !sameEpoch(state.epoch, epoch)
       )
