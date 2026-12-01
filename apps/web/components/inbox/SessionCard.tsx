@@ -1,6 +1,5 @@
 import { childPromptIndex } from "../../store/child-prompt-index";
 import { awaitingOkIds } from "../../lib/decisionQueue";
-import { useShallow } from "zustand/react/shallow";
 import { childAskingAt } from "@codecast/inbox/inboxProjection";
 import React, { useCallback, useMemo, useRef, memo } from "react";
 import { useMutation } from "convex/react";
@@ -242,15 +241,6 @@ export const SessionCard = memo(function SessionCard({
   // publish. The deps are the same narrow projections as before, so the card
   // still wakes on exactly the fields it draws and on nothing else; only the
   // number of subscribers changed. Same pattern as SessionListPanel.
-  const childPrompt = useInboxStore(
-    useShallow((state) => {
-      const entry = childPromptIndex(state, state.currentUser?._id ?? null).get(
-        cardId,
-      );
-      if (!entry) return undefined;
-      return { ...entry.prompt, expiresAt: entry.expiresAt };
-    }),
-  );
   const st = useTrackedStore([
     (s) => s.blockedReviveRequestedAt[cardId],
     (s) => convHasPendingSend(s.pendingMessages[cardId]),
@@ -304,6 +294,10 @@ export const SessionCard = memo(function SessionCard({
     // Decisions says Needs you. Constant (false) in Classic and Minimal.
     (s) =>
       modern && !hosted ? awaitingOkIds(s.sessionDecisions).has(cardId) : false,
+    (s) =>
+      JSON.stringify(
+        childPromptIndex(s, s.currentUser?._id ?? null).get(cardId),
+      ),
   ]);
   const liveTitle = liveCardTitle(st, cardId, hosted, session);
   const prSig = sessionPullRequestsSig(st as any, cardId);
@@ -311,6 +305,11 @@ export const SessionCard = memo(function SessionCard({
   // oxfmt-ignore
   const linkedPrs = useMemo(() => titledSessionPullRequests(st as any, cardId), [prSig, cardId]); // eslint-disable-line react-hooks/exhaustive-deps
   const meId = st.currentUser?._id?.toString?.() ?? null;
+  const childEntry = childPromptIndex(st, meId).get(cardId);
+  const childPrompt = childEntry && {
+    ...childEntry.prompt,
+    expiresAt: childEntry.expiresAt,
+  };
   const viewers = viewersOf(teamMembersOf(st), cardId, meId);
   const stoppedKind = hosted
     ? hostedStopOf(st.sessions[cardId] ?? session, st.messages[cardId])

@@ -31,7 +31,14 @@ export function revokeCachedAccess(
   }
   for (const id of revoked) {
     dropCachedMessages(draft, id);
-    if (messagesOnly) continue;
+    if (messagesOnly) {
+      draft.conversations[id] = {
+        ...draft.conversations[id],
+        _id: id,
+        content_access: "summary",
+      };
+      continue;
+    }
     delete draft.sessions[id];
     delete draft.conversations[id];
     delete draft.pendingMessages[id];
