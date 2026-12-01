@@ -128,6 +128,71 @@ test("useSyncChangeFeed always runs scoped without flag and revokes unauthorized
   expect(useInboxStore.getState().tasks[nonTeamId]).toBeUndefined();
 });
 
+test("team removal tombstones a subscribed restricted channel", async () => {
+  const channel = cid("restricted-channel");
+  const scope = `channel:${channel}`;
+  const { backend } = await mountWeb(<ScopedChangeFeedProbe />, {
+    setup(backend, state) {
+      useInboxStore.setState({
+        syncRole: "host",
+        clientStateInitialized: true,
+        scopeSubscriptions: initialScopeSubscriptionState(),
+      });
+      state.syncTable("currentUser", { _id: "viewer" });
+      state.syncTable(
+        "chatChannels",
+        [
+          {
+            _id: channel,
+            name: "Private room",
+            kind: "private",
+            workspace: `restricted:team1:${channel}`,
+          },
+        ],
+        { isDelta: true },
+      );
+      backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+        a: 1 as const,
+        v: 1,
+        h: scopes.map((): [number, number] => [0, 0]),
+      }));
+      backend.set(api.syncLog.getRange, {
+        actions: [
+          {
+            position: 2,
+            entity_type: "scope",
+            entity_id: "team1",
+            op: "scope_removed",
+          },
+        ],
+        nextFrom: 2,
+        hasMore: false,
+      });
+    },
+  });
+  await act(async () => {
+    await catchUpScope(
+      backend.client,
+      { scope_key: scope, position: 0, floor: 0 },
+      new Set(),
+    );
+  });
+  expect(useInboxStore.getState().scopeMachine[scope]?.teamId).toBe("team1");
+  setScopeCursor(useInboxStore.getState(), "user:viewer", 1);
+  await act(async () => {
+    await catchUpScope(
+      backend.client,
+      { scope_key: "user:viewer", position: 2, floor: 0 },
+      new Set(),
+    );
+  });
+  expect(useInboxStore.getState().scopeMachine[scope]).toMatchObject({
+    state: "revoked",
+    tombstoned: true,
+    teamId: "team1",
+  });
+});
+
 test("follower window opens no head subscriptions", async () => {
   const { backend, container } = await mountWeb(<ScopeHookProbe />, {
     setup(backend, state) {

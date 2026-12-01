@@ -204,7 +204,17 @@ function teamOfScope(scope: string) {
       ? state.chatChannels[scope.slice(8)]
       : null;
   const workspace = (row as { workspace?: string } | undefined)?.workspace;
-  return workspace?.startsWith("team:") ? workspace.slice(5) : null;
+  const parts = workspace?.split(":") ?? [];
+  const [kind, team, channel] = parts;
+  if (kind === "team" && parts.length === 2 && team) return team;
+  if (
+    kind === "restricted" &&
+    parts.length === 3 &&
+    team &&
+    scope === `channel:${channel}`
+  )
+    return team;
+  return null;
 }
 
 function createReplaySession(
