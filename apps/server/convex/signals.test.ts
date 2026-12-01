@@ -4,6 +4,7 @@ import { insertDevice } from "../test-helpers/device.testkit";
 // judge's model call stubbed at fetch: each attach path, the counters, and a
 // cause in watch reopening.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { convexTest } from "convex-test";
 import schema from "./schema";
 import { allModules } from "./testModules.testkit";
@@ -28,12 +29,12 @@ const T0 = 1_760_000_000_000;
 
 function judgeStub() {
   const realFetch = globalThis.fetch;
-  const realKey = process.env.ANTHROPIC_API_KEY;
+  let restoreEnv: (() => void) | undefined;
   const state = { reply: '{"answer":"none"}', calls: [] as any[] };
   return {
     state,
     install() {
-      process.env.ANTHROPIC_API_KEY = "test-key";
+      restoreEnv = patchEnv({ ANTHROPIC_API_KEY: "test-key" });
       state.calls.length = 0;
       // Each test starts from the judge saying none: a reply one test set never answers for the next.
       state.reply = '{"answer":"none"}';
@@ -50,8 +51,7 @@ function judgeStub() {
     },
     restore() {
       globalThis.fetch = realFetch;
-      if (realKey === undefined) delete process.env.ANTHROPIC_API_KEY;
-      else process.env.ANTHROPIC_API_KEY = realKey;
+      restoreEnv?.();
     },
   };
 }
