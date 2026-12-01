@@ -123,13 +123,13 @@ await test(
         convexActions: 0,
         asked: [],
         // The destination's live queries (tail, meta, watermark, pane chrome).
-        convexSubscribes: 15,
+        convexSubscribes: 14,
         adoptionSubscriptions: 1,
         grantsBeforeAuth: false,
         storeWrites: 0,
         // The pane swaps its subtrees; nothing else on the page moves. Six rows
         // of overscan each side (ConversationView) set how many it mounts.
-        domMutations: 81,
+        domMutations: 75,
       });
     }
   },

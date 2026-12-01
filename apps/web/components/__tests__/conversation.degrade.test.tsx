@@ -84,7 +84,7 @@ test("a cached conversation opens with its header and messages while every query
       "conversationReads:getTranscriptWatermark",
       "conversationNav:getUserMessages",
       "commentTwins:conversationComments",
-      "participants:requests",
+      "sessionAdopt:getAdoptState",
     ]) {
       expect(backend.refused).toContain(fn);
     }
