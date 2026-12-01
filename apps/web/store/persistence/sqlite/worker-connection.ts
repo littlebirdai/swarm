@@ -138,7 +138,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
     onTimeout: (epoch) => unhealthy(epoch),
     onWriteLost: (epoch) => unhealthy(epoch),
   });
-
   function stopWorker(
     reason: ConnectionEvent["type"],
     epoch: CacheEpoch | null,
@@ -759,8 +758,9 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
         );
       return result as SqliteWorkerResults[K];
     },
-    handleEpochFailure(epoch: CacheEpoch) {
-      unhealthy(epoch);
+    handleEpochFailure(epoch: CacheEpoch, full = false) {
+      if (full) quota(epoch, state.kind === "ready" && state.role === "owner");
+      else unhealthy(epoch);
     },
     purge(request: PurgeRequest) {
       requestPurge(request);

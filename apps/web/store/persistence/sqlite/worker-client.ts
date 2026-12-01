@@ -168,16 +168,17 @@ export function createSqliteWorkerClient(
     void promise.finally(() => inFlightWrites.delete(promise));
   };
   const handleWorkerError = (epoch: CacheEpoch, error: unknown) => {
+    if (!(error instanceof WorkerRpcError)) return;
+    const { code } = error;
     if (
-      error instanceof WorkerRpcError &&
-      (error.code === "write-failed" ||
-        error.code === "version-mismatch" ||
-        (error.code === "owner-mismatch" &&
-          epoch.principal !== null &&
-          epoch.principal === auth.current()))
-    ) {
-      connection.handleEpochFailure(epoch);
-    }
+      code === "quota-exceeded" ||
+      code === "write-failed" ||
+      code === "version-mismatch" ||
+      (code === "owner-mismatch" &&
+        epoch.principal &&
+        epoch.principal === auth.current())
+    )
+      connection.handleEpochFailure(epoch, code === "quota-exceeded");
   };
   const rotateAfterLostWrite = (epoch: CacheEpoch, principal: string) => {
     const active = connection.activeEpoch();

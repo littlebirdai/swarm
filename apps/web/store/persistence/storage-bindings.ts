@@ -138,6 +138,10 @@ export function createLazySqliteStorage(
           );
         },
         async purgeLocalCache(options) {
+          if (!loaded) {
+            const kept = queuedSync.filter(({ owner }) => owner === null);
+            queuedSync.splice(0, queuedSync.length, ...kept);
+          }
           return (await ensureLoaded()).purgeLocalCache(options);
         },
         deleteInvalidatedDocDetails: async (ids, current, archive) =>

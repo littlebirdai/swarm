@@ -30,7 +30,9 @@ export async function findPendingArchives(
 ): Promise<Set<string>> {
   const archives = new Set<string>();
   try {
-    for (const entry of await journal.loadOutbox()) {
+    for (const entry of (await journal.loadOutbox()).toSorted(
+      (a, b) => a.ts - b.ts,
+    )) {
       if (entry.accountId !== undefined && entry.accountId !== principal)
         continue;
       const id = Array.isArray(entry.args) ? entry.args[0] : undefined;

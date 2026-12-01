@@ -137,83 +137,103 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
     }
   });
 
-  test("replays in-flight batch before newer buffered batch on memory fallback", async () => {
-    const dir = tempDir("sqlite-fallback-order-");
-    const channelTransport = createFakeChannelTransport();
-    const auth = createTestAuth("userA");
-    const disk = createDiskWorkerSpawner(dir, channelTransport);
-    let reportToOwner: ((data: unknown) => void) | null = null;
-    let heldFlush: { epochId: string } | null = null;
-    const spawner: WorkerSpawner = (epoch, onMessage, onError) => {
-      const worker = disk.spawner(epoch, onMessage, onError);
-      reportToOwner = onMessage;
-      return {
-        postMessage(message: unknown) {
-          const req = message as {
-            type?: string;
-            op?: string;
-            epochId: string;
-          };
-          if (req?.type === "request" && req.op === "flushBatch") {
-            heldFlush = req;
-            return;
-          }
-          worker.postMessage(message);
-        },
-        terminate: () => worker.terminate(),
+  test.each(["opfs-missing", "quota response"] as const)(
+    "replays in-flight batch before newer buffered batch on memory fallback from %s",
+    async (failure) => {
+      const dir = tempDir("sqlite-fallback-order-");
+      const channelTransport = createFakeChannelTransport();
+      const auth = createTestAuth("userA");
+      const disk = createDiskWorkerSpawner(dir, channelTransport);
+      let reportToOwner: ((data: unknown) => void) | null = null;
+      let heldFlush: { id: string; epochId: string } | null = null;
+      const spawner: WorkerSpawner = (epoch, onMessage, onError) => {
+        const worker = disk.spawner(epoch, onMessage, onError);
+        reportToOwner = onMessage;
+        return {
+          postMessage(message: unknown) {
+            const req = message as {
+              type?: string;
+              op?: string;
+              id: string;
+              epochId: string;
+            };
+            if (req?.type === "request" && req.op === "flushBatch") {
+              heldFlush = req;
+              return;
+            }
+            worker.postMessage(message);
+          },
+          terminate: () => worker.terminate(),
+        };
       };
-    };
-    const client = createSqliteWorkerClient({
-      auth,
-      schemaVersion: 116,
-      epochStore: createFakeEpochStore(),
-      locks: createFakeLockAdapter(),
-      channelTransport,
-      spawnWorker: spawner,
-      journal: createFakeJournal(),
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      workerTimeoutMs: 2000,
-    });
-
-    try {
-      await client.loadCache(["sessions"]);
-      const now = Date.now();
-      client.writePatches([patch("sessions", "s0"), patch("sessions", "s1")], {
-        sessions: {
-          s0: { _id: "s0", title: "kept", updated_at: now },
-          s1: { _id: "s1", title: "v1", updated_at: now },
-        },
-        pending: {},
+      const client = createSqliteWorkerClient({
+        auth,
+        schemaVersion: 116,
+        epochStore: createFakeEpochStore(),
+        locks: createFakeLockAdapter(),
+        channelTransport,
+        spawnWorker: spawner,
+        journal: createFakeJournal(),
+        directories: diskEpochDirectories(dir),
+        opfsSupported: () => true,
+        workerTimeoutMs: 2000,
       });
-      const flushing = client.flushPersistence();
-      await waitUntil(() => heldFlush !== null, 1000, "flush dispatched");
 
-      client.writePatches([patch("sessions", "s1")], {
-        sessions: { s1: { _id: "s1", title: "v2", updated_at: now + 1 } },
-        pending: {},
-      });
-      client.setHydrating(true);
-      reportToOwner!({
-        type: "worker-opfs-missing",
-        epochId: heldFlush!.epochId,
-        workerId: "w-1",
-        error: "Missing required OPFS APIs.",
-      });
-      await flushing;
-      client.setHydrating(false);
+      try {
+        await client.loadCache(["sessions"]);
+        const now = Date.now();
+        client.writePatches(
+          [patch("sessions", "s0"), patch("sessions", "s1")],
+          {
+            sessions: {
+              s0: { _id: "s0", title: "kept", updated_at: now },
+              s1: { _id: "s1", title: "v1", updated_at: now },
+            },
+            pending: {},
+          },
+        );
+        const flushing = client.flushPersistence();
+        await waitUntil(() => heldFlush !== null, 1000, "flush dispatched");
 
-      const loaded = await client.loadCache(["sessions"]);
-      expect(
-        (loaded?.sessions?.s1 as { title?: string } | undefined)?.title,
-      ).toBe("v2");
-      expect(
-        (loaded?.sessions?.s0 as { title?: string } | undefined)?.title,
-      ).toBe("kept");
-    } finally {
-      client.close();
-    }
-  });
+        client.writePatches([patch("sessions", "s1")], {
+          sessions: { s1: { _id: "s1", title: "v2", updated_at: now + 1 } },
+          pending: {},
+        });
+        client.setHydrating(true);
+        reportToOwner!(
+          failure === "opfs-missing"
+            ? {
+                type: "worker-opfs-missing",
+                epochId: heldFlush!.epochId,
+                workerId: "w-1",
+                error: "Missing required OPFS APIs.",
+              }
+            : {
+                type: "response",
+                id: heldFlush!.id,
+                epochId: heldFlush!.epochId,
+                workerId: "w-1",
+                ok: false,
+                error: "SQLite disk full",
+                code: "quota-exceeded",
+              },
+        );
+        await flushing;
+        client.setHydrating(false);
+        expect(client.isMemoryFallback()).toBe(true);
+
+        const loaded = await client.loadCache(["sessions"]);
+        expect(
+          (loaded?.sessions?.s1 as { title?: string } | undefined)?.title,
+        ).toBe("v2");
+        expect(
+          (loaded?.sessions?.s0 as { title?: string } | undefined)?.title,
+        ).toBe("kept");
+      } finally {
+        client.close();
+      }
+    },
+  );
 
   test("deleteInvalidatedDocDetails re-checks current(id) after activeWrite and keeps a reopened doc", async () => {
     const dir = tempDir("sqlite-delete-reopen-");

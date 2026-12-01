@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
 import {
+  findPendingArchives,
+  stripPendingArchives,
+} from "./doc-detail-archives";
+import {
   WEB_COLLECTION_ID_KINDS,
   WEB_COLLECTION_INDEXES,
 } from "../../clientSyncRegistry";
@@ -219,4 +223,69 @@ test("a durable token adoption during a memory read does not drop the result", a
   expect(await memory.loadCache(["docDetails"])).toEqual({
     docDetails: { doc },
   });
+});
+
+test("a pending archive hides details until a later restore and remembers their workspace", async () => {
+  const loadOutbox = async () => [
+    {
+      id: "0",
+      action: "restoreArchivedDoc",
+      args: ["restored"],
+      accountId: "A",
+      ts: 2,
+    },
+    {
+      id: "1",
+      action: "archiveDoc",
+      args: ["restored"],
+      accountId: "A",
+      ts: 1,
+    },
+    {
+      id: "2",
+      action: "archiveDoc",
+      args: ["archived"],
+      accountId: "A",
+      ts: 1,
+    },
+    {
+      id: "3",
+      action: "restoreArchivedDoc",
+      args: ["archived"],
+      accountId: "B",
+      ts: 3,
+    },
+  ];
+  const pending = await findPendingArchives({ loadOutbox }, "A");
+  const workspaces = new Map<string, string | undefined>();
+  const restored = { _id: "restored", workspace: "team:t" };
+  const archived = { _id: "archived", workspace: "user:A" };
+  const result = stripPendingArchives(
+    { docDetails: { restored, archived } },
+    pending,
+    workspaces,
+  );
+  expect(result).toEqual({ docDetails: { restored } });
+  expect([...workspaces]).toEqual([["archived", "user:A"]]);
+});
+
+test("a changed account epoch retires a taken batch even when the principal stays the same", () => {
+  const buffer = createWriteBuffer();
+  const first = {
+    principal: "A",
+    schemaVersion: 116,
+    accountEpoch: 1,
+    generation: 1,
+    copyLineage: 1,
+    updatedAt: 1,
+  };
+  buffer.followEpoch(first);
+  buffer.ensure("A");
+  const taken = buffer.take()!;
+  buffer.followEpoch({ ...first, generation: 2 });
+  expect(buffer.holds(taken)).toBe(true);
+  buffer.followEpoch({ ...first, accountEpoch: 2 });
+  expect(buffer.holds(taken)).toBe(false);
+  buffer.requeue(taken);
+  expect(buffer.current("A")).toBeNull();
 });
