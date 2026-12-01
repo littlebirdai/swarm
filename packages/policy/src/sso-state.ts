@@ -2,6 +2,7 @@ import {
   internalHostRefusal,
   isIpLiteral,
 } from "@codecast/network/internalHost";
+import { isFreeMailDomain } from "./free-mail";
 
 export const SSO_PHASES = [
   "unconfigured",
@@ -81,6 +82,7 @@ export type SsoRefusal =
   | "verification_required"
   | "recovery_admin_required"
   | "domain_required"
+  | "consumer_domain_disallowed"
   | "enforced_config_locked"
   | "not_recovery_admin"
   | "bypass_already_active"
@@ -104,7 +106,11 @@ export function initialTeamSsoState(now = 0): TeamSsoState {
   };
 }
 
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
 export function issuerUrlRefusal(raw: string): string | null {
+  if (CONTROL_CHARS.test(raw))
+    return "issuer URL must not contain control characters";
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -114,6 +120,10 @@ export function issuerUrlRefusal(raw: string): string | null {
   if (url.protocol !== "https:") return "issuer URL must use https";
   if (url.username || url.password)
     return "issuer URL must not carry credentials";
+  if (url.search || url.hash || /[?#]/.test(raw.trim()))
+    return "issuer URL must not carry a query or fragment";
+  if (/\.\.|\.$/.test(url.hostname))
+    return "issuer URL host must not end in or repeat dots";
   return internalHostRefusal(url.toString());
 }
 
@@ -167,6 +177,12 @@ function draftFrom(
   if (urlRefusal) return refuse("invalid_config", urlRefusal);
   const domains = normalizeSsoDomains(event.domains);
   if (!domains.ok) return refuse("invalid_config", domains.detail);
+  const consumer = domains.domains.find(isFreeMailDomain);
+  if (consumer)
+    return refuse(
+      "consumer_domain_disallowed",
+      `${consumer} is a consumer mail domain`,
+    );
   const recoveryAdminIds = [
     ...new Set(event.recoveryAdminIds.map((id) => id.trim()).filter(Boolean)),
   ];
@@ -361,11 +377,19 @@ export function evaluateSsoAdmission(input: {
   now: number;
 }): SsoAdmission {
   const { state } = input;
-  const effectivePhase = effectiveSsoPhase(state, input.now);
+  const phase = effectiveSsoPhase(state, input.now);
   const result = (
     decision: SsoAdmissionDecision,
     reason: SsoAdmission["reason"],
-  ): SsoAdmission => ({ decision, effectivePhase, reason });
+  ): SsoAdmission => ({
+    decision,
+    effectivePhase:
+      phase === "recovery_bypass" && decision !== "allow_recovery_bypass"
+        ? "enforced"
+        : phase,
+    reason,
+  });
+  const effectivePhase = phase;
   if (effectivePhase !== "enforced" && effectivePhase !== "recovery_bypass")
     return result("allow", "sso_not_enforced");
   if (!ssoGovernsEmail(state, input.email))

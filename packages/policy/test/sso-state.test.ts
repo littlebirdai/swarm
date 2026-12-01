@@ -301,6 +301,43 @@ describe("issuer URL and domain validation", () => {
     ["https://keycloak/", "keycloak is not a public host name"],
     ["not a url", "issuer URL is not a URL"],
     ["javascript:alert(1)", "issuer URL must use https"],
+    ["https://localhost../", "issuer URL host must not end in or repeat dots"],
+    [
+      "https://idp.internal../",
+      "issuer URL host must not end in or repeat dots",
+    ],
+    [
+      "https://idp.example.com./",
+      "issuer URL host must not end in or repeat dots",
+    ],
+    [
+      "https://idp..example.com/",
+      "issuer URL host must not end in or repeat dots",
+    ],
+    [
+      "https://idp.example.com/?foo=bar",
+      "issuer URL must not carry a query or fragment",
+    ],
+    [
+      "https://idp.example.com/#baz",
+      "issuer URL must not carry a query or fragment",
+    ],
+    [
+      "https://idp.example.com/?",
+      "issuer URL must not carry a query or fragment",
+    ],
+    [
+      "https://idp.example.com/\r\nX-Injected: 1",
+      "issuer URL must not contain control characters",
+    ],
+    [
+      "https://idp.example.com/\u0000",
+      "issuer URL must not contain control characters",
+    ],
+    [
+      "https://idp.example.com/\u007f",
+      "issuer URL must not contain control characters",
+    ],
   ])("refuses %s", (url, reason) => {
     expect(issuerUrlRefusal(url)).toBe(reason);
     const r = transitionTeamSso(initialTeamSsoState(), {
@@ -336,6 +373,20 @@ describe("issuer URL and domain validation", () => {
       domains: [domain],
     });
     expect(r.ok ? null : r.refusal).toBe("invalid_config");
+  });
+
+  it.each([
+    "gmail.com",
+    "GMAIL.COM",
+    "outlook.com",
+    "yahoo.com",
+    "icloud.com.",
+  ])("refuses the consumer domain %p", (domain) => {
+    const r = transitionTeamSso(initialTeamSsoState(), {
+      ...(eventOf("save_draft") as Extract<SsoEvent, { type: "save_draft" }>),
+      domains: ["example.org", domain],
+    });
+    expect(r.ok ? null : r.refusal).toBe("consumer_domain_disallowed");
   });
 
   it("refuses an unknown protocol", () => {
@@ -415,9 +466,33 @@ describe("evaluateSsoAdmission", () => {
       effectivePhase: "recovery_bypass",
       reason: "recovery_admin_bypass",
     });
-    expect(admit(open, "dev@example.com", "password", MEMBER)).toBe(
-      "require_sso",
-    );
+    expect(
+      evaluateSsoAdmission({
+        state: open,
+        email: "dev@example.com",
+        userId: MEMBER,
+        authMethod: "password",
+        now: NOW,
+      }),
+    ).toEqual({
+      decision: "require_sso",
+      effectivePhase: "enforced",
+      reason: "sso_required",
+    });
+    for (const [email, method, user] of [
+      ["dev@example.com", "sso", MEMBER],
+      ["guest@partner.io", "password", MEMBER],
+      ["dev@example.com", "password", null],
+    ] as const)
+      expect(
+        evaluateSsoAdmission({
+          state: open,
+          email,
+          userId: user,
+          authMethod: method,
+          now: NOW,
+        }).effectivePhase,
+      ).toBe("enforced");
     expect(admit(open, "dev@example.com", "password", null)).toBe(
       "require_sso",
     );

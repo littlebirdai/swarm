@@ -12,6 +12,7 @@
     "./approval-decision": "./src/approval-decision.ts",
     "./approval-form": "./src/approval-form.ts",
     "./approval-policy": "./src/approval-policy.ts",
+    "./free-mail": "./src/free-mail.ts",
     "./managedPolicy": "./src/managedPolicy.ts",
     "./permissionRules": "./src/permissionRules.ts",
     "./sso-state": "./src/sso-state.ts",
