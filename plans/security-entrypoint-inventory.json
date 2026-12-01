@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T09:54:34.361Z",
+    "generatedAt": "2026-12-01T10:15:59.219Z",
     "files": 1086,
     "functions": 3273,
     "public": 1900,
@@ -23,7 +23,7 @@
       "medium": 257,
       "low": 0
     },
-    "publicWithoutTests": 1085,
+    "publicWithoutTests": 1083,
     "httpRoutes": 99,
     "openCells": 3303
   },
@@ -15258,7 +15258,9 @@
       "status": "resolved",
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
-      "testedBy": [],
+      "testedBy": [
+        "apps/server/convex/session-nesting-recheck.test.ts"
+      ],
       "routes": [],
       "line": 395
     },
@@ -15311,7 +15313,8 @@
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
-        "apps/server/convex/session-nesting-limit-traces.test.ts"
+        "apps/server/convex/session-nesting-limit-traces.test.ts",
+        "apps/server/convex/session-nesting-recheck.test.ts"
       ],
       "routes": [],
       "line": 435
@@ -15338,7 +15341,8 @@
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
-        "apps/server/convex/session-nesting-conformance.test.ts"
+        "apps/server/convex/session-nesting-conformance.test.ts",
+        "apps/server/convex/session-nesting-recheck.test.ts"
       ],
       "routes": [],
       "line": 357
@@ -18141,7 +18145,8 @@
         "apps/server/convex/conversations.subagentPrivacy.test.ts",
         "apps/server/convex/fenced-device-move.test.ts",
         "apps/server/convex/schema.writes.test.ts",
-        "apps/server/convex/session-inference-status-trace.test.ts"
+        "apps/server/convex/session-inference-status-trace.test.ts",
+        "apps/server/convex/session-nesting-recheck.test.ts"
       ],
       "routes": [],
       "line": 79
@@ -18176,7 +18181,7 @@
         "apps/server/convex/session-nesting-admission.test.ts"
       ],
       "routes": [],
-      "line": 571
+      "line": 572
     },
     {
       "id": "conversationLifecycle.resolveTeamFromDirectory",
@@ -66057,7 +66062,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1069
+      "line": 1072
     },
     {
       "id": "sessionOwnership.addSessionOwner",
@@ -66084,7 +66089,7 @@
         "apps/server/convex/session-nesting-standing-traces.test.ts"
       ],
       "routes": [],
-      "line": 1042
+      "line": 1045
     },
     {
       "id": "sessionOwnership.backfillSessionOwners",
@@ -66106,7 +66111,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1261
+      "line": 1266
     },
     {
       "id": "sessionOwnership.listOwnerCandidates",
@@ -66130,7 +66135,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1239
+      "line": 1244
     },
     {
       "id": "sessionOwnership.listOwners",
@@ -66164,7 +66169,7 @@
         "apps/web/components/presence/relay-viewer-presence.scope.mount.test.tsx"
       ],
       "routes": [],
-      "line": 1199
+      "line": 1203
     },
     {
       "id": "sessionOwnership.reconcileHold",
@@ -66188,7 +66193,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1364
+      "line": 1369
     },
     {
       "id": "sessionOwnership.removeSessionOwner",
@@ -66215,7 +66220,7 @@
         "apps/server/convex/interest-scope-server.test.ts"
       ],
       "routes": [],
-      "line": 1091
+      "line": 1094
     },
     {
       "id": "sessionOwnership.runBackfillSessionOwners",
@@ -66237,7 +66242,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1297
+      "line": 1302
     },
     {
       "id": "sessionOwnership.setSessionOwner",
@@ -66263,7 +66268,7 @@
         "apps/server/convex/pin-placement-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 987
+      "line": 990
     },
     {
       "id": "sessionOwnership.setSessionOwners",
@@ -66285,9 +66290,11 @@
       "status": "resolved",
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
-      "testedBy": [],
+      "testedBy": [
+        "apps/server/convex/session-nesting-recheck.test.ts"
+      ],
       "routes": [],
-      "line": 1015
+      "line": 1018
     },
     {
       "id": "sessionPeek.recentTurns",
@@ -89627,10 +89634,10 @@
       "cells": {
         "anonymous": "judged",
         "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
         "share_guest": "n/a",
         "wrong_table_id": "n/a",
         "expired_or_wrong_purpose_token": "n/a",
@@ -108331,10 +108338,10 @@
       "cells": {
         "anonymous": "judged",
         "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
         "share_guest": "n/a",
         "wrong_table_id": "n/a",
         "expired_or_wrong_purpose_token": "n/a",

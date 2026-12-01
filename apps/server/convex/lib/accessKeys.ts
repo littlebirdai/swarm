@@ -302,9 +302,8 @@ export async function computeHomeScopeDb(
   if (typeof record.workspace === "string" && record.workspace) {
     return computeHomeScope(record, null);
   }
-  const cid = linkedConversationId(record);
-  const conv = cid ? await ctx.db.get(cid) : null;
-  return computeHomeScope(record, conv);
+  const workspace = await computeWorkspaceKeyDb(ctx, record);
+  return computeHomeScope({ ...record, workspace });
 }
 
 /** computeWorkspaceKey with the linked conversation fetched from the db. */

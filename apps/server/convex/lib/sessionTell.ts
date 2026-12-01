@@ -13,6 +13,8 @@ import {
   isVisibilityShareable,
   teamVisibleConvTeam,
 } from "../privacy";
+import { hasOwnerStanding } from "./participant-access.rules";
+import { isNestingChild } from "./session-nesting.rules";
 import { effectiveMembershipVisibility } from "../teamVisibility";
 import {
   enqueuePendingMessage,
@@ -30,8 +32,11 @@ export async function findOwnableConversation(
   ctx: { db: any },
   authUserId: Id<"users">,
   sessionId: string,
+  scope: "write" | "read" = "write",
 ): Promise<any> {
   return findConversationByAnyRefWhere(ctx, sessionId, async (candidate) => {
+    if (scope === "write" && isNestingChild(candidate))
+      return hasOwnerStanding(ctx, authUserId, candidate);
     const access = await checkConversationAccess(ctx, authUserId, candidate);
     return access === "owner" || access === "team";
   });
@@ -102,7 +107,7 @@ export async function tellSession(
   const sender = batch
     ? batch.sender
     : fromRef
-      ? await findOwnableConversation(ctx, authUserId, fromRef)
+      ? await findOwnableConversation(ctx, authUserId, fromRef, "read")
       : null;
   const fromShortId = sender
     ? (sender.short_id ?? sender._id.toString().slice(0, 7))

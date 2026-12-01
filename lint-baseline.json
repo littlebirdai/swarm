@@ -10627,7 +10627,7 @@
     "swarm/no-comments": 31
   },
   "apps/server/convex/lib/sessionRestartHelpers.ts": {
-    "swarm/no-comments": 76
+    "swarm/no-comments": 75
   },
   "apps/server/convex/lib/sessionSearchPool.ts": {
     "swarm/no-comments": 51

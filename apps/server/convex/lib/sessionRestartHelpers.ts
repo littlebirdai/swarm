@@ -46,25 +46,14 @@ import { scheduleLiveActivityRefresh } from "./liveActivityRefresh";
 import { resolveTeamForPath } from "../privacy";
 import { requestOwnedResume } from "./fenced-session-resume.state";
 
-/**
- * Resolve a session the caller may command, for the CLI's session-scoped verbs
- * (`cast resume`, `cast restart`). Accepts any ref the user can type — short
- * id, conversation id, agent session id. Access is the runner or the
- * second-party owner, the same rule as cliSetSessionVisibility and killSession.
- * `verb` only shapes the error, which quotes back what the user actually typed.
- */
 export async function resolveCommandableSession(
   ctx: MutationCtx,
   userId: Id<"users">,
   session: string,
   verb: string,
 ): Promise<Doc<"conversations">> {
-  const conv = await findConversationByAnyRefWhere(
-    ctx,
-    session,
-    (c) =>
-      c.user_id?.toString() === userId.toString() ||
-      c.owner_user_id?.toString() === userId.toString(),
+  const conv = await findConversationByAnyRefWhere(ctx, session, (c) =>
+    hasOwnerStanding(ctx, userId, c),
   );
   if (!conv) {
     throw new Error(

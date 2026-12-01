@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { userMayRead } from "./lib/decisionAccess";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { applyPatches } from "./dispatch";
@@ -551,22 +552,26 @@ test("a child co-owner without parent standing cannot close, retire, or delete i
   ).resolves.toMatchObject({ deleted: 1 });
 });
 
-test("a redeemed link grants decision reads without granting either answer path", async () => {
+test("a view-rung teammate can read a decision without either right to answer", async () => {
   const t = serverTest();
-  const { id, owner, viewer } = await t.run(async ({ db }) => {
-    const rows = fixtureRows(db, "shared decision authority");
+  const { id, owner, viewer } = await t.run(async (ctx) => {
+    const { db } = ctx;
+    const rows = fixtureRows(db, "decision read and answer standing");
     const owner = await rows.user();
     const viewer = await rows.user();
+    const team = await rows.team();
+    await rows.membership(owner, team, { visibility: "full" });
+    await rows.membership(viewer, team);
     const conversation_id = await rows.conversation(owner, {
-      is_private: true,
-      share_token: "decision-link",
-      share_token_at: Date.now(),
+      team_id: team,
+      is_private: false,
     });
-    await db.insert("share_redemptions", {
+    await db.insert("session_participants", {
       conversation_id,
       user_id: viewer,
-      token: "decision-link",
-      used_at: Date.now(),
+      rung: "view",
+      revision: 1,
+      updated_at: Date.now(),
     });
     const id = await db.insert("session_decisions", {
       conversation_id,
@@ -578,10 +583,12 @@ test("a redeemed link grants decision reads without granting either answer path"
       status: "pending",
       created_at: Date.now(),
     });
+    expect(await userMayRead(ctx, viewer, (await db.get(id))!)).toBe(true);
     return { id, owner, viewer };
   });
   const actor = asUser(t, viewer);
   await applyPatchesAs(t, viewer, id);
+  expect((await t.run(({ db }) => db.get(id)))?.status).toBe("pending");
   await expect(
     actor.mutation(api.sessionDecisions.resolve, {
       decision_id: id,

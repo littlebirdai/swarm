@@ -195,6 +195,7 @@ export const createConversation = mutation({
     const explicitParent =
       explicitParentId &&
       !args.parent_message_uuid &&
+      !existing?.forked_from &&
       !existing?.parent_message_uuid
         ? await ctx.db.get(explicitParentId)
         : null;
