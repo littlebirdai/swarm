@@ -655,14 +655,26 @@ export async function buildShareUpdate(
   ctx: DbCtx,
   conversation: {
     team_id?: Id<"teams">;
+    team_visibility?: string;
     git_root?: string;
     project_path?: string;
     git_remote_url?: string;
   },
   ownerId: Id<"users">,
-): Promise<{ is_private: false; team_id?: Id<"teams"> }> {
-  const updates: { is_private: false; team_id?: Id<"teams"> } = {
+): Promise<{
+  is_private: false;
+  team_id?: Id<"teams">;
+  team_visibility?: undefined;
+}> {
+  const updates: {
+    is_private: false;
+    team_id?: Id<"teams">;
+    team_visibility?: undefined;
+  } = {
     is_private: false,
+    ...(conversation.team_visibility === "private"
+      ? { team_visibility: undefined }
+      : {}),
   };
   if (conversation.team_id) {
     updates.team_id = conversation.team_id;

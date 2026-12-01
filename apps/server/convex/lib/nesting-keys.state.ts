@@ -19,25 +19,35 @@ export const NESTING_KEY_FIELDS = [
   "user_id",
 ] as const;
 
-export async function stampConversationNestingKeys(
+export async function nestingKeysFor(
+  db: Pick<DatabaseWriter, "get">,
+  row: Omit<Doc<"conversations">, "_id" | "_creationTime"> &
+    Partial<Pick<Doc<"conversations">, "_id">>,
+) {
+  const counted = isCounted(row);
+  const parent =
+    counted && isNestingChild(row) && row.parent_conversation_id
+      ? await db.get(row.parent_conversation_id)
+      : null;
+  const root = parent
+    ? (await sessionTreeLineage(db, parent)).root._id
+    : undefined;
+  return {
+    nesting_live_root_id: root === row._id ? undefined : root,
+    live_device_id: counted ? row.owner_device_id : undefined,
+  };
+}
+
+async function stampConversationNestingKeys(
   db: DatabaseWriter,
   row: Doc<"conversations">,
 ) {
-  const counted = isCounted(row);
-  const root =
-    counted && isNestingChild(row)
-      ? (await sessionTreeLineage(db, row)).root._id
-      : undefined;
-  const nestingLiveRootId = root === row._id ? undefined : root;
-  const liveDeviceId = counted ? row.owner_device_id : undefined;
+  const keys = await nestingKeysFor(db, row);
   if (
-    row.nesting_live_root_id !== nestingLiveRootId ||
-    row.live_device_id !== liveDeviceId
+    row.nesting_live_root_id !== keys.nesting_live_root_id ||
+    row.live_device_id !== keys.live_device_id
   ) {
-    await db.patch(row._id, {
-      nesting_live_root_id: nestingLiveRootId,
-      live_device_id: liveDeviceId,
-    });
+    await db.patch(row._id, keys);
   }
 }
 

@@ -29,6 +29,25 @@ import {
 
 export type DbCtx = { db: any };
 
+type RestartReceipt = NonNullable<
+  Doc<"conversation_execution_heads">["restart_request_ids"]
+>[number];
+
+export function recordOwnedRestartReceipt(
+  ctx: DbCtx,
+  head: Pick<
+    Doc<"conversation_execution_heads">,
+    "_id" | "restart_request_ids"
+  >,
+  receipt: RestartReceipt,
+) {
+  return ctx.db.patch(head._id, {
+    restart_request_ids: [...(head.restart_request_ids ?? []), receipt].slice(
+      -16,
+    ),
+  });
+}
+
 export async function setCurrentExecutionEpoch(
   ctx: DbCtx,
   head: Pick<

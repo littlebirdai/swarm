@@ -90,6 +90,7 @@ import {
   advanceNonterminalHead,
   clearPendingFlagIfQuiet,
   setCurrentExecutionEpoch,
+  recordOwnedRestartReceipt,
   insertFencedExecutionHead,
 } from "./lib/execution-binding.state";
 import {
@@ -1466,6 +1467,16 @@ export async function activateExecutionSuccessorInDb(
     args.now,
   );
   await setCurrentExecutionEpoch(ctx, head, args.successorEpoch);
+  if (successorIntent.request_id)
+    await recordOwnedRestartReceipt(ctx, head, {
+      request_id: successorIntent.request_id,
+      result: {
+        conversation_id: args.conversationId,
+        restored: false,
+        outcome: "minted",
+        epoch: args.successorEpoch,
+      },
+    });
   await ctx.db.patch(head._id, {
     admission_epoch: args.successorEpoch,
     pending_epoch: undefined,
@@ -1474,22 +1485,6 @@ export async function activateExecutionSuccessorInDb(
     cancelled_through_sequence: undefined,
     active_delivery_attempt_id: undefined,
     active_delivery_state: undefined,
-    ...(successorIntent.request_id
-      ? {
-          restart_request_ids: [
-            ...(head.restart_request_ids ?? []),
-            {
-              request_id: successorIntent.request_id,
-              result: {
-                conversation_id: args.conversationId,
-                restored: false,
-                outcome: "minted" as const,
-                epoch: args.successorEpoch,
-              },
-            },
-          ].slice(-16),
-        }
-      : {}),
     successor_intent: {
       ...successorIntent,
       status: "activated" as const,

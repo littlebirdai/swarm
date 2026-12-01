@@ -26,9 +26,9 @@ import {
 
 import {
   NESTING_KEY_FIELDS,
+  nestingKeysFor,
   openTurnPersonStarter,
   rekeyNestingDescendants,
-  stampConversationNestingKeys,
 } from "./lib/nesting-keys.state";
 import { isCounted, sessionTreeLineage } from "./lib/session-nesting.rules";
 import { closeTerminalPane } from "./lib/claims";
@@ -116,6 +116,11 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     }
   }
 
+  function assertNoDerivedNestingFields(fields: object) {
+    if ("nesting_live_root_id" in fields || "live_device_id" in fields)
+      throw new Error("Derived nesting key was written directly");
+  }
+
   const tableOf = (id: any, table: string) =>
     !!rawDb.normalizeId(table, String(id));
 
@@ -177,10 +182,15 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
           open_turn_person_starter: openTurnPersonStarter(fields),
         });
       }
-      if (table === "conversations") assertAdmission("insert", null, fields);
+      if (table === "conversations") {
+        assertNoDerivedNestingFields(fields);
+        assertAdmission("insert", null, fields);
+        return db.insert(table, {
+          ...fields,
+          ...(await nestingKeysFor(rawDb, fields)),
+        });
+      }
       const id = await db.insert(table, fields);
-      if (table === "conversations")
-        await stampConversationNestingKeys(rawDb, { ...fields, _id: id });
       if (table === "session_owners")
         access.conversations.add(fields.conversation_id);
       return id;
@@ -188,7 +198,12 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     system: db.system,
 
     async patch(id: any, fields: any) {
-      if (tableOf(id, "run_turn_projections") && "open_turn" in fields) {
+      if (
+        tableOf(id, "run_turn_projections") &&
+        ("open_turn" in fields || "open_turn_person_starter" in fields)
+      ) {
+        if (!("open_turn" in fields))
+          throw new Error("Derived open turn key was written directly");
         return db.patch(id, {
           ...fields,
           open_turn_person_starter: openTurnPersonStarter(fields),
@@ -200,8 +215,11 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
           ...LIFECYCLE_FIELDS,
           ...NESTING_KEY_FIELDS,
           ...NESTING_ACCESS_FIELDS,
+          "nesting_live_root_id",
+          "live_device_id",
         ].some((f) => f in fields)
       ) {
+        assertNoDerivedNestingFields(fields);
         const pre = await db.get(id);
         const next = { ...pre, ...fields };
         assertAdmission(id, pre, next);
@@ -221,15 +239,16 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
           access.conversations.add(id);
           if (oldRoot) access.roots.add(oldRoot);
         }
-        const res = await db.patch(id, fields);
-        if (
-          NESTING_KEY_FIELDS.some(
-            (field) => field in fields && pre?.[field] !== next[field],
-          )
-        ) {
-          await stampConversationNestingKeys(rawDb, next);
-          if (oldRoot) await rekeyNestingDescendants(rawDb, id, oldRoot);
-        }
+        const keysChanged = NESTING_KEY_FIELDS.some(
+          (field) => field in fields && pre?.[field] !== next[field],
+        );
+        const res = await db.patch(
+          id,
+          keysChanged
+            ? { ...fields, ...(await nestingKeysFor(rawDb, next)) }
+            : fields,
+        );
+        if (oldRoot) await rekeyNestingDescendants(rawDb, id, oldRoot);
         const changes = conversationChanges(pre, fields, false);
         await endTypingOnChange(
           id,
@@ -287,6 +306,7 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
         });
       }
       if (!tableOf(id, "conversations")) return db.replace(id, doc);
+      assertNoDerivedNestingFields(doc);
       const pre = await db.get(id);
       const linked =
         pre &&
@@ -296,8 +316,10 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
         ? (await sessionTreeLineage(rawDb, pre)).root._id
         : undefined;
       assertAdmission(id, pre, doc);
-      const res = await db.replace(id, doc);
-      await stampConversationNestingKeys(rawDb, { ...doc, _id: id });
+      const res = await db.replace(id, {
+        ...doc,
+        ...(await nestingKeysFor(rawDb, { ...doc, _id: id })),
+      });
       if (oldRoot) {
         await rekeyNestingDescendants(rawDb, id, oldRoot);
         access.roots.add(oldRoot);

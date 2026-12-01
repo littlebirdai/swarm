@@ -1,7 +1,7 @@
-import { isNestingChild } from "./lib/session-nesting.rules";
 import {
   admitLiveOnDevice,
   insertAdmittedStartCommand,
+  isAdmissionRefusal,
 } from "./lib/session-admission.state";
 import {
   enrollLocalOwnedLaunch,
@@ -2490,12 +2490,8 @@ export const claimConversationForStart = mutation({
     const owner = conv.owner_device_id;
     const reason = fencedMoveRefusal(conv);
     if (reason) return { won: false as const, owner, reason };
-    if (
-      (owner && owner !== args.device_id) ||
-      (isNestingChild(conv) && owner !== args.device_id)
-    ) {
+    if (owner && owner !== args.device_id)
       return { won: false as const, owner };
-    }
     if (owner !== args.device_id) {
       const me = await ctx.db
         .query("devices")
@@ -2506,11 +2502,16 @@ export const claimConversationForStart = mutation({
       if (me?.is_remote || (me && isReservedDevice(me)))
         return { won: false as const, owner };
     }
-    await admitLiveOnDevice(ctx, conv, {
-      kind: "claim",
-      target: args.device_id,
-    });
-    return { won: true as const };
+    try {
+      await admitLiveOnDevice(ctx, conv, {
+        kind: "claim",
+        target: args.device_id,
+      });
+      return { won: true as const };
+    } catch (error) {
+      if (!isAdmissionRefusal(error)) throw error;
+      return { won: false as const, owner };
+    }
   },
 });
 

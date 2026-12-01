@@ -1,4 +1,4 @@
-import { stampConversationNestingKeys } from "../convex/lib/nesting-keys.state";
+import { nestingKeysFor } from "../convex/lib/nesting-keys.state";
 import { insertDevice } from "./device.testkit";
 import { testFaker } from "@codecast/test-helpers/faker";
 import type { Doc, Id, TableNames } from "../convex/_generated/dataModel";
@@ -48,7 +48,7 @@ export function fixtureRows(db: DatabaseWriter, seed: string) {
       user: Id<"users">,
       fields: Partial<NewRow<"conversations">> = {},
     ) {
-      const id = await db.insert("conversations", {
+      const row: NewRow<"conversations"> = {
         user_id: user,
         session_id: faker.string.uuid(),
         agent_type: "claude_code",
@@ -59,9 +59,11 @@ export function fixtureRows(db: DatabaseWriter, seed: string) {
         status: "active",
         ...(fields.share_token ? { share_token_at: Date.now() } : {}),
         ...fields,
+      };
+      return db.insert("conversations", {
+        ...row,
+        ...(await nestingKeysFor(db, row)),
       });
-      await stampConversationNestingKeys(db, (await db.get(id))!);
-      return id;
     },
     message(
       conversation: Id<"conversations">,

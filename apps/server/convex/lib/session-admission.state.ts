@@ -267,6 +267,7 @@ export async function admitLiveOnDevice(
       noDevice("The session is pinned to another device");
     if (!fresh.owner_device_id && (nested || (await hasNestingChild())))
       noDevice("A nesting child cannot be adopted");
+    if (intent.checkOnly) return grantFor(fresh._id, fresh.owner_device_id);
     if (!fresh.owner_device_id && intent.target) {
       await patchConversationAdmission(ctx, fresh._id, {
         ...patch,

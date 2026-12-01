@@ -30,6 +30,11 @@ const CLEARABLE = new Set([
   "inbox_dismissed_at",
   "inbox_closed_at",
 ]);
+const DERIVED_KEYS = new Map([
+  ["nesting_live_root_id", "lib/nesting-keys.state.ts"],
+  ["live_device_id", "lib/nesting-keys.state.ts"],
+  ["open_turn_person_starter", "lifecycleEvents.ts"],
+]);
 const FIXTURE_DB_IMPORT = /from "\.\/testDb"/;
 const INSERT_HELPERS = new Set([
   "insertConversationWithStatus",
@@ -270,6 +275,15 @@ function scan(): Scan {
           file !== GATE
         )
           record(node, "raw conversations insert");
+        if (
+          (name === "insert" || name === "patch" || name === "replace") &&
+          node.arguments[1]
+        ) {
+          for (const [key] of entries(node.arguments[1])) {
+            const writer = DERIVED_KEYS.get(key);
+            if (writer && writer !== file) record(node, `derived key ${key}`);
+          }
+        }
         if (
           (name === "patch" || name === "replace") &&
           !inStatusWriter &&

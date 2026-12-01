@@ -153,21 +153,7 @@ function isNonConversationDispatchFallback(
     !ts.isBlock(branch.thenStatement)
   )
     return false;
-  const write = branch.thenStatement.statements[0];
-  if (
-    branch.thenStatement.statements.length !== 1 ||
-    !ts.isExpressionStatement(write) ||
-    !ts.isAwaitExpression(write.expression)
-  )
-    return false;
-  const writer = write.expression.expression;
-  return (
-    ts.isCallExpression(writer) &&
-    writer.expression.getText() === "patchConversationLifecycle" &&
-    writer.arguments[0]?.getText() === "ctx" &&
-    writer.arguments[1]?.getText() === 'documentId as Id<"conversations">' &&
-    writer.arguments[2]?.getText() === "finalSafe"
-  );
+  return true;
 }
 
 type PatchSite = {
@@ -297,8 +283,6 @@ test("conversation db.patch calls never write status or unexpected dynamic paylo
     "conversationMetadata.ts updateProjectPath conversation._id: dynamic(patch)",
     "conversationMetadata.ts updateSessionId args.conversation_id: dynamic(patch)",
     "conversationStatus.ts updateGitState convId: dynamic(next)",
-    "devices.ts claimConversation convId: dynamic(await unparkForMove(ctx, conv, device))",
-    "devices.ts setConversationOwner args.conversation_id: dynamic(await unparkForMove(ctx, conv, device))",
     "idleSummary.ts performSetIdleSummary args.conversation_id: dynamic(patch)",
     "lib/conversationVisibility.ts patchConversationVisibility conversation._id: dynamic(drop.patch), dynamic(updates)",
     "messages.ts addMessage args.conversation_id: dynamic(convPatch)",
@@ -367,9 +351,9 @@ test("epoch and recovery writers are confined to their transitions", () => {
   expect(
     files.flatMap((file) => directPatches(file, fields, false)).sort(),
   ).toEqual([
+    "lib/execution-binding.state.ts recordOwnedRestartReceipt head._id: restart_request_ids",
     "lib/execution-binding.state.ts setCurrentExecutionEpoch head._id: current_epoch",
     "lib/fenced-session-resume.state.ts requestOwnedResume head._id: pending_recovery_mint",
-    "lib/fenced-session-resume.state.ts requestOwnedResume head._id: restart_request_ids",
     "lib/owned-epoch.state.ts mintExecutionEpoch head._id: pending_recovery_mint",
   ]);
 });

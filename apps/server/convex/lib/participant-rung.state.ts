@@ -209,6 +209,7 @@ export async function writeSenderSteer(
 }
 
 const PURGE_PAGE = 100;
+const PARTICIPANT_PURGE_PAGE = 16;
 
 async function dropTypeGrant(ctx: WriteCtx, row: Doc<"session_participants">) {
   if (row.user_id)
@@ -259,17 +260,28 @@ export async function purgeTeamParticipantRows(
   teamId: Id<"teams">,
   step: PurgeStep,
 ): Promise<PurgeStep | null> {
-  const rows =
+  const page =
     step.phase === "granted"
-      ? grantedTypeRows(ctx, userId)
-      : ctx.db
+      ? await grantedTypeRows(ctx, userId).paginate({
+          cursor: step.cursor,
+          numItems: PARTICIPANT_PURGE_PAGE,
+          maximumRowsRead: PARTICIPANT_PURGE_PAGE,
+        })
+      : await ctx.db
           .query("session_participants")
-          .withIndex("by_user", (q) => q.eq("user_id", userId));
-  const page = await rows.paginate({
-    cursor: step.cursor,
-    numItems: PURGE_PAGE,
-    maximumRowsRead: PURGE_PAGE,
-  });
+          .withIndex("by_user", (q) =>
+            step.cursor === null
+              ? q.eq("user_id", userId)
+              : q
+                  .eq("user_id", userId)
+                  .gt("_creationTime", Number(step.cursor)),
+          )
+          .take(PARTICIPANT_PURGE_PAGE)
+          .then((rows) => ({
+            page: rows,
+            isDone: rows.length < PARTICIPANT_PURGE_PAGE,
+            continueCursor: String(rows.at(-1)?._creationTime ?? ""),
+          }));
   for (const row of page.page) {
     if (row.updated_at > step.cutoff) continue;
     const conversation = await ctx.db.get(row.conversation_id);

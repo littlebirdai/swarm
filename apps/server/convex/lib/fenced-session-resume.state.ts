@@ -6,7 +6,11 @@ import { endExecutionRun } from "./edge/runEvents";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { executionBinding, executionHead } from "./execution-binding.state";
+import {
+  executionBinding,
+  executionHead,
+  recordOwnedRestartReceipt,
+} from "./execution-binding.state";
 import { isConversationExecutionStopped } from "./sessionStarts";
 
 type RestartResult = NonNullable<
@@ -112,16 +116,10 @@ export async function requestOwnedResume(
         execution_stopped: undefined,
       },
     });
-  if (opts.requestId) {
-    await ctx.db.patch(head._id, {
-      restart_request_ids: [
-        ...(head.restart_request_ids ?? []),
-        {
-          request_id: opts.requestId,
-          result,
-        },
-      ].slice(-16),
+  if (opts.requestId)
+    await recordOwnedRestartReceipt(ctx, head, {
+      request_id: opts.requestId,
+      result,
     });
-  }
   return result;
 }

@@ -60,16 +60,96 @@ test("the lifecycle wrapper refuses dynamic placement and un-close patches", asy
     const db: MutationCtx["db"] = makeLifecycleEventDb(ctx.db, ctx.db);
     const placement = Object.assign({}, { ["owner_device_id"]: "two" });
     const unclose = Object.assign({}, { ["inbox_closed_at"]: undefined });
+    const derived = Object.assign({}, { ["live_device_id"]: "two" });
     await expect(db.patch(row, placement)).rejects.toThrow(
       "bypassed session admission",
     );
     await expect(db.patch(row, unclose)).rejects.toThrow(
       "bypassed session admission",
     );
+    await expect(db.patch(row, derived)).rejects.toThrow(
+      "Derived nesting key was written directly",
+    );
     expect(await ctx.db.get(row)).toMatchObject({
       owner_device_id: "one",
       inbox_closed_at: at,
     });
+  });
+});
+
+test("simultaneous nested starts share the last machine slot", async () => {
+  const t = serverTest();
+  const { root, user } = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "last-slot");
+    const user = await rows.user();
+    await rows.device(user, { device_id: "shared" });
+    const root = await rows.conversation(user, { owner_device_id: "shared" });
+    return { root, user };
+  });
+  const spawn = (session_id: string) =>
+    t.run(
+      async ({ db }) =>
+        (
+          await admitLiveOnDevice({ db: makeLifecycleEventDb(db, db) }, null, {
+            kind: "spawn",
+            fields: {
+              user_id: user,
+              parent_conversation_id: root,
+              session_id,
+              agent_type: "claude_code",
+              is_private: false,
+              status: "active",
+              started_at: Date.now(),
+              updated_at: Date.now(),
+              message_count: 0,
+            },
+          })
+        ).conversationId,
+    );
+  const results = await Promise.allSettled([spawn("first"), spawn("second")]);
+  expect(
+    results.filter((result) => result.status === "fulfilled"),
+  ).toHaveLength(1);
+  const refused = results.find((result) => result.status === "rejected");
+  expect(String(refused?.reason)).toContain("SESSION_NESTING_MACHINE_LIMIT");
+  const children = await t.run(({ db }) =>
+    db
+      .query("conversations")
+      .withIndex("by_nesting_live_root", (q) =>
+        q.eq("nesting_live_root_id", root),
+      )
+      .collect(),
+  );
+  expect(children).toHaveLength(1);
+  expect(children[0]?.live_device_id).toBe("shared");
+});
+
+test("a deleted machine refuses a nested revive and leaves the child completed", async () => {
+  const t = serverTest();
+  await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "deleted-pin");
+    const user = await rows.user();
+    const device = await rows.device(user, { device_id: "removed" });
+    const root = await rows.conversation(user, { owner_device_id: "removed" });
+    const child = await rows.conversation(user, {
+      owner_device_id: "removed",
+      parent_conversation_id: root,
+      status: "completed",
+    });
+    await db.delete(device);
+    const wrapped = makeLifecycleEventDb(db, db);
+    await expect(
+      admitLiveOnDevice(
+        { db: wrapped },
+        { _id: child },
+        { kind: "revive", patch: { status: "active" } },
+      ),
+    ).rejects.toThrow("SESSION_NESTING_NO_DEVICE");
+    expect(await db.get(child)).toMatchObject({
+      status: "completed",
+      owner_device_id: "removed",
+    });
+    expect((await db.get(child))?.live_device_id).toBeUndefined();
   });
 });
 

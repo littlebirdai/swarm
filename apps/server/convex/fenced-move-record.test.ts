@@ -32,9 +32,13 @@ afterEach(() => {
 
 async function fixture() {
   const f = await setupRunLease();
-  const destination = await f.t.run(({ db }) =>
-    fixtureRows(db, "destination runner").user(),
-  );
+  const destination = await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "destination runner");
+    const user = await rows.user();
+    await rows.device(user, { device_id: "destination", last_seen: start });
+    await rows.device(user, { device_id: "different", last_seen: start });
+    return user;
+  });
   const moveArgs = {
     conversation_id: f.conversation,
     expected_source_epoch: 1,

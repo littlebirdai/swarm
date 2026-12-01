@@ -10,6 +10,7 @@ import {
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import type { Doc, Id } from "./_generated/dataModel";
 import { commandsSession } from "@codecast/inbox/inboxProjection";
+import { isClosedSession } from "@codecast/inbox/closedSession";
 import { localAgentTypeOf } from "@codecast/agent-clients/agentClients";
 import {
   ACTIVE_AGENT_STATUSES,
@@ -206,7 +207,9 @@ export async function enqueueResumeSession(
     patch: {
       ...(fresh.status === "completed" ? { status: "active" } : {}),
       ...(fresh.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
-      ...(fresh.inbox_dismissed_at ? { inbox_dismissed_at: undefined } : {}),
+      ...(isClosedSession(fresh) || fresh.inbox_killed_at
+        ? { inbox_dismissed_at: undefined }
+        : {}),
       ...revive,
     },
   });
@@ -513,7 +516,8 @@ export async function resumeConversationSession(
     return { reparked: true };
   }
 
-  if (!conversation.session_id) {
+  const owned = conversation.execution_protocol_state === "fenced";
+  if (!owned && !conversation.session_id) {
     throw new Error("No session ID on this conversation");
   }
 
@@ -525,14 +529,15 @@ export async function resumeConversationSession(
   // triggering kill → repair → reconstitute → start-fresh churn on the
   // daemon. tryStartedTmux on the daemon side already delivers the first
   // message via the pane, so a no-op here is safe.
-  if ((conversation.message_count ?? 0) === 0) {
+  if (!owned && (conversation.message_count ?? 0) === 0) {
     return { skipped: true, reason: "fresh_session_no_messages" };
   }
 
-  const { deduplicated, command_id } = await enqueueResumeSession(
+  const { deduplicated, command_id, fenced } = await enqueueResumeSession(
     ctx,
     conversation,
   );
+  if (fenced) return { deduplicated: true };
 
   // Re-queue any stranded messages so the resume actually delivers them. A message that
   // failed to reach a dead session sits as injected/failed/undeliverable; without this it

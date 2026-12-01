@@ -1,6 +1,7 @@
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { scheduledJobs } from "../test-helpers/database.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   leaseMs,
@@ -23,6 +24,12 @@ afterEach(() => {
 
 async function fixture() {
   const f = await setupRunLease();
+  await f.t.run(({ db }) =>
+    fixtureRows(db, "settlement destination").device(f.owner, {
+      device_id: "destination",
+      last_seen: start,
+    }),
+  );
   const lease = await f.claim("source");
   if (lease.status !== "granted") throw new Error("Expected a source lease");
   const run = {
