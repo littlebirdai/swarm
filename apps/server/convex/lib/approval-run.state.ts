@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { settleCard } from "./approval-card.state";
+import { admitLiveOnDevice } from "./session-admission.state";
 import { transitionPromptAnswer } from "./edge/prompt-answer.state";
 
 type Writer = Pick<MutationCtx, "db">;
@@ -228,4 +229,47 @@ export async function approvalRunLease(
   )
     return null;
   return { binding, lease };
+}
+
+type ApprovalConversationFields = Pick<
+  Doc<"conversations">,
+  | "unattended"
+  | "tool_fence"
+  | "user_id"
+  | "agent_type"
+  | "session_id"
+  | "project_path"
+  | "is_private"
+  | "team_id"
+  | "auto_shared"
+  | "parent_conversation_id"
+>;
+
+export async function admitApprovalRunConversation(
+  ctx: Writer,
+  current: Doc<"conversations"> | null,
+  { device, ...fields }: ApprovalConversationFields & { device: string },
+) {
+  if (current) {
+    await admitLiveOnDevice(ctx, current, {
+      kind: "report",
+      target: device,
+      patch: { unattended: fields.unattended, tool_fence: fields.tool_fence },
+    });
+    return current._id;
+  }
+  const now = Date.now();
+  const { conversationId } = await admitLiveOnDevice(ctx, null, {
+    kind: fields.parent_conversation_id ? "spawn" : "report",
+    target: device,
+    fields: {
+      ...fields,
+      started_at: now,
+      updated_at: now,
+      message_count: 0,
+      status: "active",
+    },
+  });
+  await ctx.db.patch(conversationId, { short_id: conversationId.slice(0, 7) });
+  return conversationId;
 }

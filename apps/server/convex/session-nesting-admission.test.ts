@@ -321,3 +321,134 @@ test("clearing a message fork link makes it a counted child on the root's device
     live_device_id: "tree-device",
   });
 });
+
+test("a person can start a standalone root on a full machine and it takes a slot", async () => {
+  const t = serverTest();
+  const user = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "fresh root placement");
+    const user = await rows.user();
+    const other = await rows.user();
+    await rows.device(user, { device_id: "full", last_seen: Date.now() });
+    for (let index = 0; index < 2; index++) {
+      await rows.conversation(other, {
+        owner_device_id: "full",
+        live_device_id: "full",
+      });
+    }
+    return user;
+  });
+  const root = await asUser(t, user).mutation(
+    api.conversationLifecycle.createQuickSession,
+    {
+      session_id: "new-root-on-full-machine",
+    },
+  );
+  await t.run(async ({ db }) => {
+    const row = await db.get(root);
+    const commands = await db.query("daemon_commands").collect();
+    expect(row).toMatchObject({
+      owner_device_id: "full",
+      live_device_id: "full",
+    });
+    expect(commands).toMatchObject([
+      { command: "start_session", target_device_id: "full" },
+    ]);
+  });
+});
+
+test("a fast-path fork on a full device leaves neither a fork nor a launch", async () => {
+  const t = serverTest();
+  const { user, parent } = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "fast fork limit");
+    const user = await rows.user();
+    const other = await rows.user();
+    await rows.device(user, { device_id: "fork-full" });
+    const parent = await rows.conversation(user, {
+      owner_device_id: "fork-full",
+      live_device_id: "fork-full",
+    });
+    await rows.conversation(other, {
+      owner_device_id: "fork-full",
+      live_device_id: "fork-full",
+    });
+    return { user, parent };
+  });
+  await expect(
+    asUser(t, user).mutation(api.conversationForks.forkFromMessage, {
+      conversation_id: parent,
+      session_id: "refused-fork",
+    }),
+  ).rejects.toThrow("SESSION_NESTING_MACHINE_LIMIT");
+  await t.run(async ({ db }) => {
+    expect(await db.query("daemon_commands").collect()).toEqual([]);
+    expect(await db.query("conversations").collect()).toHaveLength(2);
+  });
+});
+
+test("a daemon report records a running child even if the tree is already full", async () => {
+  const t = serverTest();
+  const { user, root, reported } = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "running child report");
+    const user = await rows.user();
+    const root = await rows.conversation(user, {
+      owner_device_id: "report-device",
+      live_device_id: "report-device",
+    });
+    for (let index = 0; index < 7; index++) {
+      await rows.conversation(user, {
+        owner_device_id: "report-device",
+        live_device_id: "report-device",
+        parent_conversation_id: root,
+        nesting_live_root_id: root,
+      });
+    }
+    const reported = await rows.conversation(user, {
+      owner_device_id: "report-device",
+      parent_conversation_id: root,
+      status: "completed",
+    });
+    return { user, root, reported };
+  });
+  await asUser(t, user).mutation(api.conversationStatus.markSessionActive, {
+    conversation_id: reported,
+  });
+  const row = await t.run(({ db }) => db.get(reported));
+  expect(row).toMatchObject({
+    status: "active",
+    live_device_id: "report-device",
+    nesting_live_root_id: root,
+  });
+});
+
+test("moving a root across accounts refuses even when all its children finished", async () => {
+  const t = serverTest();
+  await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "cross-account tree");
+    const runner = await rows.user();
+    const destination = await rows.user();
+    await rows.device(runner, { device_id: "source" });
+    await rows.device(destination, { device_id: "target" });
+    const root = await rows.conversation(runner, { owner_device_id: "source" });
+    await rows.conversation(runner, {
+      parent_conversation_id: root,
+      owner_device_id: "source",
+      status: "completed",
+    });
+    const ctx = { db: makeLifecycleEventDb(db, db) as MutationCtx["db"] };
+    await expect(
+      admitLiveOnDevice(
+        ctx,
+        { _id: root },
+        {
+          kind: "move",
+          target: "target",
+          patch: { user_id: destination },
+        },
+      ),
+    ).rejects.toThrow("SESSION_NESTING_NO_DEVICE");
+    expect(await db.get(root)).toMatchObject({
+      user_id: runner,
+      owner_device_id: "source",
+    });
+  });
+});

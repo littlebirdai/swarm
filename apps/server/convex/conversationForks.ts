@@ -504,8 +504,8 @@ export const forkFromMessage = mutation({
     const nestedReply =
       args.comment_reply && nestingOwnerOf(original) === userId;
     const grant = await admitLiveOnDevice(ctx, null, {
-      kind: nestedReply ? "spawn" : "place",
-      target: nestedReply ? undefined : (ownerTarget ?? undefined),
+      kind: nestedReply || fastPathEligible || isNativeFork ? "spawn" : "place",
+      target: nestedReply ? args.cloud_device_id : (ownerTarget ?? undefined),
       fields: {
         user_id: userId,
         team_id: isAgentSwitch || nestedReply ? original.team_id : forkTeamId,

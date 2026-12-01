@@ -277,7 +277,6 @@ test("conversation db.patch calls never write status or unexpected dynamic paylo
     "accountSwitch.ts acknowledgeBlocked convId: dynamic(BLOCKED_FLAG_CLEAR)",
     "accountSwitch.ts dismissSkippedWorkers conv._id: dynamic(BLOCKED_FLAG_CLEAR)",
     "anchors.ts provisionStandingAgent conversationId: dynamic(markers)",
-    "approvalDecisions.ts registerRun conversationId: dynamic(launchFields)",
     'conversationForks.ts makeForkCtx id as Id<"conversations">: dynamic(patch)',
     "conversationMetadata.ts setConversationIcon args.conversation_id: dynamic(patch)",
     "conversationMetadata.ts updateProjectPath conversation._id: dynamic(patch)",

@@ -44,6 +44,7 @@ type AdmissionIntent =
       checkOnly?: boolean;
       broadcast?: boolean;
       confirmPlacement?: boolean;
+      freshPlacement?: AdmissionGrant;
     };
 
 export const admissionScope = Symbol("sessionAdmissionScope");
@@ -65,6 +66,7 @@ function admittedWrite<Result>(
 }
 
 const admissionNonce: unique symbol = Symbol("admission");
+const freshRootPlacements = new WeakSet<AdmissionGrant>();
 export type AdmissionGrant = {
   readonly conversationId: Id<"conversations">;
   readonly device: string | undefined;
@@ -216,7 +218,16 @@ export async function admitLiveOnDevice(
       ...fields,
       ...(device ? { owner_device_id: device } : {}),
     });
-    return grantFor(id, device);
+    const grant = grantFor(id, device);
+    if (
+      intent.kind === "place" &&
+      !fields.parent_conversation_id &&
+      !fields.forked_from &&
+      isCounted(fields)
+    ) {
+      freshRootPlacements.add(grant);
+    }
+    return grant;
   }
 
   if (!row) throw new Error("Session not found");
@@ -291,6 +302,11 @@ export async function admitLiveOnDevice(
         }
       : (intent.patch ?? {});
   const nested = isNestingChild(fresh);
+  const freshStandalone =
+    intent.kind === "start" &&
+    !nested &&
+    intent.freshPlacement?.conversationId === fresh._id &&
+    freshRootPlacements.has(intent.freshPlacement);
   const hasNestingChild = () =>
     ctx.db
       .query("conversations")
@@ -365,6 +381,7 @@ export async function admitLiveOnDevice(
     }
     if (
       device &&
+      !freshStandalone &&
       (isCounted(next) || intent.kind === "move" || intent.kind === "start")
     ) {
       await assertMachineRoom(
@@ -385,6 +402,10 @@ export async function admitLiveOnDevice(
       ...patch,
       ...(stampPin ? { owner_device_id: device } : {}),
     });
+  }
+  if (!intent.checkOnly && freshStandalone && intent.freshPlacement) {
+    freshRootPlacements.delete(intent.freshPlacement);
+    intent.freshPlacement[admissionNonce]();
   }
   return grantFor(fresh._id, device);
 }

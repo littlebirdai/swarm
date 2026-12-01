@@ -8,7 +8,6 @@ import {
   launchFencedSuccessor,
 } from "./lib/fenced-session-launch.state";
 import { isClosedSession } from "@codecast/inbox/closedSession";
-import { assertCanLinkChild } from "./lib/session-nesting.rules";
 import {
   dispatchParticipant,
   dispatchSteerComposer,
@@ -2183,11 +2182,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       String(resolvedTeamId ?? "") !== String(handChannel.team_id)
     )
       opts = { ...opts, private: true };
-    if (parentConversationId) {
-      const parentDoc = await ctx.db.get(parentConversationId);
-      if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
-    }
-    const { conversationId } = await admitLiveOnDevice(ctx, null, {
+    const freshPlacement = await admitLiveOnDevice(ctx, null, {
       kind: parentConversationId ? "spawn" : "place",
       target: opts.cloud_device_id ?? opts.target_device_id,
       fields: {
@@ -2232,6 +2227,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       },
     });
 
+    const { conversationId } = freshPlacement;
     await ctx.db.patch(conversationId, {
       short_id: conversationId.toString().slice(0, 7),
     });
@@ -2355,6 +2351,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       userId,
       runnerUserId,
       conversationId,
+      freshPlacement,
       daemonType,
       projectPath: resolvedProjectPath || resolvedGitRoot,
       gitRoot: resolvedGitRoot,

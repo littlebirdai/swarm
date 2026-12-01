@@ -2,6 +2,7 @@ import {
   admitLiveOnDevice,
   insertAdmittedStartCommand,
   isAdmissionRefusal,
+  type AdmissionGrant,
 } from "./lib/session-admission.state";
 import { isNestingChild } from "./lib/session-nesting.rules";
 import {
@@ -289,9 +290,6 @@ export async function enqueueLegacyStartSession(
     effort?: string;
     ccAccount?: string;
     codexAccount?: string;
-    // Stable-context launch prefs from the new-session page: override the
-    // machine's stable mode for this session ("off" suppresses injection) and
-    // drop specific feed cards. Same ride-along contract as model/effort.
     stableMode?: string;
     stableExclude?: string[];
     // A resolved agent definition: tool policy, system prompt, mode and
@@ -303,6 +301,7 @@ export async function enqueueLegacyStartSession(
     // upgrade below runs only when it equals the runner: a team agent box's
     // runner is its bot, and parking a teammate's box spawn would strand it.
     callerUserId?: Id<"users"> | null;
+    freshPlacement?: AdmissionGrant;
   },
   conv?: Doc<"conversations"> | null,
 ): Promise<Id<"daemon_commands"> | null> {
@@ -364,6 +363,7 @@ export async function enqueueLegacyStartSession(
     kind: "start",
     target: requested ?? undefined,
     confirmPlacement: !!opts.targetDeviceId,
+    freshPlacement: opts.freshPlacement,
     broadcast: true,
   });
   const target = grant.device;

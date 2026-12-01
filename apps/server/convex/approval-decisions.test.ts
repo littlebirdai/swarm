@@ -741,3 +741,37 @@ test("V13 enqueuing a restart ends the previous run and its cards immediately", 
     "resume_session",
   ]);
 });
+
+test("approval registration cannot launch a child on a different machine", async () => {
+  const f = await setupRunLease();
+  const parent = await f.t.run(async ({ db }) => {
+    const row = (await db.get(f.conversation))!;
+    expect(row.owner_device_id).toBe(machine);
+    return row;
+  });
+  const result = await f.t.mutation(api.approvalDecisions.registerRun, {
+    api_token: f.wrongDevice,
+    agent: "claude",
+    cwd: "/fixture",
+    session_id: "wrong-machine-child",
+    unattended: false,
+    channel: "none",
+    launch: { rule: "l4" },
+    parent_conversation_id: parent._id,
+    fork: false,
+  });
+  expect(result).toMatchObject({
+    status: "refused",
+    message: expect.stringContaining("SESSION_NESTING_NO_DEVICE"),
+  });
+  expect(
+    await f.t.run(({ db }) =>
+      db
+        .query("conversations")
+        .withIndex("by_session_id", (q) =>
+          q.eq("session_id", "wrong-machine-child"),
+        )
+        .first(),
+    ),
+  ).toBeNull();
+});

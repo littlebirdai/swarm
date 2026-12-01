@@ -1,5 +1,8 @@
 import { isNestingChild } from "./lib/session-nesting.rules";
-import { admitLiveOnDevice } from "./lib/session-admission.state";
+import {
+  admitLiveOnDevice,
+  type AdmissionGrant,
+} from "./lib/session-admission.state";
 import { enqueueFreshLocalSession } from "./lib/fenced-session-launch.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { isClaudeSubagentSessionId } from "./lib/claudeSubagentSession";
@@ -523,13 +526,13 @@ export async function insertStartedConversation(
     >;
     cloudDeviceId?: string;
   },
-): Promise<Id<"conversations">> {
+): Promise<AdmissionGrant> {
   const privacy = await resolveCreationPrivacy(
     ctx,
     userId,
     fields.git_root || fields.project_path,
   );
-  const { conversationId } = await admitLiveOnDevice(ctx, null, {
+  const placement = await admitLiveOnDevice(ctx, null, {
     kind: "place",
     target: fields.cloudDeviceId,
     fields: {
@@ -547,10 +550,10 @@ export async function insertStartedConversation(
       ...(fields.cloudDeviceId ? { cloud_placement: "pending" } : {}),
     },
   });
-  await ctx.db.patch(conversationId, {
-    short_id: conversationId.toString().slice(0, 7),
+  await ctx.db.patch(placement.conversationId, {
+    short_id: placement.conversationId.toString().slice(0, 7),
   });
-  return conversationId;
+  return placement;
 }
 
 export const createQuickSession = mutation({
@@ -621,7 +624,7 @@ export const createQuickSession = mutation({
         );
     }
 
-    const conversationId = await insertStartedConversation(ctx, userId, {
+    const freshPlacement = await insertStartedConversation(ctx, userId, {
       agent_type: agentType,
       session_id: sessionId,
       started_at: now,
@@ -636,6 +639,8 @@ export const createQuickSession = mutation({
         : undefined,
     });
 
+    const { conversationId } = freshPlacement;
+
     if (args.cloud_device_id) {
       const inserted = await ctx.db.get(conversationId);
       await parkOnCloudHost(ctx, userId, inserted, args.cloud_device_id, {
@@ -649,6 +654,7 @@ export const createQuickSession = mutation({
 
     await enqueueFreshLocalSession(ctx, userId, {
       conversationId,
+      freshPlacement,
       agentType: fromConvexAgentType(agentType),
       projectPath: args.project_path || args.git_root,
       sessionId,

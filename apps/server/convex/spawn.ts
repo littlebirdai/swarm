@@ -431,7 +431,13 @@ export async function spawnSessionCore(
     });
     return { conversationId, shortId, queued };
   }
-  await startSpawnedSession(ctx, runnerUserId, conversationId, start);
+  await startSpawnedSession(
+    ctx,
+    runnerUserId,
+    conversationId,
+    start,
+    admission,
+  );
 
   return { conversationId, shortId };
 }

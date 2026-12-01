@@ -41,6 +41,7 @@ import { isCounted } from "./lib/session-nesting.rules";
 import {
   admitLiveOnDevice,
   isAdmissionRefusal,
+  type AdmissionGrant,
 } from "./lib/session-admission.state";
 
 /** Everything a queued row needs to start later exactly as it would have now. */
@@ -69,9 +70,11 @@ export async function startSpawnedSession(
   runnerUserId: Id<"users">,
   conversationId: Id<"conversations">,
   start: QueuedStart,
+  freshPlacement?: AdmissionGrant,
 ): Promise<boolean> {
   const outcome = await enqueueFreshLocalSession(ctx, runnerUserId, {
     conversationId,
+    freshPlacement,
     agentType: start.agentType,
     projectPath: start.projectPath,
     sessionId: start.sessionId,

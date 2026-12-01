@@ -1,4 +1,7 @@
-import { admitLiveOnDevice } from "./session-admission.state";
+import {
+  admitLiveOnDevice,
+  type AdmissionGrant,
+} from "./session-admission.state";
 import { isCounted, isNestingChild } from "./session-nesting.rules";
 import {
   deviceWakesOnUse,
@@ -97,6 +100,7 @@ export async function enrollFreshOwnedRuntime(
     git_root?: string;
     target_device_id?: string;
     owner_device_id?: string;
+    freshPlacement?: AdmissionGrant;
     isolated?: boolean;
     worktree_name?: string;
     stable_mode?: string;
@@ -182,7 +186,11 @@ export async function enrollFreshOwnedRuntime(
             : {}),
         }
       : undefined;
-  await admitLiveOnDevice(ctx, row, { kind: "start", target });
+  await admitLiveOnDevice(ctx, row, {
+    kind: "start",
+    target,
+    freshPlacement: launch.freshPlacement,
+  });
   await initializeFencedExecutionInDb(ctx, userId, {
     conversationId,
     now,
@@ -212,6 +220,7 @@ export async function launchDispatchedSession(
     userId: Id<"users">;
     runnerUserId: Id<"users">;
     conversationId: Id<"conversations">;
+    freshPlacement: AdmissionGrant;
     daemonType: Parameters<typeof enqueueLegacyStartSession>[2]["agentType"];
     projectPath?: string;
     gitRoot?: string;
@@ -235,6 +244,7 @@ export async function launchDispatchedSession(
     userId,
     runnerUserId,
     conversationId,
+    freshPlacement,
     daemonType,
     projectPath,
     gitRoot,
@@ -256,13 +266,21 @@ export async function launchDispatchedSession(
       userId,
       daemonType,
       conversationId,
-      { ...opts, project_path: projectPath, git_root: gitRoot, model, effort },
+      {
+        ...opts,
+        project_path: projectPath,
+        git_root: gitRoot,
+        model,
+        effort,
+        freshPlacement,
+      },
       createdAt,
     );
     if (outcome !== "skipped") return outcome;
   }
   await enqueueLegacyStartSession(ctx, runnerUserId, {
     conversationId,
+    freshPlacement,
     agentType: daemonType,
     projectPath,
     gitRoot,
@@ -314,6 +332,7 @@ export async function enrollLocalOwnedLaunch(
       project_path: start.projectPath ?? current?.project_path ?? gitRoot,
       git_root: gitRoot ?? undefined,
       owner_device_id: current?.owner_device_id,
+      freshPlacement: start.freshPlacement,
       target_device_id: start.targetDeviceId ?? undefined,
       isolated: start.isolated,
       worktree_name: start.worktreeName,
