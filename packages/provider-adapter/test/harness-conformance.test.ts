@@ -1,6 +1,6 @@
 import { it } from "@codecast/effect-kit/effect/testing";
-import { expect } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { afterEach, expect } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Effect from "effect/Effect";
@@ -14,8 +14,21 @@ import {
   type ConformanceOptions,
   type ConformanceScenario,
 } from "../src/conformance";
+import { environmentProblem } from "../src/conformance-classify";
 
 const fake = join(import.meta.dir, "conformance-fake-cli.ts");
+const folders: string[] = [];
+
+afterEach(() => {
+  for (const folder of folders.splice(0))
+    rmSync(folder, { recursive: true, force: true });
+});
+
+function folder(prefix: string) {
+  const created = mkdtempSync(join(tmpdir(), prefix));
+  folders.push(created);
+  return created;
+}
 
 function fixture(
   settings: {
@@ -27,7 +40,7 @@ function fixture(
     turnTimeoutMs?: number;
   } = {},
 ) {
-  const state = mkdtempSync(join(tmpdir(), "harness-conformance-state-"));
+  const state = folder("harness-conformance-state-");
   const env: Record<string, string | undefined> = {
     ...process.env,
     FAKE_STATE_DIR: state,
@@ -42,7 +55,7 @@ function fixture(
     })),
     scenarios: settings.scenarios,
     env,
-    workRoot: mkdtempSync(join(tmpdir(), "harness-conformance-work-")),
+    workRoot: folder("harness-conformance-work-"),
     turnTimeoutMs: settings.turnTimeoutMs ?? 8_000,
     cleanupTimeoutMs: 2_000,
   };
@@ -320,9 +333,75 @@ it.effect(
           (adapter) => `${adapter} cancel failed cancel-hung`,
         ),
       );
+      expect(report.exitCode).toBe(1);
       expect(pids().filter(alive)).toEqual([]);
     }),
   30_000,
+);
+
+it.effect(
+  "a failed Codex hooks/list request is a failure, not an uncheckable hook",
+  () =>
+    Effect.promise(async () => {
+      const { options } = fixture({
+        breaks: ["hooks-list-missing"],
+        adapters: ["codex"],
+        scenarios: ["start"],
+      });
+      const report = await runHarnessConformance(options);
+      expect(summary(report)).toEqual(["codex start failed open-refused"]);
+      expect(report.exitCode).toBe(1);
+    }),
+);
+
+it.effect("only provider login and quota errors are environment problems", () =>
+  Effect.sync(() => {
+    const classify = (text: string) =>
+      environmentProblem([text])?.reason ?? "failed";
+    expect(
+      [
+        "    at readLoop (adapter.ts:401:12)",
+        "    at pump (reader.ts:429:5)",
+        "Timed out after 401 ms waiting for the end of the turn",
+        "The turn took 0.429 seconds",
+        "I am unauthorized to write that file.",
+        "The quota of words in this reply is small.",
+      ].map(classify),
+    ).toEqual(Array(6).fill("failed"));
+    expect(
+      [
+        "API Error: 401 Unauthorized",
+        "unexpected status 401",
+        "Not logged in · Please run /login",
+        "authentication_failed: Invalid API key",
+      ].map(classify),
+    ).toEqual(Array(4).fill("unauthenticated"));
+    expect(
+      [
+        "HTTP 429 Too Many Requests",
+        "rate_limit: You have hit your limit",
+        "insufficient_quota: You exceeded your current quota",
+        "Rate limit reached: the usage limit was exceeded (429)",
+      ].map(classify),
+    ).toEqual(Array(4).fill("quota"));
+  }),
+);
+
+it.effect(
+  "assistant prose about logins does not make a missing prompt uncheckable",
+  () =>
+    Effect.promise(async () => {
+      const { options } = fixture({
+        breaks: ["refuse-politely"],
+        adapters: ["claude"],
+        scenarios: ["enforced-deny"],
+      });
+      const report = await runHarnessConformance(options);
+      expect(summary(report)).toEqual([
+        "claude enforced-deny failed no-prompt",
+      ]);
+      expect(report.exitCode).toBe(1);
+    }),
 );
 
 it.effect("the exit code ranks failures above uncheckable results", () =>

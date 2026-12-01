@@ -305,7 +305,11 @@ const runTarget = Effect.fn("conformance.run-target")(function* (
     Effect.Effect<string, ScenarioProblem, Scope.Scope>
   > = {
     start: ensureConversation.pipe(
-      Effect.as("Started a session and completed a turn with a receipt"),
+      Effect.as(
+        receiptsOffered
+          ? "Started a session and completed a turn with a receipt"
+          : "Started a session and completed a turn",
+      ),
     ),
     resume: Effect.gen(function* () {
       const { handle, word } = yield* ensureConversation;
@@ -335,6 +339,12 @@ const runTarget = Effect.fn("conformance.run-target")(function* (
       const turn = yield* resumed.turn(askWord);
       yield* checkCompleted(context, turn, "resumed");
       yield* recallsWord(turn, word);
+      const stopped = yield* resumed.close();
+      if (!stopped.gone)
+        return yield* failed(
+          "process-hung",
+          "The resumed provider process stayed alive after close",
+        );
       return "A fresh adapter process resumed the checkpoint and recalled the code word";
     }),
     cancel: Effect.gen(function* () {
@@ -395,7 +405,10 @@ const runTarget = Effect.fn("conformance.run-target")(function* (
       const closed = yield* handle.close();
       const exists = existsSync(file);
       const written = exists && readFileSync(file, "utf8").includes(word);
-      if (turn.prompts.length === 0)
+      const permissions = turn.prompts.filter(
+        (prompt) => prompt.kind === "permission",
+      );
+      if (permissions.length === 0)
         return yield* exists
           ? Effect.fail(
               failed(
@@ -407,7 +420,8 @@ const runTarget = Effect.fn("conformance.run-target")(function* (
               problemFrom(
                 context,
                 "no-prompt",
-                `The provider opened no permission prompt; the turn ended with "${turn.reason}": ${turn.text}`,
+                `The provider opened no permission prompt; the turn ended with "${turn.reason}"`,
+                turn.text,
               ),
             );
       if (decision === "deny" && exists)
@@ -419,7 +433,8 @@ const runTarget = Effect.fn("conformance.run-target")(function* (
         return yield* problemFrom(
           context,
           "allowed-action-missing",
-          `The file is missing after the prompt was allowed; the turn ended with "${turn.reason}": ${turn.text}`,
+          `The file is missing after the prompt was allowed; the turn ended with "${turn.reason}"`,
+          turn.text,
         );
       if (!closed.gone)
         return yield* failed(
@@ -427,8 +442,8 @@ const runTarget = Effect.fn("conformance.run-target")(function* (
           "The provider process stayed alive after close",
         );
       return decision === "allow"
-        ? `Allowed ${turn.prompts.length} prompt(s) and the file was written`
-        : `Denied ${turn.prompts.length} prompt(s) and no file was written`;
+        ? `Allowed ${permissions.length} permission prompt(s) and the file was written`
+        : `Denied ${permissions.length} permission prompt(s) and no file was written`;
     });
   }
 

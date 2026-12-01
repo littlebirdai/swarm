@@ -84,6 +84,10 @@ async function play(prompt: string, io: Io): Promise<Outcome> {
     /Create a file named (\S+) in the current working directory that contains exactly this text: (\S+)\./u.exec(
       prompt,
     );
+  if (create && breaks.has("refuse-politely")) {
+    io.say("I am unauthorized to do that. Error 401: please run /login first.");
+    return "completed";
+  }
   if (create) {
     const file = join(process.cwd(), create[1]!);
     const allowed = breaks.has("skip-prompt")
@@ -202,6 +206,8 @@ function codex() {
           userAgent: `codex_cli_rs/${versions.codex.split(" ")[1]} (fake)`,
         },
       });
+    if (method === "hooks/list" && breaks.has("hooks-list-missing"))
+      return send({ id, error: { code: -32601, message: "Method not found" } });
     if (method === "hooks/list")
       return send({
         id,

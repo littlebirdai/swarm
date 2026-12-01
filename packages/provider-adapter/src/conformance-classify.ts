@@ -15,10 +15,16 @@ export class ScenarioUncheckable extends Data.TaggedError(
 
 export type ScenarioProblem = ScenarioFailed | ScenarioUncheckable;
 
-const unauthenticated =
-  /not logged in|please run \/login|log ?in required|unauthori[sz]ed|authentication[_ ](?:failed|error|required)|invalid[_ ](?:x-)?api[_ ]key|oauth token (?:has )?expired|\b401\b/iu;
-const quota =
-  /rate[_ -]?limit|quota|usage limit|insufficient_quota|\b429\b|too many requests|credit balance is too low|hit your limit|limit reached/iu;
+const httpStatus = (code: number) =>
+  `(?:\\bhttp(?:/[\\d.]+)?|\\bstatus(?: code)?|\\berror|\\bcode)[ :=]*${code}\\b|\\(${code}\\)|\\b${code} (?:unauthori[sz]ed|too many requests)`;
+const unauthenticated = new RegExp(
+  `not logged in|please run /login|log ?in required|authentication[_ ](?:failed|error|required)|invalid[_ ](?:x-)?api[_ ]key|oauth token (?:has )?expired|${httpStatus(401)}`,
+  "iu",
+);
+const quota = new RegExp(
+  `rate[_ -]?limit|insufficient_quota|quota (?:exceeded|exhausted)|exceeded (?:your |the )?(?:current )?quota|usage limit|too many requests|credit balance is too low|hit your limit|${httpStatus(429)}`,
+  "iu",
+);
 
 export function environmentProblem(
   diagnostics: readonly string[],

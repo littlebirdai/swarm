@@ -17,13 +17,15 @@ import {
   ScenarioUncheckable,
   type ScenarioProblem,
 } from "./conformance-classify";
-import {
-  ProviderAdapter,
-  providerAdapterLayer,
-  type OwnedProviderSession,
-} from "./effect";
+import { ProviderAdapter, providerAdapterLayer } from "./effect";
 import type { ProviderAdapterOptions } from "./options";
 
+type OwnedProviderSession = Extract<
+  Effect.Success<ReturnType<(typeof ProviderAdapter)["Service"]["own"]>>,
+  { status: "opened" }
+>["session"];
+
+const foreignHook = /^A Codex PermissionRequest hook in /u;
 const author = { kind: "person", id: "harness-conformance" } as const;
 const streamEnded = { kind: "conformance.ended" } as const;
 type Item = ProviderEvent | typeof streamEnded;
@@ -51,9 +53,10 @@ export const problemFrom = (
   context: SessionContext,
   reason: string,
   detail: string,
+  reply?: string,
 ): ScenarioProblem =>
   environmentProblem([detail, ...context.diagnostics]) ??
-  failed(reason, detail);
+  failed(reason, reply === undefined ? detail : `${detail}: ${reply}`);
 
 function note(diagnostics: string[], event: ProviderEvent) {
   if (event.kind === "error")
@@ -98,7 +101,8 @@ const openIn = Effect.fn("conformance.open-in")(function* (
       });
     if (
       opened.status !== "unsupported" &&
-      opened.code === "foreign-permission-hook"
+      opened.code === "foreign-permission-hook" &&
+      foreignHook.test(opened.message)
     )
       return yield* new ScenarioUncheckable({
         reason: "foreign-permission-hook",
