@@ -13,6 +13,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Semaphore from "effect/Semaphore";
+import type { MemoryBrakeSample } from "@codecast/machines/memory-brake";
 import { SupervisorBus } from "./bus";
 import { attachEdgeLinkToBus, type EdgeBlobFetcher } from "./edge-link-bus";
 import { HeartbeatFlush, type HeartbeatFlushHost } from "./heartbeat-flush";
@@ -22,6 +23,11 @@ import {
   type RestartLimit,
   type SupervisionHost,
 } from "./service-supervision";
+import {
+  StartBrake,
+  type StartHoldOutcome,
+  type StartHoldRequest,
+} from "./start-brake";
 import {
   DEFAULT_MAIN_LOOP_HOLD_LIMIT_MS,
   Watchdog,
@@ -64,6 +70,8 @@ export class Machine extends Context.Service<
     flushHeartbeats(): Effect.Effect<void>;
     memoryParkingBudget(): Effect.Effect<number | undefined>;
     armWatchdog(): Effect.Effect<void>;
+    observeHostMemory(sample: MemoryBrakeSample): Effect.Effect<void>;
+    holdStart(request: StartHoldRequest): Effect.Effect<StartHoldOutcome>;
   }
 >()("@codecast/edge-supervisor/Machine") {}
 
@@ -143,6 +151,7 @@ export function MachineLive(
     watchdogClocks?: WatchdogClocks;
     heartbeatFlush?: Layer.Layer<HeartbeatFlush>;
     bus?: Layer.Layer<SupervisorBus>;
+    startBrake?: Layer.Layer<StartBrake>;
   } = {},
 ) {
   const transport =
@@ -170,6 +179,7 @@ export function MachineLive(
       clocks: dependencies.watchdogClocks,
     });
   const busLayer = dependencies.bus ?? SupervisorBus.layer;
+  const startBrakeLayer = dependencies.startBrake ?? StartBrake.layer();
   const heartbeatFlushLayer =
     dependencies.heartbeatFlush ??
     (options.heartbeatFlush
@@ -182,6 +192,7 @@ export function MachineLive(
       const heartbeatFlush = yield* HeartbeatFlush;
       const bus = yield* SupervisorBus;
       const watchdog = yield* Watchdog;
+      const startBrake = yield* StartBrake;
       const connectionLock = yield* Semaphore.make(1);
       const parking: ParkingCell = { current: undefined };
       let link: Link | undefined;
@@ -244,11 +255,14 @@ export function MachineLive(
         flushHeartbeats: heartbeatFlush.flushNow,
         memoryParkingBudget,
         armWatchdog: () => watchdog.arm,
+        observeHostMemory: startBrake.observe,
+        holdStart: startBrake.hold,
       });
     }),
   ).pipe(
     Layer.provide(heartbeatFlushLayer),
     Layer.provide(watchdogLayer),
+    Layer.provide(startBrakeLayer),
     Layer.provideMerge(busLayer),
   );
 }

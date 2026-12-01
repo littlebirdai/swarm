@@ -174,6 +174,8 @@ export function listedProcesses(rows: ResourceProcess[]): ResourceProcess[] {
     .sort((a, b) => b.rss - a.rss || a.pid - b.pid);
 }
 
+const LINUX_PAGE_BYTES = 4096;
+
 export function parseMacMemory(
   vm: string,
   swap: string,
@@ -186,6 +188,7 @@ export function parseMacMemory(
   const free =
     pages("Pages free") + pages("Pages inactive") + pages("Pages speculative");
   const compressed = pages("Pages occupied by compressor");
+  const swapIns = pages("Swapins");
   const used = swap.match(/used\s*=\s*([\d.]+)([MG])/);
   const level = Number(pressure.trim().split(/\s+/).pop());
   return {
@@ -201,6 +204,9 @@ export function parseMacMemory(
             Number(used[1]) * (used[2] === "G" ? 1024 ** 3 : 1024 ** 2),
         }
       : {}),
+    ...(size > 0 && Number.isFinite(swapIns)
+      ? { swapInBytes: swapIns * size }
+      : {}),
     pressure:
       level === 1
         ? ("normal" as const)
@@ -212,16 +218,20 @@ export function parseMacMemory(
   };
 }
 
-export function parseLinuxMemory(text: string, psi = "") {
+export function parseLinuxMemory(text: string, psi = "", vmstat = "") {
   const kb = (key: string) =>
     Number(text.match(new RegExp(`^${key}:\\s+(\\d+)`, "m"))?.[1]) * 1024;
   const total = kb("MemTotal"),
     available = kb("MemAvailable"),
     swap = kb("SwapTotal") - kb("SwapFree");
+  const swapIns = Number(vmstat.match(/^pswpin\s+(\d+)/m)?.[1]);
   return {
     ...(Number.isFinite(total) ? { memoryTotal: total } : {}),
     ...(Number.isFinite(available) ? { memoryAvailable: available } : {}),
     ...(Number.isFinite(swap) ? { swapUsedBytes: swap } : {}),
+    ...(Number.isFinite(swapIns)
+      ? { swapInBytes: swapIns * LINUX_PAGE_BYTES }
+      : {}),
     pressure: parseLinuxPressure(psi),
   };
 }
@@ -400,7 +410,7 @@ function cpuPercent(): number | undefined {
 
 async function readMemory(total: number) {
   if (process.platform === "linux") {
-    const [text, psi] = await Promise.all([
+    const [text, psi, vmstat] = await Promise.all([
       resourceProbe(
         "meminfo",
         () => fs.readFile("/proc/meminfo", "utf8"),
@@ -411,8 +421,13 @@ async function readMemory(total: number) {
         () => fs.readFile("/proc/pressure/memory", "utf8"),
         3000,
       ).then((s) => s ?? ""),
+      resourceProbe(
+        "vmstat",
+        () => fs.readFile("/proc/vmstat", "utf8"),
+        3000,
+      ).then((s) => s ?? ""),
     ]);
-    return parseLinuxMemory(text, psi);
+    return parseLinuxMemory(text, psi, vmstat);
   }
   if (process.platform === "darwin") {
     const run = (name: string, args: string[]) =>

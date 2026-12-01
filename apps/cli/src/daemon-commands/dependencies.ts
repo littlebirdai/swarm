@@ -356,6 +356,9 @@ export interface DaemonCommandDeps {
     sessionId: string,
     conversationId?: string,
   ) => Promise<{ result?: string; error?: string }>;
+  readonly holdBackgroundStart: (
+    conversationId: string | undefined,
+  ) => Promise<"admitted" | "cancelled">;
   readonly holdClaim: (commandId: string) => void;
   readonly hookListening: Promise<number>;
   readonly hookServerPort: number;

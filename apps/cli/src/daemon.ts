@@ -216,6 +216,11 @@ import type {
   HeartbeatSessionPayload,
 } from "@codecast/edge-supervisor";
 import { createEdgeMachineCoordinator } from "./heartbeat-flush.js";
+import {
+  brakeSampleOf,
+  createBackgroundStartHolds,
+  isBackgroundStart,
+} from "./host-memory-brake.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -5572,6 +5577,20 @@ export function agentSwitchConversationId(command: {
   return sessionStartConversationId(command, true);
 }
 
+function sessionCommandConversationId(
+  args: string | undefined,
+): string | undefined {
+  if (!args) return undefined;
+  try {
+    const parsed = JSON.parse(args);
+    return typeof parsed?.conversation_id === "string"
+      ? parsed.conversation_id
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function sessionStartConversationId(
   command: { command: string; args?: string },
   switchOnly = false,
@@ -5686,6 +5705,9 @@ export async function executeCommandBatch(
   });
   for (const { conversationId, commandId } of starts)
     pendingSessionStarts.set(conversationId, commandId);
+  const backgroundStarts = new Set(
+    fresh.filter(isBackgroundStart).map((cmd) => cmd.id),
+  );
   const siteUrl = resolveSiteUrl(config);
   if (siteUrl && config.auth_token)
     primeCommandClaims(
@@ -5698,6 +5720,13 @@ export async function executeCommandBatch(
       log(
         `[${source}] Executing command: ${cmd.command} (${cmd.id})${commandLogContext(cmd.args)}`,
       );
+      if (cmd.command === "kill_session") {
+        const killed = sessionCommandConversationId(cmd.args);
+        if (killed && backgroundStartHolds.cancel(killed))
+          log(
+            `[BRAKE] kill cancelled the held start of conv=${killed.slice(0, 12)}`,
+          );
+      }
       const run = executeRemoteCommand(
         daemonCommandDeps,
         cmd.id,
@@ -5705,7 +5734,22 @@ export async function executeCommandBatch(
         config,
         cmd.args,
       );
-      if (DETACHED_COMMANDS.has(cmd.command))
+      if (isBackgroundStart(cmd)) {
+        const conversationId = sessionStartConversationId(cmd);
+        void run
+          .catch((err) =>
+            log(
+              `[${source}] ${cmd.command} (${cmd.id}) failed: ${err instanceof Error ? err.message : String(err)}`,
+            ),
+          )
+          .finally(() => {
+            if (
+              conversationId &&
+              pendingSessionStarts.get(conversationId) === cmd.id
+            )
+              pendingSessionStarts.delete(conversationId);
+          });
+      } else if (DETACHED_COMMANDS.has(cmd.command))
         void run.catch((err) =>
           log(
             `[${source}] ${cmd.command} (${cmd.id}) failed: ${err instanceof Error ? err.message : String(err)}`,
@@ -5715,7 +5759,10 @@ export async function executeCommandBatch(
     }
   } finally {
     for (const { conversationId, commandId } of starts) {
-      if (pendingSessionStarts.get(conversationId) === commandId)
+      if (
+        pendingSessionStarts.get(conversationId) === commandId &&
+        !backgroundStarts.has(commandId)
+      )
         pendingSessionStarts.delete(conversationId);
     }
     for (const { conversationId, commandId } of switches) {
@@ -24215,6 +24262,15 @@ function createHeartbeatFlushHost() {
 
 const heartbeatSupervisor = createEdgeMachineCoordinator({ log });
 
+const backgroundStartHolds = createBackgroundStartHolds({
+  hold: (signal) =>
+    heartbeatSupervisor.holdStart(
+      { urgent: false, activeRuns: () => managedHeartbeatSessions.size },
+      signal,
+    ),
+  log,
+});
+
 let daemonShutdown: ((exitCode: number) => Promise<void>) | undefined;
 
 function exitAfterSupervisorFailure(): void {
@@ -28710,6 +28766,7 @@ async function collectResourceSnapshotNow(): Promise<void> {
     );
     machine.collectionDurationMs = Date.now() - collectionStartedAt;
     machine.sample.governor = governor.level;
+    heartbeatSupervisor.observeHostMemory(brakeSampleOf(machine.sample));
     const machineReport = syncServiceRef
       ? syncServiceRef
           .reportMachineResources(machine)
@@ -41829,6 +41886,8 @@ const daemonCommandDeps: DaemonCommandDeps = {
   getGitInfo,
   getInitialManagedSessionId,
   hibernateSessionNow,
+  holdBackgroundStart: (conversationId) =>
+    backgroundStartHolds.hold(conversationId),
   holdClaim,
   hookListening,
   get hookServerPort() {

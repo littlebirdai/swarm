@@ -16,7 +16,8 @@
 // which reports back here; blocked and killed workers keep their worktree, and
 // the parent is told either way.
 import { v } from "convex/values";
-import { mutation, query } from "./functions";
+import { internalMutation, mutation, query } from "./functions";
+import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
 import {
@@ -37,6 +38,10 @@ import {
   type SubagentOutcome,
 } from "@codecast/agent-clients/subagentFleet";
 import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
+import {
+  decideStart,
+  type MemoryBrakeSample,
+} from "@codecast/machines/memory-brake";
 import { isCounted } from "./lib/session-nesting.rules";
 import {
   admitLiveOnDevice,
@@ -61,6 +66,8 @@ export interface QueuedStart {
   // Who the brief is from, when that is not the caller: the person whose send
   // started the spawning session's turn (actingPersonOf).
   briefFromUserId?: string;
+  urgent?: boolean;
+  background?: boolean;
   createdAt: number;
 }
 
@@ -87,6 +94,7 @@ export async function startSpawnedSession(
     targetDeviceId: start.targetDeviceId ?? null,
     definition: start.definition,
     callerUserId: (start.callerUserId as Id<"users"> | undefined) ?? null,
+    ...(start.background ? { background: true } : {}),
   });
   if (outcome === "failed") return false;
   // Seed the first turn as a plain user message (raw, not wrapped as a
@@ -199,6 +207,7 @@ async function atRest(ctx: any, doc: any, now: number): Promise<boolean> {
 export async function drainFleet(
   ctx: any,
   userId: Id<"users">,
+  opts: { recheck?: boolean } = {},
 ): Promise<string[]> {
   const now = Date.now();
   const docs: any[] = [];
@@ -216,6 +225,7 @@ export async function drainFleet(
       await ctx.db.patch(doc._id, {
         subagent_slot: undefined,
         subagent_queued_start: undefined,
+        subagent_held_since: undefined,
       });
       continue;
     }
@@ -226,10 +236,43 @@ export async function drainFleet(
     docs.push(doc);
   }
   const byId = new Map(docs.map((d) => [String(d._id), d]));
-  const started = drainQueue(docs.map(slotRowOf));
+  const rows = docs.map(slotRowOf);
+  const started = drainQueue(rows);
   const promoted: string[] = [];
+  const running = new Map<string, number>();
+  const deviceOf = (doc: any): string | null =>
+    doc.subagent_slot_device ?? doc.owner_device_id ?? null;
+  for (const doc of docs) {
+    const device = deviceOf(doc);
+    if (doc.subagent_slot === "running" && device)
+      running.set(device, (running.get(device) ?? 0) + 1);
+  }
+  const samples = new Map<string, MemoryBrakeSample[]>();
+  let recheckAt: number | undefined;
+  let newlyHeld = false;
   for (const id of started) {
     const doc = byId.get(id)!;
+    const device = deviceOf(doc);
+    if (device && !samples.has(device))
+      samples.set(device, await hostMemorySamples(ctx, userId, device));
+    const brake = decideStart(
+      device ? (samples.get(device) ?? []) : [],
+      {
+        urgent: doc.subagent_queued_start?.urgent === true,
+        activeRuns: device ? (running.get(device) ?? 0) : 0,
+        heldSince: doc.subagent_held_since,
+      },
+      now,
+    );
+    if (!brake.admit) {
+      if (doc.subagent_held_since === undefined) {
+        newlyHeld = true;
+        await ctx.db.patch(doc._id, { subagent_held_since: brake.heldSince });
+      }
+      recheckAt = Math.min(recheckAt ?? Infinity, brake.releaseAt);
+      continue;
+    }
+    if (device) running.set(device, (running.get(device) ?? 0) + 1);
     let target = doc.owner_device_id;
     if (doc.parent_conversation_id && !doc.parent_message_uuid) {
       try {
@@ -254,6 +297,7 @@ export async function drainFleet(
       subagent_slot: "running",
       subagent_slot_at: Date.now(),
       subagent_queued_start: undefined,
+      subagent_held_since: undefined,
     });
     promoted.push(id);
     // A row queued before this code knew how to start it has nothing to run;
@@ -268,8 +312,46 @@ export async function drainFleet(
       }
     }
   }
+  if (recheckAt !== undefined && (newlyHeld || opts.recheck))
+    await ctx.scheduler.runAfter(
+      Math.max(
+        FLEET_BRAKE_MIN_RECHECK_MS,
+        Math.min(FLEET_BRAKE_RECHECK_MS, recheckAt - now),
+      ),
+      internal.subagentFleet.recheckHeldFleet,
+      { user_id: userId },
+    );
   return promoted;
 }
+
+const FLEET_BRAKE_RECHECK_MS = 60_000;
+const FLEET_BRAKE_MIN_RECHECK_MS = 1_000;
+
+async function hostMemorySamples(
+  ctx: any,
+  userId: Id<"users">,
+  device: string,
+): Promise<MemoryBrakeSample[]> {
+  const resources = await ctx.db
+    .query("machine_resources")
+    .withIndex("by_user_device", (q: any) =>
+      q.eq("user_id", userId).eq("device_id", device),
+    )
+    .unique();
+  return (resources?.history ?? []).map((point: any) => ({
+    at: point.at,
+    pressure: point.pressure,
+    swapUsedBytes: point.swapUsedBytes,
+    swapInBytes: point.swapInBytes,
+  }));
+}
+
+export const recheckHeldFleet = internalMutation({
+  args: { user_id: v.id("users") },
+  handler: async (ctx, args) => {
+    await drainFleet(ctx, args.user_id, { recheck: true });
+  },
+});
 
 /**
  * File a new worker in the fleet and start it if its limits allow, else leave
@@ -320,6 +402,7 @@ export async function releaseSubagentSlot(
     await ctx.db.patch(fresh._id, {
       subagent_slot: undefined,
       subagent_queued_start: undefined,
+      subagent_held_since: undefined,
     });
     await drainFleet(ctx, fresh.user_id);
   }

@@ -39,6 +39,7 @@ export interface ResourcePoint {
   memoryAvailableIsEstimate: boolean;
   compressedBytes?: number;
   swapUsedBytes?: number;
+  swapInBytes?: number;
   pressure: ResourcePressure;
   load1: number;
   logicalCpus: number;

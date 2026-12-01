@@ -54,6 +54,13 @@ export {
   type WatchdogOptions,
 } from "./watchdog";
 export {
+  DEFAULT_START_BRAKE_RECHECK_MS,
+  StartBrake,
+  type StartBrakeOptions,
+  type StartHoldOutcome,
+  type StartHoldRequest,
+} from "./start-brake";
+export {
   WorkerPool,
   WorkerPoolError,
   WorkerPoolLive,
