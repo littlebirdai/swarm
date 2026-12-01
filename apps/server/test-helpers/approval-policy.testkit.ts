@@ -5,6 +5,7 @@ import type { Id } from "../convex/_generated/dataModel";
 import { startUnfencedApprovalRun } from "../convex/lib/approval-run.state";
 import { convexTest } from "convex-test";
 import schema from "../convex/schema";
+import { insertDevice } from "./device.testkit";
 
 const modules = {
   "./_generated/server.ts": () => import("../convex/_generated/server"),
@@ -57,13 +58,13 @@ export async function setupPolicyFixture() {
       role: "member",
       joined_at: 1,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: owner,
       device_id: "mac-owner",
       label: "Owner Mac",
       platform: "darwin",
       last_seen: Date.now(),
-    } as any);
+    });
     const teamConv = await ctx.db.insert("conversations", {
       user_id: owner,
       owner_device_id: "mac-owner",

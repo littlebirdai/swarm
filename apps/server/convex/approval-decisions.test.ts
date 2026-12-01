@@ -7,6 +7,7 @@ import {
 import { expect, setSystemTime, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import { asUser } from "../test-helpers/database.testkit";
+import { insertDevice } from "../test-helpers/device.testkit";
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
 import type { FunctionArgs } from "convex/server";
 import type { Id } from "./_generated/dataModel";
@@ -493,7 +494,7 @@ async function shareWith(
 }
 
 function matchingMachine(db: MutationCtx["db"], viewer: Id<"users">) {
-  return db.insert("devices", {
+  return insertDevice(db, {
     user_id: viewer,
     device_id: machine,
     label: "Machine",

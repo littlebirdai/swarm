@@ -1,7 +1,7 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T21:13:42.226Z",
-    "files": 1052,
+    "generatedAt": "2026-12-01T02:38:27.283Z",
+    "files": 1053,
     "functions": 3259,
     "public": 1892,
     "internal": 1367,
@@ -23,9 +23,9 @@
       "medium": 257,
       "low": 0
     },
-    "publicWithoutTests": 1104,
+    "publicWithoutTests": 1102,
     "httpRoutes": 99,
-    "openCells": 3355
+    "openCells": 3349
   },
   "roles": [
     "anonymous",
@@ -4531,6 +4531,7 @@
       "risk": "high",
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [
+        "apps/cli/src/codex-app-server-approval.test.ts",
         "apps/cli/src/execution/codex-pilot-prompt-cards.test.ts",
         "apps/server/convex/approval-decisions.test.ts",
         "apps/server/convex/fenced-codex-launches.test.ts",
@@ -4559,7 +4560,9 @@
       "status": "unresolved",
       "risk": "high",
       "reason": "no authentication or token check visible in the handler",
-      "testedBy": [],
+      "testedBy": [
+        "apps/cli/src/codex-app-server-approval.test.ts"
+      ],
       "routes": [],
       "line": 473
     },
@@ -4658,7 +4661,9 @@
       "status": "unresolved",
       "risk": "high",
       "reason": "no authentication or token check visible in the handler",
-      "testedBy": [],
+      "testedBy": [
+        "apps/cli/src/codex-app-server-approval.test.ts"
+      ],
       "routes": [],
       "line": 119
     },
@@ -23146,7 +23151,7 @@
         "apps/server/convex/fenced-device-move.test.ts"
       ],
       "routes": [],
-      "line": 1405
+      "line": 1401
     },
     {
       "id": "devices.continueClaimQueueRelink",
@@ -23168,7 +23173,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1399
+      "line": 1395
     },
     {
       "id": "devices.enqueueAgentToolSetupCommand",
@@ -23328,7 +23333,7 @@
         "apps/web/hooks/useAttachCopy.tailnet.test.tsx"
       ],
       "routes": [],
-      "line": 1755
+      "line": 1752
     },
     {
       "id": "devices.getConversationOwner",
@@ -23357,7 +23362,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 524
+      "line": 520
     },
     {
       "id": "devices.listAgentBoxes",
@@ -23383,7 +23388,7 @@
       "reason": "judged by canEdit",
       "testedBy": [],
       "routes": [],
-      "line": 1832
+      "line": 1829
     },
     {
       "id": "devices.listDevices",
@@ -23426,7 +23431,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 1459
+      "line": 1455
     },
     {
       "id": "devices.moveSessionToDevice",
@@ -23456,7 +23461,7 @@
         "apps/server/convex/fenced-device-move.test.ts"
       ],
       "routes": [],
-      "line": 736
+      "line": 732
     },
     {
       "id": "devices.moveToRemote",
@@ -23483,7 +23488,7 @@
         "apps/server/convex/owner-device-move.test.ts"
       ],
       "routes": [],
-      "line": 756
+      "line": 752
     },
     {
       "id": "devices.ownerDeviceDisplay",
@@ -23540,7 +23545,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1667
+      "line": 1664
     },
     {
       "id": "devices.reassignToDevice",
@@ -23567,7 +23572,7 @@
         "apps/server/convex/fenced-device-move.test.ts"
       ],
       "routes": [],
-      "line": 1013
+      "line": 1009
     },
     {
       "id": "devices.recoverClaimQueueRelinks",
@@ -23589,7 +23594,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1402
+      "line": 1398
     },
     {
       "id": "devices.registerDevice",
@@ -23613,7 +23618,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 463
+      "line": 458
     },
     {
       "id": "devices.removeDevices",
@@ -23639,7 +23644,7 @@
         "apps/server/convex/device-claim-scan.test.ts"
       ],
       "routes": [],
-      "line": 1658
+      "line": 1655
     },
     {
       "id": "devices.reparentSessionToDevice",
@@ -23667,7 +23672,7 @@
         "apps/server/convex/fenced-device-move.test.ts"
       ],
       "routes": [],
-      "line": 1292
+      "line": 1288
     },
     {
       "id": "devices.requestDeviceUpdate",
@@ -23716,7 +23721,7 @@
         "apps/server/convex/close.machineReports.test.ts"
       ],
       "routes": [],
-      "line": 547
+      "line": 543
     },
     {
       "id": "devices.setConversationOwner",
@@ -41992,7 +41997,6 @@
       "testedBy": [
         "apps/cli/src/syncService.deliveryEchoes.test.ts",
         "apps/cli/src/transcript-uplink.test.ts",
-        "apps/cli/src/workers/messagesSdkResponse.test.ts",
         "apps/server/convex/assistant.entry.test.ts",
         "apps/server/convex/claim-queue-relink.test.ts",
         "apps/server/convex/fenced-move-activate.test.ts",
@@ -79481,7 +79485,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 385
+      "line": 389
     },
     {
       "id": "users.adoptTimezone",
@@ -79507,7 +79511,7 @@
         "apps/server/convex/users.adoptTimezone.test.ts"
       ],
       "routes": [],
-      "line": 339
+      "line": 343
     },
     {
       "id": "users.backfillDirectoryTeamMappingConversations",
@@ -79532,7 +79536,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 3253
+      "line": 3259
     },
     {
       "id": "users.catchUpCameOnline",
@@ -79556,7 +79560,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1110
+      "line": 1116
     },
     {
       "id": "users.claimDaemonCommand",
@@ -79589,7 +79593,7 @@
         "apps/server/convex/move-files-lifetime.test.ts"
       ],
       "routes": [],
-      "line": 1119
+      "line": 1125
     },
     {
       "id": "users.claimUsername",
@@ -79613,7 +79617,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1977
+      "line": 1983
     },
     {
       "id": "users.clearPushToken",
@@ -79637,7 +79641,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1547
+      "line": 1553
     },
     {
       "id": "users.countConversationsForPath",
@@ -79661,7 +79665,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 3881
+      "line": 3887
     },
     {
       "id": "users.countConversationsForPathCLI",
@@ -79687,7 +79691,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4664
+      "line": 4670
     },
     {
       "id": "users.daemonHeartbeat",
@@ -79720,7 +79724,7 @@
         "apps/server/convex/peerLinks.test.ts"
       ],
       "routes": [],
-      "line": 546
+      "line": 550
     },
     {
       "id": "users.deleteAccount",
@@ -79742,7 +79746,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 4404
+      "line": 4410
     },
     {
       "id": "users.deleteAgentDefaultParam",
@@ -79766,7 +79770,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4855
+      "line": 4861
     },
     {
       "id": "users.deleteConversationsForPath",
@@ -79792,7 +79796,7 @@
         "apps/server/convex/conversation-row-purge.test.ts"
       ],
       "routes": [],
-      "line": 3984
+      "line": 3990
     },
     {
       "id": "users.deleteConversationsForPathCLI",
@@ -79818,7 +79822,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4678
+      "line": 4684
     },
     {
       "id": "users.getAgentDefaultParams",
@@ -79842,7 +79846,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4811
+      "line": 4817
     },
     {
       "id": "users.getCommandResult",
@@ -79873,7 +79877,7 @@
         "apps/web/components/__tests__/vaultFill.mount.test.tsx"
       ],
       "routes": [],
-      "line": 4965
+      "line": 4971
     },
     {
       "id": "users.getCurrentUser",
@@ -79901,7 +79905,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 220
+      "line": 224
     },
     {
       "id": "users.getCurrentUserProbe",
@@ -79927,7 +79931,7 @@
         "apps/web/hooks/__tests__/inbox-recovery.mount.test.tsx"
       ],
       "routes": [],
-      "line": 272
+      "line": 276
     },
     {
       "id": "users.getCurrentUserV2",
@@ -79951,7 +79955,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 236
+      "line": 240
     },
     {
       "id": "users.getDaemonStatus",
@@ -79975,7 +79979,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1467
+      "line": 1473
     },
     {
       "id": "users.getDirectoryMappingsForCLI",
@@ -80001,7 +80005,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4606
+      "line": 4612
     },
     {
       "id": "users.getDirectoryTeamMappings",
@@ -80023,7 +80027,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 2952
+      "line": 2958
     },
     {
       "id": "users.getMyPendingCommands",
@@ -80052,7 +80056,7 @@
         "apps/server/convex/reservedDevices.test.ts"
       ],
       "routes": [],
-      "line": 4409
+      "line": 4415
     },
     {
       "id": "users.getMySkills",
@@ -80084,7 +80088,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 209
+      "line": 213
     },
     {
       "id": "users.getPendingCommands",
@@ -80112,7 +80116,7 @@
         "apps/server/convex/staff.test.ts"
       ],
       "routes": [],
-      "line": 1507
+      "line": 1513
     },
     {
       "id": "users.getProjectsWithTeamsForCLI",
@@ -80140,7 +80144,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4696
+      "line": 4702
     },
     {
       "id": "users.getPublicActivityHeatmap",
@@ -80164,7 +80168,7 @@
       "reason": "gated on public_profile_enabled and hide_activity",
       "testedBy": [],
       "routes": [],
-      "line": 2094
+      "line": 2100
     },
     {
       "id": "users.getPublicActivityPunchcard",
@@ -80188,7 +80192,7 @@
       "reason": "gated on public_profile_enabled and hide_activity",
       "testedBy": [],
       "routes": [],
-      "line": 2431
+      "line": 2437
     },
     {
       "id": "users.getPublicPinnedSessions",
@@ -80212,7 +80216,7 @@
       "reason": "token authenticated",
       "testedBy": [],
       "routes": [],
-      "line": 2052
+      "line": 2058
     },
     {
       "id": "users.getPublicProfile",
@@ -80236,7 +80240,7 @@
       "reason": "gated on public_profile_enabled",
       "testedBy": [],
       "routes": [],
-      "line": 2015
+      "line": 2021
     },
     {
       "id": "users.getRecentProjectPaths",
@@ -80267,7 +80271,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 4243
+      "line": 4249
     },
     {
       "id": "users.getRecentProjectsWithGitInfo",
@@ -80293,7 +80297,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 3999
+      "line": 4005
     },
     {
       "id": "users.getSuggestedTeamProjects",
@@ -80319,7 +80323,7 @@
       "reason": "authenticated caller, takes ids for teams with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 4048
+      "line": 4054
     },
     {
       "id": "users.getSyncSettings",
@@ -80341,7 +80345,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 2889
+      "line": 2895
     },
     {
       "id": "users.getSyncSettingsForCLI",
@@ -80367,7 +80371,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 2909
+      "line": 2915
     },
     {
       "id": "users.getTeamMembers",
@@ -80393,7 +80397,7 @@
       "reason": "authenticated caller, takes ids for teams with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 2765
+      "line": 2771
     },
     {
       "id": "users.getTeamsForCLI",
@@ -80419,7 +80423,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4563
+      "line": 4569
     },
     {
       "id": "users.getUserAbstractActivity",
@@ -80446,7 +80450,7 @@
       "reason": "authenticated caller, takes ids for users,teams with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 2125
+      "line": 2131
     },
     {
       "id": "users.getUserActivity",
@@ -80474,7 +80478,7 @@
       "reason": "gated on public_profile_enabled and hide_activity",
       "testedBy": [],
       "routes": [],
-      "line": 1774
+      "line": 1780
     },
     {
       "id": "users.getUserActivityHeatmap",
@@ -80501,7 +80505,7 @@
       "reason": "authenticated caller, takes ids for users,teams with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 2344
+      "line": 2350
     },
     {
       "id": "users.getUserActivityPunchcard",
@@ -80532,7 +80536,7 @@
         "apps/server/convex/users.spendAudience.access.test.ts"
       ],
       "routes": [],
-      "line": 2369
+      "line": 2375
     },
     {
       "id": "users.getUserByUsername",
@@ -80563,7 +80567,7 @@
         "apps/server/convex/securityEntrypoints.test.ts"
       ],
       "routes": [],
-      "line": 1734
+      "line": 1740
     },
     {
       "id": "users.getUserDocs",
@@ -80594,7 +80598,7 @@
       "reason": "judged by canAccessDoc",
       "testedBy": [],
       "routes": [],
-      "line": 2511
+      "line": 2517
     },
     {
       "id": "users.getUserProfileFeed",
@@ -80626,7 +80630,7 @@
       "reason": "judged by canAccessDoc, canAccessTask",
       "testedBy": [],
       "routes": [],
-      "line": 2567
+      "line": 2573
     },
     {
       "id": "users.getUserTasks",
@@ -80657,7 +80661,7 @@
       "reason": "judged by canAccessTask",
       "testedBy": [],
       "routes": [],
-      "line": 2464
+      "line": 2470
     },
     {
       "id": "users.githubTokenForCaller",
@@ -80681,7 +80685,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 199
+      "line": 203
     },
     {
       "id": "users.isUsernameAvailable",
@@ -80705,7 +80709,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1959
+      "line": 1965
     },
     {
       "id": "users.listConversationsForPath",
@@ -80731,7 +80735,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 3850
+      "line": 3856
     },
     {
       "id": "users.listUsers",
@@ -80753,7 +80757,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 287
+      "line": 291
     },
     {
       "id": "users.myEmails",
@@ -80777,7 +80781,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 413
+      "line": 417
     },
     {
       "id": "users.removeAlternateEmail",
@@ -80801,7 +80805,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 425
+      "line": 429
     },
     {
       "id": "users.removeDirectoryTeamMapping",
@@ -80825,7 +80829,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 3617
+      "line": 3623
     },
     {
       "id": "users.reportCommandResult",
@@ -80859,7 +80863,7 @@
         "apps/server/convex/sessionDecisions.run.test.ts"
       ],
       "routes": [],
-      "line": 1207
+      "line": 1213
     },
     {
       "id": "users.requestDesktopUpdate",
@@ -80883,7 +80887,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1318
+      "line": 1324
     },
     {
       "id": "users.requestTerminalEndpoints",
@@ -80915,7 +80919,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 1338
+      "line": 1344
     },
     {
       "id": "users.resumeSession",
@@ -80943,7 +80947,7 @@
         "apps/server/convex/fenced-codex-launches.test.ts"
       ],
       "routes": [],
-      "line": 1444
+      "line": 1450
     },
     {
       "id": "users.sendConfigCommand",
@@ -80967,7 +80971,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4883
+      "line": 4889
     },
     {
       "id": "users.sendDaemonCommand",
@@ -80997,7 +81001,7 @@
         "apps/server/convex/staff.test.ts"
       ],
       "routes": [],
-      "line": 1276
+      "line": 1282
     },
     {
       "id": "users.sendDaemonCommandToAll",
@@ -81021,7 +81025,7 @@
         "apps/server/convex/staff.test.ts"
       ],
       "routes": [],
-      "line": 1380
+      "line": 1386
     },
     {
       "id": "users.setPinnedAgents",
@@ -81045,7 +81049,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4796
+      "line": 4802
     },
     {
       "id": "users.setPublicProfileEnabled",
@@ -81069,7 +81073,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1998
+      "line": 2004
     },
     {
       "id": "users.shareImpactForPaths",
@@ -81093,7 +81097,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 3910
+      "line": 3916
     },
     {
       "id": "users.startSession",
@@ -81120,7 +81124,7 @@
         "apps/server/convex/session-create-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 4475
+      "line": 4481
     },
     {
       "id": "users.storePushToken",
@@ -81144,7 +81148,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1559
+      "line": 1565
     },
     {
       "id": "users.storeVoipPushToken",
@@ -81168,7 +81172,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1534
+      "line": 1540
     },
     {
       "id": "users.syncFolder",
@@ -81192,7 +81196,7 @@
         "apps/server/convex/users.syncFolder.test.ts"
       ],
       "routes": [],
-      "line": 2869
+      "line": 2875
     },
     {
       "id": "users.unlinkGitHub",
@@ -81216,7 +81220,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 2808
+      "line": 2814
     },
     {
       "id": "users.updateAgentDefaultParams",
@@ -81243,7 +81247,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4821
+      "line": 4827
     },
     {
       "id": "users.updateDaemonLastSeen",
@@ -81267,7 +81271,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 444
+      "line": 448
     },
     {
       "id": "users.updateDefaultModel",
@@ -81291,7 +81295,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1656
+      "line": 1662
     },
     {
       "id": "users.updateDirectoryMappingForCLI",
@@ -81317,7 +81321,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 4636
+      "line": 4642
     },
     {
       "id": "users.updateDirectoryTeamMapping",
@@ -81346,7 +81350,7 @@
         "apps/web/app/settings/sync/page.mount.test.tsx"
       ],
       "routes": [],
-      "line": 3586
+      "line": 3592
     },
     {
       "id": "users.updateNotificationPreferences",
@@ -81372,7 +81376,7 @@
       "reason": "authenticated caller, takes ids for users with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 1598
+      "line": 1604
     },
     {
       "id": "users.updatePrivacySettings",
@@ -81396,7 +81400,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1681
+      "line": 1687
     },
     {
       "id": "users.updateProfile",
@@ -81422,7 +81426,7 @@
         "apps/server/convex/users.adoptTimezone.test.ts"
       ],
       "routes": [],
-      "line": 294
+      "line": 298
     },
     {
       "id": "users.updateSyncSettings",
@@ -81448,7 +81452,7 @@
         "apps/web/app/settings/sync/page.mount.test.tsx"
       ],
       "routes": [],
-      "line": 2834
+      "line": 2840
     },
     {
       "id": "users.updateSyncSettingsForCLI",
@@ -81474,7 +81478,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 2929
+      "line": 2935
     },
     {
       "id": "userSends.fullText",
@@ -85509,14 +85513,14 @@
     {
       "id": "approvalDecisions.endRun",
       "cells": {
-        "anonymous": "unresolved",
-        "owner": "unresolved",
+        "anonymous": "tested",
+        "owner": "tested",
         "teammate": "unresolved",
         "admin": "unresolved",
         "other_team": "unresolved",
         "revoked_member": "unresolved",
         "share_guest": "n/a",
-        "wrong_table_id": "unresolved",
+        "wrong_table_id": "tested",
         "expired_or_wrong_purpose_token": "n/a",
         "missing_device": "n/a",
         "stale_runner": "n/a"
@@ -85541,14 +85545,14 @@
     {
       "id": "approvalDecisions.registerRun",
       "cells": {
-        "anonymous": "unresolved",
-        "owner": "unresolved",
+        "anonymous": "tested",
+        "owner": "tested",
         "teammate": "unresolved",
         "admin": "unresolved",
         "other_team": "unresolved",
         "revoked_member": "unresolved",
         "share_guest": "n/a",
-        "wrong_table_id": "unresolved",
+        "wrong_table_id": "tested",
         "expired_or_wrong_purpose_token": "n/a",
         "missing_device": "n/a",
         "stale_runner": "n/a"
@@ -114264,13 +114268,10 @@
     "approvalDecisions.decide × admin",
     "approvalDecisions.decide × other_team",
     "approvalDecisions.decide × revoked_member",
-    "approvalDecisions.endRun × anonymous",
-    "approvalDecisions.endRun × owner",
     "approvalDecisions.endRun × teammate",
     "approvalDecisions.endRun × admin",
     "approvalDecisions.endRun × other_team",
     "approvalDecisions.endRun × revoked_member",
-    "approvalDecisions.endRun × wrong_table_id",
     "approvalDecisions.hasOpenCard × anonymous",
     "approvalDecisions.hasOpenCard × owner",
     "approvalDecisions.hasOpenCard × teammate",
@@ -114278,13 +114279,10 @@
     "approvalDecisions.hasOpenCard × other_team",
     "approvalDecisions.hasOpenCard × revoked_member",
     "approvalDecisions.hasOpenCard × wrong_table_id",
-    "approvalDecisions.registerRun × anonymous",
-    "approvalDecisions.registerRun × owner",
     "approvalDecisions.registerRun × teammate",
     "approvalDecisions.registerRun × admin",
     "approvalDecisions.registerRun × other_team",
     "approvalDecisions.registerRun × revoked_member",
-    "approvalDecisions.registerRun × wrong_table_id",
     "approvalDecisions.settledForRuns × anonymous",
     "approvalDecisions.settledForRuns × owner",
     "approvalDecisions.settledForRuns × teammate",
