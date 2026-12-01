@@ -81,7 +81,7 @@ test("A10 approving all submits one answer per open card and skips a settled car
   });
   try {
     const approve = [...web.container.querySelectorAll("button")].find(
-      (button) => button.textContent?.trim() === "Approve all",
+      (button) => button.textContent?.trim().endsWith("Approve all"),
     );
     expect(approve).toBeDefined();
     await act(async () => approve!.click());

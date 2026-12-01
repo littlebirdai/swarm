@@ -17,7 +17,7 @@ const permissionId = "b".repeat(32) as Id<"pending_permissions">;
 const questionCardId = "c".repeat(32) as Id<"pending_permissions">;
 function control(container: HTMLElement, text: string) {
   const button = [...container.querySelectorAll("button")].find(
-    (entry) => entry.textContent?.trim() === text,
+    (entry) => entry.textContent?.trim().replace(/^[1-9]/, "") === text,
   );
   if (!button) throw new Error(`Missing button: ${text}`);
   return button;

@@ -10,6 +10,7 @@
     "test-helpers/**/*.tsx"
   ],
   "files": [
+    "components/__tests__/single-card-triage.mount.test.tsx",
     "hooks/__tests__/access-request-state.mount.test.tsx",
     "hooks/__tests__/heartbeat-wake.mount.test.tsx",
     "hooks/__tests__/handoff-offer.mount.test.tsx",

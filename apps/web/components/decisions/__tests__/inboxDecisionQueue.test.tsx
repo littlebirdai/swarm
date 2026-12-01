@@ -107,6 +107,9 @@ describe("the inbox panel's Decisions section is the stepper's queue", () => {
     ).toEqual(["1", "3", "2"]);
     expect(container.textContent).toContain("Alpha");
     expect(container.textContent).toContain("Beta");
+    const triage = container.querySelector("[data-inbox-triage]");
+    expect(triage?.getAttribute("href")).toBe("/decisions?mode=step");
+    expect(triage?.textContent).toContain("Triage");
   });
 
   test("the row the stepper is on is lit, and it follows a jump to another item", async () => {

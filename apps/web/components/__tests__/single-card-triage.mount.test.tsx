@@ -272,7 +272,11 @@ test("typing in a field, holding a modifier, or an open modal never answers a ca
         <select data-field="select">
           <option>1</option>
         </select>
-        <div data-field="editable" contentEditable suppressContentEditableWarning>
+        <div
+          data-field="editable"
+          contentEditable
+          suppressContentEditableWarning
+        >
           <span data-field="editable-child">note</span>
         </div>
       </>,

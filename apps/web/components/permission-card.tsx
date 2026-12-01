@@ -510,6 +510,7 @@ export function PermissionStackView<PId extends string>({
   const blocked = (row: PermissionViewItem) =>
     inflight.has(row._id) || row.answerer?.can_answer === false;
   const allBlocked = pending.every(blocked);
+  const keyed = numbered && !allBlocked;
   // Modern: the loud ask card with 32px answers (CONV-20); the keys and the writes stay PermissionStack's.
   if (modern)
     return (
@@ -521,7 +522,7 @@ export function PermissionStackView<PId extends string>({
         onAlwaysAllow={onAlwaysAllow}
         onApproveAll={onApproveAll}
         onDenyAll={onDenyAll}
-        numbered={numbered}
+        numbered={keyed}
       />
     );
   const allSameTool = pending.every(
@@ -578,14 +579,14 @@ export function PermissionStackView<PId extends string>({
               disabled={blocked(p)}
               className="inline-flex items-center gap-1 px-2.5 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-green/40 text-sol-green hover:bg-sol-green hover:text-sol-bg transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
-              {numbered && <OptionKeyBadge n={1} />}
+              {keyed && <OptionKeyBadge n={1} />}
               {inflight.has(p._id) ? "..." : "Approve"}
             </button>
             <AlwaysAllowButton
               permission={p}
               onAlwaysAllow={alwaysAllow}
               className="px-2.5"
-              badge={numbered ? 2 : undefined}
+              badge={keyed ? 2 : undefined}
             />
             {!denying && (
               <button
@@ -593,7 +594,7 @@ export function PermissionStackView<PId extends string>({
                 disabled={blocked(p)}
                 className={`inline-flex items-center gap-1 ${DENY_CLASS}`}
               >
-                {numbered && <OptionKeyBadge n={alwaysShown ? 3 : 2} />}
+                {keyed && <OptionKeyBadge n={alwaysShown ? 3 : 2} />}
                 Deny
               </button>
             )}
@@ -645,7 +646,7 @@ export function PermissionStackView<PId extends string>({
             disabled={allBlocked}
             className="inline-flex items-center gap-1 px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-green/40 text-sol-green hover:bg-sol-green hover:text-sol-bg transition-colors"
           >
-            {numbered && <OptionKeyBadge n={1} />}
+            {keyed && <OptionKeyBadge n={1} />}
             Approve all
           </button>
           <button
@@ -653,7 +654,7 @@ export function PermissionStackView<PId extends string>({
             disabled={allBlocked}
             className="inline-flex items-center gap-1 px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-border/40 text-sol-text-dim hover:bg-sol-red hover:text-sol-bg transition-colors"
           >
-            {numbered && <OptionKeyBadge n={2} />}
+            {keyed && <OptionKeyBadge n={2} />}
             Deny all
           </button>
         </div>

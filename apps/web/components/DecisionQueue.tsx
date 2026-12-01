@@ -91,7 +91,7 @@ export function DecisionQueue({
           key={current.conversationId}
           sessionId={current.conversationId}
           isIdle={!!current.session?.is_idle}
-          onSendAndAdvance={onSkip}
+          onSendAndAdvance={stepper.onSkip}
         />
       </div>
     </DecisionStepperContext.Provider>
