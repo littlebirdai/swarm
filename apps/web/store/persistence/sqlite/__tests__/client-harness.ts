@@ -30,18 +30,6 @@ export function removeTempDirs(): void {
 export const delay = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
-export function blockedOwnerSql(principal: string): string {
-  return `
-  CREATE TABLE IF NOT EXISTS migrations (version INTEGER PRIMARY KEY);
-  CREATE TABLE IF NOT EXISTS meta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS collection_rows (collection TEXT NOT NULL, id TEXT NOT NULL, timestamp REAL, value TEXT NOT NULL, PRIMARY KEY (collection, id));
-  CREATE TABLE IF NOT EXISTS conversation_meta (id TEXT NOT NULL PRIMARY KEY, pagination TEXT, latest_timestamp REAL, user_messages TEXT, touched_at INTEGER NOT NULL);
-  CREATE TABLE IF NOT EXISTS message_rows (conversation_id TEXT NOT NULL, message_key TEXT NOT NULL, position REAL NOT NULL, value TEXT NOT NULL, PRIMARY KEY (conversation_id, message_key));
-  INSERT OR IGNORE INTO migrations VALUES (1);
-  INSERT OR REPLACE INTO meta VALUES ('cacheOwner', '${JSON.stringify({ principal, at: 1, reason: "write-failed", blocked: true })}');
-`;
-}
-
 export function storeWithoutEvents(
   initial: CacheEpoch | null = null,
 ): EpochStore {

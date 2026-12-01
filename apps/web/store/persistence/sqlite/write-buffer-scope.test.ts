@@ -14,6 +14,7 @@ import {
   createFakeChannelTransport,
   createFakeEpochStore,
   createFakeJournal,
+  createTestAuth,
   patch,
   waitUntil,
 } from "./__tests__/worker-testkit";
@@ -27,7 +28,11 @@ describe("SQLite window buffer scope", () => {
   test("a buffer written before the first epoch is dropped by a later purge", async () => {
     const dir = tempDir("sqlite-null-key-buffer-");
     const epochStore = createFakeEpochStore();
-    const client = createSqliteWorkerClient(clientOptions(dir, { epochStore }));
+    const journal = createFakeJournal();
+    const auth = createTestAuth("userA");
+    const client = createSqliteWorkerClient(
+      clientOptions(dir, { epochStore, journal, auth }),
+    );
     try {
       const sid = "n".repeat(32);
       client.writePatches([patch("sessions", sid), patch("syncMeta")], {
@@ -36,6 +41,10 @@ describe("SQLite window buffer scope", () => {
       });
       expect(await client.loadCache(["sessions", "syncMeta"])).toBeNull();
       const before = epochStore.read()!;
+      await journal.owner.update(new AbortController().signal, () => ({
+        record: { principal: "userA", accountEpoch: before.accountEpoch + 1 },
+        removeOtherAccounts: true,
+      }));
       epochStore.write({
         ...before,
         accountEpoch: before.accountEpoch + 1,
@@ -124,7 +133,11 @@ describe("SQLite window buffer scope", () => {
   test("a window that leaves its epoch drops the buffer it holds", async () => {
     const dir = tempDir("sqlite-leave-buffer-");
     const epochStore = createFakeEpochStore();
-    const client = createSqliteWorkerClient(clientOptions(dir, { epochStore }));
+    const journal = createFakeJournal();
+    const auth = createTestAuth("userA");
+    const client = createSqliteWorkerClient(
+      clientOptions(dir, { epochStore, journal, auth }),
+    );
     try {
       await client.loadCache(["sessions", "syncMeta"]);
       await waitUntil(() => client.holdsLock(), 1000, "owner holds the lock");
@@ -133,9 +146,11 @@ describe("SQLite window buffer scope", () => {
         [{ _id: "m1", timestamp: 1, content: "Before" }],
         { hasMoreAbove: false },
       );
-      const before = epochStore.read()!;
-      epochStore.write({ ...before, principal: "userB", updatedAt: 2 });
-      await waitUntil(() => !client.holdsLock(), 1000, "window leaves");
+      auth.setPrincipal("userB");
+      await waitUntil(
+        () =>
+          client.currentEpoch()?.principal === "userB" && client.holdsLock(),
+      );
 
       const loaded = await client.loadConversationMessages("conversation");
       expect(loaded?.messages ?? []).toEqual([]);

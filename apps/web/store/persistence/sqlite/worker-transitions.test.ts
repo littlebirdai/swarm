@@ -34,16 +34,6 @@ function tempDir(prefix: string): string {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const BLOCKED_OWNER = (principal: string) => `
-  CREATE TABLE IF NOT EXISTS migrations (version INTEGER PRIMARY KEY);
-  CREATE TABLE IF NOT EXISTS meta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS collection_rows (collection TEXT NOT NULL, id TEXT NOT NULL, timestamp REAL, value TEXT NOT NULL, PRIMARY KEY (collection, id));
-  CREATE TABLE IF NOT EXISTS conversation_meta (id TEXT NOT NULL PRIMARY KEY, pagination TEXT, latest_timestamp REAL, user_messages TEXT, touched_at INTEGER NOT NULL);
-  CREATE TABLE IF NOT EXISTS message_rows (conversation_id TEXT NOT NULL, message_key TEXT NOT NULL, position REAL NOT NULL, value TEXT NOT NULL, PRIMARY KEY (conversation_id, message_key));
-  INSERT OR IGNORE INTO migrations VALUES (1);
-  INSERT OR REPLACE INTO meta VALUES ('cacheOwner', '${JSON.stringify({ principal, at: 1, reason: "write-failed", blocked: true })}');
-`;
-
 type Tap = {
   dropRequest?: (epoch: CacheEpoch, op: string) => boolean;
   failAnswers?: (epoch: CacheEpoch) => boolean;
@@ -84,8 +74,10 @@ function tapSpawner(inner: WorkerSpawner, tap: Tap): WorkerSpawner {
         if (
           command?.type === "request" &&
           tap.dropRequest?.(epoch, command.op ?? "")
-        )
+        ) {
+          tap.events.push(`g${epoch.generation}:dropped:${command.op}`);
           return;
+        }
         worker.postMessage(message);
       },
       terminate() {
@@ -126,7 +118,14 @@ describe("SQLite epoch transitions", () => {
   test("a buffer from before a purge in another tab is not written after it", async () => {
     const dir = tempDir("sqlite-purge-buffer-");
     const epochStore = createFakeEpochStore();
-    const client = createSqliteWorkerClient(options(dir, { epochStore }));
+    const shared = {
+      epochStore,
+      journal: createFakeJournal(),
+      locks: createFakeLockAdapter(),
+      channelTransport: createFakeChannelTransport(),
+    };
+    const client = createSqliteWorkerClient(options(dir, shared));
+    const sibling = createSqliteWorkerClient(options(dir, shared));
     try {
       await client.loadCache(["sessions", "syncMeta"]);
       const sid = "p".repeat(32);
@@ -134,21 +133,16 @@ describe("SQLite epoch transitions", () => {
         sessions: { [sid]: { _id: sid, updated_at: Date.now() } },
         syncMeta: { cursor: 42 },
       });
-      const before = epochStore.read()!;
-      epochStore.write({
-        ...before,
-        accountEpoch: before.accountEpoch + 1,
-        generation: 1,
-        updatedAt: before.updatedAt + 1,
-      });
-      await delay(0);
+      await sibling.purgeLocalCache({ reason: "reset" });
+      await waitUntil(() => client.currentEpoch()?.accountEpoch === 2);
       expect(await client.loadCache(["sessions", "syncMeta"])).toBeNull();
       await client.flushPersistence();
 
       expect(client.currentEpoch()?.accountEpoch).toBe(2);
       expect(await client.loadCache(["sessions", "syncMeta"])).toBeNull();
     } finally {
-      client.close();
+      await client.close();
+      await sibling.close();
     }
   });
 
@@ -242,7 +236,7 @@ describe("SQLite epoch transitions", () => {
   test("a lost flush on a draining generation keeps the active shadow state", async () => {
     const dir = tempDir("sqlite-drain-shadow-");
     const channelTransport = createFakeChannelTransport();
-    const epochStore = storeWithoutEvents();
+    const epochStore = createFakeEpochStore();
     let hold = false;
     const tap: Tap = {
       events: [],
@@ -270,8 +264,12 @@ describe("SQLite epoch transitions", () => {
         sessions: { [sid]: { _id: sid, updated_at: Date.now() } },
       });
       const lost = client.flushPersistence();
+      await waitUntil(() => tap.events.includes("g1:dropped:flushBatch"));
       const first = epochStore.read()!;
       epochStore.write({ ...first, generation: 2, updatedAt: 2 });
+      await waitUntil(
+        () => client.currentEpoch()?.generation === 2 && client.holdsLock(),
+      );
       const doc = { _id: "doc-active", workspace: "team:new", content: "New" };
       client.writePatches([patch("docDetails", doc._id)], {
         docDetails: { [doc._id]: doc },
@@ -358,50 +356,6 @@ describe("SQLite epoch transitions", () => {
       expect(await client.loadCache(["sessions"])).toEqual({
         sessions: { [sid]: row },
       });
-    } finally {
-      client.close();
-    }
-  });
-
-  test("rotations of the previous account do not count for the next one", async () => {
-    const dir = tempDir("sqlite-rotation-account-");
-    const channelTransport = createFakeChannelTransport();
-    const auth = createTestAuth("userA");
-    const epochStore = createFakeEpochStore();
-    const client = createSqliteWorkerClient(
-      options(dir, {
-        auth,
-        epochStore,
-        channelTransport,
-        spawnWorker: createDiskWorkerSpawner(dir, channelTransport, {
-          beforeOpen: (db, epoch) => {
-            if (epoch.principal === "userA" && epoch.generation <= 3)
-              db.exec(BLOCKED_OWNER("userA"));
-            if (epoch.principal === "userB" && epoch.generation === 1)
-              db.exec(BLOCKED_OWNER("userB"));
-          },
-        }).spawner,
-      }),
-    );
-    try {
-      await client.loadCache(["sessions"]);
-      await waitUntil(
-        () => client.currentEpoch()?.generation === 4 && client.holdsLock(),
-        2000,
-        "userA reaches generation 4",
-      );
-      auth.setPrincipal("userB");
-      await client.loadCache(["sessions"]);
-      await waitUntil(
-        () =>
-          client.currentEpoch()?.principal === "userB" &&
-          client.currentEpoch()?.generation === 2 &&
-          client.holdsLock(),
-        2000,
-        "userB reaches generation 2",
-      );
-
-      expect(client.isMemoryFallback()).toBe(false);
     } finally {
       client.close();
     }

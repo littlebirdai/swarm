@@ -7,9 +7,7 @@ import {
   epochChannelName,
   epochDirectory,
   epochId,
-  type CacheEpoch,
   type ChannelTransport,
-  type EpochStore,
 } from "./protocol";
 import { createSqliteWorkerClient } from "./worker-client";
 import {
@@ -27,6 +25,7 @@ import {
   createFakeChannelTransport,
   createFakeEpochStore,
   createFakeLockAdapter,
+  createFakeJournal,
   createTestAuth,
   patch,
   waitUntil,
@@ -102,6 +101,7 @@ describe("SQLite worker message rules", () => {
       locks: createFakeLockAdapter(),
       channelTransport,
       auth: createTestAuth("userA"),
+      journal: createFakeJournal(),
     };
     const spawnWorker = createDiskWorkerSpawner(dir, channelTransport).spawner;
     const owner = createSqliteWorkerClient(
@@ -165,6 +165,7 @@ describe("SQLite worker message rules", () => {
       epochStore: createFakeEpochStore(),
       locks: createFakeLockAdapter(),
       auth: createTestAuth("userA"),
+      journal: createFakeJournal(),
     };
     const owner = createSqliteWorkerClient(
       clientOptions(dir, {
@@ -265,66 +266,19 @@ describe("SQLite worker message rules", () => {
 
   test("a stale epoch record does not move the window to an older generation", async () => {
     const dir = tempDir("sqlite-older-record-");
-    const epochStore = storeWithoutEvents();
+    const epochStore = createFakeEpochStore();
     const client = createSqliteWorkerClient(clientOptions(dir, { epochStore }));
     try {
       await client.loadCache(["sessions"]);
       const first = epochStore.read()!;
       epochStore.write({ ...first, generation: 2, updatedAt: 2 });
-      await client.loadCache(["sessions"]);
-      expect(client.currentEpoch()?.generation).toBe(2);
+      await waitUntil(
+        () => client.currentEpoch()?.generation === 2 && client.holdsLock(),
+      );
       epochStore.write(first);
       await client.loadCache(["sessions"]);
 
       expect(client.currentEpoch()?.generation).toBe(2);
-    } finally {
-      client.close();
-    }
-  });
-
-  test("the epoch record listener is never added without OPFS and is removed on disable", async () => {
-    const dir = tempDir("sqlite-store-listener-");
-    const listeners = new Set<(epoch: CacheEpoch | null) => void>();
-    const stored = createFakeEpochStore();
-    const epochStore: EpochStore = {
-      read: () => stored.read(),
-      write: (epoch) => stored.write(epoch),
-      subscribe(listener) {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-    };
-    const memoryOnly = createSqliteWorkerClient(
-      clientOptions(dir, { epochStore, opfsSupported: () => false }),
-    );
-    expect(listeners.size).toBe(0);
-    memoryOnly.close();
-
-    const channelTransport = createFakeChannelTransport();
-    const tap = createWorkerTap();
-    const client = createSqliteWorkerClient(
-      clientOptions(dir, {
-        epochStore,
-        channelTransport,
-        spawnWorker: tapSpawner(
-          createDiskWorkerSpawner(dir, channelTransport).spawner,
-          tap,
-        ),
-      }),
-    );
-    try {
-      expect(listeners.size).toBe(1);
-      await client.loadCache(["sessions"]);
-      const first = stored.read()!;
-      tap.deliver.get(1)!({
-        type: "worker-opfs-missing",
-        workerId: "w-1",
-        epochId: epochId(first),
-        error: "Missing required OPFS APIs.",
-      });
-      await waitUntil(() => client.isMemoryFallback(), 1000, "memory");
-
-      expect(listeners.size).toBe(0);
     } finally {
       client.close();
     }

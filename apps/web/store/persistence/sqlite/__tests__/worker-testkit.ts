@@ -2,7 +2,7 @@ import type { OwnerRecord } from "../epoch-ownership";
 import { prepareCopiedDatabase, UnreadableCopy } from "../opfs-copy";
 import type { SqliteOwnerCommand } from "../protocol";
 import { Database } from "bun:sqlite";
-import type { AuthTokenState } from "@platform/auth/web";
+import type { AuthPrincipalChange, AuthTokenState } from "@platform/auth/web";
 import type { Patch } from "mutative";
 import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -388,15 +388,29 @@ export function createTestAuth(initialPrincipal: string | null = "userA") {
   let principal: string | null = initialPrincipal;
   let tokenState: AuthTokenState = initialPrincipal ? "named" : "absent";
   let authEpoch = 0;
+  const listeners = new Set<(change: AuthPrincipalChange) => void>();
   return {
     current: () => principal,
     resolve: async () => principal,
     tokenState: () => tokenState,
     epoch: () => authEpoch,
+    subscribe(listener: (change: AuthPrincipalChange) => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     setPrincipal(next: string | null, nextState?: AuthTokenState) {
+      const previous = principal;
       principal = next;
       tokenState = nextState ?? (next ? "named" : "absent");
-      authEpoch++;
+      if (previous !== next) {
+        const change = {
+          previous,
+          next,
+          source: "sibling",
+          epoch: ++authEpoch,
+        } as const;
+        for (const listener of listeners) listener(change);
+      }
     },
   };
 }

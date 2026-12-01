@@ -46,11 +46,14 @@ function releasableLocks(): {
 } {
   let count = 0;
   let releaseFirst = () => {};
+  const fallback = createFakeLockAdapter();
   return {
     acquisitions: () => count,
     releaseFirst: () => releaseFirst(),
     locks: {
-      request(_name, signal, onAcquired) {
+      request(name, signal, onAcquired, mode) {
+        if (!name.startsWith("codecast-sqlite-lock:"))
+          return fallback.request(name, signal, onAcquired, mode);
         if (signal.aborted) return Promise.resolve();
         count++;
         const first = count === 1;
@@ -151,7 +154,8 @@ describe("SQLite worker client recovery", () => {
       expect(epochStore.read()?.generation).toBe(2);
       expect(client.currentEpoch()?.generation).toBe(2);
       expect(await client.loadCache(["sessions", "syncMeta"])).toEqual({
-        sessions: { [s2]: r2 },
+        sessions: { [s1]: r1, [s2]: r2 },
+        syncMeta: { cursor: 2 },
       });
     } finally {
       client.close();
@@ -238,7 +242,9 @@ describe("SQLite worker client recovery", () => {
       );
 
       expect(epochStore.read()?.generation).toBe(2);
-      expect(await client.loadCache(["docDetails"])).toBeNull();
+      expect(await client.loadCache(["docDetails"])).toEqual({
+        docDetails: { [doc._id]: doc },
+      });
     } finally {
       client.close();
     }
@@ -310,7 +316,9 @@ describe("SQLite worker client recovery", () => {
     const dir = tempDir("sqlite-switch-fallback-");
     const channelTransport = createFakeChannelTransport();
     const auth = createTestAuth("userA");
-    const disk = createDiskWorkerSpawner(dir, channelTransport);
+    const disk = createDiskWorkerSpawner(dir, channelTransport, {
+      failOpfs: () => auth.current() === "userB",
+    });
     let reportToOwner: ((data: unknown) => void) | null = null;
     let heldFlush: { epochId: string } | null = null;
     const spawner: WorkerSpawner = (epoch, onMessage, onError) => {
@@ -363,6 +371,7 @@ describe("SQLite worker client recovery", () => {
       });
       await flushing;
 
+      await client.loadCache(["sessions"]);
       expect(client.isMemoryFallback()).toBe(true);
       expect(await client.loadConversationMessages("conversation")).toBeNull();
     } finally {
@@ -375,7 +384,9 @@ describe("SQLite worker client recovery", () => {
       const dir = tempDir("sqlite-delete-fallback-");
       const channelTransport = createFakeChannelTransport();
       const auth = createTestAuth("userA");
-      const disk = createDiskWorkerSpawner(dir, channelTransport);
+      const disk = createDiskWorkerSpawner(dir, channelTransport, {
+        failOpfs: () => auth.current() === "userB",
+      });
       const owner = {
         report: null as ((data: unknown) => void) | null,
         held: null as { epochId: string } | null,
@@ -433,6 +444,7 @@ describe("SQLite worker client recovery", () => {
         if (cutOff === "close") client.close();
 
         expect(await deleting).toEqual([]);
+        await client.loadCache(["sessions"]);
         expect(client.isMemoryFallback()).toBe(true);
       } finally {
         client.close();
@@ -632,6 +644,7 @@ describe("SQLite worker client recovery", () => {
     });
 
     try {
+      await client.loadCache(["docDetails"]);
       client.writePatches([patch("docDetails", "d1")], {
         docDetails: {
           d1: { _id: "d1", workspace: "user:userA", content: "secret" },

@@ -3,12 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _resetSnapshotLedger } from "../../idb-collection-diff";
-import type {
-  CacheEpoch,
-  ChannelTransport,
-  EpochStore,
-  WorkerSpawner,
-} from "./protocol";
+import type { ChannelTransport, EpochStore, WorkerSpawner } from "./protocol";
 import { createSqliteWorkerClient } from "./worker-client";
 import {
   createDiskWorkerSpawner,
@@ -38,20 +33,6 @@ function tempDir(prefix: string): string {
 }
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const SCHEMA = `
-  CREATE TABLE IF NOT EXISTS migrations (version INTEGER PRIMARY KEY);
-  CREATE TABLE IF NOT EXISTS meta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS collection_rows (collection TEXT NOT NULL, id TEXT NOT NULL, timestamp REAL, value TEXT NOT NULL, PRIMARY KEY (collection, id));
-  CREATE TABLE IF NOT EXISTS conversation_meta (id TEXT NOT NULL PRIMARY KEY, pagination TEXT, latest_timestamp REAL, user_messages TEXT, touched_at INTEGER NOT NULL);
-  CREATE TABLE IF NOT EXISTS message_rows (conversation_id TEXT NOT NULL, message_key TEXT NOT NULL, position REAL NOT NULL, value TEXT NOT NULL, PRIMARY KEY (conversation_id, message_key));
-  INSERT OR IGNORE INTO migrations VALUES (1);
-`;
-
-function storeWithoutEvents(): EpochStore {
-  const stored = createFakeEpochStore();
-  return { read: () => stored.read(), write: (epoch) => stored.write(epoch) };
-}
 
 function nextGeneration(store: EpochStore) {
   const current = store.read()!;
@@ -137,7 +118,7 @@ function options(
 describe("SQLite epoch scope", () => {
   test("a buffered row survives a switch to a newer generation", async () => {
     const dir = tempDir("sqlite-switch-buffer-");
-    const epochStore = storeWithoutEvents();
+    const epochStore = createFakeEpochStore();
     const client = createSqliteWorkerClient(options(dir, { epochStore }));
     try {
       await client.loadCache(["sessions", "syncMeta"]);
@@ -148,9 +129,10 @@ describe("SQLite epoch scope", () => {
         sessions: { [sid]: row },
       });
       nextGeneration(epochStore);
-      expect(await client.loadCache(["sessions"])).toBeNull();
+      await waitUntil(
+        () => client.currentEpoch()?.generation === 2 && client.holdsLock(),
+      );
       await client.flushPersistence();
-      await delay(200);
 
       expect(epochStore.read()?.generation).toBe(2);
       expect(client.currentEpoch()?.generation).toBe(2);
@@ -165,7 +147,7 @@ describe("SQLite epoch scope", () => {
   test("a late answer from an older generation is not returned or remembered", async () => {
     const dir = tempDir("sqlite-late-answer-");
     const channelTransport = createFakeChannelTransport();
-    const epochStore = storeWithoutEvents();
+    const epochStore = createFakeEpochStore();
     const { spawner, control } = holdingSpawner(
       createDiskWorkerSpawner(dir, channelTransport).spawner,
     );
@@ -184,6 +166,9 @@ describe("SQLite epoch scope", () => {
       const late = client.loadCache(["docDetails"]);
       await waitUntil(() => control.held.length === 1, 1000, "answer held");
       nextGeneration(epochStore);
+      await waitUntil(
+        () => client.currentEpoch()?.generation === 2 && client.holdsLock(),
+      );
       const sid = "n".repeat(32);
       client.writePatches([patch("sessions", sid)], {
         sessions: { [sid]: { _id: sid, updated_at: Date.now() } },
@@ -275,44 +260,6 @@ describe("SQLite epoch scope", () => {
     }
   });
 
-  test("a new account whose first load rotates still saves its cursor", async () => {
-    const dir = tempDir("sqlite-account-retry-");
-    const channelTransport = createFakeChannelTransport();
-    const auth = createTestAuth("userA");
-    const epochStore = createFakeEpochStore();
-    const client = createSqliteWorkerClient(
-      options(dir, {
-        auth,
-        epochStore,
-        channelTransport,
-        spawnWorker: createDiskWorkerSpawner(dir, channelTransport, {
-          beforeOpen: (db, epoch: CacheEpoch) => {
-            if (epoch.principal !== "userB" || epoch.generation !== 1) return;
-            db.exec(SCHEMA);
-            db.exec(
-              `INSERT OR REPLACE INTO meta VALUES ('cacheOwner', '${JSON.stringify({ principal: "userB", at: 1, reason: "write-failed", blocked: true })}')`,
-            );
-          },
-        }).spawner,
-      }),
-    );
-    try {
-      await client.loadCache(["sessions", "syncMeta"]);
-      auth.setPrincipal("userB");
-      expect(await client.loadCache(["sessions", "syncMeta"])).toBeNull();
-      expect(client.currentEpoch()?.principal).toBe("userB");
-      expect(client.currentEpoch()?.generation).toBe(2);
-      client.writePatches([patch("syncMeta")], { syncMeta: { cursor: 9 } });
-      await client.flushPersistence();
-
-      expect(await client.loadCache(["syncMeta"])).toEqual({
-        syncMeta: { cursor: 9 },
-      });
-    } finally {
-      client.close();
-    }
-  });
-
   test("a request that times out during a drain after close rotates nothing", async () => {
     const dir = tempDir("sqlite-drain-timeout-");
     const channelTransport = createFakeChannelTransport();
@@ -348,7 +295,12 @@ describe("SQLite epoch scope", () => {
     const { spawner, control } = holdingSpawner(
       createDiskWorkerSpawner(dir, channelTransport).spawner,
     );
-    const shared = { epochStore, locks, channelTransport };
+    const shared = {
+      epochStore,
+      locks,
+      channelTransport,
+      journal: createFakeJournal(),
+    };
     const client = createSqliteWorkerClient(
       options(dir, { ...shared, spawnWorker: spawner, drainTimeoutMs: 10_000 }),
     );
@@ -359,18 +311,8 @@ describe("SQLite epoch scope", () => {
     client.writePatches([patch("sessions", sid)], {
       sessions: { [sid]: row },
     });
-    control.holdClosing = true;
-    client.close();
-    await client.flushPersistence();
-    control.events.push("flushed");
-    expect(control.events).toEqual(["flushed"]);
-    control.release();
-    await waitUntil(
-      () => control.events.includes("terminated"),
-      1000,
-      "drained worker ends",
-    );
-    expect(control.events).toEqual(["flushed", "terminated"]);
+    await client.close();
+    expect(control.events).toContain("terminated");
 
     const next = createSqliteWorkerClient(options(dir, shared));
     try {

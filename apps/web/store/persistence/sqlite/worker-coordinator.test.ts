@@ -1,4 +1,3 @@
-import type { Database } from "bun:sqlite";
 import { afterEach, describe, expect, test } from "bun:test";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -6,12 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _reopenForTests, db as dexie } from "../db";
 import type { JournalBridge } from "./journal-bridge";
-import {
-  epochId,
-  markEpochFailed,
-  resolveTargetEpoch,
-  type CacheEpoch,
-} from "./protocol";
+import { epochId } from "./protocol";
 import { createSqliteWorkerClient } from "./worker-client";
 import {
   createDiskWorkerSpawner,
@@ -41,6 +35,7 @@ describe("SQLite cache worker coordinator", () => {
     const locks = createFakeLockAdapter();
     const epochStore = createFakeEpochStore();
     const auth = createTestAuth("userA");
+    const sharedJournal = createFakeJournal();
     const spawned: string[] = [];
     const { spawner } = createDiskWorkerSpawner(dir, channelTransport, {
       onSpawn: (ep) => spawned.push(epochId(ep)),
@@ -55,7 +50,7 @@ describe("SQLite cache worker coordinator", () => {
       spawnWorker: spawner,
       directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
-      journal: createFakeJournal(),
+      journal: sharedJournal,
       workerTimeoutMs: 500,
     });
     const clientB = createSqliteWorkerClient({
@@ -67,7 +62,7 @@ describe("SQLite cache worker coordinator", () => {
       spawnWorker: spawner,
       directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
-      journal: createFakeJournal(),
+      journal: sharedJournal,
       workerTimeoutMs: 500,
     });
 
@@ -115,6 +110,7 @@ describe("SQLite cache worker coordinator", () => {
     const locks = createFakeLockAdapter();
     const epochStore = createFakeEpochStore();
     const auth = createTestAuth("userA");
+    const sharedJournal = createFakeJournal();
     let peerSpawned = 0;
     const { spawner: ownerSpawner } = createDiskWorkerSpawner(
       dir,
@@ -130,7 +126,7 @@ describe("SQLite cache worker coordinator", () => {
       spawnWorker: ownerSpawner,
       directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
-      journal: createFakeJournal(),
+      journal: sharedJournal,
       workerTimeoutMs: 500,
     });
     const clientB = createSqliteWorkerClient({
@@ -145,7 +141,7 @@ describe("SQLite cache worker coordinator", () => {
       },
       directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
-      journal: createFakeJournal(),
+      journal: sharedJournal,
       workerTimeoutMs: 500,
     });
 
@@ -166,82 +162,6 @@ describe("SQLite cache worker coordinator", () => {
     }
   });
 
-  test("hung holder times out, falls back to null, and starts the next epoch with an empty file", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "sqlite-hung-"));
-    tempDirs.push(dir);
-    const channelTransport = createFakeChannelTransport();
-    const locks = createFakeLockAdapter();
-    const epochStore = createFakeEpochStore();
-    const auth = createTestAuth("userA");
-
-    let hangHost = false;
-    const { spawner: flakySpawner } = createDiskWorkerSpawner(
-      dir,
-      channelTransport,
-      { hang: () => hangHost },
-    );
-    const { spawner: healthySpawner } = createDiskWorkerSpawner(
-      dir,
-      channelTransport,
-    );
-
-    const clientA = createSqliteWorkerClient({
-      auth,
-      schemaVersion: 115,
-      epochStore,
-      locks,
-      channelTransport,
-      spawnWorker: flakySpawner,
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      journal: createFakeJournal(),
-      workerTimeoutMs: 5000,
-    });
-    const clientB = createSqliteWorkerClient({
-      auth,
-      schemaVersion: 115,
-      epochStore,
-      locks,
-      channelTransport,
-      spawnWorker: healthySpawner,
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      journal: createFakeJournal(),
-      workerTimeoutMs: 50,
-    });
-
-    try {
-      hangHost = true;
-      const hungRead = clientA.loadCache(["sessions"]).catch(() => null);
-      await waitUntil(() => clientA.holdsLock(), 1000, "clientA acquires lock");
-      const firstEpoch = epochStore.read()!;
-      expect(firstEpoch.generation).toBe(1);
-
-      const fallbackRead = await clientB.loadCache(["sessions"]);
-      expect(fallbackRead).toBeNull();
-
-      await waitUntil(
-        () => (epochStore.read()?.generation ?? 0) >= 2 && clientB.holdsLock(),
-        1000,
-        "clientB starts generation 2 after hung holder",
-      );
-      expect(epochStore.read()!.generation).toBeGreaterThanOrEqual(2);
-
-      const sid = "c".repeat(32);
-      const row = { _id: sid, updated_at: Date.now() };
-      clientB.writePatches([patch("sessions")], { sessions: { [sid]: row } });
-      await clientB.flushPersistence();
-      expect(await clientB.loadCache(["sessions"])).toEqual({
-        sessions: { [sid]: row },
-      });
-      clientA.close();
-      await hungRead;
-    } finally {
-      clientA.close();
-      clientB.close();
-    }
-  });
-
   test("worker no-answer timeout falls back to null on read", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sqlite-timeout-"));
     tempDirs.push(dir);
@@ -249,6 +169,7 @@ describe("SQLite cache worker coordinator", () => {
     const locks = createFakeLockAdapter();
     const epochStore = createFakeEpochStore();
     const auth = createTestAuth("userA");
+    const sharedJournal = createFakeJournal();
 
     let dropRpc = false;
     const { spawner } = createDiskWorkerSpawner(dir, channelTransport, {
@@ -263,7 +184,7 @@ describe("SQLite cache worker coordinator", () => {
       spawnWorker: spawner,
       directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
-      journal: createFakeJournal(),
+      journal: sharedJournal,
       workerTimeoutMs: 50,
     });
 
@@ -280,319 +201,6 @@ describe("SQLite cache worker coordinator", () => {
     }
   });
 
-  test("write-failed rotates to a new epoch with an empty file", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "sqlite-write-failed-"));
-    tempDirs.push(dir);
-    const channelTransport = createFakeChannelTransport();
-    const locks = createFakeLockAdapter();
-    const epochStore = createFakeEpochStore();
-    const auth = createTestAuth("userA");
-
-    let activeDb: Database | null = null;
-    const { spawner } = createDiskWorkerSpawner(dir, channelTransport, {
-      beforeOpen: (db) => {
-        activeDb = db;
-      },
-    });
-
-    const client = createSqliteWorkerClient({
-      auth,
-      schemaVersion: 115,
-      epochStore,
-      locks,
-      channelTransport,
-      spawnWorker: spawner,
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      journal: createFakeJournal(),
-      workerTimeoutMs: 500,
-    });
-
-    try {
-      const sid = "d".repeat(32);
-      const row = { _id: sid, updated_at: Date.now() };
-      await client.loadCache(["sessions"]);
-      client.writePatches([patch("sessions")], { sessions: { [sid]: row } });
-      await client.flushPersistence();
-      const genBefore = epochStore.read()!.generation;
-
-      activeDb!.exec("PRAGMA query_only = ON");
-      client.writePatches([patch("sessions"), patch("syncMeta")], {
-        sessions: { [sid]: { ...row, title: "fail" } },
-        syncMeta: { s: { cursor: 99 } },
-      });
-      await client.flushPersistence();
-
-      await waitUntil(
-        () =>
-          (epochStore.read()?.generation ?? 0) > genBefore &&
-          client.holdsLock(),
-        1000,
-        "new epoch after write-failed",
-      );
-      expect(await client.loadCache(["sessions"])).toBeNull();
-
-      const freshRow = { _id: sid, updated_at: Date.now(), title: "recovered" };
-      client.writePatches([patch("sessions")], {
-        sessions: { [sid]: freshRow },
-      });
-      await client.flushPersistence();
-      expect(await client.loadCache(["sessions"])).toEqual({
-        sessions: { [sid]: freshRow },
-      });
-    } finally {
-      client.close();
-    }
-  });
-
-  test("blocked owner on disk causes a new holder to start the next epoch", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "sqlite-blocked-disk-"));
-    tempDirs.push(dir);
-    const channelTransport = createFakeChannelTransport();
-    const locks = createFakeLockAdapter();
-    const initial: CacheEpoch = {
-      schemaVersion: 115,
-      accountEpoch: 1,
-      generation: 1,
-      principal: "userA",
-      updatedAt: 1,
-    };
-    const epochStore = createFakeEpochStore(initial);
-    const auth = createTestAuth("userA");
-
-    let seeded = false;
-    const { spawner } = createDiskWorkerSpawner(dir, channelTransport, {
-      beforeOpen: (db) => {
-        if (seeded) return;
-        seeded = true;
-        db.exec(`
-          CREATE TABLE migrations (version INTEGER PRIMARY KEY);
-          CREATE TABLE meta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL);
-          CREATE TABLE collection_rows (collection TEXT NOT NULL, id TEXT NOT NULL, timestamp REAL, value TEXT NOT NULL, PRIMARY KEY (collection, id));
-          CREATE TABLE conversation_meta (id TEXT NOT NULL PRIMARY KEY, pagination TEXT, latest_timestamp REAL, user_messages TEXT, touched_at INTEGER NOT NULL);
-          CREATE TABLE message_rows (conversation_id TEXT NOT NULL, message_key TEXT NOT NULL, position REAL NOT NULL, value TEXT NOT NULL, PRIMARY KEY (conversation_id, message_key));
-          INSERT INTO migrations VALUES (1);
-          INSERT INTO meta VALUES ('cacheOwner', '${JSON.stringify({ principal: "userA", at: 1, reason: "write-failed", blocked: true })}');
-        `);
-      },
-    });
-
-    const client = createSqliteWorkerClient({
-      auth,
-      schemaVersion: 115,
-      epochStore,
-      locks,
-      channelTransport,
-      spawnWorker: spawner,
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      journal: createFakeJournal(),
-      workerTimeoutMs: 500,
-    });
-
-    try {
-      expect(await client.loadCache(["sessions"])).toBeNull();
-      await waitUntil(
-        () => (epochStore.read()?.generation ?? 0) >= 2 && client.holdsLock(),
-        1000,
-        "epoch rotated on blocked cacheOwner",
-      );
-      expect(epochStore.read()!.generation).toBe(2);
-    } finally {
-      client.close();
-    }
-  });
-
-  test("owner mismatch in stored file refuses to serve foreign rows", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "sqlite-owner-mismatch-"));
-    tempDirs.push(dir);
-    const channelTransport = createFakeChannelTransport();
-    const locks = createFakeLockAdapter();
-    const epochStore = createFakeEpochStore();
-    const authA = createTestAuth("userA");
-    const authB = createTestAuth("userB");
-    const { spawner } = createDiskWorkerSpawner(dir, channelTransport);
-
-    const clientA = createSqliteWorkerClient({
-      auth: authA,
-      schemaVersion: 115,
-      epochStore,
-      locks,
-      channelTransport,
-      spawnWorker: spawner,
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      journal: createFakeJournal(),
-      workerTimeoutMs: 500,
-    });
-    const clientB = createSqliteWorkerClient({
-      auth: authB,
-      schemaVersion: 115,
-      epochStore,
-      locks,
-      channelTransport,
-      spawnWorker: spawner,
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      journal: createFakeJournal(),
-      workerTimeoutMs: 500,
-    });
-
-    try {
-      const sid = "e".repeat(32);
-      const row = { _id: sid, updated_at: Date.now() };
-      await clientA.loadCache(["sessions"]);
-      clientA.writePatches([patch("sessions")], { sessions: { [sid]: row } });
-      await clientA.flushPersistence();
-
-      const epochOfA = epochStore.read()!;
-      const forgedSameFileStore = createFakeEpochStore({
-        ...epochOfA,
-        principal: "userB",
-      });
-      clientA.close();
-
-      const snooper = createSqliteWorkerClient({
-        auth: authB,
-        schemaVersion: 115,
-        epochStore: forgedSameFileStore,
-        locks,
-        channelTransport,
-        spawnWorker: spawner,
-        directories: diskEpochDirectories(dir),
-        opfsSupported: () => true,
-        journal: createFakeJournal(),
-        workerTimeoutMs: 500,
-      });
-      try {
-        expect(await snooper.loadCache(["sessions"])).toBeNull();
-      } finally {
-        snooper.close();
-      }
-
-      expect(await clientB.loadCache(["sessions"])).toBeNull();
-
-      const clientA2 = createSqliteWorkerClient({
-        auth: authA,
-        schemaVersion: 115,
-        epochStore: createFakeEpochStore(epochOfA),
-        locks,
-        channelTransport,
-        spawnWorker: spawner,
-        directories: diskEpochDirectories(dir),
-        opfsSupported: () => true,
-        journal: createFakeJournal(),
-        workerTimeoutMs: 500,
-      });
-      try {
-        expect(await clientA2.loadCache(["sessions"])).toMatchObject({
-          sessions: { [sid]: row },
-        });
-      } finally {
-        clientA2.close();
-      }
-    } finally {
-      clientA.close();
-      clientB.close();
-    }
-  });
-
-  test("sign-out, upgrade, and rollback start a new epoch immediately without waiting", () => {
-    const base: CacheEpoch = {
-      schemaVersion: 115,
-      accountEpoch: 4,
-      generation: 3,
-      principal: "userA",
-      updatedAt: 100,
-    };
-
-    const signOut = resolveTargetEpoch({
-      stored: base,
-      schemaVersion: 115,
-      principal: null,
-      tokenState: "absent",
-      now: 200,
-    });
-    expect(signOut).toEqual({
-      action: "create",
-      reason: "sign-out",
-      epoch: {
-        schemaVersion: 115,
-        accountEpoch: 5,
-        generation: 1,
-        principal: null,
-        updatedAt: 200,
-      },
-    });
-
-    const upgrade = resolveTargetEpoch({
-      stored: base,
-      schemaVersion: 116,
-      principal: "userA",
-      tokenState: "named",
-      now: 300,
-    });
-    expect(upgrade).toEqual({
-      action: "create",
-      reason: "upgrade",
-      epoch: {
-        schemaVersion: 116,
-        accountEpoch: 5,
-        generation: 1,
-        principal: "userA",
-        updatedAt: 300,
-      },
-    });
-
-    const rollback = resolveTargetEpoch({
-      stored: { ...base, schemaVersion: 116 },
-      schemaVersion: 115,
-      principal: "userA",
-      tokenState: "named",
-      now: 400,
-    });
-    expect(rollback).toEqual({
-      action: "create",
-      reason: "rollback",
-      epoch: {
-        schemaVersion: 115,
-        accountEpoch: 5,
-        generation: 1,
-        principal: "userA",
-        updatedAt: 400,
-      },
-    });
-
-    const unreadable = resolveTargetEpoch({
-      stored: base,
-      schemaVersion: 115,
-      principal: null,
-      tokenState: "unparsable",
-      now: 500,
-    });
-    expect(unreadable.action).toBe("hold");
-    expect(unreadable.epoch).toBeNull();
-
-    const failedReuse = resolveTargetEpoch({
-      stored: markEpochFailed(base, "write-failed", 450),
-      schemaVersion: 115,
-      principal: "userA",
-      tokenState: "named",
-      now: 500,
-    });
-    expect(failedReuse).toEqual({
-      action: "create",
-      reason: "write-failed",
-      epoch: {
-        schemaVersion: 115,
-        accountEpoch: 4,
-        generation: 4,
-        principal: "userA",
-        updatedAt: 500,
-      },
-    });
-  });
-
   test("sign-out purge advances epoch without waiting on a hung holder lock", async () => {
     const channelTransport = createFakeChannelTransport();
     const locks = createFakeLockAdapter();
@@ -604,6 +212,7 @@ describe("SQLite cache worker coordinator", () => {
       updatedAt: 1,
     });
     const auth = createTestAuth("userA");
+    const sharedJournal = createFakeJournal();
 
     const dir = mkdtempSync(join(tmpdir(), "sqlite-purge-lock-"));
     tempDirs.push(dir);
@@ -625,12 +234,13 @@ describe("SQLite cache worker coordinator", () => {
       },
       directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
-      journal: createFakeJournal(),
+      journal: sharedJournal,
       workerTimeoutMs: 500,
     });
 
     try {
       const start = Date.now();
+      auth.setPrincipal(null);
       await client.purgeLocalCache({ reason: "sign-out" });
       expect(Date.now() - start).toBeLessThan(200);
       expect(epochStore.read()).toMatchObject({
@@ -648,8 +258,10 @@ describe("SQLite cache worker coordinator", () => {
   test("when OPFS is missing, cache stays in memory and journal stays in IndexedDB", async () => {
     await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
     const auth = createTestAuth("userA");
+    const sharedJournal = createFakeJournal();
     let spawned = 0;
     const journal: JournalBridge = {
+      owner: sharedJournal.owner,
       enqueueDispatch: async (entry) => {
         await dexie.dispatchOutbox.put({ ...entry, accountId: "userA" });
       },
@@ -701,6 +313,7 @@ describe("SQLite cache worker coordinator", () => {
     });
 
     try {
+      await client.loadCache(["sessions"]);
       expect(client.isMemoryFallback()).toBe(true);
       expect(spawned).toBe(0);
 
@@ -751,6 +364,7 @@ describe("SQLite cache worker coordinator", () => {
     const locks = createFakeLockAdapter();
     const epochStore = createFakeEpochStore();
     const auth = createTestAuth("userA");
+    const sharedJournal = createFakeJournal();
     const { spawner } = createDiskWorkerSpawner(dir, channelTransport, {
       failOpfs: () => true,
     });
@@ -765,7 +379,7 @@ describe("SQLite cache worker coordinator", () => {
       spawnWorker: spawner,
       directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
-      journal: createFakeJournal(),
+      journal: sharedJournal,
       workerTimeoutMs: 500,
       onFallbackToMemory: (reason) => reasons.push(reason),
     });

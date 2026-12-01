@@ -120,11 +120,11 @@ export function createSqliteWorkerClient(
   let activeFlushBatch: PendingWriteBatch | null = null;
   let flushPendingAfterWrite = false;
   let purgeCount = 0;
+  let closeDrain: Promise<void> | undefined;
   let clientState: ClientState = initialClientState(true);
   const dispatchClient = (event: ClientEvent) => {
     clientState = transitionClient(clientState, event);
   };
-
   const stillCurrent = (authEpoch: number, principal: string | null) =>
     !isClientClosed(clientState) &&
     authEpoch === auth.epoch() &&
@@ -137,14 +137,12 @@ export function createSqliteWorkerClient(
       docDetailWorkspaces.set(id, typeof ws === "string" ? ws : undefined);
     }
   };
-
   const resetShadowState = () => {
     knownIds.clear();
     lastPersistedRows.clear();
     lastPersistedMeta.clear();
     docDetailWorkspaces.clear();
   };
-
   const clearPendingBatch = () => {
     if (flushTimer) {
       clearTimeout(flushTimer);
@@ -157,7 +155,6 @@ export function createSqliteWorkerClient(
     inFlightWrites.add(promise);
     void promise.finally(() => inFlightWrites.delete(promise));
   };
-
   const handleWorkerError = (epoch: CacheEpoch, error: unknown) => {
     if (
       error instanceof WorkerRpcError &&
@@ -170,7 +167,6 @@ export function createSqliteWorkerClient(
       connection.handleEpochFailure(epoch);
     }
   };
-
   const rotateAfterLostWrite = (epoch: CacheEpoch, principal: string) => {
     const active = connection.activeEpoch();
     if (
@@ -181,7 +177,6 @@ export function createSqliteWorkerClient(
       return;
     connection.handleEpochFailure(epoch);
   };
-
   const writeBatchToMemory = (batch: PendingWriteBatch) => {
     if (
       !isClientMemoryFallback(clientState) ||
@@ -192,28 +187,29 @@ export function createSqliteWorkerClient(
       return;
     replayBatchToMemory(memory, batch);
   };
-
   const flushBatchNow = async (closingEpoch?: CacheEpoch): Promise<void> => {
     if (flushTimer) {
       clearTimeout(flushTimer);
       flushTimer = null;
     }
     const principal = auth.current();
-    if (
-      isClientClosed(clientState) ||
-      isClientMemoryFallback(clientState) ||
-      principal === null
-    ) {
+    if (isClientClosed(clientState) && !closingEpoch) return;
+    if (isClientMemoryFallback(clientState) || principal === null) {
       buffer.clear();
       dispatchClient({ type: "buffer-cleared" });
       return Promise.resolve();
     }
-    if (activeWrite && !closingEpoch) {
+    if (activeWrite) {
       flushPendingAfterWrite = true;
-      return activeWrite.then(() => flushBatchNow());
+      return activeWrite.then(() => flushBatchNow(closingEpoch));
     }
     const epoch = closingEpoch ?? (await connection.ensureActiveEpoch());
-    if (!epoch || auth.current() !== principal) return;
+    if (
+      !epoch ||
+      auth.current() !== principal ||
+      (closingEpoch && !sameEpoch(connection.activeEpoch(), epoch))
+    )
+      return;
     const batch = buffer.take();
     if (!batch || batch.principal !== principal) {
       dispatchClient({ type: "buffer-cleared" });
@@ -275,7 +271,6 @@ export function createSqliteWorkerClient(
     trackWrite(promise);
     return promise;
   };
-
   const cacheAuth = browserCacheAuth(auth);
   const connection = createWorkerConnection({
     clientId: createId(),
@@ -333,7 +328,6 @@ export function createSqliteWorkerClient(
     auth,
     isOpen: () => !isClientClosed(clientState),
   });
-
   const scheduleFlush = () => {
     dispatchClient({ type: "buffer-write" });
     if (!flushTimer) {
@@ -519,6 +513,7 @@ export function createSqliteWorkerClient(
     },
 
     async flushPersistence() {
+      await closeDrain;
       await flushBatchNow();
       while (inFlightWrites.size > 0) {
         await Promise.all([...inFlightWrites]);
@@ -783,14 +778,17 @@ export function createSqliteWorkerClient(
     },
 
     close() {
-      if (isClientClosed(clientState)) return;
+      if (isClientClosed(clientState)) return closeDrain;
       unbindWindowFlush();
-      const closing = connection.close();
+      closeDrain = connection.close();
       dispatchClient({ type: "close" });
-      clearPendingBatch();
-      resetShadowState();
-      hydratedEpoch = null;
-      return closing;
+      const clear = () => {
+        clearPendingBatch();
+        resetShadowState();
+        hydratedEpoch = null;
+      };
+      if (closeDrain) return (closeDrain = closeDrain.finally(clear));
+      clear();
     },
 
     currentEpoch: () => connection.currentEpoch(),

@@ -67,7 +67,7 @@ export function transitionClient(
   }
 
   if (event.type === "recover-sqlite") {
-    if (state.kind === "memory-fallback" && state.reason === "rotation-limit") {
+    if (state.kind === "memory-fallback") {
       return { kind: "sqlite", hydrating: state.hydrating, flush: "idle" };
     }
     return state;
