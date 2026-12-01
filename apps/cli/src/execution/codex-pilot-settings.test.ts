@@ -3,7 +3,11 @@ import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
 import type { ClaimGrant } from "@codecast/edge-client";
 import { RELAY_SESSION_LIVENESS_CAPABILITY } from "@codecast/edge-contract";
 import { pollUntil } from "../test-helpers/pollUntil.js";
-import { startOwnedRelayContact } from "./codex-pilot-settings.js";
+import {
+  checkpointOf,
+  codexOwnedProfile,
+  startOwnedRelayContact,
+} from "./codex-pilot-settings.js";
 
 const claim: ClaimGrant = {
   v: 1,
@@ -22,8 +26,7 @@ const binding: ReadyBinding = {
   actualAgent: "codex",
   transport: "app-server",
   runtimeId: "thread-1",
-  handle:
-    'owned-codex:{"threadId":"thread-1","sandbox":"read-only","approvalPolicy":"on-request"}',
+  handle: 'owned-codex:{"threadId":"thread-1"}',
   ownerDeviceId: "machine-1",
   daemonBootId: "boot-1",
   operationId: "op-1",
@@ -166,4 +169,73 @@ test("an owned Codex run publishes relay session liveness with no setting", asyn
     controller.abort();
     await relay?.running.catch(() => {});
   }
+});
+
+test("L2 starts and reopens Codex with untrusted approvals and a read-only sandbox", async () => {
+  const profile = codexOwnedProfile({
+    command: () => ["codex"] as const,
+    codexAccount: () => ({ agent: "codex", home: "/fixture-codex" }),
+    permissions: () => ({
+      sandbox: "workspace-write",
+      approvalPolicy: "on-request",
+    }),
+    instructions: async () => undefined,
+  });
+  let openedOptions: unknown;
+  const started = await profile.start(
+    {
+      operationId: "op-1",
+      ownerDeviceId: "machine-1",
+      daemonBootId: "boot-1",
+      protocolVersion: 1,
+      requiredCapabilities: [],
+      configuration: { revision: 1 },
+      trigger: "start-session",
+      target: {
+        conversationId: "conv-1",
+        epoch: 1,
+        requestedAgent: "codex",
+        transport: "app-server",
+        projectPath: "/repo",
+        isolation: { sandbox: "workspace-write" },
+      },
+    },
+    async (spec) => {
+      openedOptions = spec.options;
+      return { getCheckpoint: () => "thread-never" } as never;
+    },
+  );
+  expect(openedOptions).toMatchObject({
+    sandbox: "read-only",
+    approvalPolicy: "untrusted",
+  });
+  const savedBinding: ReadyBinding = {
+    ...binding,
+    runtimeId: "thread-never",
+    handle:
+      started.result.state === "started" ? started.result.handle.handle : "",
+  };
+  expect(checkpointOf(savedBinding)).toEqual({ threadId: "thread-never" });
+  const reopened = await profile.reopen(savedBinding, {
+    ownerDeviceId: "machine-1",
+    daemonBootId: "boot-2",
+    protocolVersion: 1,
+    requiredCapabilities: [],
+    configuration: { revision: 1 },
+    trigger: "recovery",
+    target: {
+      conversationId: "conv-1",
+      epoch: 1,
+      requestedAgent: "codex",
+      transport: "app-server",
+      projectPath: "/repo",
+      isolation: {
+        sandbox: "danger-full-access",
+      },
+    },
+  });
+  expect(reopened.options).toMatchObject({
+    sandbox: "read-only",
+    approvalPolicy: "untrusted",
+  });
 });

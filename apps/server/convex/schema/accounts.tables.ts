@@ -1,6 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { cloudSessionSyncFields } from "../deviceSettingsShared";
+import { ownerApprovalPolicyValidator } from "../lib/approval-policy.validators";
 
 export const accountTables = {
   users: defineTable({
@@ -71,6 +72,8 @@ export const accountTables = {
     // a file any /model one-shot can rewrite — never decides. Set from the
     // model picker's "Set as default"; validated against findModelOption.
     default_models: v.optional(v.record(v.string(), v.string())),
+    approval_policy: v.optional(ownerApprovalPolicyValidator),
+    approval_policy_version: v.optional(v.number()),
     // The agent clients this user's pickers show (registry ids). Absent means
     // the registry default (pinnedAgentIds in agent-clients/src/agentClients).
     pinned_agents: v.optional(v.array(v.string())),
@@ -192,20 +195,6 @@ export const accountTables = {
     // and the reconciler mode kill switch ("off" | "dry" | "on").
     capability_revision: v.optional(v.number()),
     capabilities_mode: v.optional(v.string()),
-    agent_permission_modes: v.optional(
-      v.object({
-        claude: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-        codex: v.optional(
-          v.union(
-            v.literal("default"),
-            v.literal("full_auto"),
-            v.literal("bypass"),
-          ),
-        ),
-        gemini: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-        muse: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-      }),
-    ),
     agent_default_params: v.optional(
       v.object({
         claude: v.optional(v.record(v.string(), v.string())),

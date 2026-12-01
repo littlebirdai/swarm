@@ -1610,24 +1610,4 @@ describe("hook path off the loop: async readers and the persist chain", () => {
       "if (!deferred) persistHookStatus(sessionId, data);",
     );
   });
-
-  test("a permission record is created only if the session still says permission_blocked after the tail read", () => {
-    const src = fs.readFileSync(
-      path.join(path.dirname(new URL(import.meta.url).pathname), "daemon.ts"),
-      "utf8",
-    );
-    const handle = functionBlock(src, "handleStatusData", {
-      from: src.indexOf("async function main("),
-    }).text;
-    const read = handle.indexOf(
-      "extractPendingToolUseFromTranscriptAsync(transcriptPath",
-    );
-    const gate = handle.indexOf(
-      'lastHookStatus.get(sessionId)?.status !== "permission_blocked"',
-    );
-    const create = handle.indexOf("Creating permission record");
-    expect(read).toBeGreaterThan(0);
-    expect(gate).toBeGreaterThan(read);
-    expect(create).toBeGreaterThan(gate);
-  });
 });

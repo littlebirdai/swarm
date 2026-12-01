@@ -31,6 +31,7 @@ const row = (
     tool_name: tool,
     arguments_preview: preview,
     status,
+    kind: "permission",
     created_at: 1,
     conversation_id: "c1",
   }) as any;
@@ -47,30 +48,24 @@ describe("PermissionStackView", () => {
     ],
   };
   for (const [name, list] of Object.entries(cases)) {
-    for (const allowAll of [false, true]) {
-      test(`the container renders exactly the view (${name}${allowAll ? ", allow all" : ""})`, () => {
-        const container = renderToStaticMarkup(
-          <ConvexProvider client={heroConvexStub}>
-            <PermissionStack
-              permissions={list}
-              onAllowAll={allowAll ? noop : undefined}
-            />
-          </ConvexProvider>,
-        );
-        const view = renderToStaticMarkup(
-          <PermissionStackView
-            pending={list.filter((p: any) => p.status === "pending")}
-            inflight={new Set()}
-            onApprove={noop}
-            onDeny={noop}
-            onApproveAll={noop}
-            onDenyAll={noop}
-            onAllowAll={allowAll ? noop : undefined}
-          />,
-        );
-        expect(container).toBe(view);
-      });
-    }
+    test(`the container renders exactly the view (${name})`, () => {
+      const container = renderToStaticMarkup(
+        <ConvexProvider client={heroConvexStub}>
+          <PermissionStack permissions={list} />
+        </ConvexProvider>,
+      );
+      const view = renderToStaticMarkup(
+        <PermissionStackView
+          pending={list.filter((p: any) => p.status === "pending")}
+          inflight={new Set()}
+          onApprove={noop}
+          onDeny={noop}
+          onApproveAll={noop}
+          onDenyAll={noop}
+        />,
+      );
+      expect(container).toBe(view);
+    });
   }
 
   test("an in-flight row shows the ellipsis and disables its buttons", () => {

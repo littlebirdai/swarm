@@ -16,7 +16,7 @@ import { boot, machine } from "../test-helpers/run-lease.testkit";
 
 installEdgePromptTestClock();
 
-test("listExecutionWork wakes with pendingPromptAnswerId on answerPrompt and clears it on commands.result", async () => {
+test("listExecutionWork wakes with pendingPromptAnswerId on an accepted answer and clears it on commands.result", async () => {
   const f = await edgePromptFixture("permission");
   await registerFixtureBoot(f.t, {
     owner_device_id: machine,
@@ -37,7 +37,7 @@ test("listExecutionWork wakes with pendingPromptAnswerId on answerPrompt and cle
   expect(before).toHaveLength(1);
   expect(before[0]?.pendingPromptAnswerId).toBeUndefined();
 
-  const commandId = await f.answer({ behavior: "allow" });
+  const commandId = await f.answer({ type: "allow" });
   const afterAnswer = await fixtureExecutionWork(f.t, workArgs);
   expect(afterAnswer).toHaveLength(1);
   expect(afterAnswer[0]?.pendingPromptAnswerId).toBe(String(commandId));

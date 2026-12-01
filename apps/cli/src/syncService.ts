@@ -10,11 +10,8 @@ import {
   WriteBudgetBackoff,
   isWriteBudgetRefusal,
 } from "./writeBudgetBackoff.js";
-import type { PermissionSource } from "./permissionHandler.js";
-import type { PermissionRuleRequest } from "@codecast/policy/permissionRules";
 // The rule engine is 25 KB the command tree never runs; the two calls that
 // bound a rule request load it on first use.
-const ruleBounds = () => import("@codecast/policy/permissionRules");
 import { recoveringWebSocket } from "@codecast/network";
 import { readFile, stat } from "node:fs/promises";
 import * as os from "node:os";
@@ -3036,79 +3033,7 @@ export class SyncService {
     }
   }
 
-  async createPermissionRequest(
-    params: {
-      conversation_id: string;
-      session_id: string;
-      fenced_prompt_id?: string;
-      fenced_prompt_turn_id?: string;
-      tool_name: string;
-      arguments_preview: string;
-      suggestions?: unknown[];
-      rule_request?: PermissionRuleRequest;
-    } & PermissionSource,
-  ): Promise<string> {
-    return this.guarded(async () => {
-      const base = {
-        conversation_id: params.conversation_id,
-        session_id: params.session_id,
-        ...(params.fenced_prompt_id !== undefined && {
-          fenced_prompt_id: params.fenced_prompt_id,
-          fenced_prompt_turn_id: params.fenced_prompt_turn_id,
-        }),
-        tool_name: params.tool_name,
-        arguments_preview: params.arguments_preview,
-        api_token: this.apiToken,
-      };
-      const create = (args: Record<string, unknown>) =>
-        this.mutate("permissions:createPermissionRequest" as any, args);
-      const bounded =
-        params.rule_request &&
-        (await ruleBounds()).boundedRuleRequest(params.rule_request);
-      const extras = {
-        ...(params.suggestions?.length && { suggestions: params.suggestions }),
-        ...(params.subagent_type && { subagent_type: params.subagent_type }),
-        ...(params.subagent_conversation_id && {
-          subagent_conversation_id: params.subagent_conversation_id,
-        }),
-        ...(params.safety_check && { safety_check: true }),
-        ...(params.intent && { intent: params.intent }),
-        ...(params.removals?.length && { removals: params.removals }),
-        ...(bounded && { rule_request: bounded }),
-      };
-      if (Object.keys(extras).length === 0)
-        return (await create(base)) as string;
-      try {
-        return (await create({ ...base, ...extras })) as string;
-      } catch (err) {
-        // A server older than this CLI refuses the fields and the whole call;
-        // the card still works without the "Always allow" rules and the source.
-        if (!argumentValidationProblem(err)) throw err;
-        return (await create(base)) as string;
-      }
-    });
-  }
-
-  /** How codecast's rules settle a call before a card (permissionRules.check).
-   *  Throws when the server cannot answer, which the caller reads as "ask". */
-  async checkPermission(
-    conversationId: string,
-    request: PermissionRuleRequest,
-  ): Promise<{
-    action: "allow" | "deny" | "ask";
-    reason?: "rule" | "unattended";
-    message?: string;
-  }> {
-    const { boundedRuleRequest } = await ruleBounds();
-    return this.guarded(
-      async () =>
-        (await this.client.query("permissionRules:check" as any, {
-          conversation_id: conversationId,
-          request: boundedRuleRequest(request),
-          api_token: this.apiToken,
-        })) as any,
-    );
-  }
+  getApiToken = () => this.apiToken;
 
   async cancelPermissionRequest(permissionId: string): Promise<boolean> {
     return this.guarded(async () => {
@@ -3120,47 +3045,6 @@ export class SyncService {
         },
       );
       return Boolean(ok);
-    });
-  }
-
-  async cancelPendingPermissions(
-    sessionId: string,
-    createdBefore?: number,
-  ): Promise<number> {
-    return this.guarded(async () => {
-      const cancelled = await this.mutate(
-        "permissions:cancelPendingPermissions" as any,
-        {
-          session_id: sessionId,
-          ...(createdBefore !== undefined && { created_before: createdBefore }),
-          api_token: this.apiToken,
-        },
-      );
-      return Number(cancelled) || 0;
-    });
-  }
-
-  async getPermissionDecision(
-    sessionId: string,
-    permissionId?: string,
-  ): Promise<{
-    _id: string;
-    status: "approved" | "denied" | "cancelled";
-    resolved_at?: number;
-    tool_name: string;
-    deny_message?: string;
-    remember?: boolean;
-  } | null> {
-    return this.guarded(async () => {
-      const decision = await this.client.query(
-        "permissions:getPermissionDecision" as any,
-        {
-          session_id: sessionId,
-          ...(permissionId ? { permission_id: permissionId } : {}),
-          api_token: this.apiToken,
-        },
-      );
-      return decision as any;
     });
   }
 

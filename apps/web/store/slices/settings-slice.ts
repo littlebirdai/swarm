@@ -192,12 +192,6 @@ export type SettingsSliceActions = {
     muted_members?: string[];
     machine_wide_presence?: boolean;
   }) => void;
-  setAgentPermissionModes: (modes: {
-    claude?: string;
-    codex?: string;
-    gemini?: string;
-    muse?: string;
-  }) => void;
   setAgentDefaultParams: (
     agent: string,
     params: Record<string, string>,
@@ -626,14 +620,6 @@ export function createSettingsSlice(): SettingsSlice {
     ) {
       if (!this.currentUser) return;
       mergeNotificationSettingsPatch(this.currentUser as any, patch);
-    }),
-
-    setAgentPermissionModes: action(function (
-      this: SettingsDraft,
-      modes: Record<string, any>,
-    ) {
-      if (!this.currentUser) return;
-      (this.currentUser as any).agent_permission_modes = { ...modes };
     }),
 
     setAgentDefaultParams: action(function (

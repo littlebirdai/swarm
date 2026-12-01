@@ -289,9 +289,6 @@ export async function suggestFromTeammate(
   });
 }
 
-// `answers`: who presses the real card, refused as a proposer. Questions are
-// answered by the runner and the primary owner (their answer is a message);
-// permission prompts by the runner alone (permissions.updatePermissionStatus).
 async function proposerContext(
   ctx: Ctx,
   userId: Id<"users">,

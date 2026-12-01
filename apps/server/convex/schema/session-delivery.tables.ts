@@ -1,3 +1,4 @@
+import { approvalLaunch } from "../lib/approval-run.validators";
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
@@ -353,14 +354,6 @@ export const sessionDeliveryTables = {
                 v.literal("danger-full-access"),
               ),
             ),
-            approval_policy: v.optional(
-              v.union(
-                v.literal("untrusted"),
-                v.literal("on-failure"),
-                v.literal("on-request"),
-                v.literal("never"),
-              ),
-            ),
             isolated: v.optional(v.boolean()),
             worktree_name: v.optional(v.string()),
             cc_account: v.optional(v.string()),
@@ -492,6 +485,7 @@ export const sessionDeliveryTables = {
   // Ready-only fields are optional in storage and validated as a complete set
   // by executionBindings.publishReadyBinding before state becomes `ready`.
   execution_bindings: defineTable({
+    launch: v.optional(approvalLaunch),
     conversation_id: v.id("conversations"),
     epoch: v.number(),
     owner_user_id: v.id("users"),
@@ -525,14 +519,6 @@ export const sessionDeliveryTables = {
             v.literal("read-only"),
             v.literal("workspace-write"),
             v.literal("danger-full-access"),
-          ),
-        ),
-        approval_policy: v.optional(
-          v.union(
-            v.literal("untrusted"),
-            v.literal("on-failure"),
-            v.literal("on-request"),
-            v.literal("never"),
           ),
         ),
         isolated: v.optional(v.boolean()),
@@ -712,6 +698,7 @@ export const sessionDeliveryTables = {
               kind: v.union(v.literal("question"), v.literal("permission")),
               tool_call_id: v.optional(v.string()),
               routine_question: v.optional(v.literal(true)),
+              permanent_option_ids: v.optional(v.array(v.string())),
               questions: v.optional(
                 v.array(v.object({ id: v.string(), is_secret: v.boolean() })),
               ),

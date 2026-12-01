@@ -1,3 +1,4 @@
+import { approvalToolFence } from "../launchCommand.js";
 import { chooseClaudeBackend, sdkBackendRefusal } from "../claudeSdk/select.js";
 import { type AgentClientId } from "@codecast/agent-clients/agentClients";
 import { type StableLaunchPrefs } from "@codecast/snippets/stableContext";
@@ -10,7 +11,7 @@ import { hasTmux } from "../tmux.js";
 import { TMUX_SIZE_ARGS } from "../terminal/daemon-bridge.js";
 import { recordStableContext } from "../stableContext.js";
 import { claudeProjectDirName } from "../projectPathResolver.js";
-import { codexPermissionsFromArgs } from "../launchCommand.js";
+import { codexApprovalSettings } from "../codexTurnRecovery.js";
 import { type Config } from "../config/types.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 import type { ModelOption } from "@codecast/agent-clients/modelOptions";
@@ -33,6 +34,7 @@ export async function launchSession(
     | "setTmuxSessionOption"
     | "stampCodexPaneAccount"
     | "startClaudeSdkSession"
+    | "startGrokDirectSession"
     | "startCodexThreadThenRecordStableContext"
     | "startedSessionTmux"
     | "syncServiceRef"
@@ -61,6 +63,7 @@ export async function launchSession(
   stableEnvVars: Record<string, string>,
   launchToken: string,
   requestedAccount: string | undefined,
+  commandPrefix: string,
   cmdText: string,
   tmuxSession: string,
   launchedAccount: string | undefined,
@@ -79,6 +82,7 @@ export async function launchSession(
     setTmuxSessionOption,
     stampCodexPaneAccount,
     startClaudeSdkSession,
+    startGrokDirectSession,
     startCodexThreadThenRecordStableContext,
     startedSessionTmux,
     tmuxExec,
@@ -89,7 +93,7 @@ export async function launchSession(
   } = daemon;
 
   let codexThreadId: string | null = null;
-  const codexPermissions = codexPermissionsFromArgs(binaryArgs);
+  const codexPermissions = codexApprovalSettings;
   const codexApprovalPolicy = codexPermissions.approvalPolicy;
   const activeCodexAppServer =
     agentType === "codex"
@@ -140,9 +144,8 @@ export async function launchSession(
         `[codex-app-server] pre-created thread ${codexThreadId.slice(0, 8)} (approvalPolicy=${codexApprovalPolicy})`,
       );
     } catch (err) {
-      log(
-        `[codex-app-server] thread pre-create failed, falling back: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      commandOutcome.error = err instanceof Error ? err.message : String(err);
+      return;
     }
   }
 
@@ -203,6 +206,32 @@ export async function launchSession(
     return;
   }
 
+  if (agentType === "grok") {
+    if (!conversationId) {
+      commandOutcome.error = "The approval policy needs a conversation.";
+      return;
+    }
+    try {
+      const sessionId = await startGrokDirectSession({
+        conversationId,
+        sessionId: expectedSessionId ?? crypto.randomUUID(),
+        cwd,
+        resume: expectedSessionId !== undefined,
+        args: binaryArgs,
+        unattended: parsed.unattended === true,
+      });
+      commandOutcome.result = JSON.stringify({
+        sdk_session: sessionId,
+        agent_type: agentType,
+        project_path: cwd,
+      });
+    } catch (error) {
+      commandOutcome.error =
+        error instanceof Error ? error.message : String(error);
+    }
+    return;
+  }
+
   // A Claude session on the SDK backend runs in a host process instead of
   // a pane. Everything above (cwd, worktree, launch argv, account, stable
   // context, launch token) is the same launch; only the transport differs.
@@ -233,6 +262,7 @@ export async function launchSession(
           binary,
           binaryArgs,
           definition: requestedDefinition,
+          unattended: parsed.unattended === true,
           portIndex: worktreeResult?.portIndex,
           stableEnvVars,
           launchToken,
@@ -274,6 +304,33 @@ export async function launchSession(
     commandOutcome.error = "tmux is not installed";
     return;
   }
+
+  const sync = daemon.syncServiceRef;
+  if (!sync) {
+    commandOutcome.error =
+      "Start the codecast daemon first; the approval policy needs it.";
+    return;
+  }
+  const { prepareTerminalApproval } =
+    await import("../execution/approval-launch.js");
+  const approval = await prepareTerminalApproval(sync, {
+    agent: agentType,
+    cwd,
+    providerSession:
+      assignedClaudeSessionId ?? expectedSessionId ?? crypto.randomUUID(),
+    conversationId,
+    parentConversationId:
+      typeof parsed.parent_conversation_id === "string"
+        ? parsed.parent_conversation_id
+        : undefined,
+    unattended: parsed.unattended === true,
+    toolFence: approvalToolFence(requestedDefinition?.tools),
+  });
+  conversationId = approval.conversationId;
+  const approvedArgs = approval.approvalFlags
+    ? ` ${approval.approvalFlags}`
+    : "";
+  cmdText = `${commandPrefix}${approval.approvalEnv} ${cmdText}${approvedArgs}`;
 
   // A message already waiting for this conversation (a spawn's brief)
   // rides the launch command as claude's prompt argument. Pasted into
@@ -418,6 +475,8 @@ export async function launchSession(
       }
     }
   } catch (spawnErr) {
+    approval.hook?.close();
+    await approval.end().catch(logConvexFailure);
     commandOutcome.error = `Failed to start session: ${spawnErr instanceof Error ? spawnErr.message : String(spawnErr)}`;
     log(`[REMOTE] start_session error: ${commandOutcome.error}`);
   }

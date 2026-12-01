@@ -191,28 +191,22 @@ test.skipIf(!binary)(
       await stop();
 
       await boot();
-      const resumed = await server!.threadResume(
-        codexResumeParams(saved, "never"),
-      );
-      expect(resumed.sandbox).toEqual(started.sandbox);
+      const resumed = await server!.threadResume(codexResumeParams(saved));
+      expect(resumed.sandbox.type).toBe("readOnly");
       await turn(saved.threadId);
-      await checkAccess(resumed.sandbox, true);
+      await checkAccess(resumed.sandbox, false);
       const contexts = readFileSync(resumed.thread.path!, "utf8")
         .trim()
         .split("\n")
         .map((line) => JSON.parse(line))
         .filter((row) => row.type === "turn_context");
       expect(contexts.length).toBeGreaterThanOrEqual(2);
-      for (const context of contexts)
-        expect(context.payload.sandbox_policy.type).toBe("danger-full-access");
+      expect(contexts.at(-1).payload.sandbox_policy.type).toBe("read-only");
       await stop();
 
       await boot();
       const legacy = await server!.threadResume(
-        codexResumeParams(
-          { threadId: saved.threadId, cwd, updatedAt: 1 },
-          "never",
-        ),
+        codexResumeParams({ threadId: saved.threadId, cwd, updatedAt: 1 }),
       );
       expect(legacy.sandbox.type).toBe("readOnly");
       await checkAccess(legacy.sandbox, false);
@@ -220,7 +214,7 @@ test.skipIf(!binary)(
 
       await boot();
       const invalidated = await server!.threadResume(
-        codexResumeParams({ ...saved, sandboxPolicy: null }, "never"),
+        codexResumeParams({ ...saved, sandboxPolicy: null }),
       );
       expect(invalidated.sandbox.type).toBe("readOnly");
       await checkAccess(invalidated.sandbox, false);

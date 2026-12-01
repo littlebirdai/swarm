@@ -25,6 +25,7 @@ if (process.argv.includes("--version")) {
 }
 
 const directory = process.argv[2]!;
+let hooksChecks = 0;
 let threadId = "codex-fixture-thread";
 let turnId = "";
 let turns = 0;
@@ -88,6 +89,40 @@ inbox.on("line", (line) => {
     case "initialized":
       writeFileSync(join(directory, "initialized"), "");
       return;
+    case "hooks/list": {
+      const foreign = hooksChecks++ > 0 && process.env.FIXTURE_FOREIGN_HOOK;
+      send({
+        id,
+        result: {
+          data: params.cwds.map((cwd: string) => ({
+            cwd,
+            hooks: foreign
+              ? [
+                  {
+                    key: "/user/hooks.json:permission_request:0:0",
+                    eventName: "permissionRequest",
+                    sourcePath: "/user/hooks.json",
+                    trustStatus: "untrusted",
+                    enabled: false,
+                  },
+                ]
+              : process.argv.some((argument) => argument.startsWith("hooks="))
+                ? [
+                    {
+                      key: "/<session-flags>/config.toml:pre_tool_use:0:0",
+                      eventName: "preToolUse",
+                      sourcePath: "/<session-flags>/config.toml",
+                      trustStatus: "trusted",
+                      enabled: true,
+                    },
+                  ]
+                : [],
+            errors: [],
+          })),
+        },
+      });
+      return;
+    }
     case "thread/start":
     case "thread/resume": {
       const resumeTurn =

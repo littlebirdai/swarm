@@ -28,7 +28,7 @@ createInterface({input:process.stdin}).on('line', line => {
   const r=JSON.parse(line);
   if(r.method==='initialize') send({id:r.id,result:{}});
   if(r.method==='thread/resume') {
-    if(r.params.sandbox!=='danger-full-access') send({id:r.id,error:{message:'sandbox changed across restart'}});
+    if(r.params.sandbox!=='read-only') send({id:r.id,error:{message:'sandbox was not clamped on restart'}});
     else send({id:r.id,result:{thread:{id:'thread',status:{type:'idle'},turns:[{id:'turn',status:'interrupted',items:[]}]},cwd:${JSON.stringify(dir)},model:'test'}});
   }
   if(r.method==='turn/start') {
@@ -85,9 +85,7 @@ createInterface({input:process.stdin}).on('line', line => {
     saved = JSON.parse(readFileSync(state, "utf8"));
     expect(saved.activeTurnId).toBe("turn");
     const replacement = await boot();
-    const response = await replacement.threadResume(
-      codexResumeParams(saved, "never"),
-    );
+    const response = await replacement.threadResume(codexResumeParams(saved));
     const complete = once(replacement, "turnCompleted");
     await recoverCodexTurn({
       record: saved,

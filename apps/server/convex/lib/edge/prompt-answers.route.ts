@@ -8,16 +8,9 @@ import {
 } from "@codecast/edge-contract";
 import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
-import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
-import { checkConversationAccess } from "../../privacy";
-import {
-  acceptsRoutineAnswer,
-  currentPromptBinding,
-  promptAnswerer,
-  promptAuthority,
-} from "./prompt-authority.rules";
+import { currentPromptBinding } from "./prompt-authority.rules";
 import { isFreshTurnProjection, ownedRun } from "./runLease";
 
 type PromptPosition = {
@@ -109,148 +102,36 @@ async function openPrompt(
     : null;
 }
 
-function recordedAnswer(ctx: Reader, position: PromptPosition) {
-  const { conversation_id, run, lease_id, turn_id, prompt_id } = position;
-  return ctx.db
-    .query("edge_prompt_answers")
-    .withIndex("by_conversation_prompt", (q) =>
-      q
-        .eq("conversation_id", conversation_id)
-        .eq("run", run)
-        .eq("lease_id", lease_id)
-        .eq("turn_id", turn_id)
-        .eq("prompt_id", prompt_id),
-    )
-    .first();
-}
-
-type Opened = NonNullable<Awaited<ReturnType<typeof openPromptTurn>>>;
-
-async function promptAccess(ctx: Reader, opened: Opened, promptId: string) {
-  const authority = await promptAuthority(ctx, opened);
-  const prompt = opened.turn.prompt_details?.find(
-    ({ prompt_id }) => prompt_id === promptId,
-  );
-  return {
-    answerer: authority
-      ? promptAnswerer(authority, prompt)
-      : opened.conversation.user_id,
-    accepts: (answer: Doc<"edge_prompt_answers">["answer"]) =>
-      !authority || acceptsRoutineAnswer(prompt, answer),
-  };
-}
-
-export async function promptAddress(
-  ctx: Reader,
-  target: PromptTarget,
-  actor: Id<"users">,
-) {
-  const opened = await openPrompt(ctx, target);
-  if (
-    !opened ||
-    (await promptAccess(ctx, opened, target.prompt_id)).answerer !== actor
-  )
-    return null;
-  const position = { ...target, lease_id: opened.lease._id };
-  return (await recordedAnswer(ctx, position)) ? null : position;
-}
-
-function answererName(
-  ctx: Reader,
-  names: Map<Id<"users">, Promise<string | undefined>>,
-  id: Id<"users">,
-) {
-  const name =
-    names.get(id) ??
-    ctx.db.get(id).then((user) => user?.name?.trim() || undefined);
-  names.set(id, name);
-  return name;
-}
-
-export async function answerablePromptAddresses(
+export async function observedFencedTurn(
   ctx: Reader,
   conversationId: Id<"conversations">,
   actor: Id<"users"> | null,
-  maySteer: boolean,
 ) {
-  if (!actor) return { prompts: [], turn: null };
+  if (!actor) return null;
   const conversation = await ctx.db.get(conversationId);
-  if (conversation?.execution_protocol_state !== "fenced")
-    return { prompts: [], turn: null };
-  const opened = await openPromptTurn(ctx, conversation);
-  if (!opened) return { prompts: [], turn: null };
-  const authority = await promptAuthority(ctx, opened);
   if (
-    conversation.user_id !== actor &&
-    (!authority ||
-      (await checkConversationAccess(ctx, actor, conversation)) === "denied")
+    conversation?.user_id !== actor ||
+    conversation.execution_protocol_state !== "fenced"
   )
-    return { prompts: [], turn: null };
-  const {
-    binding,
-    lease,
-    turn,
-    admitting,
-    projectionVersion,
-    lease_remaining_ms,
-  } = opened;
-  const conversation_id = conversation._id;
-  const candidates = (turn.prompt_details ?? []).filter(
-    ({ kind, prompt_id, questions }) =>
-      turn.prompt_ids.includes(prompt_id) &&
-      (kind === "permission" || questions !== undefined),
-  );
-  const names = new Map<Id<"users">, Promise<string | undefined>>();
-  const addresses = await Promise.all(
-    candidates.map(async (prompt) => {
-      const position = {
-        conversation_id,
-        run: binding.epoch,
-        lease_id: lease._id,
-        turn_id: turn.id,
-        prompt_id: prompt.prompt_id,
-      };
-      if (await recordedAnswer(ctx, position)) return null;
-      const user = authority ? promptAnswerer(authority, prompt) : undefined;
-      const answerer =
-        user && authority
-          ? {
-              can_answer: user === actor,
-              name:
-                (await answererName(ctx, names, user)) ??
-                (user === authority.owner ? "Session owner" : "Baton holder"),
-            }
-          : undefined;
-      return {
-        ...position,
-        _id: JSON.stringify([lease._id, turn.id, prompt.prompt_id]),
-        kind: prompt.kind,
-        ...(prompt.tool_call_id ? { tool_call_id: prompt.tool_call_id } : {}),
-        questions: prompt.questions ?? [],
-        ...(answerer && { answerer }),
-      };
-    }),
-  );
-  const prompts = addresses.filter((address) => address !== null);
-  const observed_turn =
-    maySteer &&
-    conversation.user_id === actor &&
-    admitting &&
-    projectionVersion === TURN_STARTER_PROJECTION_VERSION &&
-    bindingHasBatonCapability(binding, STEER_BATON_CAPABILITY) &&
-    turn.starter &&
-    turn.start_event_seq !== undefined
-      ? {
-          id: turn.id,
-          run: binding.epoch,
-          start_event_seq: turn.start_event_seq,
-        }
-      : undefined;
+    return null;
+  const opened = await openPromptTurn(ctx, conversation);
+  if (
+    !opened ||
+    !opened.admitting ||
+    opened.projectionVersion !== TURN_STARTER_PROJECTION_VERSION ||
+    !bindingHasBatonCapability(opened.binding, STEER_BATON_CAPABILITY) ||
+    !opened.turn.starter ||
+    opened.turn.start_event_seq === undefined
+  )
+    return null;
   return {
-    prompts,
-    turn: observed_turn
-      ? { _id: conversation_id, observed_turn, lease_remaining_ms }
-      : null,
+    _id: conversationId,
+    observed_turn: {
+      id: opened.turn.id,
+      run: opened.binding.epoch,
+      start_event_seq: opened.turn.start_event_seq,
+    },
+    lease_remaining_ms: opened.lease_remaining_ms,
   };
 }
 
@@ -276,34 +157,10 @@ function command(
       run: position.run,
       prompt_id: position.prompt_id,
     },
-    args: { by: { kind: "person", id: actor }, answer },
-  });
-}
-
-export async function queuePromptAnswer(
-  ctx: MutationCtx,
-  position: PromptPosition,
-  actor: Id<"users">,
-  answer: Doc<"edge_prompt_answers">["answer"],
-): Promise<Id<"edge_prompt_answers">> {
-  const opened = await openPrompt(ctx, position);
-  const access =
-    opened && (await promptAccess(ctx, opened, position.prompt_id));
-  if (!opened || access?.answerer !== actor)
-    throw new ConvexError("STALE_OR_UNAUTHORIZED_PROMPT");
-  if (await recordedAnswer(ctx, position))
-    throw new ConvexError("PROMPT_ALREADY_ANSWERED");
-  if (!access.accepts(answer)) throw new ConvexError("INVALID_PROMPT_ANSWER");
-  const parsed = command("pending", position, actor, answer, opened.lease);
-  if (!parsed.ok || JSON.stringify(answer).length > 16_384)
-    throw new ConvexError("INVALID_PROMPT_ANSWER");
-  return ctx.db.insert("edge_prompt_answers", {
-    ...position,
-    owner_user_id: opened.conversation.user_id,
-    actor_user_id: actor,
-    device_id: opened.binding.owner_device_id,
-    boot: opened.binding.daemon_boot_id,
-    answer,
+    args: {
+      by: { kind: actor.startsWith("system:") ? "agent" : "person", id: actor },
+      answer,
+    },
   });
 }
 
@@ -339,7 +196,31 @@ export async function nextPromptAnswer(
       );
       if (parsed.ok && parsed.value.status === "command") return parsed.value;
     }
-    await ctx.db.patch(row._id, { finished_at: Date.now() });
+    if (!opened) {
+      const conversation = await ctx.db.get(row.conversation_id);
+      const bound =
+        conversation && (await readBoundPromptTurn(ctx, conversation, row));
+      if (
+        bound?.lease &&
+        bound.binding.owner_device_id === args.machine &&
+        bound.binding.daemon_boot_id === args.boot &&
+        bound.lease.claim_id === bound.claimId &&
+        isFreshTurnProjection(
+          bound.binding,
+          bound.lease,
+          bound.projection,
+          bound.now,
+        ) &&
+        bound.projection?.open_turn?.id === row.turn_id &&
+        !bound.projection.open_turn.prompt_ids.includes(row.prompt_id)
+      )
+        continue;
+    }
+    await transitionPromptAnswer(ctx, {
+      kind: "finish",
+      answer: row,
+      now: Date.now(),
+    });
   }
   return empty;
 }
@@ -383,7 +264,11 @@ export async function finishPromptAnswer(
     lease.fencing_token !== args.claim.fencing_token
   )
     return stale;
-  if (row.finished_at !== undefined) return { v: v1, status: "duplicate" };
-  await ctx.db.patch(row._id, { finished_at: Date.now() });
-  return { v: v1, status: "recorded" };
+  const finished = await transitionPromptAnswer(ctx, {
+    kind: "finish",
+    answer: row,
+    now: Date.now(),
+  });
+  return { v: v1, status: finished ? "recorded" : "duplicate" };
 }
+import { transitionPromptAnswer } from "./prompt-answer.state";

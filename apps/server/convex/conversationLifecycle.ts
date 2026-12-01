@@ -332,6 +332,7 @@ export const createConversation = mutation({
       status: "active",
       parent_message_uuid: args.parent_message_uuid ?? args.fork?.at_uuid,
       parent_conversation_id: parentConversationId,
+      unattended: args.agent_task_id ? true : subagentParent?.unattended,
       ...(args.fork && forkOrigin
         ? daemonForkFields(forkOrigin, args.fork, now)
         : {}),

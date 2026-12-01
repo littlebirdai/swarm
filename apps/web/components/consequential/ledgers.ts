@@ -231,27 +231,6 @@ export function issuePushLedger(r: {
   };
 }
 
-/** A session's permission prompts, switched off for the rest of the session. */
-export function allowAllLedger(r: { pending: number }): SwitchLedger {
-  return {
-    name: "Allow all",
-    subject: "This session",
-    figures: [
-      { value: String(r.pending), label: "approved now", tone: "warn" },
-      { value: "0", label: "prompts after", tone: "warn" },
-    ],
-    rows: [
-      { k: "Asks first", v: "Never", tone: "warn" },
-      { k: "Can touch", v: "Files · shell · network", tone: "warn" },
-      { k: "Lasts", v: "Until the session ends" },
-      { k: "Other sessions", v: "Still ask", tone: "ok" },
-    ],
-    stop: "Change mode in the composer",
-    confirm: "Allow all",
-    keep: "Not now",
-  };
-}
-
 /** A member's team visibility raised to the whole conversation, for new sessions. */
 export function shareInFullLedger(r: {
   team: string;
@@ -494,41 +473,6 @@ export function startTheseAgainLedger(r: {
     confirm: r.count === 1 ? "Start the run" : `Start ${r.count} runs`,
     keep: "Not now",
     ...(r.count === 0 && r.hold ? { blocked: r.hold } : {}),
-  };
-}
-
-/** An agent's permission mode set to skip every prompt, for every session it starts from here. */
-export function agentFullAccessLedger(r: {
-  agent: string;
-  label: string;
-  from: string;
-  sandbox: boolean;
-}): SwitchLedger {
-  return {
-    name: `${r.agent}: ${r.label}`,
-    subject: "New sessions",
-    shift: [r.from, r.label],
-    figures: [
-      { value: "0", label: "prompts", tone: "warn" },
-      {
-        value: r.sandbox ? "Yes" : "No",
-        label: "sandbox",
-        tone: r.sandbox ? undefined : "warn",
-      },
-    ],
-    rows: [
-      { k: "Asks first", v: "Never", tone: "warn" },
-      {
-        k: "Can touch",
-        v: r.sandbox ? "Workspace" : "All files · network",
-        tone: r.sandbox ? undefined : "warn",
-      },
-      { k: "Applies to", v: "New sessions, every machine" },
-      { k: "Running", v: "Keep their mode", tone: "ok" },
-    ],
-    stop: `Pick ${r.from}`,
-    confirm: `Use ${r.label}`,
-    keep: `Keep ${r.from}`,
   };
 }
 

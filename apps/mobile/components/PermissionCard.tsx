@@ -4,6 +4,7 @@ import { themedStyles } from "@/constants/Theme";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
+import { submitApprovalAnswer } from "@codecast/web/store/approval-card-actions";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import {
   PERMISSION_CARD_COPY,
@@ -15,6 +16,7 @@ import {
 
 type Permission = {
   _id: Id<"pending_permissions">;
+  answerer?: { can_answer: boolean; name: string };
   tool_name: string;
   arguments_preview?: string;
   status: "pending" | "cancelled" | "approved" | "denied";
@@ -31,13 +33,11 @@ type PermissionCardProps = {
 };
 
 export function PermissionCard({ permission }: PermissionCardProps) {
-  const resolvePermission = useInboxStore((s) => s.resolvePermission);
-
-  // Local-first (store resolvePermission): the row leaves the store on the
-  // press, so the card disappears without waiting on the server.
   const resolve = (status: "approved" | "denied") => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    resolvePermission(permission._id, status);
+    submitApprovalAnswer(useInboxStore.getState(), permission._id, {
+      type: status === "approved" ? "allow" : "deny",
+    });
   };
   const handleApprove = () => resolve("approved");
   const handleDeny = () => resolve("denied");
@@ -107,23 +107,27 @@ export function PermissionCard({ permission }: PermissionCardProps) {
         )}
       </View>
 
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity
-          style={[styles.button, styles.approveButton]}
-          onPress={handleApprove}
-        >
-          <Text style={styles.approveButtonText}>
-            {PERMISSION_CARD_COPY.approve}
-          </Text>
-        </TouchableOpacity>
+      {permission.answerer?.can_answer === false ? null : (
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity
+            style={[styles.button, styles.approveButton]}
+            onPress={handleApprove}
+          >
+            <Text style={styles.approveButtonText}>
+              {PERMISSION_CARD_COPY.approve}
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.button, styles.denyButton]}
-          onPress={handleDeny}
-        >
-          <Text style={styles.denyButtonText}>{PERMISSION_CARD_COPY.deny}</Text>
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            style={[styles.button, styles.denyButton]}
+            onPress={handleDeny}
+          >
+            <Text style={styles.denyButtonText}>
+              {PERMISSION_CARD_COPY.deny}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }

@@ -303,39 +303,14 @@ test("prompt events preserve optional details and escalate every permission prom
   expect(edge.classifyPrompt(bare)).toBe("escalation");
   expect(edge.classifyPrompt(promptOpened.body)).toBe("escalation");
   expect(edge.classifyPrompt(promptOpened.body, "question")).toBe("escalation");
-  expect(
-    edge.classifyPrompt({
-      ...promptOpened.body,
-      rule_request: { ...promptOpened.body.rule_request, opaque: true },
-    }),
-  ).toBe("escalation");
-  expect(
-    edge.classifyPrompt({
-      ...promptOpened.body,
-      rule_request: { ...promptOpened.body.rule_request, permission: "edit" },
-    }),
-  ).toBe("escalation");
 });
 
-test("a verified question needs a summary and escalates an opaque request", () => {
+test("a verified question needs a summary", () => {
   const bare = { prompt_id: "prompt-1", kind: "question" };
   const question = { ...bare, summary: "Choose a title" };
-  const rule = { permission: "askuserquestion", patterns: ["*"], always: [] };
   expect(edge.classifyPrompt(bare, "question")).toBe("escalation");
   expect(edge.classifyPrompt(question)).toBe("escalation");
   expect(edge.classifyPrompt(question, "question")).toBe("routine");
-  expect(
-    edge.classifyPrompt({ ...question, rule_request: rule }, "question"),
-  ).toBe("routine");
-  expect(
-    edge.classifyPrompt(
-      {
-        ...question,
-        rule_request: { ...rule, opaque: true },
-      },
-      "question",
-    ),
-  ).toBe("escalation");
 });
 
 test("a verification for another kind of prompt escalates", () => {
@@ -355,44 +330,7 @@ test("a verification for another kind of prompt escalates", () => {
   ).toBe("escalation");
 });
 
-test("only an opaque request with one pattern carries a long pattern", () => {
-  const long = "x".repeat(1_001);
-  const rule = {
-    permission: "bash",
-    patterns: [long],
-    always: [],
-    opaque: true,
-  };
-  const parse = (rule_request: object) =>
-    edge.parseCanonicalEvent({
-      ...promptOpened,
-      body: { ...promptOpened.body, rule_request },
-    }).ok;
-  expect(parse(rule)).toBe(true);
-  expect(parse({ ...rule, patterns: [long, "a"] })).toBe(false);
-  expect(parse({ ...rule, always: ["a"] })).toBe(false);
-});
-
-test("prompt events accept opaque requests with empty patterns from the rule builder", () => {
-  const event = {
-    ...promptOpened,
-    body: {
-      ...promptOpened.body,
-      tool_name: "Glob",
-      rule_request: {
-        permission: "read",
-        patterns: ["", "../*.txt"],
-        always: [],
-        opaque: true,
-      },
-    },
-  };
-  expectParsed(edge.parseCanonicalEvent(event), event);
-  expect(edge.classifyPrompt(event.body)).toBe("escalation");
-});
-
 test("prompt details reject wrong types, excess lengths, and unknown request fields", () => {
-  const rule = promptOpened.body.rule_request;
   const malformed = [
     [{ class: "routine" }, "unknown_field", "$.body.class"],
     [{ tool_call_id: "" }, "invalid_value", "$.body.tool_call_id"],
@@ -401,47 +339,7 @@ test("prompt details reject wrong types, excess lengths, and unknown request fie
     [{ tool_name: "x".repeat(129) }, "invalid_value", "$.body.tool_name"],
     [{ summary: "line one\nline two" }, "invalid_value", "$.body.summary"],
     [{ summary: "x".repeat(501) }, "invalid_value", "$.body.summary"],
-    [{ rule_request: null }, "invalid_type", "$.body.rule_request"],
-    [
-      { rule_request: { ...rule, opaque: "true" } },
-      "invalid_type",
-      "$.body.rule_request.opaque",
-    ],
-    [
-      { rule_request: { ...rule, permission: "x".repeat(81) } },
-      "invalid_value",
-      "$.body.rule_request.permission",
-    ],
-    [
-      { rule_request: { ...rule, patterns: [1] } },
-      "invalid_type",
-      "$.body.rule_request.patterns[0]",
-    ],
-    [
-      { rule_request: { ...rule, patterns: Array(33).fill("foo") } },
-      "invalid_value",
-      "$.body.rule_request.patterns",
-    ],
-    [
-      { rule_request: { ...rule, patterns: ["x".repeat(1001)] } },
-      "invalid_value",
-      "$.body.rule_request.patterns",
-    ],
-    [
-      { rule_request: { ...rule, always: Array(9).fill("foo") } },
-      "invalid_value",
-      "$.body.rule_request.always",
-    ],
-    [
-      { rule_request: { ...rule, always: ["x".repeat(1001)] } },
-      "invalid_value",
-      "$.body.rule_request.always[0]",
-    ],
-    [
-      { rule_request: { ...rule, extra: true } },
-      "unknown_field",
-      "$.body.rule_request.extra",
-    ],
+    [{ rule_request: {} }, "unknown_field", "$.body.rule_request"],
     [{ summary: " \t" }, "invalid_value", "$.body.summary"],
   ] as const;
   for (const [fields, code, path] of malformed) {
@@ -451,17 +349,4 @@ test("prompt details reject wrong types, excess lengths, and unknown request fie
     };
     expectParseError(edge.parseCanonicalEvent(event), code, path);
   }
-  const opaque = {
-    ...promptOpened,
-    body: {
-      ...promptOpened.body,
-      rule_request: {
-        ...rule,
-        opaque: true,
-        patterns: ["x".repeat(32_000)],
-        always: [],
-      },
-    },
-  };
-  expectParsed(edge.parseCanonicalEvent(opaque), opaque);
 });

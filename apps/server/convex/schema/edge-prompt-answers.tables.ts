@@ -1,15 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-
-export const edgePromptAnswer = v.union(
-  v.null(),
-  v.string(),
-  v.object({ behavior: v.union(v.literal("allow"), v.literal("deny")) }),
-  v.object({ option_id: v.string() }),
-  v.object({
-    answers: v.record(v.string(), v.object({ answers: v.array(v.string()) })),
-  }),
-);
+import { approvalCardAnswer } from "../lib/approval-run.validators";
 
 export const edgePromptAnswerTables = {
   edge_prompt_answers: defineTable({
@@ -22,7 +13,8 @@ export const edgePromptAnswerTables = {
     lease_id: v.id("run_leases"),
     turn_id: v.string(),
     prompt_id: v.string(),
-    answer: edgePromptAnswer,
+    request_key: v.string(),
+    answer: approvalCardAnswer,
     finished_at: v.optional(v.number()),
   })
     .index("by_conversation_prompt", [
@@ -39,6 +31,14 @@ export const edgePromptAnswerTables = {
       "boot",
       "finished_at",
     ])
+    .index("by_conversation_request_key", ["conversation_id", "request_key"])
+    .index("by_run_turn_pending", [
+      "conversation_id",
+      "run",
+      "turn_id",
+      "finished_at",
+    ])
+    .index("by_finished", ["finished_at"])
     .index("by_owner", ["owner_user_id"])
     .index("by_conversation_actor", ["conversation_id", "actor_user_id"]),
 };

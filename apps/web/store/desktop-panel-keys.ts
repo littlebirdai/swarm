@@ -123,7 +123,6 @@ export const DESKTOP_WINDOW_KEYS = {
     "messages",
     "pagination",
     "userMessages",
-    "fencedPromptAddresses",
     "sessionCommands",
     "docs",
     "tasks",

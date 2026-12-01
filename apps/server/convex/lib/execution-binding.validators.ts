@@ -42,7 +42,6 @@ export type TargetInput = {
   projectPath: string;
   isolation?: {
     sandbox?: "read-only" | "workspace-write" | "danger-full-access";
-    approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
     isolated?: boolean;
     worktreeName?: string;
     ccAccount?: string;
@@ -211,7 +210,6 @@ export function storedIsolation(input: TargetInput["isolation"]): any {
   }
   return {
     sandbox: input.sandbox,
-    approval_policy: input.approvalPolicy,
     isolated: input.isolated,
     worktree_name: input.worktreeName,
     cc_account: input.ccAccount,
@@ -227,7 +225,6 @@ export function wireIsolation(
   if (!input) return undefined;
   return {
     sandbox: input.sandbox,
-    approvalPolicy: input.approval_policy,
     isolated: input.isolated,
     worktreeName: input.worktree_name,
     ccAccount: input.cc_account,
@@ -268,14 +265,6 @@ const isolationValidator = v.object({
       v.literal("danger-full-access"),
     ),
   ),
-  approval_policy: v.optional(
-    v.union(
-      v.literal("untrusted"),
-      v.literal("on-failure"),
-      v.literal("on-request"),
-      v.literal("never"),
-    ),
-  ),
   isolated: v.optional(v.boolean()),
   worktree_name: v.optional(v.string()),
   cc_account: v.optional(v.string()),
@@ -306,7 +295,6 @@ export function targetFromWire(target: any): TargetInput {
     isolation: target.isolation
       ? {
           sandbox: target.isolation.sandbox,
-          approvalPolicy: target.isolation.approval_policy,
           isolated: target.isolation.isolated,
           worktreeName: target.isolation.worktree_name,
           ccAccount: target.isolation.cc_account,

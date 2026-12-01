@@ -59,7 +59,7 @@ function profile() {
     account: () => ({ agent: "claude", env: {} }),
     binary: () => "claude",
     spawnPrefix: () => [],
-    launchArgs: () => ["--allow-dangerously-skip-permissions"],
+    launchArgs: () => ["--permission-mode", "default"],
     projectsDirs: () => [projects],
     checkpointDir: () => join(projects, "checkpoints"),
     versionTimeoutMs: 1_000,
@@ -115,12 +115,14 @@ test("a Claude session without a transcript reopens as a start with the same ses
   });
 });
 
-test("a Claude checkpoint must name the binding's session and a known mode", async () => {
+test("a Claude checkpoint must name the binding's session and use default mode", async () => {
   const binding = await readyBinding();
   expect(claudeCheckpointOf(binding).sessionId).toBe(binding.runtimeId);
   for (const handle of [
     binding.handle.replace(binding.runtimeId, crypto.randomUUID()),
-    binding.handle.replace('"default"', '"auto"'),
+    ...["auto", "acceptEdits", "plan", "dontAsk", "bypassPermissions"].map(
+      (mode) => binding.handle.replace('"default"', JSON.stringify(mode)),
+    ),
   ])
     expect(() => claudeCheckpointOf({ ...binding, handle })).toThrow(
       "Invalid owned Claude checkpoint",
@@ -143,57 +145,12 @@ test("the owned Claude command keeps the spawn prefix", () => {
   ]);
 });
 
-test.each([
-  [{}, "bypassPermissions"],
-  [{ agent_permission_modes: { claude: "bypass" } }, "bypassPermissions"],
-  [{ agent_permission_modes: { claude: "default" } }, "default"],
-  [
-    {
-      agent_args: { claude: "--permission-mode plan" },
-      agent_permission_modes: { claude: "bypass" },
-    },
-    "plan",
-  ],
-  [
-    { agent_args: { claude: "--permission-mode=acceptEdits --model opus" } },
-    "acceptEdits",
-  ],
-  [{ agent_args: { claude: "--permission-mode=" } }, "default"],
-  [{ agent_default_params: { claude: { "permission-mode": "plan" } } }, "plan"],
-  [
-    {
-      agent_default_params: { claude: { "permission-mode": "" } },
-      agent_permission_modes: { claude: "bypass" },
-    },
+test("L1 the owned profile and terminal launch use the default mode", () => {
+  const config = { agent_args: { claude: "--model opus" } } as Config;
+  expect(ownedClaudePermissionMode(terminalLaunchArgs("claude", config))).toBe(
     "default",
-  ],
-  [{ agent_args: { claude: "--permission-mode auto" } }, "default"],
-  [
-    { agent_args: { claude: "--allow-dangerously-skip-permissions" } },
-    "default",
-  ],
-  [
-    {
-      agent_args: { claude: "--dangerously-skip-permissions" },
-      agent_permission_modes: { claude: "default" },
-    },
-    "bypassPermissions",
-  ],
-  [
-    {
-      agent_args: { claude: "--model opus" },
-      agent_permission_modes: { claude: "default" },
-    },
-    "default",
-  ],
-] as const)(
-  "the terminal launch for config %j runs owned Claude in %s",
-  (config, mode) => {
-    expect(
-      ownedClaudePermissionMode(terminalLaunchArgs("claude", config as Config)),
-    ).toBe(mode);
-  },
-);
+  );
+});
 
 const checkpoints = () => join(projects, "checkpoints");
 const signal = new AbortController().signal;

@@ -60,19 +60,13 @@ export type Permissions = {
   approvalPolicy: (typeof approvals)[number];
 };
 
-export function checkpointOf(
-  binding: ReadyBinding,
-): Permissions & { threadId: string } {
-  const { threadId, sandbox, approvalPolicy } = JSON.parse(
+export function checkpointOf(binding: ReadyBinding): { threadId: string } {
+  const { threadId } = JSON.parse(
     binding.handle.slice(OWNED_RUNTIMES.codex.checkpointPrefix.length),
   );
-  if (
-    threadId !== binding.runtimeId ||
-    !sandboxes.includes(sandbox) ||
-    !approvals.includes(approvalPolicy)
-  )
+  if (threadId !== binding.runtimeId)
     throw new Error("Invalid owned Codex checkpoint");
-  return { threadId, sandbox, approvalPolicy };
+  return { threadId };
 }
 
 export type CodexPilotInstructions = (
@@ -124,10 +118,8 @@ export type PilotOptions = {
 export async function codexPilotSettings(
   instructions: CodexPilotInstructions,
   request: EnsureBindingRequest,
-  permissions: Permissions,
   cwd = request.target.projectPath,
 ): Promise<EdgeJson> {
-  const { sandbox, approvalPolicy } = permissions;
   const stableMode = request.target.isolation?.stableMode;
   const stableExclude = request.target.isolation?.stableExclude;
   const prefs: StableLaunchPrefs = {
@@ -144,8 +136,8 @@ export async function codexPilotSettings(
     ...(request.configuration.model
       ? { model: request.configuration.model }
       : {}),
-    sandbox: request.target.isolation?.sandbox ?? sandbox,
-    approvalPolicy: request.target.isolation?.approvalPolicy ?? approvalPolicy,
+    sandbox: "read-only",
+    approvalPolicy: "untrusted",
     ...(request.configuration.effort
       ? { config: { model_reasoning_effort: request.configuration.effort } }
       : {}),
@@ -223,12 +215,6 @@ export function codexOwnedProfile(
             ).resolveOwnedWorktree(request, options.log)
           : { cwd: request.target.projectPath };
       const { cwd, worktree } = resolved;
-      const defaults = options.permissions();
-      const permissions = {
-        sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
-        approvalPolicy:
-          request.target.isolation?.approvalPolicy ?? defaults.approvalPolicy,
-      };
       const { resolveOwnedCodexAccount } =
         await import("./owned-launch-env.js");
       const session = await open(
@@ -238,12 +224,7 @@ export function codexOwnedProfile(
           cwd,
           afterSeq: 1,
           fencing_token: request.operationId,
-          options: await codexPilotSettings(
-            options.instructions,
-            request,
-            permissions,
-            cwd,
-          ),
+          options: await codexPilotSettings(options.instructions, request, cwd),
         },
         (options.codexAccount ?? resolveOwnedCodexAccount)(request),
       );
@@ -258,7 +239,7 @@ export function codexOwnedProfile(
             runtimeId: threadId,
             handle:
               OWNED_RUNTIMES.codex.checkpointPrefix +
-              JSON.stringify({ threadId, ...permissions }),
+              JSON.stringify({ threadId }),
             actualAgent: "codex",
             transport: OWNED_RUNTIMES.codex.transport,
             capabilities: request.requiredCapabilities,
@@ -285,12 +266,7 @@ export function codexOwnedProfile(
         account: (options.codexAccount ?? resolveOwnedCodexAccount)(request),
         cwd,
         ...(worktree ? { worktree } : {}),
-        options: await codexPilotSettings(
-          options.instructions,
-          request,
-          checkpoint,
-          cwd,
-        ),
+        options: await codexPilotSettings(options.instructions, request, cwd),
       };
     },
   };

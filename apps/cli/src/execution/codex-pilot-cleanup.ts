@@ -18,14 +18,8 @@ import {
 import type {
   ProviderAdapterClient,
   ProviderOwnedSession,
-  RawProviderFrame,
 } from "@codecast/provider-adapter";
-import type {
-  DeliveryReceiptJournal,
-  ResumeSpec,
-  StartSpec,
-} from "@codecast/provider-contract";
-import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
+import type { StartSpec } from "@codecast/provider-contract";
 import type { OwnedAccount } from "./provider-env.js";
 import { TerminalEventRejected } from "../terminal/terminal-lifecycle.js";
 import {
@@ -405,64 +399,6 @@ export async function postOwnedEdgeResponse(
     throw new Error(message);
   }
   return response;
-}
-
-export async function openOwnedProvider(
-  adapter: ProviderAdapterClient | undefined,
-  options: {
-    provider: OwnedRuntimeProfile["provider"];
-    command: () => readonly [string, ...string[]];
-    retainRaw: (frame: RawProviderFrame) => void;
-    receiptJournal: DeliveryReceiptJournal | undefined;
-    env?: Readonly<Record<string, string | undefined>>;
-    account?: OwnedAccount;
-    onProcessSpawn?: (pid: number) => Promise<void>;
-  },
-  spec: StartSpec | ResumeSpec,
-  signal: AbortSignal,
-): Promise<{
-  adapter: ProviderAdapterClient;
-  session: ProviderOwnedSession;
-}> {
-  const { createProviderAdapter } = await import("@codecast/provider-adapter");
-  if (options.onProcessSpawn) {
-    const { prepareOwnedProcess } = await import("./owned-worktree.js");
-    await prepareOwnedProcess(spec.session, spec.run);
-  }
-  signal.throwIfAborted();
-  if (options.account) {
-    const { checkOwnedProviderSettings } =
-      await import("./owned-launch-env.js");
-    checkOwnedProviderSettings(options.account, spec.cwd);
-  }
-  const { ownedProviderEnv } = await import("./provider-env.js");
-  const baseEnv = ownedProviderEnv(options.provider.agent, options.account, {
-    [STABLE_ENV_MODE]: "off",
-    CODECAST_RUN_ID: String(spec.run),
-    ...options.env,
-  });
-  const nextAdapter =
-    adapter ??
-    createProviderAdapter({
-      provider: options.provider,
-      command: options.command(),
-      env: baseEnv,
-      onProcessSpawn: options.onProcessSpawn,
-      retainRaw: options.retainRaw,
-      receiptJournal: options.receiptJournal,
-      uniquePromptIds: true,
-    });
-  const result =
-    "checkpoint" in spec
-      ? await nextAdapter.resume(spec, signal)
-      : await nextAdapter.start(spec, signal);
-  if (result.status !== "opened") {
-    throw new OwnedOpenError(
-      "message" in result ? result.message : result.status,
-      result.status === "refused" || result.status === "unsupported",
-    );
-  }
-  return { adapter: nextAdapter, session: result.session };
 }
 
 export async function writeOwnedPilotEvents(deps: {

@@ -12,11 +12,6 @@
     "kind": "permission",
     "tool_call_id": "call-1",
     "tool_name": "Read",
-    "rule_request": {
-      "permission": "read",
-      "patterns": ["notes.txt"],
-      "always": ["notes.txt"]
-    },
     "summary": "Read notes.txt"
   }
 }

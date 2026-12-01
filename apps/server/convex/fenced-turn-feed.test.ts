@@ -19,7 +19,7 @@ afterEach(() => {
   setSystemTime();
 });
 
-test("only the owner receives a steer observation, and collaborators see who can answer the prompt", async () => {
+test("only the owner receives an observation for a fresh admitted turn", async () => {
   const f = await setupRunLease();
   const lease = await f.claim("turn-feed-lease");
   if (lease.status !== "granted") throw new Error("Expected run lease");
@@ -69,7 +69,7 @@ test("only the owner receives a steer observation, and collaborators see who can
     return sender;
   });
   const args = { conversation_id: f.conversation };
-  const feed = api.permissions.getFencedPromptFeed;
+  const feed = api.permissions.getObservedFencedTurn;
   const ownerFeed = () => asUser(f.t, f.owner).query(feed, args);
   const senderFeed = () => asUser(f.t, sender).query(feed, args);
 
@@ -93,7 +93,7 @@ test("only the owner receives a steer observation, and collaborators see who can
     }),
   ).toMatchObject({ status: "started", intent: "queue" });
 
-  expect(await senderFeed()).toEqual({ prompts: [], turn: null });
+  expect(await senderFeed()).toEqual(null);
   await append([
     {
       ...base,
@@ -112,16 +112,13 @@ test("only the owner receives a steer observation, and collaborators see who can
   ]);
   const observed_turn = { id: "next", run: 1, start_event_seq: 1 };
   expect(await ownerFeed()).toMatchObject({
-    prompts: [{ prompt_id: "next-prompt" }],
-    turn: { _id: f.conversation, observed_turn },
+    _id: f.conversation,
+    observed_turn,
   });
-  expect(await senderFeed()).toMatchObject({
-    prompts: [{ prompt_id: "next-prompt", answerer: { can_answer: false } }],
-    turn: null,
-  });
-  expect((await ownerFeed()).turn?.lease_remaining_ms).toBe(leaseMs);
+  expect(await senderFeed()).toBeNull();
+  expect((await ownerFeed())?.lease_remaining_ms).toBe(leaseMs);
   setSystemTime(new Date(start + 5_000));
-  expect((await ownerFeed()).turn?.lease_remaining_ms).toBe(leaseMs - 5_000);
+  expect((await ownerFeed())?.lease_remaining_ms).toBe(leaseMs - 5_000);
   await f.t.run(async ({ db }) => {
     const projection = await db.query("run_turn_projections").unique();
     if (!projection) throw new Error("Expected turn projection");
@@ -129,10 +126,7 @@ test("only the owner receives a steer observation, and collaborators see who can
       projection_version: TURN_PROJECTION_VERSION,
     });
   });
-  expect(await ownerFeed()).toMatchObject({
-    prompts: [{ prompt_id: "next-prompt" }],
-    turn: null,
-  });
+  expect(await ownerFeed()).toBeNull();
   await f.t.run(async ({ db }) => {
     const projection = await db.query("run_turn_projections").unique();
     if (!projection) throw new Error("Expected turn projection");
@@ -145,14 +139,8 @@ test("only the owner receives a steer observation, and collaborators see who can
     if (!head) throw new Error("Expected execution head");
     await db.patch(head._id, { admission_epoch: 2 });
   });
-  expect(await senderFeed()).toMatchObject({
-    prompts: [{ prompt_id: "next-prompt", answerer: { can_answer: false } }],
-    turn: null,
-  });
-  expect(await ownerFeed()).toMatchObject({
-    prompts: [{ prompt_id: "next-prompt" }],
-    turn: null,
-  });
+  expect(await senderFeed()).toBeNull();
+  expect(await ownerFeed()).toBeNull();
   await f.t.run(async ({ db }) => {
     const head = await db.query("conversation_execution_heads").unique();
     if (!head) throw new Error("Expected execution head");
@@ -161,7 +149,7 @@ test("only the owner receives a steer observation, and collaborators see who can
   await append([
     { ...base, seq: 3, kind: "turn.ended", body: { reason: "completed" } },
   ]);
-  expect(await ownerFeed()).toEqual({ prompts: [], turn: null });
+  expect(await ownerFeed()).toEqual(null);
   await append([
     {
       ...base,
@@ -172,11 +160,10 @@ test("only the owner receives a steer observation, and collaborators see who can
     },
   ]);
   expect(await ownerFeed()).toMatchObject({
-    prompts: [],
-    turn: { observed_turn: { id: "new", run: 1, start_event_seq: 4 } },
+    observed_turn: { id: "new", run: 1, start_event_seq: 4 },
   });
   setSystemTime(new Date(start + leaseMs));
   const nextLease = await f.claim("turn-feed-replacement");
   expect(nextLease.status).toBe("granted");
-  expect(await ownerFeed()).toEqual({ prompts: [], turn: null });
+  expect(await ownerFeed()).toEqual(null);
 });

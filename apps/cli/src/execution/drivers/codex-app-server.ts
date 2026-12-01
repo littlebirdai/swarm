@@ -67,11 +67,9 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
   readonly capabilities: readonly RuntimeCapability[];
 
   private readonly io: CodexAppServerIo;
-  private readonly defaultPermissions?: CodexAppServerRuntimeDriverOptions["defaultPermissions"];
 
   constructor(options: CodexAppServerRuntimeDriverOptions) {
     this.io = options.io;
-    this.defaultPermissions = options.defaultPermissions;
     this.capabilities = options.capabilities ?? [
       ...FENCED_RUNTIME_CAPABILITIES,
     ];
@@ -91,15 +89,8 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
       };
     }
     try {
-      const defaults = this.defaultPermissions?.();
-      const sandbox =
-        request.target.isolation?.sandbox ??
-        defaults?.sandbox ??
-        "danger-full-access";
-      const approvalPolicy =
-        request.target.isolation?.approvalPolicy ??
-        defaults?.approvalPolicy ??
-        "never";
+      const sandbox = "read-only";
+      const approvalPolicy = "untrusted";
       const response = await this.io.client.threadStart({
         cwd: request.target.projectPath,
         sandbox,

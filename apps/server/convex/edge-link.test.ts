@@ -289,6 +289,23 @@ test("the parking interlock refuses turns, prompts, delivery and a different dev
     return db.insert("pending_permissions", {
       conversation_id: conversation,
       session_id: "session",
+      owner_user_id: user,
+      owner_device_id: machine,
+      team_id: null,
+      kind: "permission",
+      class: "plain",
+      action_key: "bash",
+      aspects: [
+        {
+          class: "plain",
+          permission: "bash",
+          patterns: ["git status"],
+          always: [],
+        },
+      ],
+      policy_version: { team: 0, user: 0, device: 0 },
+      request_key: "permission-request",
+      run_id: "unfenced",
       tool_name: "Bash",
       arguments_preview: "",
       status: "pending",

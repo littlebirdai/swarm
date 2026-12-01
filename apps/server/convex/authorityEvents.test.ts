@@ -8,6 +8,7 @@ import { patchConversationVisibility } from "./lib/conversationVisibility";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 import { claimShareToken } from "./publicShare";
 import { sha256Hex } from "./lib/hash";
+import { edgePromptFixture } from "../test-helpers/edge-prompt.testkit";
 
 setDefaultTimeout(60_000);
 
@@ -145,31 +146,16 @@ describe("chokepoints write their audit row in the same transaction", () => {
   });
 
   test("a permission answered records the decision", async () => {
-    const { t, ids, events } = await setup();
-    const { api } = await import("./_generated/api");
-    const asOwner = t.withIdentity({ subject: `${ids.owner}|x` } as any);
-    const permission = await t.run((ctx) =>
-      ctx.db.insert("pending_permissions", {
-        conversation_id: ids.conv,
-        session_id: "s1",
-        tool_name: "Bash",
-        tool_input: {},
-        status: "pending",
-        created_at: 1,
-        permission_request_id: "pr1",
-        owner_user_id: ids.owner,
-      } as any),
+    const fixture = await edgePromptFixture("permission");
+    await fixture.answer({ type: "allow" });
+    const [row] = await fixture.t.run(({ db }) =>
+      db.query("authority_events").collect(),
     );
-    await asOwner.mutation(api.permissions.updatePermissionStatus, {
-      permission_id: permission,
-      status: "approved",
-    });
-    const [row] = await events();
     expect(row.kind).toBe("permission_answered");
-    expect(row.actor_user_id).toBe(ids.owner);
+    expect(row.actor_user_id).toBe(fixture.owner);
     expect(row.detail.after).toEqual({
       status: "approved",
-      permission_id: permission,
+      permission_id: fixture.cardId,
     });
     expect(row.detail.before.tool_name).toBe("Bash");
   });

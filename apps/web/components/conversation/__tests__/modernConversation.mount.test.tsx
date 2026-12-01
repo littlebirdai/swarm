@@ -593,25 +593,20 @@ describe("Modern rows for things that happened", () => {
     ).not.toBeNull();
   });
 
-  test("entering plan mode is a row; Classic keeps its pill", () => {
-    const enter = tool("EnterPlanMode", {}, { content: "Entered plan mode" });
-    expect(
-      text(
-        draw(
-          <PlanModeBlock tool={enter.tool} result={enter.result} />,
-          "modern",
-        ).querySelector('[data-cc-row="plan-mode"] [data-cc-row-verb]'),
-      ),
-    ).toBe("Entered plan mode");
-    expect(
-      text(
-        draw(
-          <PlanModeBlock tool={enter.tool} result={enter.result} />,
-          "classic",
+  test.each(["modern", "classic"] as const)(
+    "entering plan mode records the event in %s",
+    (style) => {
+      const enter = tool("EnterPlanMode", {}, { content: "Entered plan mode" });
+      expect(
+        text(
+          draw(
+            <PlanModeBlock tool={enter.tool} result={enter.result} />,
+            style,
+          ).querySelector('[data-cc-row="plan-mode"] [data-cc-row-verb]'),
         ),
-      ),
-    ).toContain("Plan Mode");
-  });
+      ).toBe("Entered plan mode");
+    },
+  );
 
   test("a switch, a revive or an escalation is a row with its notice behind the chevron", () => {
     const row = draw(
@@ -773,36 +768,6 @@ describe("Modern asks: the one loud card", () => {
     ],
   });
 
-  test("an open question is a card with the Needs you edge, the question at the reading size and Buttons", () => {
-    const card = draw(
-      <AskUserQuestionBlock tool={ask.tool} onSendMessage={noop} />,
-      "modern",
-    ).querySelector("[data-cc-ask]")!;
-    expect(card.getAttribute("data-cc-ask")).toBe("needs_you");
-    expect((card as HTMLElement).style.borderLeftColor).toBe(
-      "var(--sol-class-yellow)",
-    );
-    expect(card.className).toContain("border-l-2");
-    const question = card.querySelector("[data-cc-ask-question]")!;
-    expect(text(question)).toBe(
-      "Should a 410 Gone count as a failed delivery?",
-    );
-    expect(question.className).toContain("text-read");
-    expect(question.className).toContain("font-semibold");
-    const buttons = [...card.querySelectorAll("button.cc-btn")].map((b) => [
-      text(b),
-      b.className.includes("cc-btn-primary"),
-      b.className.includes("modern:h-control-md"),
-    ]);
-    expect(buttons.slice(0, 2)).toEqual([
-      ["Log it once", true, true],
-      ["Retry like a 5xx", false, true],
-    ]);
-    expect(
-      card.querySelector('input[aria-label="Answer in your own words"]'),
-    ).not.toBeNull();
-  });
-
   test("answered, it folds to one row that says what was chosen", () => {
     const row = draw(
       <AskUserQuestionBlock
@@ -830,30 +795,6 @@ describe("Modern asks: the one loud card", () => {
       ),
     ).toBe(true);
     expect(card.querySelector("input")).toBeNull();
-  });
-
-  test("Classic keeps its violet card", () => {
-    const host = draw(
-      <AskUserQuestionBlock tool={ask.tool} onSendMessage={noop} />,
-      "classic",
-    );
-    expect(host.querySelector("[data-cc-ask]")).toBeNull();
-    expect(host.querySelector(".border-sol-violet\\/30")).not.toBeNull();
-  });
-
-  test("a plan waiting on approval is the card with its three answers", () => {
-    const exit = tool("ExitPlanMode", { plan: "# Ship it\n\n1. Do it." });
-    const card = draw(
-      <PlanModeBlock tool={exit.tool} onSendMessage={noop} />,
-      "modern",
-    ).querySelector("[data-cc-plan-approval]")!;
-    expect(
-      [...card.querySelectorAll("button.cc-btn")].map((b) => text(b)),
-    ).toEqual([
-      "Start, clear context",
-      "Start, keep context",
-      "Request changes",
-    ]);
   });
 
   test("the docked permission prompt asks in words with 32px answers; Classic keeps its stack", () => {

@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { useInboxStore } from "../inboxStore";
+import { submitApprovalAnswer } from "../approval-card-actions";
 
-// Approving a tool permission and answering a workflow gate are presses whose
-// result must show on the press: the card leaves, the run reads as running.
-// Both collections are localFirst, so a push computed before the write
-// committed cannot bring the old state back, and both ride same-named
-// dispatch side effects to the real mutations.
 const CONV = "jx7conv00000000000000000000000aa";
 const P1 = "jx7perm00000000000000000000000p1";
 const P2 = "jx7perm00000000000000000000000p2";
@@ -15,6 +11,7 @@ const perm = (id: string) => ({
   _id: id,
   conversation_id: CONV,
   tool_name: "Bash",
+  kind: "permission",
   status: "pending",
   created_at: Date.now(),
 });
@@ -49,115 +46,113 @@ describe("permission and gate answers are local-first", () => {
     useInboxStore.getState()._clearDispatch(owner);
   });
 
-  it("drops the permission card on the press and dispatches resolvePermission", () => {
-    useInboxStore
-      .getState()
-      .syncTable("pendingPermissions", [perm(P1), perm(P2)], permOpts as any);
-    useInboxStore.getState().resolvePermission(P1, "approved");
-    const rows = (useInboxStore.getState() as any).pendingPermissions;
-    expect(rows[P1]).toBeUndefined();
-    expect(rows[P2]).toBeTruthy();
-    expect(calls.map((c) => [c.action, c.args])).toEqual([
-      ["resolvePermission", [P1, "approved"]],
-    ]);
-  });
-
-  it("carries a denial's reason and an always-allow to the server call", () => {
-    useInboxStore
-      .getState()
-      .syncTable("pendingPermissions", [perm(P1), perm(P2)], permOpts as any);
-    useInboxStore
-      .getState()
-      .resolvePermission(P1, "denied", { message: "run one file" });
-    useInboxStore
-      .getState()
-      .resolvePermission(P2, "approved", { remember: true });
-    expect(calls.map((c) => [c.action, c.args])).toEqual([
-      ["resolvePermission", [P1, "denied", { message: "run one file" }]],
-      ["resolvePermission", [P2, "approved", { remember: true }]],
-    ]);
-  });
-
-  it("an always-allow leaves the session's other cards to the server, which holds every rule", () => {
-    const ask = (id: string, command: string, always: string) => ({
-      ...perm(id),
-      session_id: "s1",
-      rule_request: {
-        permission: "bash",
-        patterns: [command],
-        always: [always],
-      },
-    });
-    const P3 = "jx7perm00000000000000000000000p3";
-    useInboxStore
-      .getState()
-      .syncTable(
-        "pendingPermissions",
-        [
-          ask(P1, "npm run build", "npm run build *"),
-          ask(P2, "npm run build --prod", "npm run build *"),
-          ask(P3, "npm run deploy", "npm run deploy *"),
-        ],
-        permOpts as any,
-      );
-    useInboxStore
-      .getState()
-      .resolvePermission(P1, "approved", { remember: true });
-    const rows = (useInboxStore.getState() as any).pendingPermissions;
-    expect(rows[P2]).toBeTruthy();
-    expect(rows[P3]).toBeTruthy();
-    // The server's snapshot (P2 approved there) prunes it.
-    useInboxStore
-      .getState()
-      .syncTable(
-        "pendingPermissions",
-        [ask(P3, "npm run deploy", "npm run deploy *")],
-        permOpts as any,
-      );
+  it("marks the card pending on the press and drops it on the server receipt", () => {
+    const store = useInboxStore.getState();
+    store.syncTable(
+      "pendingPermissions",
+      [perm(P1), perm(P2)],
+      permOpts as any,
+    );
     expect(
-      (useInboxStore.getState() as any).pendingPermissions[P2],
-    ).toBeUndefined();
+      submitApprovalAnswer(useInboxStore.getState(), P1, { type: "allow" }),
+    ).toBe(true);
+    expect(
+      useInboxStore.getState().pendingPermissions[P1]?.answer_pending,
+    ).toBe(true);
+    expect(
+      submitApprovalAnswer(useInboxStore.getState(), P1, { type: "allow" }),
+    ).toBe(false);
+    expect(calls).toEqual([
+      { action: "answerApprovalCard", args: [P1, { type: "allow" }, false] },
+    ]);
+    store.finishApprovalCard(P1, true);
+    expect(useInboxStore.getState().pendingPermissions[P1]).toBeUndefined();
+    expect(useInboxStore.getState().pendingPermissions[P2]).toBeTruthy();
+  });
+
+  it("carries a denial's reason and a remembered allow to the server", () => {
+    const store = useInboxStore.getState();
+    store.syncTable(
+      "pendingPermissions",
+      [perm(P1), perm(P2)],
+      permOpts as any,
+    );
+    submitApprovalAnswer(useInboxStore.getState(), P1, {
+      type: "deny",
+      message: "run one file",
+    });
+    submitApprovalAnswer(useInboxStore.getState(), P2, { type: "allow" }, true);
+    expect(calls).toEqual([
+      {
+        action: "answerApprovalCard",
+        args: [P1, { type: "deny", message: "run one file" }, false],
+      },
+      { action: "answerApprovalCard", args: [P2, { type: "allow" }, true] },
+    ]);
+  });
+
+  it("leaves siblings to the server's policy recheck for a remembered allow", () => {
+    const P3 = "jx7perm00000000000000000000000p3";
+    const store = useInboxStore.getState();
+    store.syncTable(
+      "pendingPermissions",
+      [perm(P1), perm(P2), perm(P3)],
+      permOpts as any,
+    );
+    submitApprovalAnswer(useInboxStore.getState(), P1, { type: "allow" }, true);
+    store.finishApprovalCard(P1, true);
+    expect(useInboxStore.getState().pendingPermissions[P2]).toBeTruthy();
+    expect(useInboxStore.getState().pendingPermissions[P3]).toBeTruthy();
+    store.syncTable("pendingPermissions", [perm(P3)], permOpts as any);
+    expect(useInboxStore.getState().pendingPermissions[P2]).toBeUndefined();
+    expect(useInboxStore.getState().pendingPermissions[P3]).toBeTruthy();
     expect(calls).toHaveLength(1);
   });
 
-  it("a denial with a reason drops the session's other cards", () => {
-    const ask = (id: string) => ({ ...perm(id), session_id: "s1" });
-    useInboxStore
-      .getState()
-      .syncTable("pendingPermissions", [ask(P1), ask(P2)], permOpts as any);
-    useInboxStore
-      .getState()
-      .resolvePermission(P1, "denied", { message: "not now" });
-    expect(
-      (useInboxStore.getState() as any).pendingPermissions[P2],
-    ).toBeUndefined();
+  it("a denial settles the addressed card and leaves the session's other card", () => {
+    const store = useInboxStore.getState();
+    store.syncTable(
+      "pendingPermissions",
+      [perm(P1), perm(P2)],
+      permOpts as any,
+    );
+    submitApprovalAnswer(useInboxStore.getState(), P1, {
+      type: "deny",
+      message: "not now",
+    });
+    store.finishApprovalCard(P1, true);
+    expect(useInboxStore.getState().pendingPermissions[P1]).toBeUndefined();
+    expect(useInboxStore.getState().pendingPermissions[P2]).toBeTruthy();
   });
 
-  it("keeps the card gone when a stale pending push arrives", () => {
-    useInboxStore
-      .getState()
-      .syncTable("pendingPermissions", [perm(P1)], permOpts as any);
-    useInboxStore.getState().resolvePermission(P1, "denied");
-    useInboxStore
-      .getState()
-      .syncTable("pendingPermissions", [perm(P1)], permOpts as any);
+  it("keeps the card in flight when a stale pending push arrives", () => {
+    const store = useInboxStore.getState();
+    store.syncTable("pendingPermissions", [perm(P1)], permOpts as any);
+    submitApprovalAnswer(useInboxStore.getState(), P1, { type: "deny" });
+    store.syncTable("pendingPermissions", [perm(P1)], permOpts as any);
     expect(
-      (useInboxStore.getState() as any).pendingPermissions[P1],
-    ).toBeUndefined();
+      useInboxStore.getState().pendingPermissions[P1]?.answer_pending,
+    ).toBe(true);
+    expect(
+      submitApprovalAnswer(useInboxStore.getState(), P1, { type: "deny" }),
+    ).toBe(false);
+    expect(calls).toHaveLength(1);
   });
 
-  it("marks the session's question resolved only when the last request is answered", () => {
-    useInboxStore
-      .getState()
-      .syncTable("pendingPermissions", [perm(P1), perm(P2)], permOpts as any);
-    useInboxStore.getState().resolvePermission(P1, "approved");
-    expect(
-      (useInboxStore.getState() as any).questionResolutions[CONV],
-    ).toBeUndefined();
-    useInboxStore.getState().resolvePermission(P2, "approved");
-    expect(
-      (useInboxStore.getState() as any).questionResolutions[CONV],
-    ).toBeTruthy();
+  it("marks the session's question resolved only when the last request settles", () => {
+    const store = useInboxStore.getState();
+    store.syncTable(
+      "pendingPermissions",
+      [perm(P1), perm(P2)],
+      permOpts as any,
+    );
+    submitApprovalAnswer(useInboxStore.getState(), P1, { type: "allow" });
+    store.finishApprovalCard(P1, true);
+    expect(useInboxStore.getState().questionResolutions[CONV]).toBeUndefined();
+    submitApprovalAnswer(useInboxStore.getState(), P2, { type: "allow" });
+    expect(useInboxStore.getState().questionResolutions[CONV]).toBeUndefined();
+    store.finishApprovalCard(P2, true);
+    expect(useInboxStore.getState().questionResolutions[CONV]).toBeTruthy();
   });
 
   it("flips a paused run to running on the press and dispatches respondToGate", () => {

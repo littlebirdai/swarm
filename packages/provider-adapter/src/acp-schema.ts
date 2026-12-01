@@ -97,6 +97,8 @@ export const Permission = Schema.Struct({
       Schema.Struct({
         toolCallId: Schema.optionalKey(Schema.NullOr(Schema.String)),
         title: Schema.optionalKey(Schema.NullOr(Schema.String)),
+        kind: Schema.optionalKey(Schema.NullOr(Schema.String)),
+        rawInput: Schema.optionalKey(Schema.Unknown),
       }),
     ),
   ),

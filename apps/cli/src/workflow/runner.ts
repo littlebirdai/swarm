@@ -1,3 +1,4 @@
+import { approvalToolFence } from "../launchCommand.js";
 import { foreignTaskSource } from "@codecast/tasks/foreignText";
 import { CONTINUE_BANNER_KINDS } from "@codecast/agent-clients/apiErrorBanner";
 import {
@@ -44,7 +45,6 @@ import { agentResultPreview, resultPreview } from "./chainWorkflow.js";
 import { graphEdgesPayload, graphNodesPayload } from "./graphPayload.js";
 import { spawnSync } from "../proc.js";
 import { callWorkflowCliRoute } from "../taskPulse.js";
-import { argvOnLaunchAccount } from "../ccAccounts.js";
 import { deviceId } from "../remote/device.js";
 import {
   LineProfileError,
@@ -82,7 +82,6 @@ import * as path from "path";
 import * as readline from "readline";
 import { c } from "../colors.js";
 import { cliFetch } from "../cliHttp.js";
-import { claudeProjectDirName } from "../projectPathResolver.js";
 import { behindWords, frozenChangeContext } from "./flowChangeFile.js";
 import { webBaseUrl } from "../config/readLocalConfig.js";
 import {
@@ -272,28 +271,6 @@ async function executeCallNode(
   return "success";
 }
 
-function findNewestSessionId(cwd: string, afterMs: number): string | null {
-  const claudeProjectsDir = path.join(
-    process.env.HOME || "",
-    ".claude",
-    "projects",
-  );
-  const projectDirName = claudeProjectDirName(cwd);
-  const projectDir = path.join(claudeProjectsDir, projectDirName);
-  if (!fs.existsSync(projectDir)) return null;
-  const UUID_RE =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl$/;
-  let newest: { id: string; mtime: number } | null = null;
-  for (const f of fs.readdirSync(projectDir)) {
-    if (!UUID_RE.test(f)) continue;
-    const stat = fs.statSync(path.join(projectDir, f));
-    if (stat.mtimeMs >= afterMs && (!newest || stat.mtimeMs > newest.mtime)) {
-      newest = { id: f.replace(".jsonl", ""), mtime: stat.mtimeMs };
-    }
-  }
-  return newest?.id ?? null;
-}
-
 async function executeAgent(
   node: WorkflowNode,
   graph: WorkflowGraph,
@@ -321,81 +298,58 @@ async function executeAgent(
     console.log(`${c.dim}  reasoning: ${launch.effort}${c.reset}`);
   }
 
-  // Write prompt to a temp file so we can pass it cleanly
-  const promptFile = path.join(cwd, `.cast-workflow-prompt-${node.id}.md`);
-  fs.writeFileSync(promptFile, prompt);
-
+  const { printApprovedClaude } =
+    await import("../execution/approval-print-client.js");
+  const sessionId = crypto.randomUUID();
+  const parent = process.env.CODECAST_CONVERSATION_ID;
+  const flags = definitionLaunchFlags(launch, "claude");
+  const chunks: string[] = [];
   try {
-    // Build claude command
-    const args = [
-      "claude",
-      "--print",
-      `@${promptFile}`,
-      "--output-format",
-      "text",
-    ];
-
-    if (model) {
-      args.push("--model", model);
-    }
-    if (launch.effort) args.push("--effort", launch.effort);
-    if (definition) {
-      const flags = definitionLaunchFlags(launch, "claude");
-      args.push(...flags.args);
-      if (flags.systemPrompt) args.push("--system-prompt", flags.systemPrompt);
-      else if (flags.appendSystemPrompt)
-        args.push("--append-system-prompt", flags.appendSystemPrompt);
-    }
-
-    if (options.autoApprove) {
-      args.push("--dangerously-skip-permissions");
-    }
-
-    const beforeMs = Date.now();
-    // On the fleet store like every codecast launch, never the bare keychain
-    // login (ct-56748).
-    const argv = argvOnLaunchAccount(args, (msg) =>
-      console.log(`${c.dim}${msg}${c.reset}`),
+    const code = await printApprovedClaude(
+      {
+        cwd,
+        prompt,
+        sessionId,
+        ...(parent && /^[a-z0-9]{32}$/.test(parent)
+          ? { parentConversationId: parent }
+          : {}),
+        resume: false,
+        unattended: true,
+        model,
+        effort: launch.effort,
+        toolFence: approvalToolFence(launch.tools),
+        disallowedTools:
+          flags.args[0] === "--disallowedTools"
+            ? flags.args.slice(1)
+            : undefined,
+        systemPrompt: flags.systemPrompt,
+        appendSystemPrompt: flags.appendSystemPrompt,
+      },
+      {
+        timeoutMs: options.agentTimeout || 600_000,
+        receive: (text) => chunks.push(text),
+      },
     );
-    const result = spawnSync(argv[0], argv.slice(1), {
-      cwd,
-      stdio: ["pipe", "pipe", "pipe"],
-      encoding: "utf-8",
-      timeout: options.agentTimeout || 600_000,
-    });
-
-    const sessionId = findNewestSessionId(cwd, beforeMs);
-
-    const output = (result.stdout || "").trim();
-    const stderr = (result.stderr || "").trim();
-
-    if (output) {
-      // Show last ~500 chars of output
-      const preview = output.length > 500 ? "..." + output.slice(-500) : output;
-      console.log(c.dim + preview + c.reset);
-    }
-    if (stderr && !stderr.includes("API")) {
-      console.log(`${c.dim}${stderr.slice(0, 200)}${c.reset}`);
-    }
-
+    const output = chunks.join("").trim();
     recordNodeOutput(context, node.id, output);
-    if (sessionId) context[`${node.id}.session_id`] = sessionId;
-
-    if (result.status === 0) {
+    context[`${node.id}.session_id`] = sessionId;
+    if (output) console.log(c.dim + keepEnds(output, 500) + c.reset);
+    if (code === 0) {
       console.log(
-        `  ${c.green}✓ done${c.reset}${sessionId ? c.dim + " [" + sessionId.slice(0, 8) + "]" + c.reset : ""}`,
+        `  ${c.green}✓ done${c.reset}${c.dim} [${sessionId.slice(0, 8)}]${c.reset}`,
       );
       return "success";
-    } else {
-      console.log(`  ${c.red}✗ agent failed (exit ${result.status})${c.reset}`);
-      context["last_error"] = keepEnds(stderr || output, 2000);
-      return "failure";
     }
-  } finally {
-    try {
-      fs.unlinkSync(promptFile);
-    } catch {}
+    context["last_error"] = keepEnds(
+      output || `Agent exited with status ${code}.`,
+      2000,
+    );
+  } catch (error) {
+    context["last_error"] =
+      error instanceof Error ? error.message : String(error);
   }
+  console.log(`  ${c.red}✗ ${context["last_error"]}${c.reset}`);
+  return "failure";
 }
 
 async function executeCliAgent(
@@ -1904,10 +1858,9 @@ async function spawnHand(
     prompt,
     project_path: cwd,
     git_root: gitRoot,
+    unattended: true,
     title: stationTitle(node, context, presentsDecision(node, graph)),
-    // A station is the run's worker: nested under the run's own session, so
-    // it reads, answers cast send and shows on the run, and stays out of the
-    // inbox's top level. The task's blocker comment is what reaches a person.
+    // The station stays under the run; its blocker comment reaches the person.
     ...(options.runSession ? { parent_session: options.runSession } : {}),
     // With a definition the server folds its client in unless the node names one.
     ...(node.definition && !node.agent ? {} : { agent_type: agent }),

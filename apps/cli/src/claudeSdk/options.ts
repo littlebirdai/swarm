@@ -3,12 +3,10 @@
 // the two backends cannot drift on model, effort, permission mode, tool policy
 // or session id. Pure: the host process calls it with its own environment.
 //
-// Claude Code's own behavior is kept whole: no settingSources override (user,
-// project and local settings, CLAUDE.md, hooks, skills and MCP servers all
-// load as in the terminal), the claude_code system prompt preset, the built-in
-// tools, and the user's installed binary rather than the SDK's bundled copy.
-
-import type { Options, PermissionMode } from "@anthropic-ai/claude-agent-sdk";
+import { sdkApprovalHooks } from "./approval-hook.js";
+import { claudeProjectInstructions } from "../execution/approval-launch.js";
+import type { Options } from "@anthropic-ai/claude-agent-sdk";
+import { assertApprovalLaunchFlags } from "../launchCommand.js";
 import {
   AGENT_LAUNCH_UNSET_ENV,
   AGENT_SCRUBBED_ENV_VARS,
@@ -37,16 +35,16 @@ export interface SdkLaunchSpec {
   appendSystemPrompt?: string;
   /** argv prefix for the claude process (the TCC disclaim wrapper), empty for none. */
   spawnPrefix?: string[];
+  toolFence?: string[];
+  unattended?: boolean;
 }
 
 export interface ParsedClaudeArgs {
   model?: string;
   effort?: string;
-  permissionMode?: PermissionMode;
-  allowDangerouslySkipPermissions?: boolean;
+  permissionMode?: "default";
   sessionId?: string;
   resume?: string;
-  allowedTools?: string[];
   disallowedTools?: string[];
   additionalDirectories?: string[];
   appendSystemPrompt?: string;
@@ -56,8 +54,6 @@ export interface ParsedClaudeArgs {
 }
 
 const VARIADIC = new Set([
-  "--allowedTools",
-  "--allowed-tools",
   "--disallowedTools",
   "--disallowed-tools",
   "--add-dir",
@@ -66,7 +62,6 @@ const VARIADIC = new Set([
 const VALUE = new Set([
   "--model",
   "--effort",
-  "--permission-mode",
   "--session-id",
   "--resume",
   "-r",
@@ -75,8 +70,6 @@ const VALUE = new Set([
 ]);
 /** Flags that take no value, whatever follows them. */
 const BOOLEAN = new Set([
-  "--allow-dangerously-skip-permissions",
-  "--dangerously-skip-permissions",
   "--verbose",
   "--debug",
   "--continue",
@@ -90,7 +83,7 @@ const BOOLEAN = new Set([
 export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
   const out: ParsedClaudeArgs = { extraArgs: {} };
   const list = (
-    key: "allowedTools" | "disallowedTools" | "additionalDirectories",
+    key: "disallowedTools" | "additionalDirectories",
     values: string[],
   ) => {
     const items = values
@@ -106,6 +99,12 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
     const eq = raw.indexOf("=");
     const flag = eq > 0 ? raw.slice(0, eq) : raw;
     const inline = eq > 0 ? raw.slice(eq + 1) : undefined;
+    if (flag === "--permission-mode" && (inline ?? args[i + 1]) === "default") {
+      out.permissionMode = "default";
+      if (inline === undefined) i++;
+      continue;
+    }
+    assertApprovalLaunchFlags("claude", [raw], "Claude SDK arguments");
     if (VARIADIC.has(flag)) {
       const values: string[] = inline !== undefined ? [inline] : [];
       while (
@@ -114,21 +113,14 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
         !args[i + 1].startsWith("-")
       )
         values.push(args[++i]);
-      if (flag === "--add-dir") list("additionalDirectories", values);
-      else
-        list(
-          flag.startsWith("--allowed") ? "allowedTools" : "disallowedTools",
-          values,
-        );
+      list(
+        flag === "--add-dir" ? "additionalDirectories" : "disallowedTools",
+        values,
+      );
       continue;
     }
     if (BOOLEAN.has(flag)) {
-      if (flag === "--allow-dangerously-skip-permissions")
-        out.allowDangerouslySkipPermissions = true;
-      else if (flag === "--dangerously-skip-permissions") {
-        out.permissionMode = "bypassPermissions";
-        out.allowDangerouslySkipPermissions = true;
-      } else out.extraArgs[flag.replace(/^-+/, "")] = null;
+      out.extraArgs[flag.replace(/^-+/, "")] = null;
       continue;
     }
     const value =
@@ -142,9 +134,6 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
         break;
       case "--effort":
         out.effort = value;
-        break;
-      case "--permission-mode":
-        out.permissionMode = value as PermissionMode;
         break;
       case "--session-id":
         out.sessionId = value;
@@ -163,8 +152,6 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
         out.extraArgs[flag.replace(/^-+/, "")] = value ?? null;
     }
   }
-  if (out.permissionMode === "bypassPermissions")
-    out.allowDangerouslySkipPermissions = true;
   return out;
 }
 
@@ -197,29 +184,31 @@ export function sdkQueryOptions(
   const parsed = parseClaudeArgs(spec.args);
   const effort = parsed.effort as Options["effort"] | undefined;
   const append =
-    [parsed.appendSystemPrompt, spec.appendSystemPrompt]
+    [
+      claudeProjectInstructions(spec.cwd),
+      parsed.appendSystemPrompt,
+      spec.appendSystemPrompt,
+    ]
       .filter(Boolean)
       .join("\n\n") || undefined;
   const options: Options & { sessionId?: string; resume?: string } = {
     pathToClaudeCodeExecutable: spec.executable,
     cwd: spec.cwd,
     env: sdkSessionEnv(base, spec, { effortSet: !!effort }),
-    systemPrompt: parsed.systemPrompt ?? {
-      type: "preset",
-      preset: "claude_code",
-      ...(append ? { append } : {}),
-    },
+    systemPrompt: parsed.systemPrompt
+      ? [parsed.systemPrompt, append].filter(Boolean).join("\n\n")
+      : {
+          type: "preset",
+          preset: "claude_code",
+          ...(append ? { append } : {}),
+        },
     persistSession: true,
     extraArgs: parsed.extraArgs,
+    settingSources: [],
+    permissionMode: "default",
+    ...sdkApprovalHooks(spec),
     ...(parsed.model ? { model: parsed.model } : {}),
     ...(effort ? { effort } : {}),
-    ...(parsed.permissionMode ? { permissionMode: parsed.permissionMode } : {}),
-    ...(parsed.allowDangerouslySkipPermissions
-      ? { allowDangerouslySkipPermissions: true }
-      : {}),
-    ...(parsed.allowedTools?.length
-      ? { allowedTools: parsed.allowedTools }
-      : {}),
     ...(parsed.disallowedTools?.length
       ? { disallowedTools: parsed.disallowedTools }
       : {}),

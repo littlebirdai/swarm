@@ -264,7 +264,7 @@ describe("the PATH line in ~/.bashrc", () => {
 });
 
 describe("claude's first-run screens", () => {
-  test("answered for a fresh user, with HOME trusted and the bypass consent in settings.json", () => {
+  test("completes onboarding and trusts HOME without preaccepting bypass", () => {
     const home = tempHome();
     const r = bash(claudeFirstRunScript(), { HOME: home });
     expect(r.stdout).toContain("claude-first-run=ok");
@@ -274,10 +274,10 @@ describe("claude's first-run screens", () => {
     expect(state.hasCompletedOnboarding).toBe(true);
     expect(state.theme).toBe("dark");
     expect(state.projects[home].hasTrustDialogAccepted).toBe(true);
-    const settings = JSON.parse(
-      fs.readFileSync(path.join(home, ".claude", "settings.json"), "utf-8"),
+    expect(state.bypassPermissionsModeAccepted).toBeUndefined();
+    expect(fs.existsSync(path.join(home, ".claude", "settings.json"))).toBe(
+      false,
     );
-    expect(settings.skipDangerousModePermissionPrompt).toBe(true);
     expect(
       (fs.statSync(path.join(home, ".claude.json")).mode & 0o777).toString(8),
     ).toBe("600");
@@ -310,7 +310,6 @@ describe("claude's first-run screens", () => {
     );
     expect(settings).toEqual({
       model: "opus",
-      skipDangerousModePermissionPrompt: true,
     });
   });
 });

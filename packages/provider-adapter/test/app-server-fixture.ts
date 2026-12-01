@@ -41,7 +41,7 @@ export const interrupt: InterruptRequest = { expected: { ...expected, turn } };
 export const answer: AnswerRequest = {
   expected: { ...expected, prompt_id: "1:app-server:string:approval" },
   by: author,
-  answer: { behavior: "allow" },
+  answer: { type: "allow" },
 };
 export const bestEffort = {
   status: "in-doubt",

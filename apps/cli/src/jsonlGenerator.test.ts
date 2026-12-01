@@ -297,6 +297,11 @@ describe("generateClaudeCodeJsonl", () => {
       .trim()
       .split("\n")
       .map((l) => JSON.parse(l));
+    expect(
+      lines
+        .filter((line) => line.permissionMode)
+        .map((line) => line.permissionMode),
+    ).toEqual(["default"]);
     for (const line of lines) {
       if (line.sessionId) expect(line.sessionId).toBe(customId);
     }
@@ -1187,6 +1192,8 @@ describe("generateCodexJsonl", () => {
     };
     expect(firstLine.type).toBe("session_meta");
     expect(firstLine.payload?.id).toBe(forcedSessionId);
+    expect(jsonl).toContain('"approval_policy":"untrusted"');
+    expect(jsonl).toContain("approval_policy is untrusted.");
   });
 
   test("skips server-injected workflow anchors", () => {

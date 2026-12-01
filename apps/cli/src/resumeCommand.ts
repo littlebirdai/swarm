@@ -196,46 +196,6 @@ export function isWorkflowAgentTranscriptPath(filePath: string): boolean {
 }
 
 /**
- * True when `flags` already specifies a Claude permission mode flag. Used to
- * avoid stacking conflicting permission settings.
- */
-export function hasClaudePermissionFlag(flags: string): boolean {
-  return (
-    flags.includes("--dangerously-skip-permissions") ||
-    flags.includes("--permission-mode") ||
-    flags.includes("--allow-dangerously-skip-permissions")
-  );
-}
-
-/**
- * Combine user-configured `claude_args` with permission flags into a single
- * flag string, skipping additions that would duplicate or conflict with what's
- * already present.
- *
- * @param baseArgs    User-configured base flags (e.g. config.claude_args).
- * @param permFlags   Permission flags to apply if none are already set.
- * @param jsonlBypass When true (e.g. the resumed JSONL was recorded under
- *                    bypassPermissions), force `--dangerously-skip-permissions`
- *                    before applying `permFlags`.
- */
-export function combineClaudeResumeFlags(
-  baseArgs: string | undefined | null,
-  permFlags: string | null | undefined,
-  jsonlBypass: boolean = false,
-): string {
-  let flags = baseArgs || "";
-  if (jsonlBypass && !flags.includes("--dangerously-skip-permissions")) {
-    flags = flags
-      ? flags + " --dangerously-skip-permissions"
-      : "--dangerously-skip-permissions";
-  }
-  if (permFlags && !hasClaudePermissionFlag(flags)) {
-    flags = flags ? flags + " " + permFlags : permFlags;
-  }
-  return flags;
-}
-
-/**
  * Resume command for the agents whose resume is a single self-contained CLI
  * invocation with no transcript surgery: every client but claude. Returns null
  * for claude, whose resume needs the UUID-rewrite / JSONL-relocation / model+effort
@@ -505,28 +465,6 @@ export function chooseClaudeAutoTrim(data: ExportResult): number | undefined {
     data,
     CLAUDE_AUTO_TRIM_TARGET_TOKENS,
   );
-}
-
-/**
- * Extract the first user message's `permissionMode` from a JSONL transcript
- * head. Used by the daemon's auto-resume to preserve bypass when the original
- * session was launched in bypass mode.
- */
-export function extractJsonlPermissionMode(
-  jsonlContent: string,
-): string | undefined {
-  const firstUserLine = jsonlContent
-    .split("\n")
-    .find((l) => l.includes('"type":"user"'));
-  if (!firstUserLine) return undefined;
-  try {
-    const parsed = JSON.parse(firstUserLine);
-    return typeof parsed.permissionMode === "string"
-      ? parsed.permissionMode
-      : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /**

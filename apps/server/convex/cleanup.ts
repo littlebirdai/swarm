@@ -1,4 +1,5 @@
 import { requestOwnedRunStop } from "./lib/execution-binding.state";
+import { endApprovalRun } from "./lib/approval-run.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { refuseSeatKill } from "./lib/seatKill";
@@ -396,15 +397,6 @@ export async function applyHideTransition(
     doc,
     await conversationHasNoWork(ctx, doc),
   );
-  // Kill is a DESIRED STATE, not an event. classifyHideTransition gates on the
-  // FLAG's transition, so a quiet re-assert of an already-set inbox_dismissed_at
-  // (the web's optimistic re-patch, a stub-rekey field flush) classifies "none"
-  // and skips teardown — right for a re-assert, wrong for a deliberate one. A
-  // killed session whose worker came back (daemon resurrection) still carried
-  // the flag, so `cast kill` reported "already dismissed", never enqueued
-  // teardown, and the worker was unkillable through the supported path. An
-  // EXPLICIT kill therefore runs the kill branch whatever the flags already
-  // say; teardown is idempotent daemon-side (killing a dead pane no-ops).
   const action =
     classified === "none" && opts?.forceKill && patch.inbox_dismissed_at
       ? "kill"
@@ -412,6 +404,13 @@ export async function applyHideTransition(
   let canceledSchedules = 0;
   let canceledMessages = 0;
   let teardownEnqueued = false;
+  if (action !== "none") {
+    await endApprovalRun(
+      ctx,
+      doc._id,
+      opts?.cause ?? (opts?.close ? "closed" : "hidden"),
+    );
+  }
   if (action === "reap") {
     teardownEnqueued = await enqueueKillSessionCommand(
       ctx,

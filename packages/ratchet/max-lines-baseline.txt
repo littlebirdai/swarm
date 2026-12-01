@@ -44,7 +44,6 @@ apps/cli/src/ccAccounts.ts 4150
 apps/cli/src/check.capacity.test.ts 950
 apps/cli/src/check.test.ts 1200
 apps/cli/src/check.ts 1550
-apps/cli/src/claudeSdk/backend.ts 900
 apps/cli/src/climb/climb.dryrun.test.ts 1350
 apps/cli/src/climb/engine.ts 1700
 apps/cli/src/cloud/cli.ts 1000
@@ -74,7 +73,7 @@ apps/cli/src/cloudAgents/cursor.ts 850
 apps/cli/src/cloudAgents/openaiAgents.test.ts 1350
 apps/cli/src/cloudAgents/openaiAgents.ts 1200
 apps/cli/src/cloudAgents/watcher.ts 1200
-apps/cli/src/codex-app-server.ts 1800
+apps/cli/src/codex-app-server.ts 1550
 apps/cli/src/codexAppServer.test.ts 1050
 apps/cli/src/commandGroups.ts 900
 apps/cli/src/computer/cli.test.ts 1000
@@ -87,7 +86,7 @@ apps/cli/src/daemon.machine-prompt-safety.test.ts 2350
 apps/cli/src/daemon.session-teardown.test.ts 1300
 apps/cli/src/daemon.status-reconcile.test.ts 1150
 apps/cli/src/daemon.tmux-classify.test.ts 1750
-apps/cli/src/daemon.ts 43400
+apps/cli/src/daemon.ts 42050
 apps/cli/src/daemon.waiting-tasks.test.ts 1650
 apps/cli/src/decideCommand.test.ts 850
 apps/cli/src/decideCommand.ts 2050
@@ -104,7 +103,7 @@ apps/cli/src/formatter.test.ts 1000
 apps/cli/src/formatter.ts 2450
 apps/cli/src/hosts/cli.test.ts 1300
 apps/cli/src/hosts/cli.ts 3150
-apps/cli/src/index.ts 34050
+apps/cli/src/index.ts 33950
 apps/cli/src/initiativeCommand.test.ts 1350
 apps/cli/src/initiativeCommand.ts 1050
 apps/cli/src/jsonlGenerator.test.ts 1400
@@ -113,8 +112,6 @@ apps/cli/src/judgeFixCommand.ts 1900
 apps/cli/src/land/checkoutReport.test.ts 1000
 apps/cli/src/land/scan.ts 900
 apps/cli/src/land/shipCheckout.ts 1400
-apps/cli/src/launchCommand.test.ts 900
-apps/cli/src/launchCommand.ts 850
 apps/cli/src/lineCommand.ts 900
 apps/cli/src/lineDeploy.test.ts 900
 apps/cli/src/lineDeploy.ts 1200
@@ -138,7 +135,6 @@ apps/cli/src/remote/agentAuth.ts 1200
 apps/cli/src/remote/session-move.ts 2250
 apps/cli/src/replayCommand.ts 1400
 apps/cli/src/repoMirror.ts 1200
-apps/cli/src/resumeCommand.test.ts 850
 apps/cli/src/retryQueue.test.ts 1250
 apps/cli/src/rewindTree.ts 1200
 apps/cli/src/run/cli.ts 950
@@ -154,10 +150,10 @@ apps/cli/src/sim/watch.test.ts 900
 apps/cli/src/snippets.sections.test.ts 1100
 apps/cli/src/stableContext.test.ts 900
 apps/cli/src/stableContext.ts 1000
-apps/cli/src/syncService.ts 3650
+apps/cli/src/syncService.ts 3600
 apps/cli/src/taskGraphCommands.ts 1000
 apps/cli/src/taskScheduler.test.ts 1150
-apps/cli/src/taskScheduler.ts 1100
+apps/cli/src/taskScheduler.ts 1050
 apps/cli/src/test-helpers/messagingHarness.ts 1150
 apps/cli/src/tmux.ts 950
 apps/cli/src/transcriptDirWatcher.test.ts 850
@@ -179,7 +175,7 @@ apps/cli/src/workflow/mergeStation.ts 900
 apps/cli/src/workflow/parser.ts 1000
 apps/cli/src/workflow/run-resume.e2e.test.ts 1350
 apps/cli/src/workflow/runner.test.ts 2350
-apps/cli/src/workflow/runner.ts 4300
+apps/cli/src/workflow/runner.ts 4250
 apps/cli/src/workflow/subjectStation.e2e.test.ts 1100
 apps/cli/src/workflow/templates.offline.test.ts 950
 apps/cli/src/workflow/templates.test.ts 1550
@@ -527,10 +523,9 @@ apps/web/components/company/CompanyDocument.mount.test.tsx 1000
 apps/web/components/company/CompanyDocument.tsx 1150
 apps/web/components/company/companyModel.ts 950
 apps/web/components/consequential/ledgers.ts 1400
-apps/web/components/conversation-view.tsx 7600
+apps/web/components/conversation-view.tsx 7550
 apps/web/components/conversation/__tests__/modernConversation.mount.test.tsx 1250
 apps/web/components/conversation/blocks/castBlocks.tsx 2000
-apps/web/components/conversation/blocks/interactive-blocks.tsx 1300
 apps/web/components/conversation/blocks/systemBlocks.tsx 3150
 apps/web/components/conversation/blocks/toolBlocks.tsx 2750
 apps/web/components/conversation/blocks/turnBlocks.tsx 2900

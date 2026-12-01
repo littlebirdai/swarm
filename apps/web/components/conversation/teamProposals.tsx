@@ -2,6 +2,7 @@
 // (convex teamSuggestions.ts). A teammate's press on a question card or a
 // permission row becomes a proposal; the owner sees each one on that card and
 // submits it in one press. The view says which side of that it is on.
+import { submitApprovalAnswer } from "../../store/approval-card-actions";
 import { Check, Lightbulb, Send, X } from "lucide-react";
 import { useInboxStore } from "../../store/inboxStore";
 import {
@@ -277,7 +278,6 @@ export function PermissionProposals({
   const rows = useProposalsFor(
     (r) => r.kind === "permission" && ids.has(String(r.permission_id)),
   );
-  const resolve = useInboxStore((s) => s.resolvePermission);
   const dismiss = useInboxStore((s) => s.dismissGuestSuggestion);
   if (rows.length === 0) return null;
   const promptOf = (id: string) =>
@@ -305,7 +305,11 @@ export function PermissionProposals({
             </span>
             <button
               onClick={() =>
-                resolve(String(r.permission_id), allow ? "approved" : "denied")
+                submitApprovalAnswer(
+                  useInboxStore.getState(),
+                  String(r.permission_id),
+                  { type: allow ? "allow" : "deny" },
+                )
               }
               className={`shrink-0 px-2.5 py-0.5 text-meta font-medium rounded border transition-colors ${allow ? "border-sol-green/50 bg-sol-green/20 text-sol-green hover:bg-sol-green/30" : "border-sol-red/40 bg-sol-red/10 text-sol-red hover:bg-sol-red/20"}`}
             >

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  provisionStandingAgent,
   userCanAccessAnchor,
   userCanAdminAnchor,
   visibleAnchorsForUser,
@@ -164,4 +165,21 @@ describe("visibleAnchorsForUser", () => {
     const out = await visibleAnchorsForUser(ctx, ME);
     expect(out.map((anchor) => anchor._id)).toEqual(["a_team"]);
   });
+});
+
+test("a newly provisioned anchor is unattended", async () => {
+  const tables = {
+    users: [{ _id: ME, name: "Owner" }],
+    anchors: [],
+    conversations: [] as Array<{ _id: string; unattended?: boolean }>,
+    team_memberships: [],
+  };
+  const result = await provisionStandingAgent(ctxWith(tables), ME, {
+    scope_type: "user",
+    bootstrap: false,
+  });
+  expect(
+    tables.conversations.find((row) => row._id === result.conversation_id)
+      ?.unattended,
+  ).toBe(true);
 });

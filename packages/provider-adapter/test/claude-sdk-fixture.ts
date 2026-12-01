@@ -38,7 +38,7 @@ export const interrupt: InterruptRequest = {
 export const answer: AnswerRequest = {
   expected: { ...fence, prompt_id: "1:claude-sdk:approval" },
   by: person,
-  answer: { option_id: "allow" },
+  answer: { type: "allow" },
 };
 export const provider = { agent: "claude", version: "2.1.319" };
 export const noReceipt = {

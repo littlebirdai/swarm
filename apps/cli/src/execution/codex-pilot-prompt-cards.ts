@@ -1,6 +1,6 @@
 import type { ClaimGrant } from "@codecast/edge-client";
 import type { CanonicalEvent, EdgeJson } from "@codecast/edge-contract";
-import type { RawProviderFrame } from "@codecast/provider-adapter";
+import type { AppServerPromptDetails } from "@codecast/provider-adapter";
 import { makeFunctionReference } from "convex/server";
 import type { OwnedSession } from "@codecast/provider-contract";
 import { redactSecrets } from "../redact.js";
@@ -38,6 +38,8 @@ type QuestionCard = {
   kind: "question";
   turn: string;
   messageUuid: string;
+  toolCallId?: string;
+  rowId?: string;
   published?: true;
   questions?: Question[];
 };
@@ -111,7 +113,9 @@ function resolution(
   const answers = object(object(answer)?.answers);
   if (!answers) return `${label} question cancelled`;
   const chosen = questions.flatMap(({ id, question }) => {
-    const values = object(answers[id])?.answers;
+    const values = Array.isArray(answers[id])
+      ? answers[id]
+      : object(answers[id])?.answers;
     if (
       !Array.isArray(values) ||
       !values.every((value) => typeof value === "string")
@@ -129,6 +133,18 @@ function resolution(
 
 export class CodexPilotPromptCards {
   private readonly open = new Map<string, OpenCard>();
+  private readonly providerPrompts = new Map<
+    string,
+    { agent: "claude" | "codex"; prompt: AppServerPromptDetails; cwd: string }
+  >();
+
+  retainProviderPrompt(
+    agent: "claude" | "codex",
+    prompt: AppServerPromptDetails,
+    cwd: string,
+  ) {
+    this.providerPrompts.set(prompt.promptId, { agent, prompt, cwd });
+  }
 
   constructor(
     private readonly owner: () =>
@@ -140,11 +156,6 @@ export class CodexPilotPromptCards {
     const owner = this.owner();
     return owner ? ownedLabel(owner.agent) : "Owned agent";
   }
-  private readonly approval = new Map<
-    string,
-    { method: string; preview: string }
-  >();
-
   async recover(
     conversationId: string,
     bearer: string,
@@ -202,35 +213,6 @@ export class CodexPilotPromptCards {
     if (failure) throw failure.reason;
   }
 
-  retain(frame: RawProviderFrame): void {
-    if (frame.disposition !== "decoded" || frame.base64Fragment) return;
-    const message = object(JSON.parse(frame.line));
-    if (
-      typeof message?.method !== "string" ||
-      !message.method.endsWith("/requestApproval")
-    )
-      return;
-    const args = object(message.params);
-    if (typeof args?.turnId !== "string" || typeof args.itemId !== "string")
-      return;
-    const key = JSON.stringify([args.turnId, args.itemId]);
-    if (this.approval.size >= 128 && !this.approval.has(key)) {
-      const first = this.approval.keys().next().value;
-      if (first !== undefined) this.approval.delete(first);
-    }
-    this.approval.set(key, {
-      method: message.method,
-      preview: JSON.stringify(args, (name, value: unknown) => {
-        if (typeof value !== "string") return value;
-        const label = `${name}="`;
-        const redacted = redactSecrets(`${label}${value}"`);
-        return redacted.startsWith(label)
-          ? redacted.slice(label.length, -1)
-          : redactSecrets(value);
-      }).slice(0, 200),
-    });
-  }
-
   async publish(
     event: CanonicalEvent,
     claim: ClaimGrant,
@@ -242,33 +224,65 @@ export class CodexPilotPromptCards {
     if (!owner) return;
     const { session: conversationId, turn, at } = event;
     if (event.kind === "prompt.opened" && turn) {
-      const { prompt_id, tool_call_id, kind, summary } = event.body;
+      const { prompt_id, tool_call_id, kind } = event.body;
       if (this.open.has(prompt_id)) {
         if (kind === "permission") onBlocked();
         return;
       }
-      if (kind === "question") {
-        this.open.set(prompt_id, {
-          kind,
-          turn,
-          messageUuid: `owned-prompt:${event.run}:${turn}:${prompt_id}`,
-        });
-      } else if (kind === "permission") {
-        const key = JSON.stringify([turn, tool_call_id]);
-        const raw = this.approval.get(key);
-        this.approval.delete(key);
-        const rowId = await syncService.createPermissionRequest({
-          conversation_id: conversationId,
-          session_id: session.getCheckpoint(),
-          fenced_prompt_id: prompt_id,
-          fenced_prompt_turn_id: turn,
-          tool_name:
-            raw?.method ?? event.body.tool_name ?? `${this.label()} permission`,
-          arguments_preview: raw?.preview ?? redactSecrets(summary ?? ""),
-        });
-        this.open.set(prompt_id, { kind, turn, rowId });
-        onBlocked();
+      const provider = this.providerPrompts.get(prompt_id);
+      this.providerPrompts.delete(prompt_id);
+      if (provider) {
+        const { decideClaudePrompt, decideCodexPrompt } =
+          await import("./approval-decision-client.js");
+        const decide =
+          provider.agent === "claude" ? decideClaudePrompt : decideCodexPrompt;
+        const decision = await decide(
+          syncService,
+          provider.prompt,
+          {
+            conversationId,
+            run: event.run,
+            fencingToken: claim.fencing_token,
+            turn,
+          },
+          { cwd: provider.cwd },
+        );
+        if ("answer" in decision) {
+          await session.answer({
+            expected: {
+              run: claim.run,
+              fencing_token: claim.fencing_token,
+              prompt_id,
+            },
+            by: { kind: "agent", id: "system:approval_policy" },
+            answer: decision.answer,
+          });
+          return;
+        }
+        if (kind === "permission") {
+          this.open.set(prompt_id, { kind, turn, rowId: decision.cardId });
+          onBlocked();
+        } else {
+          this.open.set(prompt_id, {
+            kind: "question",
+            turn,
+            rowId: decision.cardId,
+            toolCallId: tool_call_id,
+            messageUuid: `owned-prompt:${event.run}:${turn}:${prompt_id}`,
+          });
+          onBlocked();
+        }
+        return;
       }
+      await session.answer({
+        expected: {
+          run: claim.run,
+          fencing_token: claim.fencing_token,
+          prompt_id,
+        },
+        by: { kind: "agent", id: "system:approval_policy" },
+        answer: { type: "deny" },
+      });
       return;
     }
 
@@ -287,7 +301,7 @@ export class CodexPilotPromptCards {
             prompt_id: data.prompt_id,
           },
           by: { kind: "agent", id: owner.agent },
-          answer: null,
+          answer: { type: "cancel" },
         });
         return;
       }
@@ -302,7 +316,7 @@ export class CodexPilotPromptCards {
               timestamp: at,
               toolCalls: [
                 {
-                  id: data.prompt_id,
+                  id: card.toolCallId ?? data.prompt_id,
                   name: "AskUserQuestion",
                   input: { questions, fencedTurnId: turn },
                 },
@@ -343,9 +357,12 @@ export class CodexPilotPromptCards {
     syncService: SyncService,
     answer: EdgeJson,
   ): Promise<void> {
-    if (card.kind === "permission") {
-      await syncService.cancelPermissionRequest(card.rowId);
-    } else if (card.published) {
+    if (card.rowId) await syncService.cancelPermissionRequest(card.rowId);
+    if (
+      card.kind === "question" &&
+      card.published &&
+      this.owner()?.displaysMessages
+    ) {
       await syncService.addMessages({
         conversationId,
         messages: [
@@ -356,7 +373,7 @@ export class CodexPilotPromptCards {
             timestamp: at,
             toolResults: [
               {
-                toolUseId: id,
+                toolUseId: card.toolCallId ?? id,
                 content: resolution(this.label(), card.questions ?? [], answer),
               },
             ],

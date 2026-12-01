@@ -422,7 +422,7 @@ it.effect(
 );
 
 it.effect(
-  "the prompt deadline uses Effect Clock and preserves the cancel reply",
+  "an ACP permission stays open after an hour and cancels on interruption",
   () =>
     Effect.gen(function* () {
       const fake = fixture();
@@ -436,24 +436,24 @@ it.effect(
         expect(yield* Effect.promise(() => events.next())).toMatchObject({
           value: { kind: "turn.started", at: 21_000 },
         });
-        let arrived = false;
-        const reading = events.next().then((item) => {
-          arrived = true;
-          return item;
+        yield* Effect.promise(() =>
+          fake.wrote({
+            frame: {
+              id: "permission-wait",
+              method: "session/request_permission",
+              params: {
+                sessionId: session.getCheckpoint(),
+                options: [{ optionId: "allow", kind: "allow_once" }],
+              },
+            },
+          }),
+        );
+        expect(yield* Effect.promise(() => events.next())).toMatchObject({
+          value: { kind: "prompt.opened" },
         });
-        yield* TestClock.adjust(3_599_999);
-        expect(arrived).toBe(false);
-        yield* TestClock.adjust(1);
-        expect(
-          yield* Effect.promise(() => waitFor(() => arrived, 500, 5)),
-        ).toBe(true);
-        expect(yield* Effect.promise(() => reading)).toMatchObject({
-          value: {
-            kind: "error",
-            at: 3_621_000,
-            body: { class: "acp-prompt-timeout" },
-          },
-        });
+        const count = fake.observed().length;
+        yield* TestClock.adjust("2 hours");
+        expect(fake.observed()).toHaveLength(count);
         expect(yield* session.interrupt(interrupt)).toEqual(controlOutcome);
         expect(yield* Effect.promise(() => events.next())).toMatchObject({
           value: { kind: "turn.ended", body: { reason: "cancelled" } },

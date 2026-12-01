@@ -151,12 +151,6 @@ UTF-16 code units.
 - `tool_call_id` has a limit of 256.
 - `tool_name` has a limit of 128.
 - `summary` is a redacted single line with a limit of 500.
-- `rule_request` has `permission`, `patterns`, `always`, and an optional
-  boolean `opaque`. It uses the same fields as the permission rule request.
-  The permission name has a limit of 80. The arrays have limits of 32
-  `patterns` and 8 `always` entries, each up to 1,000 code units.
-  An opaque request with one pattern and no `always` entries can carry up to
-  32,000 code units in its pattern.
 - `options` holds 1 to 16 entries. Omit it when the prompt has no options.
   Each entry has a non-blank `id` and a non-blank, single-line `label`.
   Both have a limit of 128 code units. IDs must be unique within the prompt.
@@ -166,10 +160,10 @@ UTF-16 code units.
 The machine must apply the same redaction to agent-supplied option labels
 and to the summary before it sends the event.
 
-An option selection is an object such as `{ "option_id": "allow-once" }`.
-Use this object in the `prompt_answer` command's `args.answer` and in
-`prompt.settled.body.answer`. A string answer is free text. The handler
-applies an option only when the open prompt offered that ID.
+The answer in a `prompt_answer` command or a `prompt.settled` event uses a
+`type` tag. It can allow or deny a request, choose an option, submit answers
+by question ID, answer an elicitation, or cancel the prompt. An option
+selection is an object such as `{ "type": "option", "option_id": "allow-once" }`. The provider accepts the option only when the prompt offers its ID.
 
 The server decides whether the prompt is routine independently of its
 options. Routine means a question that runs nothing. Pass `"question"` to

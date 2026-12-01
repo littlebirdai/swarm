@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseCanonicalEvent } from "@codecast/edge-contract";
+import { parseCanonicalEvent, type EdgeJson } from "@codecast/edge-contract";
 import { it } from "@codecast/effect-kit/effect/testing";
 import type {
   ProviderEventIterator,
@@ -22,6 +22,13 @@ import {
 import { ProviderAdapter, providerAdapterLayer } from "../src/effect";
 import { journalAt } from "./receipt-journal";
 import {
+  approvalPrompt,
+  describePrompt,
+  prepareAnswer,
+} from "../src/claude-sdk-prompts";
+import { Prompt } from "../src/claude-sdk-schema";
+import * as Schema from "effect/Schema";
+import {
   fence,
   noAnswerAck,
   noReceipt,
@@ -32,6 +39,57 @@ import {
 } from "./claude-sdk-fixture";
 
 const cli = join(import.meta.dir, "../../../apps/cli/src/claudeSdk");
+
+for (const mode of ["form", "openai/form", "openaiForm", "url"] as const) {
+  it.effect(
+    `LC7: a Claude ${mode} elicitation keeps response content off the event log`,
+    () =>
+      Effect.gen(function* () {
+        const wire = yield* Schema.decodeUnknownEffect(Prompt)({
+          type: "control_request",
+          request_id: "elicitation-1",
+          request: {
+            subtype: "elicitation",
+            mcp_server_name: "fixture",
+            message: "Confirm the request",
+            mode,
+            ...(mode === "url"
+              ? { url: "https://example.test/confirm" }
+              : { requested_schema: { type: "object" } }),
+          },
+        });
+        expect(
+          approvalPrompt(wire, "prompt-1", "provider-session"),
+        ).toMatchObject({
+          method: "elicitation",
+          requestKey: "claude-elicitation:provider-session:elicitation-1",
+          params: { mode },
+        });
+        const details = yield* describePrompt(wire, "prompt-1");
+        expect(details?.events).toMatchObject([
+          {
+            kind: "prompt.opened",
+            body: { kind: "question", tool_call_id: "elicitation-1" },
+          },
+        ]);
+        if (!details) throw new Error("Missing elicitation");
+        expect(
+          yield* prepareAnswer(wire, details, {
+            type: "elicitation",
+            action: "accept",
+            content: { response: "typed value" },
+          }),
+        ).toEqual({
+          response: { action: "accept", content: { response: "typed value" } },
+          publicAnswer: { type: "elicitation", action: "accept" },
+        });
+        expect(yield* prepareAnswer(wire, details, { type: "deny" })).toEqual({
+          response: { action: "decline" },
+          publicAnswer: { type: "deny" },
+        });
+      }),
+  );
+}
 
 function recording(name: string) {
   const cwd = mkdtempSync(join(tmpdir(), "adapter-claude-recording-"));
@@ -198,7 +256,10 @@ for (const name of ["tool-allow", "tool-deny", "ask"] as const) {
       expect(
         prompt.body.options?.find(({ id }) => id === option)?.label,
       ).toBeTruthy();
-      const selection = { option_id: option };
+      const selection: EdgeJson =
+        name === "ask"
+          ? { type: "option", option_id: "0#0" }
+          : { type: option };
       expect(
         await session.answer({
           expected: { ...fence, prompt_id: prompt.body.prompt_id },

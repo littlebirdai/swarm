@@ -122,12 +122,12 @@ exports[`legacy Codex and the owned adapter replay one recorded turn schedule 1`
       ],
       "events": [
         "turn-1 prompt allow permission",
-        "turn-1 settled allow {"behavior":"allow"} tester",
+        "turn-1 settled allow {"type":"allow"} tester",
         "turn-1 prompt deny permission",
-        "turn-1 settled deny {"behavior":"deny"} tester",
+        "turn-1 settled deny {"type":"deny"} tester",
         "turn-1 prompt ask question",
         "turn-1 options Short,Full",
-        "turn-1 settled ask {"answers":{"question":{"answers":["Short"]}}} tester",
+        "turn-1 settled ask {"type":"answers","answers":{"question":["Short"]}} tester",
       ],
     },
     "legacy": {
@@ -151,7 +151,13 @@ exports[`legacy Codex and the owned adapter replay one recorded turn schedule 1`
           "sent",
         ],
         {
-          "answers": {},
+          "answers": {
+            "question": {
+              "answers": [
+                "Short",
+              ],
+            },
+          },
         },
       ],
       "events": [

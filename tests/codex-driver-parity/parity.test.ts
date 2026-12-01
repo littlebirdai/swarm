@@ -83,8 +83,8 @@ async function replay(directory: string, path: "legacy" | "adapter") {
     trace.api.push(await peer.steer(midInput, "mid-delivery", turnId));
     await phase("mid-turn");
 
-    await prompt(approval("allow"), { behavior: "allow" });
-    await prompt(approval("deny"), { behavior: "deny" });
+    await prompt(approval("allow"), { type: "allow" });
+    await prompt(approval("deny"), { type: "deny" });
     await prompt(
       {
         ...approval("ask"),
@@ -96,9 +96,37 @@ async function replay(directory: string, path: "legacy" | "adapter") {
           questions: [question],
         },
       },
-      { answers: { question: { answers: ["Short"] } } },
+      { type: "answers", answers: { question: ["Short"] } },
     );
     await phase("prompts");
+    server.send({
+      frames: [
+        {
+          id: "dynamic-tool",
+          method: "item/tool/call",
+          params: {
+            threadId,
+            turnId,
+            itemId: "tool",
+            tool: "unknown",
+            arguments: {},
+          },
+        },
+      ],
+    });
+    await until(
+      () =>
+        server
+          .wire()
+          .some(({ id, result }) => id === "dynamic-tool" && !!result),
+      "the unsupported dynamic tool is refused",
+    );
+    expect(
+      server.wire().find(({ id }) => id === "dynamic-tool")?.result,
+    ).toEqual({
+      success: false,
+      contentItems: [],
+    });
 
     const names = Array.from({ length: 36 }, (_, index) => `burst-${index}`);
     const unpause = peer.pause();
@@ -264,6 +292,13 @@ test("legacy Codex and the owned adapter replay one recorded turn schedule", asy
     );
     expect(before.start).toEqual({ api: [["opened", "thread"]], events: [] });
     expect(before.interrupt).toEqual({ api: ["applied"], events: [] });
+    for (const phase of [before.prompts, after.prompts]) {
+      expect([phase.api[1], phase.api[3], phase.api[5]]).toEqual([
+        { decision: "accept" },
+        { decision: "decline" },
+        { answers: { question: { answers: ["Short"] } } },
+      ]);
+    }
     const differences = Object.fromEntries(
       Object.entries(before).flatMap(([phase, legacy]) => {
         const adapter = after[phase];

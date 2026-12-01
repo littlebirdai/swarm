@@ -802,7 +802,7 @@
   "apps/cli/src/browser/provisionLinux.ts": {
     "eslint/no-restricted-imports": 1,
     "swarm/no-blocking-child-process-call": 6,
-    "swarm/no-comments": 66,
+    "swarm/no-comments": 60,
     "swarm/no-raw-child-process": 1
   },
   "apps/cli/src/browser/raiseApp.ts": {
@@ -862,7 +862,7 @@
     "swarm/no-comments": 7
   },
   "apps/cli/src/browser/sharedHost.ts": {
-    "swarm/no-comments": 15
+    "swarm/no-comments": 14
   },
   "apps/cli/src/browser/shotFile.test.ts": {
     "swarm/no-comments": 7
@@ -1301,10 +1301,10 @@
     "swarm/no-comments": 13
   },
   "apps/cli/src/claudeSdk/backend.test.ts": {
-    "swarm/no-comments": 8
+    "swarm/no-comments": 7
   },
   "apps/cli/src/claudeSdk/backend.ts": {
-    "swarm/no-comments": 82
+    "swarm/no-comments": 72
   },
   "apps/cli/src/claudeSdk/client.ts": {
     "swarm/no-comments": 36
@@ -1313,7 +1313,7 @@
     "swarm/no-comments": 4
   },
   "apps/cli/src/claudeSdk/grokSession.ts": {
-    "swarm/no-comments": 26
+    "swarm/no-comments": 24
   },
   "apps/cli/src/claudeSdk/host.test.ts": {
     "swarm/no-comments": 10
@@ -1325,16 +1325,10 @@
     "swarm/no-comments": 1
   },
   "apps/cli/src/claudeSdk/options.ts": {
-    "swarm/no-comments": 23
+    "swarm/no-comments": 19
   },
   "apps/cli/src/claudeSdk/paths.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/cli/src/claudeSdk/pollAnswer.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/cli/src/claudeSdk/pollAnswer.ts": {
-    "swarm/no-comments": 11
   },
   "apps/cli/src/claudeSdk/protocol.ts": {
     "swarm/no-comments": 23
@@ -1372,12 +1366,9 @@
   "apps/cli/src/claudeSdk/turnClaims.sdk.test.ts": {
     "swarm/no-comments": 12
   },
-  "apps/cli/src/claudeWrapper.test.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/cli/src/claudeWrapper.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 28
+    "swarm/no-comments": 17
   },
   "apps/cli/src/cliHttp.test.ts": {
     "swarm/no-comments": 3
@@ -1779,10 +1770,7 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/codex-app-server.ts": {
-    "swarm/no-comments": 70
-  },
-  "apps/cli/src/codex-prompt-cards.ts": {
-    "swarm/no-comments": 5
+    "swarm/no-comments": 66
   },
   "apps/cli/src/codexAccounts.test.ts": {
     "swarm/no-comments": 11
@@ -1830,10 +1818,10 @@
     "swarm/no-comments": 8
   },
   "apps/cli/src/codexTurnRecovery.test.ts": {
-    "swarm/no-comments": 36
+    "swarm/no-comments": 21
   },
   "apps/cli/src/codexTurnRecovery.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 12
   },
   "apps/cli/src/codexUsage.test.ts": {
     "swarm/no-comments": 13
@@ -2048,7 +2036,7 @@
     "swarm/no-comments": 5
   },
   "apps/cli/src/config/types.ts": {
-    "swarm/no-comments": 177
+    "swarm/no-comments": 175
   },
   "apps/cli/src/configFence.test.ts": {
     "swarm/no-comments": 4
@@ -2162,9 +2150,6 @@
   },
   "apps/cli/src/daemon.backend-switch.test.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/cli/src/daemon.blank-launch-perms.test.ts": {
-    "swarm/no-comments": 10
   },
   "apps/cli/src/daemon.bootOrder.guard.test.ts": {
     "swarm/no-comments": 16
@@ -2298,9 +2283,6 @@
   "apps/cli/src/daemon.inject-ordering.test.ts": {
     "swarm/no-comments": 56
   },
-  "apps/cli/src/daemon.inject-question-menu.e2e.test.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/cli/src/daemon.inject-retry-journal.e2e.test.ts": {
     "swarm/no-comments": 40
   },
@@ -2356,7 +2338,7 @@
     "swarm/no-comments": 57
   },
   "apps/cli/src/daemon.machine-prompt-safety.test.ts": {
-    "swarm/no-comments": 112
+    "swarm/no-comments": 108
   },
   "apps/cli/src/daemon.mark-injected-best-effort.test.ts": {
     "swarm/no-comments": 30
@@ -2378,18 +2360,6 @@
   },
   "apps/cli/src/daemon.pi-sync-delta.test.ts": {
     "swarm/no-comments": 46
-  },
-  "apps/cli/src/daemon.poll-decline.e2e.test.ts": {
-    "swarm/no-comments": 22
-  },
-  "apps/cli/src/daemon.poll-decline.test.ts": {
-    "swarm/no-comments": 19
-  },
-  "apps/cli/src/daemon.poll-multiselect.e2e.test.ts": {
-    "swarm/no-comments": 25
-  },
-  "apps/cli/src/daemon.poll-preview-enter.e2e.test.ts": {
-    "swarm/no-comments": 26
   },
   "apps/cli/src/daemon.project-roots-cache.test.ts": {
     "swarm/no-comments": 7
@@ -2519,7 +2489,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 6215
+    "swarm/no-comments": 6030
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -2758,7 +2728,7 @@
     "swarm/no-comments": 10
   },
   "apps/cli/src/execCommand.ts": {
-    "swarm/no-comments": 46
+    "swarm/no-comments": 14
   },
   "apps/cli/src/execution/controlPlane.ts": {
     "swarm/no-comments": 3
@@ -2978,7 +2948,7 @@
     "swarm/no-comments": 4
   },
   "apps/cli/src/grokAcp.ts": {
-    "swarm/no-comments": 42
+    "swarm/no-comments": 34
   },
   "apps/cli/src/grokFolderTrust.ts": {
     "swarm/no-comments": 2
@@ -3005,7 +2975,7 @@
     "swarm/no-comments": 11
   },
   "apps/cli/src/harnessHooksInstall.ts": {
-    "swarm/no-comments": 37
+    "swarm/no-comments": 34
   },
   "apps/cli/src/headlessRuns.ts": {
     "swarm/no-comments": 13
@@ -3165,7 +3135,7 @@
   },
   "apps/cli/src/index.ts": {
     "swarm/no-blocking-child-process-call": 68,
-    "swarm/no-comments": 1630
+    "swarm/no-comments": 1615
   },
   "apps/cli/src/infraExit.ts": {
     "swarm/no-comments": 1
@@ -3355,14 +3325,11 @@
   "apps/cli/src/land/writeLedger.ts": {
     "swarm/no-comments": 6
   },
-  "apps/cli/src/launchCommand.permissionMode.test.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/cli/src/launchCommand.test.ts": {
-    "swarm/no-comments": 28
+    "swarm/no-comments": 8
   },
   "apps/cli/src/launchCommand.ts": {
-    "swarm/no-comments": 100
+    "swarm/no-comments": 55
   },
   "apps/cli/src/launchFlags.test.ts": {
     "swarm/no-comments": 1
@@ -3827,23 +3794,11 @@
   "apps/cli/src/pendingPromptHold.ts": {
     "swarm/no-comments": 36
   },
-  "apps/cli/src/permissionHandler.ts": {
-    "swarm/no-comments": 18
-  },
-  "apps/cli/src/permissionHookWait.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/cli/src/permissionHookWait.ts": {
-    "swarm/no-comments": 49
-  },
   "apps/cli/src/permissionPromptWatch.test.ts": {
     "swarm/no-comments": 1
   },
   "apps/cli/src/permissionPromptWatch.ts": {
     "swarm/no-comments": 15
-  },
-  "apps/cli/src/permissionSettle.test.ts": {
-    "swarm/no-comments": 2
   },
   "apps/cli/src/personCommandHints.guard.test.ts": {
     "swarm/no-comments": 6
@@ -3888,9 +3843,6 @@
   },
   "apps/cli/src/planTelemetry.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/cli/src/pollMessage.ts": {
-    "swarm/no-comments": 21
   },
   "apps/cli/src/positionTracker.ts": {
     "swarm/no-comments": 7
@@ -4106,7 +4058,7 @@
   },
   "apps/cli/src/remote/session-move.ts": {
     "swarm/no-blocking-child-process-call": 15,
-    "swarm/no-comments": 185
+    "swarm/no-comments": 184
   },
   "apps/cli/src/remote/sharedHostGuard.ts": {
     "swarm/no-comments": 4
@@ -4163,10 +4115,10 @@
     "swarm/no-comments": 21
   },
   "apps/cli/src/resumeCommand.test.ts": {
-    "swarm/no-comments": 73
+    "swarm/no-comments": 72
   },
   "apps/cli/src/resumeCommand.ts": {
-    "swarm/no-comments": 88
+    "swarm/no-comments": 85
   },
   "apps/cli/src/resumeOwnership.ts": {
     "swarm/no-comments": 5
@@ -4563,7 +4515,7 @@
     "swarm/no-comments": 60
   },
   "apps/cli/src/statusHook.ts": {
-    "swarm/no-comments": 13
+    "swarm/no-comments": 12
   },
   "apps/cli/src/statusSpool.test.ts": {
     "swarm/no-comments": 28
@@ -4663,7 +4615,7 @@
     "swarm/no-comments": 49
   },
   "apps/cli/src/syncService.ts": {
-    "swarm/no-comments": 289
+    "swarm/no-comments": 286
   },
   "apps/cli/src/syncService.updateSessionId.test.ts": {
     "swarm/no-comments": 3
@@ -4723,10 +4675,10 @@
     "swarm/no-comments": 3
   },
   "apps/cli/src/taskScheduler.test.ts": {
-    "swarm/no-comments": 49
+    "swarm/no-comments": 47
   },
   "apps/cli/src/taskScheduler.ts": {
-    "swarm/no-comments": 153
+    "swarm/no-comments": 128
   },
   "apps/cli/src/taskShow.test.ts": {
     "swarm/no-comments": 5
@@ -4879,9 +4831,6 @@
   "apps/cli/src/test-helpers/processLiveness.ts": {
     "swarm/no-comments": 20
   },
-  "apps/cli/src/test-helpers/questionMenuTui.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/cli/src/test-helpers/sandboxHarnessLedger.ts": {
     "swarm/no-comments": 6
   },
@@ -4982,7 +4931,7 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/tmuxPaneState.ts": {
-    "swarm/no-comments": 369
+    "swarm/no-comments": 356
   },
   "apps/cli/src/tmuxPaste.test.ts": {
     "swarm/no-comments": 17
@@ -5061,12 +5010,6 @@
   },
   "apps/cli/src/typedCommand.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/cli/src/typedPollAnswer.test.ts": {
-    "swarm/no-comments": 4
-  },
-  "apps/cli/src/typedPollAnswer.ts": {
-    "swarm/no-comments": 29
   },
   "apps/cli/src/unattended.ts": {
     "swarm/no-comments": 5
@@ -5580,8 +5523,8 @@
     "swarm/no-comments": 104
   },
   "apps/cli/src/workflow/runner.ts": {
-    "swarm/no-blocking-child-process-call": 4,
-    "swarm/no-comments": 597
+    "swarm/no-blocking-child-process-call": 3,
+    "swarm/no-comments": 590
   },
   "apps/cli/src/workflow/runsCli.test.ts": {
     "swarm/no-comments": 1
@@ -6784,7 +6727,7 @@
   "apps/mobile/app/session/[id].tsx": {
     "react-hooks/exhaustive-deps": 9,
     "react/set-state-in-effect": 1,
-    "swarm/no-comments": 659
+    "swarm/no-comments": 652
   },
   "apps/mobile/app/settings/[section].tsx": {
     "swarm/no-comments": 1
@@ -6891,7 +6834,7 @@
     "swarm/no-comments": 3
   },
   "apps/mobile/components/PermissionCard.tsx": {
-    "swarm/no-comments": 6
+    "swarm/no-comments": 4
   },
   "apps/mobile/components/PopupHost.tsx": {
     "swarm/no-comments": 11
@@ -8764,7 +8707,7 @@
     "swarm/no-comments": 14
   },
   "apps/server/convex/cleanup.ts": {
-    "swarm/no-comments": 220
+    "swarm/no-comments": 211
   },
   "apps/server/convex/cliAuth.registration.test.ts": {
     "swarm/no-comments": 11
@@ -9094,7 +9037,7 @@
     "swarm/no-comments": 15
   },
   "apps/server/convex/crons.ts": {
-    "swarm/no-comments": 181
+    "swarm/no-comments": 174
   },
   "apps/server/convex/daemonCommandClaim.test.ts": {
     "swarm/no-comments": 13
@@ -9802,7 +9745,7 @@
     "swarm/no-comments": 36
   },
   "apps/server/convex/lib/agentTaskRows.ts": {
-    "swarm/no-comments": 59
+    "swarm/no-comments": 57
   },
   "apps/server/convex/lib/anchorBootstrap.ts": {
     "swarm/no-comments": 37
@@ -10435,7 +10378,7 @@
     "swarm/no-comments": 1
   },
   "apps/server/convex/lib/permissionRules.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 12
   },
   "apps/server/convex/lib/personLabel.ts": {
     "swarm/no-comments": 11
@@ -11671,16 +11614,13 @@
     "swarm/no-comments": 541
   },
   "apps/server/convex/permissionRules.test.ts": {
-    "swarm/no-comments": 6
+    "swarm/no-comments": 1
   },
   "apps/server/convex/permissionRules.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/server/convex/permissions.decisions.test.ts": {
-    "swarm/no-comments": 3
+    "swarm/no-comments": 7
   },
   "apps/server/convex/permissions.ts": {
-    "swarm/no-comments": 64
+    "swarm/no-comments": 8
   },
   "apps/server/convex/pipelines.test.ts": {
     "swarm/no-comments": 4
@@ -12043,7 +11983,7 @@
     "swarm/no-comments": 271
   },
   "apps/server/convex/schema/conversation-fields.tables.ts": {
-    "swarm/no-comments": 207
+    "swarm/no-comments": 205
   },
   "apps/server/convex/schema/conversations.tables.ts": {
     "swarm/no-comments": 297
@@ -12097,7 +12037,7 @@
     "swarm/no-comments": 136
   },
   "apps/server/convex/schema/session-decisions.tables.ts": {
-    "swarm/no-comments": 169
+    "swarm/no-comments": 157
   },
   "apps/server/convex/schema/session-delivery.tables.ts": {
     "swarm/no-comments": 105
@@ -12772,7 +12712,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/teamSuggestions.ts": {
-    "swarm/no-comments": 74
+    "swarm/no-comments": 71
   },
   "apps/server/convex/teamVisibility.test.ts": {
     "swarm/no-comments": 10
@@ -14312,7 +14252,7 @@
   },
   "apps/web/app/settings/agents/page.tsx": {
     "swarm/ime-safe-key-handlers": 1,
-    "swarm/no-comments": 9
+    "swarm/no-comments": 3
   },
   "apps/web/app/settings/approvals/page.tsx": {
     "swarm/no-comments": 6
@@ -17018,7 +16958,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/components/consequential/ledgers.ts": {
-    "swarm/no-comments": 50
+    "swarm/no-comments": 48
   },
   "apps/web/components/consequential/lineStart.tsx": {
     "swarm/no-comments": 13
@@ -17118,8 +17058,8 @@
   },
   "apps/web/components/conversation/ModernPermissionStack.tsx": {
     "swarm/ime-safe-key-handlers": 1,
-    "swarm/no-comments": 10,
-    "swarm/no-native-title-on-button": 2
+    "swarm/no-comments": 1,
+    "swarm/no-native-title-on-button": 1
   },
   "apps/web/components/conversation/PeerTransferStrip.tsx": {
     "swarm/no-comments": 2
@@ -17244,8 +17184,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/components/conversation/blocks/interactive-blocks.tsx": {
-    "swarm/ime-safe-key-handlers": 2,
-    "swarm/no-comments": 76
+    "swarm/no-comments": 37
   },
   "apps/web/components/conversation/blocks/modern-ask-user-question.tsx": {
     "swarm/no-comments": 10
@@ -20236,7 +20175,7 @@
   },
   "apps/web/components/permission-card.tsx": {
     "swarm/ime-safe-key-handlers": 1,
-    "swarm/no-comments": 31
+    "swarm/no-comments": 26
   },
   "apps/web/components/permissions/ComputerPermissionRows.tsx": {
     "swarm/no-comments": 19
@@ -22116,7 +22055,7 @@
     "swarm/no-comments": 4
   },
   "apps/web/hooks/useDecisionAnswer.ts": {
-    "swarm/no-comments": 25
+    "swarm/no-comments": 22
   },
   "apps/web/hooks/useDecisionDraft.ts": {
     "swarm/no-comments": 14
@@ -23012,7 +22951,7 @@
     "swarm/no-comments": 17
   },
   "apps/web/hooks/useSyncPendingPermissions.ts": {
-    "swarm/no-comments": 6
+    "swarm/no-comments": 5
   },
   "apps/web/hooks/useSyncPipelines.ts": {
     "swarm/no-comments": 9
@@ -27677,7 +27616,7 @@
     "swarm/no-comments": 11
   },
   "apps/web/store/__tests__/permissionGateLocalFirst.test.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 1
   },
   "apps/web/store/__tests__/permissionRuleStub.test.ts": {
     "swarm/no-comments": 2
@@ -28221,7 +28160,7 @@
   },
   "apps/web/store/inboxStore.ts": {
     "react/immutability": 2,
-    "swarm/no-comments": 3576
+    "swarm/no-comments": 3574
   },
   "apps/web/store/inboxViewModes.ts": {
     "swarm/no-comments": 4
@@ -30144,7 +30083,7 @@
     "swarm/no-comments": 39
   },
   "packages/sessions/src/unattended.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 8
   },
   "packages/sessions/src/workState.ts": {
     "swarm/no-comments": 29

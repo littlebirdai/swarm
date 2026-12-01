@@ -901,6 +901,7 @@ export class ExecutionCoordinator {
       appliedConfigurationRevision: request.configuration.revision,
       protocolVersion: request.protocolVersion,
       capabilities: handle.capabilities,
+      ...(handle.launch && { launch: handle.launch }),
     };
   }
 

@@ -262,7 +262,6 @@ describe("a take launches on the keychain login", () => {
       sessionId: "11111111-2222-3333-4444-555555555555",
       cwd: dir,
       jsonlPath,
-      jsonlContent: "",
       config: null,
       keychain,
     });
@@ -282,11 +281,8 @@ describe("a take launches on the keychain login", () => {
     const expected = launchAccountPrefix(undefined);
     expect(tmux.resumeAccountPrefix).toBe(expected.prefix);
     expect(tmux.resumeAccount).toBe(expected.account);
-    expect(functionBlock(source, "autoResumeSessionInner").text).toContain(
-      "buildClaudeResumeCommand({\n        sessionId,\n        cwd,\n        jsonlPath,\n        jsonlContent,\n        config,\n        conversationId,\n        permissionMode: opts?.permissionMode,\n      })",
-    );
     expect(functionBlock(source, "resumeLaunchLine").text).toContain(
-      "`${a.resumeAccountPrefix}${providerKeySourcePrefix(a.agentType, CONFIG_DIR)}${disclaimPrefix()}${env} ${a.resumeCmd}`",
+      '`${a.resumeAccountPrefix}${providerKeySourcePrefix(a.agentType, CONFIG_DIR)}${disclaimPrefix()}${env}${a.approvalEnv ?? ""} ${a.resumeCmd}`',
     );
   });
 

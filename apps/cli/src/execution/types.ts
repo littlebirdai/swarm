@@ -1,5 +1,6 @@
 import type { AgentClientId } from "@codecast/agent-clients/agentClients";
 import type {
+  CodexLaunchFacts,
   Delivery,
   ExecutionTargetSpec,
   ReadyBinding,
@@ -28,6 +29,7 @@ export interface RuntimeHandle {
   actualAgent: AgentClientId;
   transport: RuntimeTransport;
   capabilities: readonly RuntimeCapability[];
+  launch?: CodexLaunchFacts;
 }
 
 export interface RuntimeStartRequest extends EnsureBindingRequest {

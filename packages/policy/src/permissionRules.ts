@@ -1,3 +1,4 @@
+import { permissionActionKeys } from "./approval-action-keys";
 // Codecast's own permission rules: what a tool call asks for, what "always"
 // keeps, and how kept rules settle the next call. One module for every
 // harness, so a rule saved from a Claude card settles the same command from
@@ -678,14 +679,25 @@ export function evaluatePermission(
   request: PermissionRuleRequest,
   rules: readonly PermissionRule[],
 ): PermissionVerdict {
-  const relevant = rules.filter(
-    (r) => r.permission === request.permission || r.permission === "*",
+  const reqPerm = request.permission.trim().toLowerCase();
+  const keys = permissionActionKeys(reqPerm);
+  const relevant = rules.filter((rule) =>
+    keys.includes(rule.permission.trim().toLowerCase()),
   );
+  if (!request.patterns.length) {
+    const wildcardDeny = relevant.find(
+      (r) => r.action === "deny" && r.pattern.trim() === "*",
+    );
+    if (wildcardDeny)
+      return { action: "deny", rule: wildcardDeny, pattern: "" };
+  }
   for (const pattern of request.patterns) {
     const deny = relevant.find(
       (r) =>
         r.action === "deny" &&
-        denyMatches(pattern, r.pattern, !!request.opaque),
+        (reqPerm === "bash"
+          ? denyMatches(pattern, r.pattern, !!request.opaque)
+          : wildcardMatch(pattern, r.pattern)),
     );
     if (deny) return { action: "deny", rule: deny, pattern };
   }
@@ -695,7 +707,7 @@ export function evaluatePermission(
   const uncovered: string[] = [];
   for (const pattern of request.patterns) {
     const shielded =
-      (request.permission === "edit" || request.permission === "read") &&
+      (reqPerm === "edit" || reqPerm === "read") &&
       PROTECTED_SEGMENT.test(pattern);
     const allow = shielded
       ? undefined

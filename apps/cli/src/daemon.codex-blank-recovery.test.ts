@@ -1,26 +1,29 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { codexApprovalSettings } from "./codexTurnRecovery";
 import { blankCodexRecoveryParams } from "./launchCommand";
-import { buildBlankLaunchArgs, sessionStartConversationId } from "./daemon";
+import { sessionStartConversationId } from "./daemon";
 import { functionBlock } from "./test-helpers/sourceRegion";
 
 const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
 const recovery = new Bun.Transpiler({ loader: "ts" }).transformSync(
   functionBlock(source, "recoverBlankCodexForDelivery").text,
 );
-const permissions = {
-  approvalPolicy: "never",
-  sandbox: "danger-full-access",
-} as const;
+const permissions = { ...codexApprovalSettings };
 const blank = {
   conversation: { agent_type: "codex", model: null, message_count: 0 },
   messages: [],
 };
 
-function fixture(server: {
-  running: boolean;
-  threadStart: (...args: any[]) => Promise<any>;
-}) {
+function fixture(
+  server: {
+    running: boolean;
+    threadStart: (...args: any[]) => Promise<any>;
+  },
+  options?: {
+    expectedRegistration?: Record<string, unknown>;
+  },
+) {
   const bindings = new Map<string, string>();
   const starts = new Map<string, string>();
   const persisted = new Map<string, unknown>();
@@ -32,7 +35,7 @@ function fixture(server: {
     appServerConversations: bindings,
     persistedAppServerThreads: persisted,
     blankCodexRecoveryParams,
-    resolveCodexPermissionDefaults: () => permissions,
+    codexApprovalSettings,
     buildCodexStableContext: async () => {
       hooks.context();
       return { text: "Project instructions", data: {} };
@@ -49,7 +52,12 @@ function fixture(server: {
       events.push("context");
     },
     registerAppServerConversation: (id: string, thread: string, opts: any) => {
-      expect(opts).toMatchObject({ ...permissions, persist: true });
+      expect(opts).toMatchObject(
+        options?.expectedRegistration ?? {
+          ...permissions,
+          persist: true,
+        },
+      );
       bindings.set(id, thread);
       persisted.set(id, { threadId: thread, ...opts });
       events.push("register");
@@ -102,6 +110,9 @@ describe("blank Codex delivery recovery", () => {
       },
     ]);
     expect(f.bindings.get("conversation")).toBe("native-thread");
+    expect(f.persisted.get("conversation")).toMatchObject({
+      threadId: "native-thread",
+    });
     expect(f.events).toEqual([
       "context",
       "register",
@@ -113,6 +124,40 @@ describe("blank Codex delivery recovery", () => {
     ]);
     expect(await f.run("conversation", blank, "/project", {})).toBe(false);
     expect(calls).toHaveLength(1);
+  });
+
+  test("L2 blank recovery uses untrusted read-only", async () => {
+    const calls: unknown[] = [];
+    const f = fixture(
+      {
+        running: true,
+        threadStart: async (params) => {
+          calls.push(params);
+          return { thread: { id: "native-thread" } };
+        },
+      },
+      {
+        expectedRegistration: {
+          approvalPolicy: "untrusted",
+          sandbox: "read-only",
+          persist: true,
+        },
+      },
+    );
+    expect(await f.run("conversation", blank, "/project", {})).toBe(true);
+    expect(calls).toEqual([
+      {
+        cwd: "/project",
+        approvalPolicy: "untrusted",
+        sandbox: "read-only",
+        developerInstructions: "Project instructions",
+      },
+    ]);
+    expect(f.persisted.get("conversation")).toMatchObject({
+      threadId: "native-thread",
+      approvalPolicy: "untrusted",
+      sandbox: "read-only",
+    });
   });
 
   test("never replaces history, another agent, an absent checkout, or a saved thread", async () => {
@@ -169,12 +214,6 @@ describe("blank Codex delivery recovery", () => {
         args: '{"conversation_id":"conv"}',
       }),
     ).toBeUndefined();
-  });
-
-  test("blank TUI recovery skips the interactive update menu", () => {
-    expect(buildBlankLaunchArgs("codex", null)).toContain(
-      "check_for_update_on_startup=false",
-    );
   });
 
   test("retains requested model, effort, and configured restrictions", () => {

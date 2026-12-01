@@ -190,7 +190,7 @@ describe("merges", () => {
       "OPENAI_API_KEY",
     ]);
     expect(merged.model).toBe("fable");
-    expect(merged.skipDangerousModePermissionPrompt).toBe(true);
+    expect(merged.skipDangerousModePermissionPrompt).toBeUndefined();
     expect(merged.agentPushNotifEnabled).toBe(true);
     expect(merged.includeCoAuthoredBy).toBe(false);
     expect(merged.env).toEqual({

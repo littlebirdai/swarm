@@ -40,7 +40,6 @@ import {
   SESSION_TRAILER_HOOK,
   SESSION_TRAILER_HOOK_FILE,
 } from "./sessionTrailerHook.js";
-import { PERMISSION_HOOK_TIMEOUT_S } from "./permissionHookWait.js";
 import { claudeConfigDirs } from "./claudeConfigDirs.js";
 
 const SCRIPTS: Record<string, string> = {
@@ -78,22 +77,6 @@ const RETIRED_SHELL_CHANGES_EVENTS = [
 // startup past 5s. A timed out UserPromptSubmit or Stop hook loses the status
 // transition behind it, and the session then reads as idle for minutes.
 const HOOK_TIMEOUT_S = 10;
-// A PermissionRequest hook holds for the web's answer while Claude Code's own
-// dialog stays usable beside it (permissionHookWait.ts).
-const EVENT_TIMEOUT_S: Partial<Record<string, number>> = {
-  PermissionRequest: PERMISSION_HOOK_TIMEOUT_S,
-};
-
-/** The hook's events grouped by the timeout each runs under. */
-function eventsByTimeout(events: readonly string[]): Map<number, string[]> {
-  const groups = new Map<number, string[]>();
-  for (const event of events) {
-    const timeout = EVENT_TIMEOUT_S[event] ?? HOOK_TIMEOUT_S;
-    groups.set(timeout, [...(groups.get(timeout) ?? []), event]);
-  }
-  return groups;
-}
-
 function hooksDir(): string {
   return path.join(process.env.HOME || "", ".claude", "hooks");
 }
@@ -187,9 +170,10 @@ export function installHarnessHooks(
       if (hook.kind === "statusLine") {
         installOwnedStatusLine(file, { settingsPath: settings });
       } else {
-        for (const [timeout, events] of eventsByTimeout(hook.events)) {
-          installOwnedHook(events, file, { timeout, settingsPath: settings });
-        }
+        installOwnedHook(hook.events, file, {
+          timeout: HOOK_TIMEOUT_S,
+          settingsPath: settings,
+        });
       }
     }
     CODEX_TWINS[hook.file]?.install();

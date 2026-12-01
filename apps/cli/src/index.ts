@@ -506,7 +506,6 @@ import {
   CLAUDE_AUTO_TRIM_THRESHOLD_TOKENS,
   CLAUDE_AUTO_TRIM_TARGET_TOKENS,
   CLAUDE_CONTEXT_LIMIT_TOKENS,
-  combineClaudeResumeFlags,
   isReconstitutionTarget,
   removeForkArtifactJsonl,
   resumeShortId,
@@ -10746,9 +10745,6 @@ program
       "same agent you are typing to. It takes a session ID, not a search query,\n" +
       "and never kills a live agent: if the session is already running you simply\n" +
       "attach to where it is.\n\n" +
-      "Configure default args:\n" +
-      '  cast config claude_args "--dangerously-skip-permissions"\n' +
-      '  cast config codex_args "--dangerously-bypass-approvals-and-sandbox"\n\n' +
       "Examples:\n" +
       "  cast resume                          # list live sessions\n" +
       "  cast resume logo design              # search: 'logo' AND 'design'\n" +
@@ -11493,7 +11489,7 @@ async function convertAndLaunch(
     writeCodexSession(jsonl, sessionId, "cc-import");
     console.log(`  Written Codex session: ${sessionId}`);
     const resolvedArgs = extraArgs ?? getAgentArgs(config, "codex");
-    launchCodex(sessionId, resolvedArgs, showArgsHint, projectPath);
+    await launchCodex(sessionId, resolvedArgs, showArgsHint, projectPath);
   } else {
     const estimatedTokens = estimateClaudeImportTokens(data);
     let tailMessages: number | undefined;
@@ -11530,7 +11526,7 @@ async function convertAndLaunch(
     writeClaudeCodeSession(jsonl, sessionId, projectPath || undefined);
     console.log(`  Written Claude Code session: ${sessionId}`);
     const resolvedArgs = extraArgs ?? getAgentArgs(config, "claude");
-    launchClaude(sessionId, resolvedArgs, showArgsHint, projectPath);
+    await launchClaude(sessionId, resolvedArgs, showArgsHint, projectPath);
   }
 }
 
@@ -11649,7 +11645,13 @@ async function launchSession(
       await (
         await import("./resumeOwnership.js")
       ).adoptForForegroundResume(reconCtx.conversationId, projectPath);
-    launchCodex(sessionId, extraArgs, showArgsHint, projectPath);
+    await launchCodex(
+      sessionId,
+      extraArgs,
+      showArgsHint,
+      projectPath,
+      reconCtx,
+    );
     return;
   }
   if (client === "claude") {
@@ -11662,7 +11664,13 @@ async function launchSession(
       await (
         await import("./resumeOwnership.js")
       ).adoptForForegroundResume(reconCtx.conversationId, projectPath);
-    launchClaude(resolvedId, extraArgs, showArgsHint, projectPath);
+    await launchClaude(
+      resolvedId,
+      extraArgs,
+      showArgsHint,
+      projectPath,
+      reconCtx,
+    );
     return;
   }
   // cursor/gemini/opencode/pi have no local foreground launcher: cursor is an IDE,
@@ -11678,71 +11686,22 @@ async function launchSession(
   process.exit(1);
 }
 
-function launchCodex(
+async function launchCodex(
   sessionId: string,
   extraArgs?: string,
   showArgsHint?: boolean,
   projectPath?: string | null,
-): void {
-  const args = ["resume", sessionId];
-
-  if (extraArgs) {
-    const parsedArgs = extraArgs.split(/\s+/).filter((a) => a.length > 0);
-    args.push(...parsedArgs);
-  }
-
-  // Apply permission mode from config if not already specified
-  const allArgs = args.join(" ");
-  if (
-    !allArgs.includes("--full-auto") &&
-    !allArgs.includes("--dangerously-bypass") &&
-    !allArgs.includes("--ask-for-approval")
-  ) {
-    const cfg = readConfig();
-    const mode = cfg?.agent_permission_modes?.codex;
-    if (mode === "bypass") {
-      args.push("--dangerously-bypass-approvals-and-sandbox");
-    } else if (mode === "full_auto") {
-      args.push("--full-auto");
-    }
-  }
-
-  if (extraArgs) {
-    console.log(`Using: codex ${args.join(" ")}`);
-  } else if (showArgsHint) {
-    console.log(
-      `\nTip: Set default codex args with: cast config codex_args -- "--dangerously-bypass-approvals-and-sandbox"`,
-    );
-  }
-
-  let cwd = process.cwd();
-  if (projectPath && projectPath !== process.cwd()) {
-    if (fs.existsSync(projectPath)) {
-      cwd = projectPath;
-      console.log(`Switching to: ${projectPath}`);
-    } else {
-      console.log(`Warning: Session path not found: ${projectPath}`);
-      console.log(`Using current directory instead`);
-    }
-  }
-
-  console.log("");
-
-  const codex = spawn("codex", args, {
-    stdio: "inherit",
-    shell: true,
-    cwd,
-  });
-
-  codex.on("error", (err) => {
-    console.error("Failed to launch Codex:", err.message);
-    console.log("\nMake sure Codex CLI is installed:");
-    console.log("  npm install -g @openai/codex");
-    process.exit(1);
-  });
-
-  codex.on("close", (code) => {
-    process.exit(code ?? 0);
+  reconCtx?: ReconstitutionContext,
+) {
+  const { launchApprovedForeground } =
+    await import("./execution/foreground-approval.js");
+  process.exitCode = await launchApprovedForeground({
+    agent: "codex",
+    providerSession: sessionId,
+    extraArgs,
+    showArgsHint,
+    projectPath,
+    conversationId: reconCtx?.conversationId,
   });
 }
 
@@ -11798,12 +11757,13 @@ function openInNewTab(cmd: string, cwd?: string | null): void {
   }
 }
 
-function launchClaude(
+async function launchClaude(
   sessionId: string,
   extraArgs?: string,
   showArgsHint?: boolean,
   projectPath?: string | null,
-): void {
+  reconCtx?: ReconstitutionContext,
+): Promise<void> {
   let resumeId = sessionId;
   if (!CLAUDE_UUID_RE.test(sessionId)) {
     const projectSlug = claudeProjectDirName(projectPath || process.cwd());
@@ -11831,73 +11791,19 @@ function launchClaude(
       process.exit(1);
     }
   }
-  const args = ["--resume", resumeId];
-
-  const cfg = readConfig();
-  const cliDefaultPermFlag =
-    cfg?.agent_permission_modes?.claude === "bypass"
-      ? "--permission-mode bypassPermissions"
-      : "--allow-dangerously-skip-permissions";
-  const combined = combineClaudeResumeFlags(extraArgs, cliDefaultPermFlag);
-  if (combined) {
-    args.push(...combined.split(/\s+/).filter((a) => a.length > 0));
-  }
-
-  // Override the recorded model with its live short alias so the resume never
-  // lands on a retired pinned snapshot (see resumeModelFlagFromFile).
-  const modelFlag = resumeModelFlagFromFile(
-    claudeSessionPath(resumeId, projectPath),
-    combined || "",
-  );
-  if (modelFlag) {
-    args.push(...modelFlag.trim().split(/\s+/));
-  }
-  // Effort twin: re-pin a session-scoped /effort (or picker) switch on resume —
-  // without the flag the resumed session falls back to the global default.
-  const effortFlag = resumeEffortFlagFromFile(
-    claudeSessionPath(resumeId, projectPath),
-    combined || "",
-  );
-  if (effortFlag) {
-    args.push(...effortFlag.trim().split(/\s+/));
-  }
-
-  if (extraArgs) {
-    console.log(`Using: claude ${args.join(" ")}`);
-  } else if (showArgsHint) {
-    console.log(
-      `\nTip: Set default claude args with: cast config claude_args -- "--dangerously-skip-permissions"`,
-    );
-  }
-
-  let cwd = process.cwd();
-  if (projectPath && projectPath !== process.cwd()) {
-    if (fs.existsSync(projectPath)) {
-      cwd = projectPath;
-      console.log(`Switching to: ${projectPath}`);
-    } else {
-      console.log(`Warning: Session path not found: ${projectPath}`);
-      console.log(`Using current directory instead`);
-    }
-  }
-
-  console.log("");
-
-  const claude = spawn("claude", args, {
-    stdio: "inherit",
-    shell: true,
-    cwd,
-  });
-
-  claude.on("error", (err) => {
-    console.error("Failed to launch Claude:", err.message);
-    console.log("\nMake sure Claude Code is installed:");
-    console.log("  npm install -g @anthropic-ai/claude-code");
-    process.exit(1);
-  });
-
-  claude.on("close", (code) => {
-    process.exit(code ?? 0);
+  const launchArgs = extraArgs ?? "";
+  const transcript = claudeSessionPath(resumeId, projectPath);
+  const model = resumeModelFlagFromFile(transcript, launchArgs);
+  const effort = resumeEffortFlagFromFile(transcript, launchArgs);
+  const { launchApprovedForeground } =
+    await import("./execution/foreground-approval.js");
+  process.exitCode = await launchApprovedForeground({
+    agent: "claude",
+    providerSession: resumeId,
+    extraArgs: [launchArgs, model, effort].filter(Boolean).join(" ").trim(),
+    showArgsHint,
+    projectPath,
+    conversationId: reconCtx?.conversationId,
   });
 }
 
@@ -32606,6 +32512,15 @@ program
   });
 
 program
+  .command("_approval-print <metadata> <prompt-file>", { hidden: true })
+  .description("Run managed provider print")
+  .action(async (metadata: string, promptFile: string) => {
+    const { runApprovalPrintCommand } =
+      await import("./execution/approval-print-client.js");
+    await runApprovalPrintCommand(metadata, promptFile);
+  });
+
+program
   .command("_daemon", { hidden: true })
   .description("Run as daemon (internal use)")
   .action(async () => {
@@ -32618,16 +32533,6 @@ program
   .description("Watchdog health check (internal use)")
   .action(async () => {
     const { runWatchdog } = await import("./daemon.js");
-    // daemon.js arms module-level timers at import (the loop-stall monitor),
-    // so a finished pass never lets the process exit on its own, and the shell
-    // watchdog loop waits on it forever. A watchdog that never runs a second
-    // pass revives nothing: the daemon sat dead 90 min on 2026-09-15. Exit
-    // explicitly; a thrown pass still exits non-zero so the shell tries an
-    // update. The pass takes under a second and an auto-update download takes
-    // many, so wait for one in flight: exiting under it would restart the same
-    // download on every pass and never finish it. The manifest check before the
-    // install gets a short allowance only: its fetch has no timeout, and on a
-    // network that drops packets it would hold every pass to the shell deadline.
     let code = 0;
     try {
       await runWatchdog();

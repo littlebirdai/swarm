@@ -1,6 +1,10 @@
 import type { ClientSyncRegistryEntry } from "./clientSyncRegistry";
 
 export const COLLAB_SYNC_COLLECTIONS = {
+  fencedObservedTurns: {
+    sync: { isDelta: true, deepFields: ["observed_turn"] },
+    feeds: ["permissions.getObservedFencedTurn"],
+  },
   participantAccess: {
     localFirst: true,
     sync: { isDelta: true },
@@ -26,6 +30,7 @@ export const COLLAB_SYNC_COLLECTIONS = {
 } satisfies Record<string, ClientSyncRegistryEntry>;
 
 export const replication = {
+  fencedObservedTurns: "local",
   participantAccess: "local",
   participantRequests: "local",
   fencedSteerClaims: "local",

@@ -15,6 +15,7 @@ import {
 import { dirname } from "path";
 import { tmuxRun } from "../tmux.js";
 import { withTmuxSession } from "../tmuxRoute.js";
+import { resolveCastInvocation } from "../castInvocation.js";
 import {
   appendModelEffortFlags,
   formatPrintCommand,
@@ -350,16 +351,19 @@ export class ClaudeCodeRuntime implements AgentRuntime {
     const log = logPath(opts.sessionName);
     const logFd = openSync(log, "w");
 
+    const { cmd, prefixArgs } = resolveCastInvocation();
     const child = spawn(
-      "claude",
+      cmd,
       [
-        "-p",
-        opts.prompt,
+        ...prefixArgs,
+        "exec",
+        "--agent",
+        "claude",
         "--model",
         opts.model,
-        ...effortArgs("claude", opts.effort),
-        "--permission-mode",
-        "bypassPermissions",
+        ...(opts.effort ? ["--effort", opts.effort] : []),
+        "--",
+        opts.prompt,
       ],
       {
         cwd: opts.workingDir,
@@ -423,14 +427,19 @@ export class CodexRuntime implements AgentRuntime {
     const log = logPath(opts.sessionName);
     const logFd = openSync(log, "w");
 
+    const { cmd, prefixArgs } = resolveCastInvocation();
     const child = spawn(
-      "codex",
+      cmd,
       [
+        ...prefixArgs,
         "exec",
-        opts.prompt,
-        "-m",
+        "--agent",
+        "codex",
+        "--model",
         opts.model,
-        ...effortArgs("codex", opts.effort),
+        ...(opts.effort ? ["--effort", opts.effort] : []),
+        "--",
+        opts.prompt,
       ],
       {
         cwd: opts.workingDir,
@@ -493,6 +502,7 @@ export class TmuxRuntime implements AgentRuntime {
   spawn(opts: SpawnOpts): AgentHandle {
     const promptFile = `/tmp/agent-prompt-${opts.sessionName}.md`;
     writeFileSync(promptFile, opts.prompt);
+    const { cmd, prefixArgs } = resolveCastInvocation();
 
     // The pane's command runs through sh, and a task's model is anyone's to
     // write: every argument is quoted.
@@ -503,11 +513,12 @@ export class TmuxRuntime implements AgentRuntime {
       opts.sessionName,
       "-c",
       opts.workingDir,
-      formatPrintCommand("claude", [
+      formatPrintCommand(cmd, [
+        ...prefixArgs,
+        "claude",
         "--model",
         opts.model,
         ...effortArgs("claude", opts.effort),
-        "--dangerously-skip-permissions",
       ]),
     ]);
 

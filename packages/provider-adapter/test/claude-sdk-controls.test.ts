@@ -41,6 +41,7 @@ it.effect(
       expect(fake.sessionEnv()).toEqual({
         entrypoint: "sdk-ts",
         persistence: "1",
+        settingsSources: "",
       });
     }),
 );
@@ -234,7 +235,7 @@ claudeCase(
     expect(await session.answer(answer)).toEqual(noAnswerAck);
     expect(await next()).toMatchObject({
       kind: "prompt.settled",
-      body: { answer: { option_id: "allow" } },
+      body: { answer: { type: "allow" } },
     });
     fake.send({ frames: [approval, fake.eventFrame(10)] });
     expect(await next()).toMatchObject({ kind: "context" });
@@ -342,7 +343,7 @@ claudeCase(
     expect(
       await session.answer({
         ...answer,
-        answer: { answers: { "0": { answers: ["Blue"] } } },
+        answer: { type: "answers", answers: { "0": ["Blue"] } },
       }),
     ).toMatchObject({
       status: "refused",
@@ -353,10 +354,8 @@ claudeCase(
       await session.answer({
         ...answer,
         answer: {
-          answers: {
-            "0": { answers: ["Orange"] },
-            "1": { answers: ["Circle", "Square"] },
-          },
+          type: "answers",
+          answers: { "0": ["Orange"], "1": ["Circle", "Square"] },
         },
       }),
     ).toEqual(noAnswerAck);
@@ -498,7 +497,7 @@ it.effect(
       const { session } = requireOpened(await fake.contract.open(fake.spec));
       await fake.contract.atPendingPrompt(async () => {
         expect(
-          await session.answer({ ...answer, answer: { behavior: "deny" } }),
+          await session.answer({ ...answer, answer: { type: "deny" } }),
         ).toEqual(noAnswerAck);
       });
       expect(fake.observed()[0]?.response).toMatchObject({

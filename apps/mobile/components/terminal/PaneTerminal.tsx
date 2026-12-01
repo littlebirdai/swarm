@@ -568,12 +568,6 @@ export function PaneTerminal({
     },
     { key: "tab", label: "Tab", onPress: () => pressKey("tab"), a11y: "Tab" },
     {
-      key: "stab",
-      label: "\u21e7Tab",
-      onPress: () => pressKey("shiftTab"),
-      a11y: "Shift Tab",
-    },
-    {
       key: "ctrl",
       label: "Ctrl",
       on: ctrlArmed,

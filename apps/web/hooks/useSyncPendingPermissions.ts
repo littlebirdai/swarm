@@ -5,14 +5,10 @@ import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { useSyncCollection } from "./useSyncCollection";
 import { useCollectionRows } from "./useCollectionRows";
-import { useCoarseNow } from "./useCoarseNow";
 import { useConvexSync } from "./useConvexSync";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 
 const api = _api as any;
-
-// Mirrors permissions.ts on the server: a request older than this is gone.
-const PENDING_WINDOW_MS = 2 * 3600_000;
 
 /**
  * Feeder: one conversation's pending permissions. Each push is the COMPLETE
@@ -48,7 +44,16 @@ export function useSyncPendingPermissions(
 }
 
 const permSig = (p: any) =>
-  `${p.status}|${p.tool_name}|${p.arguments_preview ?? ""}|${p.resolved_at ?? ""}|${p.fenced_prompt_id ?? ""}|${p.fenced_prompt_turn_id ?? ""}`;
+  JSON.stringify([
+    p.status,
+    p.tool_name,
+    p.arguments_preview,
+    p.kind,
+    p.question,
+    p.answerer,
+    p.answer_pending,
+    p.remember_allow,
+  ]);
 const byCreatedAsc = (a: any, b: any) =>
   (a.created_at ?? 0) - (b.created_at ?? 0);
 
@@ -64,16 +69,13 @@ export function usePendingPermissions(
     enabled,
     asProposer,
   );
-  const now = useCoarseNow(60_000);
   const where = useMemo(
     () =>
       conversationId
         ? (p: any) =>
-            p.conversation_id === conversationId &&
-            p.status === "pending" &&
-            (p.created_at ?? 0) > now - PENDING_WINDOW_MS
+            p.conversation_id === conversationId && p.status === "pending"
         : () => false,
-    [conversationId, now],
+    [conversationId],
   );
   const rows = useCollectionRows<any>("pendingPermissions", {
     where,

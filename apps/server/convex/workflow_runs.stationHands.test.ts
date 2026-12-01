@@ -116,9 +116,12 @@ describe("a station's hand ends with its station", () => {
     await report(t, ids.run, {
       node_id: "propose",
       node_status: "running",
-      session_id: "jx7prop",
+      session_id: "uuid-propose",
     });
     expect((await state(t, ids.propose)).kills).toEqual([]);
+    expect((await t.run(({ db }) => db.get(ids.propose)))?.unattended).toBe(
+      true,
+    );
   });
 
   test("the node's end stops its hand and keeps its card, the run's worktree left alone", async () => {

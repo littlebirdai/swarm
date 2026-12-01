@@ -1257,34 +1257,18 @@ describe("safeguards Session paused interstitial", () => {
   });
 });
 
-describe("Claude Code's bypass-permissions warning (ct-55193)", () => {
-  test("reads as a confirmation to accept, never as the Rewind modal Escape would cancel", () => {
-    expect(
-      classifyTmuxLiveState(extractTmuxLiveRegion(CLAUDE_BYPASS_WARNING_PANE)),
-    ).toBe("trust");
-  });
-
-  test("a freshly launched pane showing it is answered, not left booting", () => {
-    expect(classifyStartedPane(CLAUDE_BYPASS_WARNING_PANE, /❯/)).toBe("trust");
-  });
-
-  test("the answer moves the highlight off the default No, exit onto Yes, I accept", () => {
-    const lines = CLAUDE_BYPASS_WARNING_PANE.split("\n");
-    expect(planTrustPromptStep(lines)).toEqual({
-      action: "move",
-      key: "Down",
-      times: 1,
-    });
-    const moved = lines.map((l) =>
-      l
-        .replace("❯ No, exit", "  No, exit")
-        .replace("  Yes, I accept", "❯ Yes, I accept"),
-    );
-    expect(planTrustPromptStep(moved)).toEqual({
-      action: "confirm",
-      option: expect.stringContaining("Yes, I accept"),
-    });
-  });
+test("M7 does not treat Claude's bypass warning as folder trust or confirm it", () => {
+  expect(
+    classifyTmuxLiveState(extractTmuxLiveRegion(CLAUDE_BYPASS_WARNING_PANE)),
+  ).not.toBe("trust");
+  expect(classifyStartedPane(CLAUDE_BYPASS_WARNING_PANE, /❯/)).not.toBe(
+    "trust",
+  );
+  const selected = CLAUDE_BYPASS_WARNING_PANE.replace(
+    "❯ No, exit",
+    "  No, exit",
+  ).replace("  Yes, I accept", "❯ Yes, I accept");
+  expect(planTrustPromptStep(selected.split("\n")).action).not.toBe("confirm");
 });
 
 // Captured 2026-10-04 from a pane parked on Claude Code 2.1.289's limit dialog.

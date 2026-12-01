@@ -12,7 +12,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PASTE_START, PASTE_END, prepareInjectedContent } from "./tmuxPaste";
-import { pollDeclineText, pollMenuSteps } from "./pollMessage";
 import { blockAt, functionBlock } from "./test-helpers/sourceRegion";
 
 const source = readFileSync(join(import.meta.dir, "daemon.ts"), "utf8");
@@ -36,61 +35,34 @@ const {
   "prepareInjectedContent",
   "PASTE_START",
   "PASTE_END",
-  "pollDeclineText",
-  "pollMenuSteps",
   new Bun.Transpiler({ loader: "ts" }).transformSync(helpers) +
     "; return { buildAppleScript, writeKittyInjectionPayload, writeTerminalInjectionScript };",
-)(
-  fs,
-  path,
-  randomUUID,
-  "",
-  prepareInjectedContent,
-  PASTE_START,
-  PASTE_END,
-  pollDeclineText,
-  pollMenuSteps,
-);
+)(fs, path, randomUUID, "", prepareInjectedContent, PASTE_START, PASTE_END);
 
 const MULTILINE = 'first \\\\ path and "quotes"\nsecond line\nthird line';
-const MENU_WITH_TEXT_FIELD = { keys: ["4"], text: MULTILINE };
 
 describe("buildAppleScript multiline paste", () => {
-  test("builds a valid bracketed expression without embedding raw marker bytes", () => {
-    const { script } = buildAppleScript(
+  test("passes bracketed multiline text through argv", () => {
+    const { script, args } = buildAppleScript(
       "iTerm2",
       "/dev/ttys001",
-      "",
-      MENU_WITH_TEXT_FIELD,
-      false,
-      true,
+      MULTILINE,
     );
-
-    expect(script).toContain('(ASCII character 27) & "[200~"');
-    expect(script).toContain('(ASCII character 27) & "[201~"');
-    expect(script).toContain(
-      'first \\\\\\\\ path and \\"quotes\\"\nsecond line\nthird line',
-    );
-    expect(script).not.toContain("\x1b[200~");
-    expect(script).not.toContain("\x1b[201~");
+    expect(script).toContain("write text msgText without newline");
+    expect(args).toContain(PASTE_START + MULTILINE + PASTE_END);
+    expect(script).not.toContain(MULTILINE);
   });
 
-  test("flattens unverified-client text and emits no paste markers", () => {
-    const { script } = buildAppleScript(
+  test("flattens unverified-client text", () => {
+    const { args } = buildAppleScript(
       "iTerm2",
       "/dev/ttys001",
-      "",
-      MENU_WITH_TEXT_FIELD,
+      MULTILINE,
       false,
       false,
     );
-
-    expect(script).toContain(
-      'first \\\\\\\\ path and \\"quotes\\" second line third line',
-    );
-    expect(script).not.toContain("[200~");
-    expect(script).not.toContain("[201~");
-    expect(script).not.toContain("\nsecond line");
+    expect(args).toContain(MULTILINE.replaceAll("\n", " "));
+    expect(args).not.toContain(PASTE_START);
   });
 });
 

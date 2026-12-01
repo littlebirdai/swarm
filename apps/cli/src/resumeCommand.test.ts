@@ -6,9 +6,7 @@ import {
   CLAUDE_UUID_RE,
   MANAGED_TMUX_PREFIXES,
   buildNonClaudeResumeCommand,
-  combineClaudeResumeFlags,
   copyJsonlAsSession,
-  extractJsonlPermissionMode,
   isManagedTmuxName,
   isReconstitutionTarget,
   isValidResumeSessionId,
@@ -46,79 +44,6 @@ describe("CLAUDE_UUID_RE", () => {
   test("rejects subagent nanoid-style IDs", () => {
     expect(CLAUDE_UUID_RE.test("agent-abcdef1234")).toBe(false);
     expect(CLAUDE_UUID_RE.test("jx70ntfabc")).toBe(false);
-  });
-});
-
-describe("combineClaudeResumeFlags", () => {
-  test("appends permission flag when absent", () => {
-    expect(
-      combineClaudeResumeFlags("", "--permission-mode bypassPermissions"),
-    ).toBe("--permission-mode bypassPermissions");
-    expect(
-      combineClaudeResumeFlags(
-        "--verbose",
-        "--permission-mode bypassPermissions",
-      ),
-    ).toBe("--verbose --permission-mode bypassPermissions");
-  });
-
-  test("skips permission flag when any equivalent is already present", () => {
-    expect(
-      combineClaudeResumeFlags(
-        "--dangerously-skip-permissions",
-        "--permission-mode bypassPermissions",
-      ),
-    ).toBe("--dangerously-skip-permissions");
-    expect(
-      combineClaudeResumeFlags(
-        "--allow-dangerously-skip-permissions",
-        "--permission-mode bypassPermissions",
-      ),
-    ).toBe("--allow-dangerously-skip-permissions");
-    expect(
-      combineClaudeResumeFlags(
-        "--permission-mode default",
-        "--permission-mode bypassPermissions",
-      ),
-    ).toBe("--permission-mode default");
-  });
-
-  test("jsonlBypass forces --dangerously-skip-permissions before permFlags resolve", () => {
-    const result = combineClaudeResumeFlags(
-      "--verbose",
-      "--permission-mode bypassPermissions",
-      true,
-    );
-    expect(result).toContain("--dangerously-skip-permissions");
-    // permFlags shouldn't double-add since hasClaudePermissionFlag is now true
-    expect(result).not.toContain("--permission-mode bypassPermissions");
-  });
-
-  test("handles null/undefined base args", () => {
-    expect(
-      combineClaudeResumeFlags(null, "--allow-dangerously-skip-permissions"),
-    ).toBe("--allow-dangerously-skip-permissions");
-    expect(combineClaudeResumeFlags(undefined, null)).toBe("");
-  });
-});
-
-describe("extractJsonlPermissionMode", () => {
-  test("returns permissionMode from first user line", () => {
-    const jsonl = [
-      '{"type":"summary","summary":"x"}',
-      '{"type":"user","permissionMode":"bypassPermissions","message":{}}',
-    ].join("\n");
-    expect(extractJsonlPermissionMode(jsonl)).toBe("bypassPermissions");
-  });
-
-  test("returns undefined when no user line", () => {
-    expect(extractJsonlPermissionMode('{"type":"summary"}')).toBeUndefined();
-  });
-
-  test("returns undefined on malformed JSON", () => {
-    expect(
-      extractJsonlPermissionMode('{"type":"user", broken'),
-    ).toBeUndefined();
   });
 });
 

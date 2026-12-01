@@ -28,7 +28,6 @@ const ownedHandle =
   JSON.stringify({
     threadId: "thr_owned",
     sandbox: "read-only",
-    approvalPolicy: "on-request",
   });
 
 function listWork({ t, bearer }: Awaited<ReturnType<typeof setupRunLease>>) {

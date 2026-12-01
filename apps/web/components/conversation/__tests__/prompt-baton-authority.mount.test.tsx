@@ -3,37 +3,54 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
-import type { FencedPromptAddress } from "../../../store/fenced-prompt-answer";
+import { usePendingPermissions } from "../../../hooks/useSyncPendingPermissions";
 import { ThemeContext } from "../../ThemeProvider";
 import { PermissionCard } from "../../permission-card";
 import { ModernAskUserQuestion } from "../blocks/modern-ask-user-question";
 
 const conversationId = "a".repeat(32) as Id<"conversations">;
-const leaseId = "b".repeat(32) as Id<"run_leases">;
 const permissionId = "c".repeat(32) as Id<"pending_permissions">;
+const questionCardId = "d".repeat(32) as Id<"pending_permissions">;
 const questionId = "choice";
-const permissionPromptId = "approval";
-const query = api.permissions.getFencedPromptFeed;
-const promptFeed = (prompts: FencedPromptAddress[]) => ({
-  prompts,
-  turn: null,
-});
+const query = api.permissions.getPendingPermissions;
+const base = {
+  _creationTime: 1,
+  conversation_id: conversationId,
+  status: "pending" as const,
+  created_at: 1,
+  arguments_preview: "",
+  tool_call_id: undefined,
+  question: undefined,
+};
+const question = {
+  ...base,
+  _id: questionCardId,
+  kind: "question_routine" as const,
+  tool_name: "AskUserQuestion",
+  tool_call_id: "question",
+  question: {
+    type: "input" as const,
+    summary: "Choose the output",
+    questions: [
+      {
+        id: questionId,
+        label: "Choose the output",
+        multiple: undefined,
+        options: [{ id: "short", label: "Short" }],
+      },
+    ],
+  },
+};
+const escalation = {
+  ...base,
+  _id: permissionId,
+  kind: "permission" as const,
+  tool_name: "Deploy",
+};
 
-function address(
-  prompt_id = "question",
-  kind: FencedPromptAddress["kind"] = "question",
-): FencedPromptAddress {
-  return {
-    _id: JSON.stringify([leaseId, "turn", prompt_id]),
-    conversation_id: conversationId,
-    lease_id: leaseId,
-    run: 1,
-    turn_id: "turn",
-    prompt_id,
-    kind,
-    questions:
-      kind === "question" ? [{ id: questionId, is_secret: false }] : [],
-  };
+function Escalation() {
+  const [card] = usePendingPermissions(conversationId) ?? [];
+  return card && <PermissionCard permission={card} />;
 }
 
 function Question() {
@@ -64,17 +81,13 @@ function button(container: HTMLElement, label: string) {
 }
 
 test("a routine card names its answerer and can close for a non-answering viewer", async () => {
-  const row = address();
   const web = await mountWeb(<Question />, {
     authenticated: true,
     dispatch: true,
     setup(backend) {
-      backend.set(
-        query,
-        promptFeed([
-          { ...row, answerer: { name: "Baton holder", can_answer: false } },
-        ]),
-      );
+      backend.set(query, [
+        { ...question, answerer: { name: "Baton holder", can_answer: false } },
+      ]);
       backend.mutation(api.dispatch.dispatch, null);
     },
   });
@@ -82,23 +95,19 @@ test("a routine card names its answerer and can close for a non-answering viewer
   expect(button(web.container, "Short").disabled).toBe(true);
   await act(async () => button(web.container, "Short").click());
   expect(web.backend.mutations).toHaveLength(0);
-  await act(async () => web.backend.set(query, promptFeed([])));
+  await act(async () => web.backend.set(query, []));
   expect(web.container.textContent).toContain("Question closed");
   expect(web.container.querySelector("[data-cc-ask-settled]")).toBeTruthy();
 });
 
-test("a baton holder submits a routine question through its exact address without a send callback", async () => {
-  const row = address();
+test("a baton holder submits a routine question through its card ID without a send callback", async () => {
   const web = await mountWeb(<Question />, {
     authenticated: true,
     dispatch: true,
     setup(backend) {
-      backend.set(
-        query,
-        promptFeed([
-          { ...row, answerer: { name: "Baton holder", can_answer: true } },
-        ]),
-      );
+      backend.set(query, [
+        { ...question, answerer: { name: "Baton holder", can_answer: true } },
+      ]);
       backend.mutation(api.dispatch.dispatch, null);
     },
   });
@@ -106,15 +115,11 @@ test("a baton holder submits a routine question through its exact address withou
   await act(async () => button(web.container, "Short").click());
   expect(web.backend.mutations).toHaveLength(1);
   expect(web.backend.mutations[0]?.args).toMatchObject({
-    action: "answerFencedPrompt",
+    action: "answerApprovalCard",
     args: [
-      row._id,
-      {
-        run: row.run,
-        turn_id: row.turn_id,
-        lease_id: row.lease_id,
-        prompt_id: row.prompt_id,
-      },
+      questionCardId,
+      { type: "answers", answers: { choice: ["Short"] } },
+      false,
     ],
   });
 });
@@ -122,7 +127,6 @@ test("a baton holder submits a routine question through its exact address withou
 test.each(["classic", "modern"] as const)(
   "a read-only %s escalation card has no busy marker or shortcut hints",
   async (visualStyle) => {
-    const row = address(permissionPromptId, "permission");
     const web = await mountWeb(
       <ThemeContext.Provider
         value={{
@@ -132,31 +136,18 @@ test.each(["classic", "modern"] as const)(
           setVisualStyle: () => {},
         }}
       >
-        <PermissionCard
-          permission={{
-            _id: permissionId,
-            conversation_id: conversationId,
-            fenced_prompt_id: permissionPromptId,
-            fenced_prompt_turn_id: row.turn_id,
-            tool_name: "Deploy",
-            status: "pending",
-            created_at: 1,
-          }}
-        />
+        <Escalation />
       </ThemeContext.Provider>,
       {
         authenticated: true,
         dispatch: true,
         setup(backend) {
-          backend.set(
-            query,
-            promptFeed([
-              {
-                ...row,
-                answerer: { name: "Session owner", can_answer: false },
-              },
-            ]),
-          );
+          backend.set(query, [
+            {
+              ...escalation,
+              answerer: { name: "Session owner", can_answer: false },
+            },
+          ]);
           backend.mutation(api.dispatch.dispatch, null);
         },
       },
@@ -175,20 +166,20 @@ test.each(["classic", "modern"] as const)(
     });
     expect(web.backend.mutations).toHaveLength(0);
     await act(async () =>
-      web.backend.set(
-        query,
-        promptFeed([
-          { ...row, answerer: { name: "Session owner", can_answer: true } },
-        ]),
-      ),
+      web.backend.set(query, [
+        {
+          ...escalation,
+          answerer: { name: "Session owner", can_answer: true },
+        },
+      ]),
     );
     expect(web.container.textContent).toContain("Answers · You");
     expect(web.container.querySelectorAll("kbd")).toHaveLength(2);
     await act(async () => button(web.container, "Approve").click());
     expect(web.backend.mutations).toHaveLength(1);
     expect(web.backend.mutations[0]?.args).toMatchObject({
-      action: "answerFencedPrompt",
-      args: [row._id, { prompt_id: permissionPromptId }],
+      action: "answerApprovalCard",
+      args: [permissionId, { type: "allow" }, false],
     });
   },
 );

@@ -369,8 +369,6 @@ export const conversationFields = {
   last_turn_by: v.optional(v.id("users")),
   is_subagent: v.optional(v.boolean()),
   // Started with nobody watching (`cast spawn --unattended`, a role's hand).
-  // Read through isUnattendedConversation (@codecast/sessions/unattended), which also
-  // counts workers, workflow stations, trigger runs and standing sessions.
   unattended: v.optional(v.boolean()),
   cli_flags: v.optional(v.string()),
   // LEGACY: now written to conversation_context.stable_context (off the hot

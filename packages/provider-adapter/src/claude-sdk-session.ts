@@ -11,6 +11,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import {
+  approvalPrompt,
   describePrompt,
   prepareAnswer,
   reply,
@@ -99,6 +100,14 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   delete env.CLAUDE_CODE_SESSION_ID;
   env.CLAUDE_CODE_ENTRYPOINT = "sdk-ts";
   env.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE = "1";
+  env.CODECAST_CONVERSATION_ID = spec.session;
+  env.CODECAST_RUN_ID = options.approvalRunId ?? `fenced:${spec.run}`;
+  const appendSystemPrompt = [
+    options.claudeProjectInstructions,
+    settings.appendSystemPrompt,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const transport = yield* ownProviderProcess(
     { ...options, command: undefined, env },
     spec.cwd,
@@ -114,16 +123,18 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         "--verbose",
         "--permission-prompt-tool=stdio",
         `--${resume ? "resume" : "session-id"}=${checkpoint}`,
-        `--permission-mode=${settings.permissionMode ?? "default"}`,
+        "--permission-mode=default",
+        "--setting-sources",
+        "",
         ...(settings.settings === undefined
           ? []
-          : ["--setting-sources", "", "--settings", settings.settings]),
+          : ["--settings", settings.settings]),
         ...(settings.model ? [`--model=${settings.model}`] : []),
         ...(settings.systemPrompt
           ? [`--system-prompt=${settings.systemPrompt}`]
           : []),
-        ...(settings.appendSystemPrompt
-          ? [`--append-system-prompt=${settings.appendSystemPrompt}`]
+        ...(appendSystemPrompt
+          ? [`--append-system-prompt=${appendSystemPrompt}`]
           : []),
       ],
     },
@@ -285,6 +296,14 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
           acknowledge = rejectRequest(id, "No active turn or prompt capacity");
         } else {
           prompts.set(key, { turn, wire: frame, details });
+          if (options.onClaudePrompt)
+            work.push(
+              Effect.sync(() =>
+                options.onClaudePrompt?.(
+                  approvalPrompt(frame, key, turns.checkpoint()),
+                ),
+              ),
+            );
           for (const event of details.events) work.push(durable(event, turn));
         }
       }

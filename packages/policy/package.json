@@ -9,6 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "exports": {
+    "./approval-decision": "./src/approval-decision.ts",
+    "./approval-form": "./src/approval-form.ts",
+    "./approval-policy": "./src/approval-policy.ts",
     "./managedPolicy": "./src/managedPolicy.ts",
     "./permissionRules": "./src/permissionRules.ts",
     "./teamFeatures": "./src/teamFeatures.ts",

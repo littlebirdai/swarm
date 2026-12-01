@@ -37,8 +37,7 @@ const binding: ReadyBinding = {
   actualAgent: "codex",
   transport: "app-server",
   runtimeId: "thread-1",
-  handle:
-    'owned-codex:{"threadId":"thread-1","sandbox":"read-only","approvalPolicy":"on-request"}',
+  handle: 'owned-codex:{"threadId":"thread-1"}',
   ownerDeviceId: "machine-1",
   daemonBootId: "boot-1",
   operationId: "op-1",

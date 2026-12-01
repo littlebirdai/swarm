@@ -330,6 +330,7 @@ describe("rolled-up activity days", () => {
         session("c_mine", OLD + 9 * HOUR, OLD + 10 * HOUR),
         session("c_station", OLD + 9 * HOUR, OLD + 12 * HOUR, {
           is_workflow_sub: true,
+          unattended: true,
         }),
         session("c_role", TODAY + 9 * HOUR, TODAY + 13 * HOUR, {
           unattended: true,

@@ -36,11 +36,11 @@ const legacy = {
   complete: { counts: [8, 5, 10], state: { status: "completed" } },
   activate: { counts: [8, 5, 9] },
   kill: {
-    counts: [26, 12, 37],
+    counts: [26, 12, 38],
     state: { commands: ["kill_session"], killed: true, status: "completed" },
   },
   "hide kill": {
-    counts: [35, 16, 45],
+    counts: [35, 16, 46],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -49,7 +49,7 @@ const legacy = {
     },
   },
   close: {
-    counts: [17, 9, 25],
+    counts: [17, 9, 26],
     state: { closed: true, dismissed: true, commands: ["kill_session"] },
   },
   stash: { counts: [16, 9, 21], state: { stashed: true, childStashed: true } },
@@ -59,7 +59,7 @@ const legacy = {
     state: { stashed: true, status: "completed" },
   },
   retire: {
-    counts: [35, 16, 52],
+    counts: [35, 16, 53],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -119,12 +119,21 @@ const legacy = {
 } satisfies Record<
   string,
   {
-    counts: number[];
+    counts: [number, number, number];
     jobs?: string[];
     state?: Partial<Record<keyof typeof baseline, unknown>>;
   }
 >;
 type Scenario = keyof typeof legacy;
+const approvalCleanupQueries: Partial<Record<Scenario, number>> = {
+  kill: 2,
+  "hide kill": 2,
+  close: 2,
+  retire: 2,
+  restart: 3,
+  "restart twin": 3,
+  "restart ghost": 3,
+};
 const session = "status-trace";
 
 async function observe(scenario: Scenario) {
@@ -351,7 +360,12 @@ for (const scenario of Object.keys(legacy) as Scenario[]) {
   test(`${scenario} matches its conversation status trace`, async () => {
     const observed = await observe(scenario);
     const expected = legacy[scenario];
-    expect(observed.counts).toEqual(expected.counts);
+    const [reads, writes, queries] = expected.counts;
+    expect(observed.counts).toEqual([
+      reads,
+      writes,
+      queries + (approvalCleanupQueries[scenario] ?? 0),
+    ]);
     expect(observed.jobs).toEqual(
       "jobs" in expected ? expected.jobs : ["syncOutbox:drain"],
     );

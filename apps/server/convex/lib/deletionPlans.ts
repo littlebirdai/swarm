@@ -1,3 +1,4 @@
+import { setCurrentExecutionEpoch } from "./execution-binding.state";
 // What a permanent delete reaches, as purge trees (lib/purgeTree.ts): a
 // conversation, a published page, a call, and a whole team. Built on first
 // use rather than at module load, so the modules they import may import this
@@ -168,7 +169,7 @@ function plans() {
         .withIndex("by_conversation", (q) => q.eq("conversation_id", row._id))
         .unique();
       if (head?.current_epoch !== undefined)
-        await ctx.db.patch(head._id, { current_epoch: undefined });
+        await setCurrentExecutionEpoch(ctx, head, undefined);
     },
     before: async (
       ctx: MutationCtx,

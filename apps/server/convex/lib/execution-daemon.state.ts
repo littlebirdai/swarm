@@ -1,3 +1,8 @@
+import {
+  endApprovalRun,
+  fencedApprovalRunId,
+  startApprovalRun,
+} from "./approval-run.state";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import {
@@ -11,7 +16,7 @@ import {
   executionBinding,
   readyBindingWire,
 } from "./execution-binding.state";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 import {
   requireNonEmpty,
@@ -271,6 +276,9 @@ export async function claimExecutionStartInDb(
     }
     if (bootTransfer) {
       await clearEventTurn(ctx, binding, args.now, true);
+      await endApprovalRun(ctx, binding.conversation_id, "boot_transferred", {
+        runId: fencedApprovalRunId(binding.epoch),
+      });
       await ctx.db.patch(binding._id, {
         daemon_boot_id: args.daemonBootId,
         updated_at: args.now,
@@ -376,6 +384,7 @@ export async function publishReadyBindingInDb(
     appliedConfigurationRevision: number;
     protocolVersion: number;
     capabilities: RuntimeCapability[];
+    launch?: Doc<"execution_bindings">["launch"];
     now: number;
   },
 ): Promise<{ accepted: boolean; binding?: any; reason?: string }> {
@@ -453,35 +462,33 @@ export async function publishReadyBindingInDb(
     return { accepted: false, reason: "compare-and-set-lost" };
   }
 
-  await ctx.db.patch(binding._id, {
+  const ready = {
     state: "ready" as const,
     actual_agent: args.actualAgent,
     runtime_id: args.runtimeId,
     handle: args.handle,
     applied_configuration_revision: args.appliedConfigurationRevision,
     capabilities: normalizedCapabilities(args.capabilities),
+    launch: args.launch,
     updated_at: args.now,
-  });
+  };
+  const readyBinding = { ...binding, ...ready };
+  await ctx.db.patch(binding._id, ready);
   if (head.current_epoch === args.epoch && binding.failure_message) {
     const conv = await ctx.db.get(args.conversationId);
-    if (conv && conv.session_error === binding.failure_message) {
+    if (conv && conv.session_error === binding.failure_message)
       await patchConversationLifecycle(ctx, args.conversationId, {
         session_error: undefined,
       });
-    }
   }
-  return {
-    accepted: true,
-    binding: readyBindingWire({
-      ...binding,
-      state: "ready",
-      actual_agent: args.actualAgent,
-      runtime_id: args.runtimeId,
-      handle: args.handle,
-      applied_configuration_revision: args.appliedConfigurationRevision,
-      capabilities: normalizedCapabilities(args.capabilities),
-    }),
-  };
+  if (
+    binding.transport === "tmux" &&
+    !binding.requires_run_lease &&
+    head.current_epoch === args.epoch
+  ) {
+    await startApprovalRun(ctx, readyBinding);
+  }
+  return { accepted: true, binding: readyBindingWire(readyBinding) };
 }
 
 export async function publishStartOutcomeInDb(

@@ -125,6 +125,23 @@ describe("a role's hand", () => {
     expect(firstTurn(tables)).toBe("Prove it");
   });
 
+  test("a child inherits the unattended state of its parent", async () => {
+    const { ctx, tables } = fixture();
+    tables.conversations.find(
+      (row) => row.session_id === "plain-uuid",
+    )!.unattended = true;
+    await (createSessionFromCli as any)._handler(ctx, {
+      agent_type: "claude_code",
+      spawner_session: "plain-uuid",
+      parent_session: "plain-uuid",
+      prompt: "Do it",
+    });
+    expect(hand(tables)).toMatchObject({
+      parent_conversation_id: "conversations_plain",
+      unattended: true,
+    });
+  });
+
   test("a session outside any role spawns with no parent it did not ask for", async () => {
     const { ctx, tables } = fixture();
     await (createSessionFromCli as any)._handler(ctx, {

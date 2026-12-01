@@ -17,11 +17,30 @@ export interface RawProviderFrame {
   readonly base64Fragment?: { readonly index: number; readonly last: boolean };
 }
 
+export interface AppServerPromptDetails {
+  readonly promptId: string;
+  readonly requestKey: string;
+  readonly method: string;
+  readonly params: Readonly<Record<string, unknown>>;
+  readonly rawInput?: unknown;
+  readonly filePaths: readonly string[];
+  readonly summary: string;
+}
+
 export interface ProviderAdapterOptions {
   readonly provider: ProviderIdentity;
   readonly command?: readonly [string, ...string[]];
   readonly receiptJournal?: DeliveryReceiptJournal;
   readonly uniquePromptIds?: boolean;
+  readonly codexApprovalHookCommand?: string;
+  readonly claudeProjectInstructions?: string;
+  readonly approvalRunId?: string;
+  readonly onClaudePrompt?: (prompt: AppServerPromptDetails) => void;
+  readonly onAcpPrompt?: (prompt: AppServerPromptDetails) => void;
+  readonly onAppServerPrompt?: (prompt: AppServerPromptDetails) => void;
+  readonly onNoOpenTurnPrompt?: (
+    prompt: AppServerPromptDetails,
+  ) => Promise<void> | void;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly onProcessSpawn?: (pid: number) => Promise<void>;
   readonly retainRaw: (

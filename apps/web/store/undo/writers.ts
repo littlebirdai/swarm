@@ -329,8 +329,6 @@ export const LOCAL_ONLY_UNDO_KEYS: Record<string, string> = {
     "Written by changeParticipant to allow, deny or revoke access. These are live grant changes and are never undoable.",
   fencedSteerClaims:
     "Written by controlSteerComposer to cancel or take control of the current turn. These actions are never undoable.",
-  fencedPromptAddresses:
-    "Only the local submission marker changes. The agent acts on the answer once it arrives.",
   anchors:
     "Written only by setAnchorCleanChat, which re-sends the seat its opening and is never undoable.",
   capabilityBindings:
@@ -414,7 +412,7 @@ export const LOCAL_ONLY_UNDO_KEYS: Record<string, string> = {
   sessionGoals:
     "Written only by setSessionGoal, pauseSessionGoal, resumeSessionGoal and clearSessionGoal, which steer an agent working toward the goal; machine control, never undoable.",
   pendingPermissions:
-    "Written only by resolvePermission, an answer the agent acts on at once; never undoable.",
+    "Written only by answerApprovalCard, an answer the agent acts on at once; never undoable.",
   guestSuggestions:
     "Written only by sendGuestSuggestion, a send, dismissGuestSuggestion, an answer the author sees at once, withdrawTeamSuggestion and sendTeamSuggestionNow, and proposeAnswer/proposePermission, proposals the owner sees at once; never undoable.",
   accountPool:

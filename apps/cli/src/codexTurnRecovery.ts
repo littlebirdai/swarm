@@ -1,6 +1,5 @@
 import { MAX_TURN_RESUME_ATTEMPTS } from "./turnClaims.js";
 import {
-  sandboxResumeParams,
   type ApprovalPolicy,
   type SandboxMode,
   type SandboxPolicy,
@@ -9,19 +8,100 @@ import {
   type Turn,
 } from "./codex-app-server.js";
 
+export type AppServerThreadEntry = {
+  threadId: string;
+  conversationId: string;
+  cwd?: string;
+  approvalPolicy?: ApprovalPolicy;
+  sandbox?: SandboxMode;
+};
+
 export type PersistedCodexThread = {
   threadId: string;
   updatedAt: number;
   cwd?: string;
   approvalPolicy?: ApprovalPolicy;
   sandbox?: SandboxMode;
-  /** The policy the server reported for this thread, recorded so a restart can
-   *  reproduce it exactly. Preferred over `sandbox`, which is a coarse mode and
-   *  cannot carry workspace roots or network access. */
   sandboxPolicy?: SandboxPolicy | null;
   activeTurnId?: string;
   recoveryAttempts?: number;
 };
+
+export function buildPersistedCodexThread(input: {
+  carried?: PersistedCodexThread;
+  threadId: string;
+  updatedAt: number;
+  cwd?: string;
+  approvalPolicy?: ApprovalPolicy;
+  sandbox?: SandboxMode;
+  sandboxPolicy?: SandboxPolicy | null;
+  activeTurnId?: string;
+  recoveryAttempts?: number;
+}): PersistedCodexThread {
+  const { carried, sandboxPolicy } = input;
+  return {
+    ...(carried ?? {}),
+    threadId: input.threadId,
+    updatedAt: input.updatedAt,
+    cwd: input.cwd ?? carried?.cwd,
+    approvalPolicy: input.approvalPolicy ?? carried?.approvalPolicy,
+    sandbox:
+      sandboxPolicy === undefined
+        ? (input.sandbox ?? carried?.sandbox)
+        : undefined,
+    sandboxPolicy,
+    ...(input.activeTurnId !== undefined
+      ? { activeTurnId: input.activeTurnId }
+      : {}),
+    ...(input.recoveryAttempts !== undefined
+      ? { recoveryAttempts: input.recoveryAttempts }
+      : {}),
+  };
+}
+
+export function normalizePersistedCodexThread(
+  record: PersistedCodexThread,
+  updatedAt: number,
+): PersistedCodexThread {
+  return {
+    threadId: record.threadId,
+    updatedAt,
+    cwd: record.cwd,
+    approvalPolicy: record.approvalPolicy,
+    sandbox: record.sandbox,
+    sandboxPolicy: record.sandboxPolicy,
+    activeTurnId: record.activeTurnId,
+    recoveryAttempts: record.recoveryAttempts,
+  };
+}
+
+export const codexApprovalSettings = {
+  approvalPolicy: "untrusted",
+  sandbox: "read-only",
+} as const;
+
+export function persistedCodexTurnStart(input: {
+  entry: AppServerThreadEntry;
+  previous?: PersistedCodexThread;
+  turnId: string;
+  sandboxPolicy?: SandboxPolicy | null;
+  recovering: boolean;
+  updatedAt?: number;
+}): PersistedCodexThread {
+  const { entry, previous } = input;
+  const carried = previous?.threadId === entry.threadId ? previous : undefined;
+  return buildPersistedCodexThread({
+    carried,
+    threadId: entry.threadId,
+    cwd: entry.cwd,
+    approvalPolicy: entry.approvalPolicy,
+    sandbox: entry.sandbox,
+    sandboxPolicy: input.sandboxPolicy,
+    updatedAt: input.updatedAt ?? Date.now(),
+    activeTurnId: input.turnId,
+    recoveryAttempts: input.recovering ? previous?.recoveryAttempts : 0,
+  });
+}
 
 /**
  * What to write to disk as a thread's policy. This is the production decision,
@@ -104,32 +184,13 @@ export const CODEX_RECOVERY_PROMPT =
 // The same cap as every other turn resume (turnClaims.ts).
 export const MAX_CODEX_RECOVERY_ATTEMPTS = MAX_TURN_RESUME_ATTEMPTS;
 
-/**
- * Params to bring a saved thread back, reproducing the policy it actually ran
- * under. A recorded `sandboxPolicy` is authoritative and restores writable roots
- * and network access; a legacy record carrying only the coarse `sandbox` mode
- * replays that mode, which is the most the protocol can express for it.
- *
- * A record with NEITHER may be an invalidation from an older version and resumes read-only.
- * A null policy records invalidation and must resume read-only, even when a
- * stale coarse mode or the configured default grants broader access.
- */
 export function codexResumeParams(
   record: PersistedCodexThread,
-  approvalPolicy: ApprovalPolicy,
 ): ThreadResumeParams {
-  const fromPolicy = sandboxResumeParams(record.sandboxPolicy);
-  const sandbox =
-    record.sandboxPolicy === null
-      ? "read-only"
-      : (fromPolicy.sandbox ??
-        (record.sandboxPolicy ? "read-only" : (record.sandbox ?? "read-only")));
   return {
     threadId: record.threadId,
     ...(record.cwd ? { cwd: record.cwd } : {}),
-    approvalPolicy,
-    ...(sandbox ? { sandbox } : {}),
-    ...(fromPolicy.config ? { config: fromPolicy.config } : {}),
+    ...codexApprovalSettings,
   };
 }
 

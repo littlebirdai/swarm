@@ -435,6 +435,7 @@ export async function provisionStandingAgent(
     await ctx.db.patch(args.role!.adopt._id, {
       standing_role_id: args.role!._id,
       ...seat,
+      unattended: true,
       persistent: true,
       updated_at: now,
       ...seatTitlePatch(args.role!.adopt, name),
@@ -539,6 +540,7 @@ export async function provisionStandingAgent(
       user_id: hostUserId,
       acting_user_id: botUserId,
       anchor_id: anchorId,
+      unattended: true,
       // The row IS the role's session (T1); inbox placement treats it as an
       // anchor's. org_role_id is the role's parent role when it has one (S28).
       standing_role_id: args.role?._id,
@@ -587,6 +589,7 @@ export async function provisionStandingAgent(
       anchor_id: anchorId,
       standing_role_id: args.role!._id,
       ...seat,
+      unattended: true,
       persistent: true,
       updated_at: now,
       ...seatTitlePatch(adopt, name),

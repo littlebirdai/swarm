@@ -4,35 +4,9 @@
 import assert from "node:assert/strict";
 import { describe, expect, test } from "bun:test";
 import { replaceGlobals } from "../../test-helpers/globals";
-import { permissionRuleLabels } from "../permission-card";
 import { oldestBlocked } from "../../lib/decisionQueue";
 
-const RULE = {
-  type: "addRules",
-  rules: [{ toolName: "Bash", ruleContent: "bun test:*" }],
-  behavior: "allow",
-  destination: "localSettings",
-};
-
-describe("permissionRuleLabels", () => {
-  test("names rules the way Claude's settings write them", () => {
-    expect(
-      permissionRuleLabels([
-        RULE,
-        {
-          type: "addRules",
-          rules: [{ toolName: "WebFetch" }],
-          behavior: "allow",
-        },
-        { type: "addDirectories", directories: ["/tmp/x"] },
-        { type: "setMode", mode: "acceptEdits" },
-        { type: "addRules", rules: [{ toolName: "Bash" }], behavior: "deny" },
-        null,
-      ]),
-    ).toEqual(["Bash(bun test:*)", "WebFetch", "/tmp/x", "mode: acceptEdits"]);
-    expect(permissionRuleLabels(undefined)).toEqual([]);
-  });
-});
+const RULE = { permission: "bash", pattern: "bun test:*" };
 
 describe("oldestBlocked", () => {
   test("picks the longest-blocked session and ignores the rest", () => {
@@ -142,7 +116,7 @@ test("Deny opens a reason field; the reason goes with the denial", async () => {
     assert.equal(
       q("[data-always-allow]"),
       null,
-      "no suggestions, nothing to always allow",
+      "no rules to save, nothing to always allow",
     );
     await press("Deny");
     assert.deepEqual(calls, [], "the first press only opens the reason");
@@ -154,7 +128,7 @@ test("Deny opens a reason field; the reason goes with the denial", async () => {
   }
 }, 120_000);
 
-test("Always allow names the suggested rule and answers with it", async () => {
+test("Always allow names the saved rule and answers with it", async () => {
   const { React, q, render, done } = await dom();
   try {
     const { PermissionStackView } = await import("../permission-card");
@@ -165,7 +139,7 @@ test("Always allow names the suggested rule and answers with it", async () => {
         tool_name: "Bash",
         arguments_preview: "bun test",
         status: "pending" as const,
-        suggestions: [RULE],
+        remember_allow: [RULE],
       },
       {
         _id: "p2",
@@ -190,12 +164,12 @@ test("Always allow names the suggested rule and answers with it", async () => {
       [...btn.querySelectorAll("[data-always-allow-rule]")].map(
         (c) => c.textContent,
       ),
-      ["Bash(bun test:*)"],
+      ["bun test:*"],
     );
     assert.equal(
       document.querySelectorAll("[data-always-allow]").length,
       1,
-      "only the row with a suggestion offers it",
+      "only the row with an eligible rule offers it",
     );
     await React.act(async () => btn.click());
     assert.deepEqual(calls, ["p1"]);
@@ -214,7 +188,10 @@ test("Always allow names codecast's own rules, one chip each, and nothing for a 
         tool_name: "Bash",
         arguments_preview: "npm run build && rm -rf dist",
         status: "pending" as const,
-        suggestions: [RULE],
+        remember_allow: [
+          { permission: "bash", pattern: "npm run build *" },
+          { permission: "bash", pattern: "rm *" },
+        ],
         rule_request: {
           permission: "bash",
           patterns: ["npm run build", "rm -rf dist"],

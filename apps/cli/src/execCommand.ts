@@ -1,23 +1,3 @@
-// `cast exec` — print mode for every agent harness.
-//
-// The scripting analog of `claude -p`: run a prompt, print the result, exit.
-// Unified flags (agent, model, effort, permission, output format, resume) map
-// onto each client's native headless form via buildPrintArgs. This is NOT
-// `cast spawn` (inbox, fire-and-forget), NOT `cast ask` (history search), and
-// NOT `cast claude` (raw pass-through to one binary).
-//
-// Three shapes on one launcher:
-//   cast exec "prompt"                       one run, streamed to the terminal
-//   cast exec -j 4 "a" "b" "c"               each prompt its own run, 4 at a time
-//   cast exec --chain implement "task"       a chain: each step's output feeds the next
-// `--as <definition>` runs any of them as a named agent definition (client,
-// model, effort, tools, system prompt); explicit flags override the definition.
-//
-// A single run streams and needs no codecast auth. Parallel and chain runs
-// capture each child's stdout so results can be collected and handed on;
-// progress goes to stderr and the results to stdout. `--as` and `--chain`
-// read the workspace's definitions, so they need `cast auth`.
-
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -58,6 +38,8 @@ import { apiPost } from "./castApi.js";
 import { countingSemaphore } from "./semaphore.js";
 import { sessionIdFromEnv } from "./sessionIdentity.js";
 import { declareSpawnParent } from "./spawnParents.js";
+import type { PrintLaunch } from "./execution/approval-print-client.js";
+import { approvedPrintLaunch } from "./execution/approval-print-options.js";
 import {
   compileChainWorkflow,
   compileParallelWorkflow,
@@ -160,6 +142,7 @@ export interface RunChildOptions {
   timeoutMs?: number;
   inheritStdin: boolean;
   capture?: boolean;
+  env?: NodeJS.ProcessEnv;
   onChunk?: (text: string) => void;
   /** Sees every stdout and stderr chunk. Without `capture` the child's output is
    *  piped through to this process's own streams so it can be read on the way. */
@@ -184,6 +167,7 @@ function runChild(
     const piped = opts.capture || !!opts.watchOutput;
     const child = spawn(binary, args, {
       cwd: opts.cwd,
+      env: opts.env,
       stdio: [
         opts.inheritStdin ? "inherit" : "ignore",
         piped ? "pipe" : "inherit",
@@ -233,8 +217,6 @@ function runChild(
   });
 }
 
-// ─── One launch, fully resolved ─────────────────────────────────────────────
-
 export interface ExecFlags {
   agent?: AgentClientId;
   model?: string;
@@ -256,12 +238,10 @@ interface ResolvedLaunch {
   binary: string;
   binaryArgs: string[];
   warnings: string[];
-  /** The session id the child was told to use, when its client takes one. */
   childSessionId?: string;
+  approvedPrint?: PrintLaunch;
 }
 
-/** Flags + an optional definition -> the binary and argv. Explicit flags win
- *  over the definition; the definition wins over the surface default. */
 function resolveLaunch(
   prompt: string,
   flags: ExecFlags,
@@ -308,13 +288,18 @@ function resolveLaunch(
     agent === "claude" && !flags.resumeId && !flags.continueLast
       ? randomUUID()
       : undefined;
+  if (agent === "claude" && flags.continueLast && !flags.resumeId)
+    throw new Error(
+      "Use --resume with a session UUID for managed Claude print.",
+    );
+  const model = resolvePrintModelAlias(agent, resolved.model);
   const { binaryArgs, ignored } = buildPrintArgs({
     agentType: agent,
     prompt,
     configuredArgs,
     permFlags,
     defaultFlags: getDefaultParamFlags(agent, config),
-    modelAlias: resolvePrintModelAlias(agent, resolved.model),
+    modelAlias: model,
     requestedEffort: effort && efforts.length > 0 ? effort : undefined,
     outputFormat: flags.outputFormat,
     resumeId: flags.resumeId,
@@ -339,11 +324,19 @@ function resolveLaunch(
     binaryArgs,
     warnings,
     childSessionId,
+    approvedPrint: approvedPrintLaunch(agent, {
+      prompt,
+      flags,
+      childSessionId,
+      model,
+      effort,
+      resolved,
+      defFlags,
+      appendParts,
+    }),
   };
 }
 
-// Codex picks its own thread id and prints it as it starts: `session id: <id>`
-// in the stderr header, or a `thread.started` event on stdout under --json.
 const CODEX_SESSION_ID =
   /(?:^|\n)session id: ([A-Za-z0-9-]+)|"type":"thread\.started","thread_id":"([A-Za-z0-9-]+)"/;
 
@@ -351,8 +344,6 @@ function announcesSessionId(agent: AgentClientId): boolean {
   return agent === "codex";
 }
 
-/** The session id a child announces in its own output, for clients that cannot
- *  be told one up front. */
 export function announcedSessionId(
   agent: AgentClientId,
   text: string,
@@ -362,29 +353,38 @@ export function announcedSessionId(
   return m ? (m[1] ?? m[2]) : null;
 }
 
-/** Start a resolved launch. The child is declared as the calling session's own,
- *  so the daemon nests it under that session instead of filing it as a loose
- *  inbox card, even when the child exits before the daemon can walk its process
- *  ancestry (a run that fails on auth in a second). A client told its session id
- *  is declared before it starts; one that picks its own is declared the moment
- *  it prints the id. */
 export function startLaunch(
   launch: Pick<
     ResolvedLaunch,
-    "agent" | "binary" | "binaryArgs" | "childSessionId"
+    "agent" | "binary" | "binaryArgs" | "childSessionId" | "approvedPrint"
   >,
   opts: RunChildOptions,
   start: ChildLauncher = runChild,
   callerSessionId: string | null = sessionIdFromEnv(),
   configDir: string = CONFIG_DIR,
 ): Promise<ChildResult> {
-  if (!callerSessionId) return start(launch.binary, launch.binaryArgs, opts);
-  if (launch.childSessionId) {
+  const startProcess: ChildLauncher =
+    start === runChild
+      ? (binary, args, options) =>
+          import("./execution/approval-print-client.js").then(
+            ({ runPrintThroughDaemon, runTerminalPrint }) =>
+              launch.approvedPrint
+                ? runPrintThroughDaemon(launch.approvedPrint, options)
+                : runTerminalPrint(
+                    parseExecutionAgentClientId(launch.agent),
+                    binary,
+                    args,
+                    options,
+                    start,
+                  ),
+          )
+      : start;
+  if (!callerSessionId)
+    return startProcess(launch.binary, launch.binaryArgs, opts);
+  if (launch.childSessionId)
     declareSpawnParent(configDir, launch.childSessionId, callerSessionId);
-    return start(launch.binary, launch.binaryArgs, opts);
-  }
   if (!announcesSessionId(launch.agent))
-    return start(launch.binary, launch.binaryArgs, opts);
+    return startProcess(launch.binary, launch.binaryArgs, opts);
   let head = "";
   let declared = false;
   const watchOutput = (text: string) => {
@@ -395,10 +395,11 @@ export function startLaunch(
     declared = true;
     declareSpawnParent(configDir, id, callerSessionId);
   };
-  return start(launch.binary, launch.binaryArgs, { ...opts, watchOutput });
+  return startProcess(launch.binary, launch.binaryArgs, {
+    ...opts,
+    watchOutput,
+  });
 }
-
-// ─── Definitions and chains from the workspace ──────────────────────────────
 
 async function loadDefinition(
   deps: GroupDeps,
@@ -442,8 +443,6 @@ async function loadChain(
   }
   return res;
 }
-
-// ─── Command ────────────────────────────────────────────────────────────────
 
 function tail(text: string, lines: number): string {
   const all = text.trimEnd().split("\n");
@@ -653,10 +652,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
       "Working directory (default: current directory)",
     )
     .option("--output-format <fmt>", "text (default), json, or stream-json")
-    .option(
-      "--permission-mode <mode>",
-      "bypass (default), default, acceptEdits, full_auto, or a native mode",
-    )
+    .option("--permission-mode <mode>", "Managed approval mode (default)")
     .option("-r, --resume <id>", "Resume a previous session by id")
     .option(
       "-c, --continue",
@@ -675,10 +671,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
       "--json-schema <schema>",
       "Constrain the final answer to a JSON schema (claude, grok)",
     )
-    .option(
-      "--bare",
-      "Minimal start: skip hooks/plugins/CLAUDE.md discovery (claude; opencode --pure)",
-    )
+    .option("--bare", "Minimal start (opencode only)")
     .option(
       "--isolated",
       "Start in a git worktree (grok, cursor, gemini native --worktree)",
@@ -823,7 +816,6 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
         }
       };
 
-      // ── Chain ──────────────────────────────────────────────────────────
       if (options.chain) {
         let task: string;
         try {
@@ -844,7 +836,6 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
         process.exit(code);
       }
 
-      // ── Parallel ───────────────────────────────────────────────────────
       if (jobs) {
         let prompts: string[];
         try {
@@ -869,7 +860,6 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
           return;
         }
         // the-line.md L7: one run for the whole fan out, one node per input.
-        // A parallel run needs no sign in; without one only the record is skipped.
         const run = readAuthConfig(CONFIG_DIR)?.auth_token
           ? await startRecordedRun(
               deps,
@@ -955,7 +945,6 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
         process.exit(results.every((r) => r.code === 0) ? 0 : 1);
       }
 
-      // ── Single ─────────────────────────────────────────────────────────
       let prompt: string;
       let inheritStdin: boolean;
       try {

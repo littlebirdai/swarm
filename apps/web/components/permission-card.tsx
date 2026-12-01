@@ -5,16 +5,12 @@ import { useEventListener } from "../hooks/useEventListener";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { MenuKeyCaps } from "./KeyboardShortcutsHelp";
 import { matchesAction } from "../shortcuts";
-import { SwitchReview } from "./consequential/ConsequentialSwitch";
-import { allowAllLedger } from "./consequential/ledgers";
 import { useInboxStore } from "../store/inboxStore";
-import { useFencedPromptAddresses } from "../hooks/use-sync-fenced-prompt-addresses";
 import {
-  type FencedPromptAddress,
-  findFencedPromptAddress,
+  type ApprovalAnswerer,
   promptAnswererLabel,
-  submitFencedPromptAnswer,
-} from "../store/fenced-prompt-answer";
+  submitApprovalAnswer,
+} from "../store/approval-card-actions";
 import { formatToolName } from "@codecast/render/toolNames";
 import {
   permissionSourceTags,
@@ -22,7 +18,6 @@ import {
   type PermissionRemoval,
 } from "@codecast/render/permissionCardStyle";
 import {
-  keptPatterns,
   permissionRuleLabel,
   type PermissionRuleRequest,
 } from "@codecast/policy/permissionRules";
@@ -69,9 +64,11 @@ export const PERMISSION_SKIP_TOOLS: ReadonlySet<string> = new Set([
 
 export type Permission = Omit<
   PermissionViewItem<Id<"pending_permissions">>,
-  "answerer"
+  never
 > & {
   conversation_id?: string;
+  kind?: string;
+  answer_pending?: boolean;
   fenced_prompt_turn_id?: string;
   created_at: number;
   responded_at?: number;
@@ -80,13 +77,12 @@ export type Permission = Omit<
 /** The fields the view renders. A real row satisfies it, and so does a fixture with a plain string id. */
 export type PermissionViewItem<PId extends string = string> = {
   _id: PId;
-  answerer?: FencedPromptAddress["answerer"];
+  answerer?: ApprovalAnswerer;
   fenced_prompt_id?: string;
   tool_name: string;
   arguments_preview?: string;
   status: "pending" | "approved" | "denied" | "cancelled";
-  /** Claude Code's permission_suggestions: what "Always allow" would add. */
-  suggestions?: unknown[];
+  remember_allow?: Array<{ permission: string; pattern: string }>;
   /** The subagent that asked, by type; absent when the session's own agent did. */
   subagent_type?: string;
   /** That subagent's own conversation: its steps up to this call. */
@@ -192,48 +188,10 @@ export function PermissionSourceTag({
   );
 }
 
-/**
- * Claude's suggested permission updates, written the way its settings write
- * them: `Bash(bun test:*)`, a directory, a mode. Empty when none can be named,
- * and then there is nothing for "Always allow" to keep.
- */
-export function permissionRuleLabels(
-  suggestions: unknown[] | undefined,
-): string[] {
-  const labels: string[] = [];
-  for (const s of suggestions ?? []) {
-    const u = s as any;
-    if (
-      u?.type === "addRules" &&
-      u.behavior === "allow" &&
-      Array.isArray(u.rules)
-    ) {
-      for (const r of u.rules)
-        if (r?.toolName)
-          labels.push(
-            r.ruleContent ? `${r.toolName}(${r.ruleContent})` : r.toolName,
-          );
-    } else if (u?.type === "addDirectories" && Array.isArray(u.directories)) {
-      for (const d of u.directories) if (typeof d === "string") labels.push(d);
-    } else if (u?.type === "setMode" && typeof u.mode === "string") {
-      labels.push(`mode: ${u.mode}`);
-    }
-  }
-  return labels;
-}
-
-/** What "Always allow" keeps for this row: codecast's own rules when it can
- *  keep any, else Claude's suggestions (the server keeps the same ones). */
 export function alwaysAllowLabels(
-  permission: Pick<PermissionViewItem, "rule_request" | "suggestions">,
+  permission: Pick<PermissionViewItem, "remember_allow">,
 ): string[] {
-  const r = permission.rule_request;
-  const kept = keptPatterns(r);
-  if (r && kept.length)
-    return kept.map((pattern) =>
-      permissionRuleLabel({ permission: r.permission, pattern }),
-    );
-  return permissionRuleLabels(permission.suggestions);
+  return (permission.remember_allow ?? []).map(permissionRuleLabel);
 }
 
 const DENY_CLASS =
@@ -278,8 +236,10 @@ function AlwaysAllowButton({
 function DenyReason({
   onDeny,
   onCancel,
+  canRemember,
 }: {
-  onDeny: (message?: string) => void;
+  onDeny: (message?: string, remember?: boolean) => void;
+  canRemember?: boolean;
   onCancel: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -308,6 +268,15 @@ function DenyReason({
       <button type="submit" className={DENY_CLASS}>
         Deny
       </button>
+      {canRemember && (
+        <button
+          type="button"
+          className={DENY_CLASS}
+          onClick={() => onDeny(reason.trim() || undefined, true)}
+        >
+          Always deny
+        </button>
+      )}
     </form>
   );
 }
@@ -324,7 +293,7 @@ export function PermissionRow({
 }: {
   permission: PermissionViewItem;
   onApprove: () => void;
-  onDeny: (message?: string) => void;
+  onDeny: (message?: string, remember?: boolean) => void;
   onAlwaysAllow?: (id: string) => void;
   isExpanded: boolean;
   onToggleExpand: () => void;
@@ -374,9 +343,7 @@ export function PermissionRow({
           {!denying && (
             <button
               disabled={blocked}
-              onClick={() =>
-                permission.fenced_prompt_id ? onDeny() : setDenying(true)
-              }
+              onClick={() => setDenying(true)}
               className="px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-sol-red/30 text-sol-text-dim hover:bg-sol-red hover:text-sol-bg transition-colors"
             >
               Deny
@@ -385,8 +352,12 @@ export function PermissionRow({
         </div>
       </div>
       <PermissionContext permission={permission} />
-      {denying && !permission.fenced_prompt_id && !blocked && (
-        <DenyReason onDeny={onDeny} onCancel={() => setDenying(false)} />
+      {denying && !blocked && (
+        <DenyReason
+          onDeny={onDeny}
+          canRemember={!!permission.rule_request}
+          onCancel={() => setDenying(false)}
+        />
       )}
       {preview && isExpanded && (
         <button
@@ -404,74 +375,38 @@ export function PermissionRow({
 
 export function PermissionStack({
   permissions,
-  onAllowAll,
 }: {
   permissions: Permission[];
-  onAllowAll?: () => void;
 }) {
-  const resolvePermission = useInboxStore((s) => s.resolvePermission);
-
-  const marked = permissions.find((permission) => permission.fenced_prompt_id);
-  const { ready, rows } = useFencedPromptAddresses(
-    marked?.conversation_id,
-    Boolean(marked),
+  const pending = permissions.filter(
+    (card) => card.kind === "permission" && card.status === "pending",
   );
-  const addressFor = (permission: Permission) =>
-    permission.conversation_id === marked?.conversation_id &&
-    permission.fenced_prompt_id
-      ? findFencedPromptAddress(
-          rows,
-          permission.fenced_prompt_id,
-          permission.fenced_prompt_turn_id,
-          "permission",
-        )
-      : undefined;
-  const settled = permissions.filter((permission) => {
-    if (!permission.fenced_prompt_id) return false;
-    const address = addressFor(permission);
-    return address ? address.submitted || address.accepted : ready;
-  });
-  const waiting = new Set<Id<"pending_permissions">>();
-  const pending = permissions
-    .filter((row) => row.status === "pending" && !settled.includes(row))
-    .map((row) => {
-      const address = addressFor(row);
-      if (row.fenced_prompt_id && !address) waiting.add(row._id);
-      return { ...row, answerer: address?.answerer };
-    });
-  const blocked = (row: PermissionViewItem<Id<"pending_permissions">>) =>
-    waiting.has(row._id) || row.answerer?.can_answer === false;
+  const waiting = new Set(
+    pending.filter((card) => card.answer_pending).map((card) => card._id),
+  );
+  const blocked = (card: Permission) =>
+    waiting.has(card._id) || card.answerer?.can_answer === false;
   const decide = (
     id: Id<"pending_permissions">,
-    status: "approved" | "denied",
-    opts?: { message?: string; remember?: boolean },
+    answer: { type: "allow" } | { type: "deny"; message?: string },
+    remember = false,
   ) => {
-    const permission = pending.find(({ _id }) => _id === id);
-    if (!permission || blocked(permission)) return;
-    if (!permission.fenced_prompt_id) {
-      resolvePermission(id, status, opts);
-      return;
-    }
-    const address = addressFor(permission);
-    if (address)
-      submitFencedPromptAnswer(useInboxStore.getState(), address, {
-        behavior: status === "approved" ? "allow" : "deny",
-      });
+    const card = pending.find((row) => row._id === id);
+    if (card && !blocked(card))
+      submitApprovalAnswer(useInboxStore.getState(), id, answer, remember);
   };
   const handleApprove = (id: Id<"pending_permissions">) =>
-    decide(id, "approved");
-  const handleDeny = (id: Id<"pending_permissions">, message?: string) =>
-    decide(id, "denied", message ? { message } : undefined);
+    decide(id, { type: "allow" });
+  const handleDeny = (
+    id: Id<"pending_permissions">,
+    message?: string,
+    remember?: boolean,
+  ) => decide(id, { type: "deny", ...(message && { message }) }, remember);
   const handleApproveAll = () => {
-    for (const p of pending) handleApprove(p._id);
+    for (const card of pending) handleApprove(card._id);
   };
   const handleDenyAll = () => {
-    for (const p of pending) handleDeny(p._id);
-  };
-  const handleAllowAll = () => {
-    if (!onAllowAll || marked) return;
-    handleApproveAll();
-    onAllowAll();
+    for (const card of pending) handleDeny(card._id);
   };
 
   useEventListener("keydown", (e) => {
@@ -494,32 +429,15 @@ export function PermissionStack({
   });
 
   return (
-    <>
-      {settled.length > 0 && (
-        <div role="status" className="px-2 py-1 text-meta text-sol-text-muted">
-          {settled.some((permission) => {
-            const address = addressFor(permission);
-            return address?.submitted || address?.accepted;
-          })
-            ? "Permission decision sent"
-            : "Permission request closed"}
-        </div>
-      )}
-      <PermissionStackView
-        pending={pending}
-        inflight={waiting}
-        onApprove={handleApprove}
-        onDeny={handleDeny}
-        onAlwaysAllow={
-          marked
-            ? undefined
-            : (id) => decide(id, "approved", { remember: true })
-        }
-        onApproveAll={handleApproveAll}
-        onDenyAll={handleDenyAll}
-        onAllowAll={onAllowAll && !marked ? handleAllowAll : undefined}
-      />
-    </>
+    <PermissionStackView
+      pending={pending}
+      inflight={waiting}
+      onApprove={handleApprove}
+      onDeny={handleDeny}
+      onAlwaysAllow={(id) => decide(id, { type: "allow" }, true)}
+      onApproveAll={handleApproveAll}
+      onDenyAll={handleDenyAll}
+    />
   );
 }
 
@@ -531,25 +449,20 @@ export function PermissionStackView<PId extends string>({
   onAlwaysAllow,
   onApproveAll,
   onDenyAll,
-  onAllowAll,
 }: {
   /** Pending rows only; the container filters. */
   pending: PermissionViewItem<PId>[];
   inflight: ReadonlySet<string>;
   onApprove: (id: PId) => void;
   /** message: the reason typed under the row, sent to the agent. */
-  onDeny: (id: PId, message?: string) => void;
+  onDeny: (id: PId, message?: string, remember?: boolean) => void;
   /** Approve and keep the row's suggested rules. Shown only for rows that have some. */
   onAlwaysAllow?: (id: PId) => void;
   onApproveAll: () => void;
   onDenyAll: () => void;
-  /** Present only when the session can bypass future prompts. */
-  onAllowAll?: () => void;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
-  // Allow all switches the session's prompts off for good, so its button opens the review of that and the review's own button does it.
-  const [allowReview, setAllowReview] = useState(false);
   const [denying, setDenying] = useState(false);
   const alwaysAllow = onAlwaysAllow as ((id: string) => void) | undefined;
   const modern = useIsModernStyle();
@@ -569,20 +482,8 @@ export function PermissionStackView<PId extends string>({
         onAlwaysAllow={onAlwaysAllow}
         onApproveAll={onApproveAll}
         onDenyAll={onDenyAll}
-        onAllowAll={onAllowAll}
       />
     );
-  const allowAllReview = allowReview && onAllowAll && (
-    <SwitchReview
-      ledger={allowAllLedger({ pending: pending.length })}
-      onClose={() => setAllowReview(false)}
-      onConfirm={() => {
-        setAllowReview(false);
-        onAllowAll();
-      }}
-    />
-  );
-
   const allSameTool = pending.every(
     (p) => p.tool_name === pending[0].tool_name,
   );
@@ -638,18 +539,6 @@ export function PermissionStackView<PId extends string>({
             >
               {inflight.has(p._id) ? "..." : "Approve"}
             </button>
-            {onAllowAll && (
-              <button
-                onClick={() => setAllowReview(true)}
-                aria-haspopup="dialog"
-                data-allow-all
-                title="Approve this and bypass all future permission prompts in this session"
-                className="px-2.5 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-orange-500/40 text-orange-500 hover:bg-orange-500 hover:text-sol-bg transition-colors"
-              >
-                Allow all
-              </button>
-            )}
-            {allowAllReview}
             <AlwaysAllowButton
               permission={p}
               onAlwaysAllow={alwaysAllow}
@@ -657,9 +546,7 @@ export function PermissionStackView<PId extends string>({
             />
             {!denying && (
               <button
-                onClick={() =>
-                  p.fenced_prompt_id ? onDeny(p._id) : setDenying(true)
-                }
+                onClick={() => setDenying(true)}
                 disabled={blocked(p)}
                 className={DENY_CLASS}
               >
@@ -682,9 +569,10 @@ export function PermissionStackView<PId extends string>({
             </span>
           </div>
         )}
-        {denying && !p.fenced_prompt_id && !blocked(p) && (
+        {denying && !blocked(p) && (
           <DenyReason
-            onDeny={(message) => onDeny(p._id, message)}
+            onDeny={(message, remember) => onDeny(p._id, message, remember)}
+            canRemember={!!p.rule_request}
             onCancel={() => setDenying(false)}
           />
         )}
@@ -715,18 +603,6 @@ export function PermissionStackView<PId extends string>({
           >
             Approve all
           </button>
-          {onAllowAll && (
-            <button
-              onClick={() => setAllowReview(true)}
-              aria-haspopup="dialog"
-              data-allow-all
-              title="Approve all and bypass future permission prompts in this session"
-              className="px-2 py-0.5 text-meta font-medium whitespace-nowrap rounded border border-orange-500/40 text-orange-500 hover:bg-orange-500 hover:text-sol-bg transition-colors"
-            >
-              Allow all tool calls
-            </button>
-          )}
-          {allowAllReview}
           <button
             onClick={onDenyAll}
             disabled={allBlocked}
@@ -762,7 +638,7 @@ export function PermissionStackView<PId extends string>({
             key={p._id}
             permission={p}
             onApprove={() => onApprove(p._id)}
-            onDeny={(message) => onDeny(p._id, message)}
+            onDeny={(message, remember) => onDeny(p._id, message, remember)}
             onAlwaysAllow={alwaysAllow}
             isExpanded={expandedId === p._id}
             onToggleExpand={() =>

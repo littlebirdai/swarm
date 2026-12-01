@@ -32,7 +32,6 @@ import { sdkSessionEnv, type SdkLaunchSpec } from "./options.js";
 export interface ParsedGrokArgs {
   model?: string;
   effort?: string;
-  permissionMode?: string;
   rules?: string;
 }
 
@@ -41,7 +40,6 @@ const GROK_VALUE_FLAGS: Record<string, keyof ParsedGrokArgs> = {
   "-m": "model",
   "--reasoning-effort": "effort",
   "--effort": "effort",
-  "--permission-mode": "permissionMode",
   "--rules": "rules",
 };
 
@@ -68,29 +66,12 @@ export function grokAgentArgs(parsed: ParsedGrokArgs): string[] {
   ];
 }
 
-/** Always-approve is grok's bypassPermissions; auto is its own mode. */
-function permissionMeta(mode: string | undefined): {
-  yoloMode?: boolean;
-  autoMode?: boolean;
-} {
-  if (mode === "bypassPermissions") return { yoloMode: true };
-  if (mode === "auto") return { autoMode: true, yoloMode: false };
-  return { yoloMode: false };
-}
-
-/** The option a codecast answer picks: a remembered allow is grok's allow_always. */
 export function grokOptionFor(
   answer: SdkPermissionAnswer,
   options: GrokPermissionOption[],
 ): string | null {
-  const pick = (...kinds: string[]) =>
-    kinds.map((k) => options.find((o) => o.kind === k)).find(Boolean)
-      ?.optionId ?? null;
-  if (answer.behavior === "allow")
-    return answer.updatedPermissions?.length
-      ? pick("allow_always", "allow_once")
-      : pick("allow_once", "allow_always");
-  return pick("reject_once", "reject_always");
+  const kind = answer.behavior === "allow" ? "allow_once" : "reject_once";
+  return options.find((option) => option.kind === kind)?.optionId ?? null;
 }
 
 /** A turn's failure from a rejected prompt: grok names the cause in the error text. */
@@ -145,7 +126,7 @@ export class GrokAcpSession extends EventEmitter<ClaudeSdkSessionEvents> {
     const parsed = parseGrokArgs(spec.args);
     this.sessionId = spec.sessionId;
     this._grokSessionId = spec.sessionId;
-    this.permissionMode = parsed.permissionMode ?? "default";
+    this.permissionMode = "default";
     this.cwd = spec.cwd;
     const log = opts.log ?? (() => {});
     this.client =
@@ -157,7 +138,10 @@ export class GrokAcpSession extends EventEmitter<ClaudeSdkSessionEvents> {
         cwd: spec.cwd,
         env: sdkSessionEnv(base, spec, { effortSet: false }),
         spawnPrefix: spec.spawnPrefix,
-        onPermission: (_sid, request) => this.ask(request),
+        onPermission: (sessionId, request) =>
+          sessionId === this._grokSessionId
+            ? this.ask(request)
+            : Promise.resolve(null),
       });
     this.client.on("update", (u) => this.observe(u));
     this.client.on("exit", (code) =>
@@ -182,18 +166,16 @@ export class GrokAcpSession extends EventEmitter<ClaudeSdkSessionEvents> {
     rules: string | undefined,
   ): Promise<SdkInitInfo> {
     await this.client.start();
-    const meta = permissionMeta(this.permissionMode);
     if (spec.resume) {
       // Rules a session was created with stay with it; a load takes only the permission mode.
       await this.client.sessionLoad({
         sessionId: spec.sessionId,
         cwd: spec.cwd,
-        meta,
       });
     } else {
       const { sessionId } = await this.client.sessionNew({
         cwd: spec.cwd,
-        meta: { ...meta, ...(rules ? { rules } : {}) },
+        ...(rules && { meta: { rules } }),
       });
       if (sessionId && sessionId !== this._grokSessionId) {
         this._grokSessionId = sessionId;
@@ -303,15 +285,17 @@ export class GrokAcpSession extends EventEmitter<ClaudeSdkSessionEvents> {
         ? (rawInput as Record<string, unknown>)
         : {};
     const toolName =
-      typeof call.title === "string" && call.title
-        ? call.title
-        : typeof call.kind === "string"
-          ? call.kind
-          : "tool";
+      call.kind === "execute"
+        ? "Bash"
+        : call.kind === "edit"
+          ? "Edit"
+          : call.kind === "read"
+            ? "Read"
+            : "Unclassified";
     const sdkRequest: SdkPermissionRequest = {
       requestId,
       toolName,
-      toolUseId: requestId,
+      toolUseId: `acp:${this._grokSessionId}:${requestId}`,
       input,
       createdAt: Date.now(),
     };
@@ -452,11 +436,8 @@ export class GrokAcpSession extends EventEmitter<ClaudeSdkSessionEvents> {
 
   /** Reloading a running session with new `_meta` is how grok changes its permission mode. */
   async setPermissionMode(mode: string): Promise<void> {
-    await this.client.sessionLoad({
-      sessionId: this._grokSessionId,
-      cwd: this.cwd,
-      meta: permissionMeta(mode),
-    });
+    if (mode !== "default" && mode !== "plan")
+      throw new Error("Permission mode refused");
     this.permissionMode = mode;
     if (this._init) {
       this._init = { ...this._init, permissionMode: mode };

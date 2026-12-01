@@ -372,9 +372,7 @@ describe("discovery binds the assigned session id at prompt readiness", () => {
   test("first-message delivery reuses the same probe instead of its own capture loop", () => {
     const at = daemonSource.indexOf("const tryStartedTmux = async");
     const delivery = daemonSource.slice(at, at + 4000);
-    expect(delivery).toContain(
-      "probeStartedPane(\n            entry,\n            parsePollMessage(content) ? undefined : assertPromptAbsent,\n          )",
-    );
+    expect(delivery).toContain("probeStartedPane(entry, assertPromptAbsent)");
     expect(delivery).not.toContain("trustPromptPatterns");
   });
 

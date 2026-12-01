@@ -447,7 +447,7 @@ claudeCase(
     expect(
       await session.answer({
         ...answer,
-        answer: { answers: { "0": { answers: [token] } } },
+        answer: { type: "answers", answers: { "0": [token] } },
       }),
     ).toEqual(noAnswerAck);
     await fake.wrote(2);

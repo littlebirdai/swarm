@@ -19,40 +19,10 @@ export function applyUnattended(prompt: string, startedBy?: string): string {
   return `${unattendedOpening(startedBy)}\n\n${prompt}`;
 }
 
-/**
- * Whether nobody is watching this conversation: a worker under another
- * session, a workflow station, a trigger run, a role's standing session, or a
- * run started unattended (`cast spawn --unattended`, a role's hand). The load
- * governor runs these at background priority while a machine is over its
- * budget, and cloud placement sends their starts off the laptop.
- *
- * A workflow station is `is_workflow_sub` (or a hand started unattended), never
- * a bare `workflow_run_id`: that pointer also lands on the person's own session
- * that runs the workflow (workflow_runs.ts stamps the host), and throttling it
- * starved a live conversation for 80 minutes (2026-10-26).
- */
 export function isUnattendedConversation(
-  conv:
-    | {
-        unattended?: boolean;
-        is_subagent?: boolean;
-        is_workflow_sub?: boolean;
-        agent_task_id?: unknown;
-        anchor_id?: unknown;
-      }
-    | null
-    | undefined,
+  conv: { unattended?: boolean } | null | undefined,
 ): boolean {
-  return (
-    !!conv &&
-    !!(
-      conv.unattended ||
-      conv.is_subagent ||
-      conv.is_workflow_sub ||
-      conv.agent_task_id ||
-      conv.anchor_id
-    )
-  );
+  return conv?.unattended === true;
 }
 
 /**

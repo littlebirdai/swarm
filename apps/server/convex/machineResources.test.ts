@@ -351,8 +351,12 @@ test("the governor's unattended set leaves out a person's session that hosts a w
       return conversation_id;
     };
     await session("host", { workflow_run_id: run });
-    await session("station", { workflow_run_id: run, is_workflow_sub: true });
-    await session("worker", { is_subagent: true });
+    await session("station", {
+      workflow_run_id: run,
+      is_workflow_sub: true,
+      unattended: true,
+    });
+    await session("worker", { is_subagent: true, unattended: true });
     const talkedTo = await session("talked-to", { unattended: true });
     await ctx.db.insert("pending_messages", {
       conversation_id: talkedTo,

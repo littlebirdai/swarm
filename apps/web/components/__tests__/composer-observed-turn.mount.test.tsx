@@ -3,7 +3,7 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import type { FunctionArgs } from "convex/server";
 import { act } from "react";
-import { FencedObservedTurnFeeder } from "../../hooks/use-sync-fenced-prompt-addresses";
+import { FencedObservedTurnFeeder } from "../../hooks/use-sync-observed-fenced-turn";
 import {
   createComposerMount,
   owner,
@@ -12,15 +12,13 @@ import { mountWeb } from "../../test-helpers/mountWeb";
 import { pending } from "../../test-helpers/testConvex";
 
 const conversation = "t".repeat(32) as Id<"conversations">;
-const feed = api.permissions.getFencedPromptFeed;
+const feed = api.permissions.getObservedFencedTurn;
 const turn = { id: "current-turn", run: 4, start_event_seq: 19 };
 const row = {
   _id: conversation,
   observed_turn: turn,
   lease_remaining_ms: 30_000,
 };
-const emptyFeed = { prompts: [], turn: null };
-const activeFeed = { prompts: [], turn: row };
 const mountComposer = createComposerMount(mountWeb);
 
 function Surface({
@@ -49,19 +47,16 @@ test.each([
         feed,
         enabled
           ? {
-              prompts: [],
-              turn: {
-                ...row,
-                observed_turn: { id: "previous", run: 3, start_event_seq: 8 },
-              },
+              ...row,
+              observed_turn: { id: "previous", run: 3, start_event_seq: 8 },
             }
-          : emptyFeed,
+          : null,
       );
     },
   });
   try {
     await ui.type("Hello from the composer");
-    if (enabled) await act(async () => ui.backend.set(feed, activeFeed));
+    if (enabled) await act(async () => ui.backend.set(feed, row));
     await ui.press("Enter", { metaKey });
     const calls = ui.backend.mutations
       .filter((entry) => entry.name === "dispatch:dispatch")
@@ -105,7 +100,7 @@ test.each([
   const clock = spyOn(performance, "now").mockImplementation(() => now);
   const ui = await mountComposer(<Surface />, {
     setup(backend) {
-      backend.set(feed, activeFeed);
+      backend.set(feed, row);
     },
   });
   try {
@@ -124,7 +119,7 @@ test.each([
       await act(async () =>
         ui.backend.set(
           feed,
-          scenario === "ended turn" ? emptyFeed : new Error("feed unavailable"),
+          scenario === "ended turn" ? null : new Error("feed unavailable"),
         ),
       );
     }
@@ -145,7 +140,7 @@ test.each([
 test("a queued draft drains without observing the active turn", async () => {
   const ui = await mountComposer(<Surface />, {
     setup(backend, store) {
-      backend.set(feed, activeFeed);
+      backend.set(feed, row);
       store.setQueuedMessagesFor(conversation, ["Queued before the switch"]);
     },
   });

@@ -8,30 +8,13 @@ import {
   visibleOptions,
 } from "./useDecisionQueue";
 import {
-  buildSingleAnswerPayload,
-  buildFreeTextPayload,
-} from "../lib/pollPayload";
-import { sendToSession } from "../lib/sendToSession";
+  findQuestionCard,
+  submitApprovalAnswer,
+} from "../store/approval-card-actions";
 import { PERMISSION_SKIP_TOOLS } from "../components/permission-card";
 import type { QueueItem } from "../lib/decisionQueue";
 import { useApproveGate } from "../lib/passkeyPresence";
-import { useFencedPromptAddresses } from "./use-sync-fenced-prompt-addresses";
 import { useConversationProtocol } from "./use-fenced-conversation";
-import { conversationProtocol } from "../lib/conversation-protocol";
-
-function steerBlocked(conversationId: string) {
-  const state = useInboxStore.getState();
-  const open = openQuestionFromMessages(state.messages[conversationId]);
-  return (
-    !!open?.fencedTurnId ||
-    conversationProtocol(state.conversations, conversationId) !== "unfenced" ||
-    Object.values(state.fencedPromptAddresses).some(
-      (row) =>
-        row.conversation_id === conversationId && row.kind === "question",
-    )
-  );
-}
-
 // What a queue item asks and the three gestures that settle it: answer an
 // option, answer in words, or dismiss. One model for every surface that
 // answers an agent (the decision card in a conversation, the agent dock on
@@ -58,8 +41,9 @@ export function useDecisionAnswer(item: QueueItem | null) {
   const messages = useInboxStore((s) =>
     conversationId ? s.messages[conversationId] : undefined,
   );
-  const { rows: promptAddresses, ready: promptFeedReady } =
-    useFencedPromptAddresses(item?.conversationId, item?.source === "ask");
+  const promptCards = usePendingPermissions(
+    item?.source === "ask" ? conversationId : null,
+  );
   const protocol = useConversationProtocol(item?.conversationId);
 
   const permissionsRaw = usePendingPermissions(
@@ -68,7 +52,8 @@ export function useDecisionAnswer(item: QueueItem | null) {
   const permissions = useMemo(
     () =>
       (permissionsRaw ?? []).filter(
-        (p: any) => !PERMISSION_SKIP_TOOLS.has(p.tool_name),
+        (p: any) =>
+          p.kind === "permission" && !PERMISSION_SKIP_TOOLS.has(p.tool_name),
       ),
     [permissionsRaw],
   );
@@ -79,19 +64,23 @@ export function useDecisionAnswer(item: QueueItem | null) {
     () => (needsMessages ? openQuestionFromMessages(messages as any[]) : null),
     [needsMessages, messages],
   );
+  const card = poll
+    ? findQuestionCard(promptCards ?? [], poll.toolUseId)
+    : undefined;
+  const field =
+    card?.question?.questions?.length === 1
+      ? card.question.questions[0]
+      : undefined;
+  const canAnswer =
+    !!card &&
+    !!field &&
+    card.answerer?.can_answer !== false &&
+    !card.answer_pending;
   const isFencedQuestion =
     item?.source === "ask" &&
-    (!!poll?.fencedTurnId ||
-      protocol === "fenced" ||
-      promptAddresses.some((row) => row.kind === "question"));
-  const canSteer =
-    item?.source === "ask" &&
-    !isFencedQuestion &&
-    protocol === "unfenced" &&
-    promptFeedReady;
+    (!!poll?.fencedTurnId || protocol === "fenced" || !!card);
   const canAnswerFreeText =
-    item?.source === "decide" ||
-    (canSteer && (!!poll || messages !== undefined));
+    item?.source === "decide" || (canAnswer && field?.allow_text === true);
   const recentText = useMemo(
     () => (needsMessages ? lastAssistantText(messages as any[]) : undefined),
     [needsMessages, messages],
@@ -109,8 +98,8 @@ export function useDecisionAnswer(item: QueueItem | null) {
         description: o.description,
         index,
       }));
-    return poll && canSteer ? visibleOptions(poll.question) : [];
-  }, [item, poll, canSteer]);
+    return poll && canAnswer ? visibleOptions(poll.question) : [];
+  }, [item, poll, canAnswer]);
 
   // A usage/billing interstitial is not a decision about the work, and its
   // options commit real money: rendered un-answerable everywhere.
@@ -130,14 +119,16 @@ export function useDecisionAnswer(item: QueueItem | null) {
         return gatedAnswer(index, (presence) =>
           answerDecision(id, { index, presence }),
         );
-      } else if (poll && canSteer && !steerBlocked(item.conversationId)) {
-        sendToSession(
-          item.conversationId,
-          buildSingleAnswerPayload(poll.question, index),
-        );
+      } else if (canAnswer && field && card) {
+        const option = field.options?.[index];
+        if (option)
+          submitApprovalAnswer(useInboxStore.getState(), card._id, {
+            type: "option",
+            option_id: option.id,
+          });
       }
     },
-    [item, poll, canSteer, answerDecision, gatedAnswer],
+    [item, canAnswer, field, card, answerDecision, gatedAnswer],
   );
 
   const answerFreeText = useCallback(
@@ -146,14 +137,14 @@ export function useDecisionAnswer(item: QueueItem | null) {
       if (!item || !trimmed) return;
       if (item.source === "decide" && item.decisionId) {
         answerDecision(item.decisionId, { text: trimmed });
-      } else if (canAnswerFreeText && !steerBlocked(item.conversationId)) {
-        // No parsed poll needed: the free-text payload is the decline-then-type
-        // form, which the daemon can drive at any AskUserQuestion menu — this is
-        // how a buffered question (present in no transcript yet) gets answered.
-        sendToSession(item.conversationId, buildFreeTextPayload(trimmed));
+      } else if (canAnswerFreeText && field && card) {
+        submitApprovalAnswer(useInboxStore.getState(), card._id, {
+          type: "answers",
+          answers: { [field.id]: [trimmed] },
+        });
       }
     },
-    [item, canAnswerFreeText, answerDecision],
+    [item, canAnswerFreeText, field, card, answerDecision],
   );
 
   // "I am not going to answer this." A `cast decide` row resolves as dismissed

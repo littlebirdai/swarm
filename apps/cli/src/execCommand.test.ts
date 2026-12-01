@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { Command } from "commander";
+import type { GroupDeps } from "./commandGroupTypes.js";
 import {
   parseExecTimeout,
   parseOutputFormat,
+  registerExecCommand,
   resolveExecPrompt,
   resolveExecPrompts,
 } from "./execCommand.js";
@@ -456,4 +459,13 @@ describe("cast exec declares its caller as the child's parent", () => {
       nodeFs.rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+test("cast exec help describes managed approval and limits bare mode to OpenCode", () => {
+  const program = new Command();
+  registerExecCommand(program, {} as GroupDeps);
+  const help = program.commands[0]!.helpInformation();
+  expect(help).toContain("Managed approval mode (default)");
+  expect(help).toContain("Minimal start (opencode only)");
+  expect(help).not.toContain("bypassPermissions");
 });

@@ -61,7 +61,6 @@ import {
   formatDeliveryFailedNotice,
   parseDeliveryFailedNotice,
 } from "@codecast/sessions/deliveryFailed";
-import { typedMenuReply, typedPollAnswer } from "./typedPollAnswer";
 import {
   closeOwnCommandPanel,
   mayOpenPanel,
@@ -108,7 +107,6 @@ import { assertCodexDeliveryDedup } from "./test-helpers/codex-delivery-dedup.js
 const source = [
   "./daemon.ts",
   "./tmuxPaneState.ts",
-  "./pollMessage.ts",
   "./terminal/daemon-bridge.ts",
 ]
   .map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8"))
@@ -366,8 +364,6 @@ function fixture(transport = "tmux", cached = true) {
     holdConversationForPrompt,
     promptHoldRemainingMs,
     releasePromptHold,
-    typedPollAnswer,
-    typedMenuReply,
     isForcedPastDialog,
     setForcedPastDialog,
     closeOwnCommandPanel,
@@ -681,9 +677,6 @@ function fixture(transport = "tmux", cached = true) {
   };
   if (!fixtureFactory) {
     const names = [
-      "parsePollMessage",
-      "pollDeclineText",
-      "pollMenuSteps",
       "extractTmuxLiveRegion",
       "newestPaintedFrame",
       "isCodexTrustDialog",
@@ -695,7 +688,6 @@ function fixture(transport = "tmux", cached = true) {
       "isAgentLoginScreen",
       "signedOutError",
       "composerReadHeight",
-      "isClaudeBypassWarning",
       "classifyTmuxLiveState",
       "claudeTurnRunningOnPane",
       "livenessFromTmuxState",
@@ -739,7 +731,6 @@ function fixture(transport = "tmux", cached = true) {
       "verifyTmuxSubmitAfterPaste",
       "runTmuxSubmitVerify",
       "deliverIntoPane",
-      "paneInteractiveQuestion",
       "paneInteractivePrompt",
       "transcriptEchoes",
       "injectViaTmux",
@@ -876,7 +867,7 @@ function fixture(transport = "tmux", cached = true) {
         if (catchStart === undefined)
           throw new Error(`Missing resume catch ${i}`);
         const handler = region.slice(catchStart, region.lastIndexOf("\n"));
-        return `async function propagation${i}(error) { ${resumeScope} try { throw error; } ${handler} return "fallback"; }`;
+        return `async function propagation${i}(error) { ${resumeScope} const launched = false, approval = undefined; try { throw error; } ${handler} return "fallback"; }`;
       },
     );
     const code = [
@@ -898,7 +889,7 @@ function fixture(transport = "tmux", cached = true) {
     fixtureFactory = new Function(
       ...Object.keys(deps),
       new Bun.Transpiler({ loader: "ts" }).transformSync(code) +
-        "; return { deliverMessage, injectViaTmux, injectViaTerminal, handlePendingMessagesUpdate, scheduleMessageRetry, parsePollMessage, parseInteractivePrompt, buildAppleScript, inputGuard, assertPromptAbsent, InputBlockedError, autoResumeSessionInner, probeStartedPane, resumeReadiness, resumeWarnings, propagation: [propagation0, propagation1, propagation2, propagation3], MID_TURN_COMMAND_HOLD_REASON };",
+        "; return { deliverMessage, injectViaTmux, injectViaTerminal, handlePendingMessagesUpdate, scheduleMessageRetry, parseInteractivePrompt, buildAppleScript, inputGuard, assertPromptAbsent, InputBlockedError, autoResumeSessionInner, probeStartedPane, resumeReadiness, resumeWarnings, propagation: [propagation0, propagation1, propagation2, propagation3], MID_TURN_COMMAND_HOLD_REASON };",
     ) as (...args: any[]) => any;
   }
   const api = fixtureFactory(...Object.values(deps));
@@ -1232,31 +1223,13 @@ describe("machine prompt delivery safety", () => {
     expect(f.parseInteractivePrompt(`${menu}\n${box()}`, true)).toBeNull();
   });
 
-  test("human typed option and a card click press the same key", async () => {
-    const cardClick = JSON.stringify({
-      __cc_poll: true,
-      keys: ["1"],
-      display: "Deploy",
-    });
-    for (const answer of ["Deploy", "1", cardClick]) {
+  test.each(["Deploy", "1", "yes", "no", poll])(
+    "M4 does not turn chat text into terminal confirmation keys: %s",
+    async (body) => {
       const f = fixture();
-      await expect(f.deliver(answer, "answer")).resolves.toBe(true);
-      expect(f.events).toEqual(["1"]);
-      expect(f.state.menu).toBeNull();
-      expect(f.pendingInteractivePrompts.has("sid")).toBe(false);
-      expect(f.closed).toHaveLength(1);
-    }
-  });
-
-  test.each(["yes", "no"])(
-    "human confirmation is preserved: %s",
-    async (answer) => {
-      const f = fixture();
-      f.prompt.isConfirmation = true;
-      f.state.menu = confirmation;
-      await expect(f.deliver(answer)).resolves.toBe(true);
-      expect(f.events).toEqual([answer === "yes" ? "Enter" : "Escape"]);
-      expect(f.closed).toHaveLength(1);
+      await expect(f.deliver(body, "answer")).rejects.toThrow("human answer");
+      expect(f.events).toEqual([]);
+      expect(f.state.menu).toBe(menu);
     },
   );
 
@@ -1374,20 +1347,17 @@ describe("machine prompt delivery safety", () => {
         '    Explanation: "esc to interrupt" is quoted.\nEnter to select',
       ),
     ])(
-      `held update releases the legacy slot for a human answer and one retry (cached=${cached}): %s`,
+      `held update releases its slot and retries once the terminal menu closes (cached=${cached}): %s`,
       async (pane) => {
         const f = fixture("tmux", cached);
         f.state.menu = pane;
         const content = session("Do not Deploy yet");
-        await f.scan([
-          { _id: "update", content },
-          { _id: "answer", content: poll },
-        ]);
-        expect(f.state.menu).toBeNull();
+        await f.scan([{ _id: "update", content }]);
+        expect(f.state.menu).toBe(pane);
         expect(f.bodies).toEqual([]);
-        // The refused update is HELD (re-pended without spending a retry), the
-        // human's answer is never held, and delivering it releases the hold.
-        expect(f.events).toEqual(["hold:update", "Enter"]);
+        expect(f.events).toEqual(["hold:update"]);
+        f.state.menu = null;
+        releasePromptHold("conv");
         expect(
           f.timers.filter(
             (t: { ms: number; cancelled: boolean }) =>
@@ -1599,7 +1569,7 @@ describe("machine prompt delivery safety", () => {
     ["typed", "please continue"],
     ["sent", session("please continue")],
   ])(
-    "a %s message is held behind the safeguards interstitial, and a card answer goes through",
+    "a %s message waits until the safeguards interstitial closes",
     async (_kind, content) => {
       const f = fixture();
       f.pendingInteractivePrompts.clear();
@@ -1612,52 +1582,13 @@ describe("machine prompt delivery safety", () => {
       await f.scan([{ _id: "msg", content }]);
       expect(f.state.captures).toBe(captures);
       expect(f.events).toEqual(["hold:msg"]);
-      // The card answer is never held; it closes the dialog and releases the hold.
-      f.pendingInteractivePrompts.set("sid", {
-        ...f.prompt,
-        options: [
-          { label: "Switch to Opus 4.8" },
-          { label: "Edit prompt and retry with Fable 5.1" },
-        ],
-      });
-      await f.scan([{ _id: "answer", content: poll }]);
-      expect(f.state.menu).toBeNull();
+      f.state.menu = null;
+      releasePromptHold("conv");
       expect(promptHoldRemainingMs("conv")).toBe(0);
       await f.scan([{ _id: "msg", content }]);
       expect(f.bodies).toEqual([stampDeliveryId(content, "msg")]);
     },
   );
-
-  test("a card answer walks the highlight of an unnumbered select dialog, then confirms", async () => {
-    const f = fixture();
-    f.prompt.options = [
-      { label: "Keep high" },
-      { label: "Switch Opus 5 to medium effort" },
-    ];
-    f.state.menu = selectDialog();
-    // Digits do nothing in this widget; only the arrows move its highlight.
-    f.hooks.input = (event: string) => {
-      if (event === "Down" && f.state.menu) f.state.menu = selectDialog(true);
-    };
-    const answer = JSON.stringify({
-      __cc_poll: true,
-      keys: ["2"],
-      display: "Switch Opus 5 to medium effort",
-    });
-    await expect(f.deliver(answer, "answer")).resolves.toBe(true);
-    expect(f.events).toEqual(["Down", "Enter"]);
-    expect(f.state.menu).toBeNull();
-    expect(f.closed).toHaveLength(1);
-  });
-
-  test("historical menu above ready composer still rejects stale human poll keys", async () => {
-    const f = fixture();
-    f.state.menu = null;
-    f.state.history = menu;
-    await expect(f.deliver(poll, "stale-answer")).resolves.toBe(true);
-    expect(f.events).toEqual([]);
-    expect(f.bodies).toEqual([]);
-  });
 
   test.each(["before Escape", "before paste", "before Enter"])(
     "fresh tmux recheck blocks a newly opened menu %s",
@@ -1722,7 +1653,7 @@ describe("machine prompt delivery safety", () => {
     ).rejects.toThrow("human answer");
     expect(f.events).toEqual([]);
     expect(f.deps.tmuxTargetLocks.size).toBe(0);
-    await f.deliver(poll, "answer");
+    f.state.menu = null;
     await expect(
       f.autoResumeSessionInner("sid", content, {}, undefined, "conv", "claude"),
     ).resolves.toBe(true);
@@ -1907,19 +1838,6 @@ describe("machine prompt delivery safety", () => {
       expect(f.events).toEqual(["paste", "Enter"]);
     });
 
-    test(`${transport}: explicit human poll keeps its existing input path without capture`, async () => {
-      const f = fixture(transport);
-      f.state.captureFailure = true;
-      await expect(f.deliver(poll, "answer")).resolves.toBe(true);
-      expect(f.state.captures).toBe(0);
-      expect(f.closed).toHaveLength(1);
-      expect(f.events).toEqual(
-        transport === "iTerm.app" || transport === "Apple_Terminal"
-          ? ["poll-script"]
-          : ["Enter"],
-      );
-    });
-
     test(`${transport}: a capture failure preserves pending input`, async () => {
       const f = fixture(transport);
       f.state.captureFailure = true;
@@ -2010,29 +1928,19 @@ describe("machine prompt delivery safety", () => {
     },
   );
 
-  test("AppleScript defaults preserve human submit and explicit poll scripts", () => {
+  test("AppleScript submits by default and supports a guarded paste", () => {
     const f = fixture();
-    const human = f.buildAppleScript("iTerm2", "/dev/ttys-test", "hello", null);
+    const human = f.buildAppleScript("iTerm2", "/dev/ttys-test", "hello");
     expect(human.script).toContain('tell s to write text ""');
-    const answer = f.buildAppleScript(
-      "iTerm2",
-      "/dev/ttys-test",
-      poll,
-      f.parsePollMessage(poll),
-    );
-    expect(answer.script).toContain(
-      'tell s to write text "Enter" without newline',
-    );
-    const machinePaste = f.buildAppleScript(
+    const body = f.buildAppleScript(
       "iTerm2",
       "/dev/ttys-test",
       session("hello"),
-      null,
       false,
       true,
       false,
     );
-    expect(machinePaste.script).not.toContain('tell s to write text ""');
+    expect(body.script).not.toContain('tell s to write text ""');
   });
 
   // A session launched with its first message as the prompt argument: delivery

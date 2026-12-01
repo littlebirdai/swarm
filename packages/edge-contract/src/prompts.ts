@@ -1,6 +1,5 @@
 import {
   array,
-  boolean,
   boundedText,
   EdgeParseError,
   json,
@@ -8,7 +7,8 @@ import {
   object,
   oneOf,
   optional,
-  owns,
+  parser,
+  tagged,
   type EdgeJson,
   type Reader,
 } from "./parse";
@@ -26,13 +26,6 @@ function boundedList<T>(readItem: Reader<T>, maxItems: number): Reader<T[]> {
     return read(value, path);
   };
 }
-
-const readRuleRequest = object({
-  permission: boundedText(80),
-  patterns: boundedList(boundedText(32_000, true), 32),
-  always: boundedList(boundedText(1_000, true), 8),
-  opaque: optional(boolean),
-});
 
 function singleLineText(maxLength: number): Reader<string> {
   const read = boundedText(maxLength);
@@ -57,48 +50,81 @@ const readOptions = boundedList(
   16,
 );
 
-const readOptionSelection = object({ option_id: readOptionId });
+const readAnswerMap: Reader<Record<string, string[]>> = (value, path) => {
+  const map = json(value, path);
+  if (
+    map === null ||
+    typeof map !== "object" ||
+    Array.isArray(map) ||
+    Object.keys(map).length > 32
+  ) {
+    throw new EdgeParseError(
+      "invalid_value",
+      path,
+      "expected a bounded map of answers",
+    );
+  }
+  const readValues = boundedList(boundedText(4_000), 16);
+  return Object.fromEntries(
+    Object.entries(map).map(([id, values]) => [
+      boundedText(256)(id, path),
+      readValues(values, `${path}.${id}`),
+    ]),
+  );
+};
+
+const readElicitationContent: Reader<Record<string, EdgeJson>> = (
+  value,
+  path,
+) => {
+  const content = json(value, path);
+  if (
+    content === null ||
+    typeof content !== "object" ||
+    Array.isArray(content) ||
+    JSON.stringify(content).length > 32_768
+  ) {
+    throw new EdgeParseError(
+      "invalid_value",
+      path,
+      "expected an elicitation content object",
+    );
+  }
+  return content;
+};
+
+const readCanonicalPromptAnswer = tagged("type", {
+  allow: object({ type: oneOf("allow") }),
+  deny: object({
+    type: oneOf("deny"),
+    message: optional(boundedText(2_000, true)),
+  }),
+  answers: object({ type: oneOf("answers"), answers: readAnswerMap }),
+  option: object({ type: oneOf("option"), option_id: readOptionId }),
+  elicitation: object({
+    type: oneOf("elicitation"),
+    action: oneOf("accept", "decline", "cancel"),
+    content: optional(readElicitationContent),
+  }),
+  cancel: object({ type: oneOf("cancel") }),
+});
+
+export type PromptAnswer = ReturnType<typeof readCanonicalPromptAnswer>;
+
+export const parsePromptAnswer = parser(readCanonicalPromptAnswer);
 
 export function validatePromptAnswer(answer: EdgeJson, path: string): void {
-  if (
-    answer !== null &&
-    typeof answer === "object" &&
-    !Array.isArray(answer) &&
-    owns(answer, "option_id")
-  ) {
-    readOptionSelection(answer, path);
-  }
+  readCanonicalPromptAnswer(answer, path);
 }
 
-export const readPromptAnswer: Reader<EdgeJson> = (value, path) => {
-  const answer = json(value, path);
-  validatePromptAnswer(answer, path);
-  return answer;
-};
+export const readPromptAnswer: Reader<EdgeJson> = (value, path) =>
+  readCanonicalPromptAnswer(value, path);
 
 export const readPromptOpened = object({
   prompt_id: nonEmptyString,
   kind: nonEmptyString,
   tool_call_id: optional(boundedText(256)),
   tool_name: optional(boundedText(128)),
-  rule_request: optional((value, path) => {
-    const request = readRuleRequest(value, path);
-    const opaqueCall =
-      request.opaque &&
-      request.patterns.length === 1 &&
-      request.always.length === 0;
-    if (
-      !opaqueCall &&
-      request.patterns.some((pattern) => pattern.length > 1_000)
-    ) {
-      throw new EdgeParseError(
-        "invalid_value",
-        `${path}.patterns`,
-        "expected patterns of at most 1000 code units",
-      );
-    }
-    return request;
-  }),
   summary: optional(singleLineText(500)),
   options: optional((value, path) => {
     const options = readOptions(value, path);
@@ -130,8 +156,8 @@ export function classifyPrompt(
   prompt: PromptOpened,
   verifiedKind?: "question",
 ): "routine" | "escalation" {
-  const { kind, summary, rule_request } = prompt;
-  if (!summary?.trim() || rule_request?.opaque) return "escalation";
+  const { kind, summary } = prompt;
+  if (!summary?.trim()) return "escalation";
   if (verifiedKind === "question" && kind === "question") return "routine";
   return "escalation";
 }

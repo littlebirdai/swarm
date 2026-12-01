@@ -1,5 +1,14 @@
 import { permissionRemovalValidator } from "../lib/permissionRemoval";
 import { ruleRequestValidator } from "../lib/permissionRuleRequest";
+import {
+  approvalAspect,
+  approvalCardAnswer,
+  approvalCardKind,
+  approvalPolicyVersion,
+  approvalQuestion,
+  approvalRequestClass,
+  approvalSettleActor,
+} from "../lib/approval-run.validators";
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
@@ -7,6 +16,20 @@ export const pendingPermissionTables = {
   pending_permissions: defineTable({
     conversation_id: v.id("conversations"),
     session_id: v.string(),
+    run_id: v.string(),
+    request_key: v.string(),
+    class: approvalRequestClass,
+    action_key: v.string(),
+    aspects: v.array(approvalAspect),
+    kind: approvalCardKind,
+    owner_device_id: v.string(),
+    team_id: v.union(v.id("teams"), v.null()),
+    tool_call_id: v.optional(v.string()),
+    policy_version: approvalPolicyVersion,
+    question: v.optional(approvalQuestion),
+    expires_at: v.optional(v.number()),
+    answer: v.optional(approvalCardAnswer),
+    settled_by: v.optional(approvalSettleActor),
     fenced_prompt_id: v.optional(v.string()),
     fenced_prompt_turn_id: v.optional(v.string()),
     tool_name: v.string(),
@@ -16,29 +39,16 @@ export const pendingPermissionTables = {
       v.literal("approved"),
       v.literal("denied"),
       v.literal("cancelled"),
+      v.literal("session_ended"),
+      v.literal("declined_by_policy"),
+      v.literal("expired"),
+      v.literal("answered"),
     ),
     created_at: v.number(),
     resolved_at: v.optional(v.number()),
-    resolved_by: v.optional(v.id("users")),
-    // Denormalized conversation owner so getAllRespondedPermissions can index by
-    // (owner, resolved_at) instead of scanning the whole table — the scan made
-    // that live per-daemon subscription re-run on every other user's writes.
-    owner_user_id: v.optional(v.id("users")),
-    // Claude Code's permission_suggestions for this call (PermissionUpdate
-    // objects, as the PermissionRequest hook handed them over). The card shows
-    // them as the rules "Always allow" would add.
-    suggestions: v.optional(v.array(v.any())),
-    // The answer beyond approve/deny: the reason a denial sends the model, and
-    // whether an approval keeps the suggested rules.
-    deny_message: v.optional(v.string()),
-    remember: v.optional(v.boolean()),
-    // Who is asking, for the card: the subagent's type when a subagent raised
-    // the prompt, and whether it is Claude Code's built-in safety check (a
-    // prompt raised in bypass mode, such as an rm it cannot resolve). The
-    // subagent's own conversation holds its steps up to the call.
+    owner_user_id: v.id("users"),
     subagent_type: v.optional(v.string()),
     subagent_conversation_id: v.optional(v.id("conversations")),
-    safety_check: v.optional(v.boolean()),
     // The agent's one-line account of the call, and what each rm in it would
     // delete as the daemon read the disk when the prompt opened.
     intent: v.optional(v.string()),
@@ -50,6 +60,13 @@ export const pendingPermissionTables = {
     rule_request: v.optional(ruleRequestValidator),
   })
     .index("by_conversation_status", ["conversation_id", "status"])
+    .index("by_conversation_request_key", ["conversation_id", "request_key"])
+    .index("by_run", ["run_id", "status"])
+    .index("by_team_status", ["team_id", "status"])
+    .index("by_owner_status", ["owner_user_id", "status"])
+    .index("by_device_status", ["owner_user_id", "owner_device_id", "status"])
+    .index("by_status_expires", ["status", "expires_at"])
+    .index("by_status_resolved", ["status", "resolved_at"])
     .index("by_session", ["session_id"])
     .index("by_owner_resolved", ["owner_user_id", "resolved_at"]),
 };

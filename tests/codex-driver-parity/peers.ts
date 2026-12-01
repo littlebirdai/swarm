@@ -10,6 +10,7 @@ import {
   createProviderAdapter,
   type ProviderOwnedSession,
 } from "@codecast/provider-adapter";
+import type { PromptAnswer } from "@codecast/edge-contract";
 import type { ProviderEvent } from "@codecast/provider-contract";
 import { waitFor } from "@codecast/test-helpers/waitFor";
 import {
@@ -321,20 +322,10 @@ export function legacy(server: Fake, cwd: string, trace: Trace) {
       await client.turnInterrupt(binding.handle, turn);
       return "applied";
     },
-    async answer(
-      id: string,
-      answer:
-        | { behavior: "allow" | "deny" }
-        | { answers: { question: { answers: string[] } } },
-    ) {
+    async answer(id: string, answer: PromptAnswer) {
       await until(() => prompts.has(id), `legacy prompt ${id}`);
       const prompt = prompts.get(id)!;
-      client.respondToApproval(
-        id,
-        "answers" in answer || answer.behavior === "allow",
-        prompt.method,
-        prompt.params,
-      );
+      await client.respondToApproval(id, prompt.method, prompt.params, answer);
       return "sent";
     },
     pause() {
@@ -418,12 +409,7 @@ export function adapter(server: Fake, cwd: string, trace: Trace) {
       return (await session.interrupt({ expected: { ...expected, turn } }))
         .status;
     },
-    async answer(
-      id: string,
-      answer:
-        | { behavior: "allow" | "deny" }
-        | { answers: { question: { answers: string[] } } },
-    ) {
+    async answer(id: string, answer: PromptAnswer) {
       await until(() => prompts.has(id), `adapter prompt ${id}`);
       const result = await session.answer({
         expected: { ...expected, prompt_id: prompts.get(id)! },

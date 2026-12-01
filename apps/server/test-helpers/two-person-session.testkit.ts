@@ -20,7 +20,7 @@ const terminalSecret = DEVICE_BOUND_TOKEN_PREFIX + "two-person-daemon";
 const terminalToken = presentToken(terminalSecret, machine);
 
 export type ObservedTurn = { id: string; run: number; start_event_seq: number };
-type Answer = Doc<"edge_prompt_answers">["answer"];
+type Answer = NonNullable<Doc<"pending_permissions">["answer"]>;
 type Rung = "view" | "suggest" | "drive" | "type";
 
 export async function twoPersonSession() {
@@ -193,21 +193,71 @@ export async function twoPersonSession() {
     owner.mutation(api.participants.lower, { ...target, user_id, rung });
 
   const promptFeed = (who: "owner" | "teammate") =>
-    person(who).query(api.permissions.getFencedPromptFeed, target);
+    person(who).query(api.permissions.getPendingPermissions, target);
+  const openApproval = (
+    turn: string,
+    id: string,
+    kind: "question_routine" | "permission",
+  ) =>
+    f.t.mutation(api.approvalDecisions.decide, {
+      ...target,
+      api_token: f.bearer,
+      run_id: `fenced:${run.run}`,
+      fencing_token,
+      request_key: id,
+      stage: "provider_asked",
+      kind,
+      tool_name: kind === "permission" ? "Edit" : "AskUserQuestion",
+      tool_call_id: id,
+      arguments_preview: id,
+      aspects:
+        kind === "permission"
+          ? [
+              {
+                class: "protected",
+                permission: "edit",
+                patterns: ["/tmp/settings"],
+                always: [],
+              },
+            ]
+          : [
+              {
+                class: "question",
+                permission: "question",
+                patterns: [],
+                always: [],
+              },
+            ],
+      ...(kind === "question_routine" && {
+        question: {
+          type: "input",
+          summary: "Choose the scope",
+          questions: [
+            {
+              id: "choice",
+              label: "Test scope",
+              options: [{ id: "choice#0", label: "Unit tests only" }],
+            },
+          ],
+        },
+      }),
+      fenced_prompt_id: id,
+      fenced_prompt_turn_id: turn,
+    });
   const answerPrompt = async (
     who: "owner" | "teammate",
-    turn_id: string,
-    prompt_id: string,
+    _turn: string,
+    prompt: string,
     answer: Answer,
   ) => {
-    const runLease = await f.t.run(({ db }) => db.query("run_leases").unique());
-    return person(who).mutation(api.permissions.answerPrompt, {
-      ...target,
-      run: run.run,
-      turn_id,
-      lease_id: runLease!._id,
-      prompt_id,
+    const card = (await promptFeed(who)).find(
+      (row) => "tool_call_id" in row && row.tool_call_id === prompt,
+    );
+    if (!card) throw new Error("Expected an approval card");
+    return person(who).mutation(api.approvalDecisions.answer, {
+      card_id: card._id,
       answer,
+      remember: false,
     });
   };
   const nextPromptAnswer = () =>
@@ -315,6 +365,7 @@ export async function twoPersonSession() {
     grant,
     lower,
     promptFeed,
+    openApproval,
     answerPrompt,
     nextPromptAnswer,
     terminal,

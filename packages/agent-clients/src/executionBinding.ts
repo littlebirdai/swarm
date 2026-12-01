@@ -81,7 +81,6 @@ export function isValidWorktreeName(name: string): boolean {
 
 export interface IsolationSpec {
   sandbox?: "read-only" | "workspace-write" | "danger-full-access";
-  approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
   isolated?: boolean;
   worktreeName?: string;
   ccAccount?: string;
@@ -114,6 +113,12 @@ export interface StructuredFailure {
   details?: Record<string, string | number | boolean | null>;
 }
 
+export type CodexLaunchFacts = {
+  multi_agent: boolean;
+  view_image: boolean;
+  mcp_enabled: string[];
+};
+
 export interface ReadyBinding {
   conversationId: string;
   epoch: number;
@@ -128,6 +133,7 @@ export interface ReadyBinding {
   appliedConfigurationRevision: number;
   protocolVersion: number;
   capabilities: readonly RuntimeCapability[];
+  launch?: CodexLaunchFacts;
 }
 
 export interface DeliveryPermit {
@@ -260,6 +266,23 @@ function requireCapabilities(
   return normalized as RuntimeCapability[];
 }
 
+function parseCodexLaunchFacts(value: unknown): CodexLaunchFacts | undefined {
+  if (value === undefined) return;
+  if (
+    !isRecord(value) ||
+    typeof value.multi_agent !== "boolean" ||
+    typeof value.view_image !== "boolean" ||
+    !Array.isArray(value.mcp_enabled) ||
+    !value.mcp_enabled.every((entry) => typeof entry === "string")
+  )
+    throw new TypeError("Invalid ready binding: invalid launch facts");
+  return {
+    multi_agent: value.multi_agent,
+    view_image: value.view_image,
+    mcp_enabled: value.mcp_enabled,
+  };
+}
+
 /** Strictly parse the only server shape that can authorize a runtime effect. */
 export function parseReadyBinding(value: unknown): ReadyBinding {
   if (!isRecord(value))
@@ -294,6 +317,9 @@ export function parseReadyBinding(value: unknown): ReadyBinding {
     ),
     protocolVersion,
     capabilities: requireCapabilities(value, "capabilities"),
+    ...(value.launch !== undefined && {
+      launch: parseCodexLaunchFacts(value.launch),
+    }),
   };
 }
 

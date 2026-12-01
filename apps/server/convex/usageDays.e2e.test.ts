@@ -128,6 +128,7 @@ test("an unattended session's usage folds into its own row, read apart from the 
     team_id: "teams_t",
     _creationTime: T - DAY,
     is_workflow_sub: true,
+    unattended: true,
   };
   const { db, ctx, scheduled } = setup([mine, station]);
   await rollUpUsage(ctx, mine, [turn("a1", T)], {}, Date.now());

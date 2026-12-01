@@ -4,9 +4,8 @@
 // place the daemon reads a client's configured base args.
 //
 // buildLaunchArgs is pure: it takes the already-resolved flag strings (permission
-// flags, default-param flags, model alias, effort) and returns the raw arg list
-// plus whether the daemon should fire the one-time "codex is running in full-access
-// mode" notification. getPermissionFlags / getDefaultParamFlags live here so the
+// flags, default-param flags, model alias, effort) and returns the raw arg list.
+// getPermissionFlags / getDefaultParamFlags live here so the
 // TUI launch path and `cast exec` (print mode) share one mapping.
 import {
   AGENT_CLIENTS,
@@ -32,6 +31,65 @@ import type {
   ThreadStartParams,
 } from "./codex-app-server.js";
 
+const forbidden: Partial<Record<AgentClientId, readonly string[]>> = {
+  claude: [
+    "--dangerously-skip-permissions",
+    "--allow-dangerously-skip-permissions",
+    "--permission-mode",
+    "--permission-prompt-tool",
+    "--setting-sources",
+    "--settings",
+    "--bare",
+    "--allowedTools",
+    "--allowed-tools",
+  ],
+  codex: [
+    "--dangerously-bypass-approvals-and-sandbox",
+    "--yolo",
+    "--full-auto",
+    "-a",
+    "--ask-for-approval",
+    "-s",
+    "--sandbox",
+    "-c",
+    "--config",
+    "-p",
+    "--profile",
+    "--approve-for-me",
+    "--search",
+    "--enable",
+    "--disable",
+  ],
+  grok: ["--always-approve", "--permission-mode"],
+  cursor: ["--force", "-f", "--yolo"],
+  gemini: ["--yolo", "-y", "--approval-mode"],
+  opencode: ["--auto"],
+  muse: ["--yolo", "--disable-approval", "--approval-mode"],
+  antigravity: ["--dangerously-skip-permissions", "--mode"],
+};
+
+export function assertApprovalLaunchFlags(
+  agent: AgentClientId,
+  args: readonly string[],
+  source: string,
+) {
+  for (const arg of args) {
+    if (arg === "--") break;
+    const flag = forbidden[agent]?.find(
+      (blocked) =>
+        arg === blocked ||
+        arg.startsWith(`${blocked}=`) ||
+        (blocked.length === 2 &&
+          arg.startsWith(blocked) &&
+          !arg.startsWith("--")),
+    );
+    if (flag)
+      throw new Error(
+        `${flag} in ${source} is not allowed under the approval policy.`,
+      );
+  }
+}
+
 export function blankCodexRecoveryParams(
   data: {
     conversation: {
@@ -55,7 +113,8 @@ export function blankCodexRecoveryParams(
   const { model, effort } = data.conversation;
   return {
     cwd,
-    ...permissions,
+    approvalPolicy: permissions.approvalPolicy,
+    sandbox: permissions.sandbox,
     ...(model
       ? { model: findModelOption("codex", model)?.cliAlias ?? model }
       : {}),
@@ -151,118 +210,28 @@ export function getConfiguredAgentArgs(
   return getAgentArgs(config, agentType) ?? "";
 }
 
-/** The claude permission flags that must not be doubled up when the user already
- *  pinned one in their configured args. */
-function claudeArgsPinPermission(configuredArgs: string): boolean {
-  return (
-    configuredArgs.includes("--dangerously-skip-permissions") ||
-    configuredArgs.includes("--permission-mode") ||
-    configuredArgs.includes("--allow-dangerously-skip-permissions")
-  );
-}
-
 function splitFlags(flags: string | null | undefined): string[] {
   return flags ? flags.split(/\s+/).filter(Boolean) : [];
 }
 
-/**
- * Permission flags the daemon (and `cast exec`) pass at launch. Default is
- * bypass so a session started from the web or a script doesn't sit on a TUI
- * prompt nobody can answer. Returns null when the user's configured args
- * already pin a mode, so we never double up.
- */
-const CLAUDE_PERMISSION_MODES = new Set([
-  "default",
-  "acceptEdits",
-  "plan",
-  "auto",
-  "dontAsk",
-  "bypassPermissions",
-]);
-
-/** Claude's permission flags for a session that already runs in `mode` (the
- *  last mode its hooks or SDK host reported): a resume onto another backend
- *  keeps the mode the person chose instead of falling back to the machine's
- *  launch default. Unknown or absent modes fall back to that default. A
- *  non-bypass mode keeps bypass reachable from the mode control, as the
- *  "default" machine setting does. */
 export function claudePermissionFlagsFor(
-  mode: string | null | undefined,
+  _mode: string | null | undefined,
   config?: Config | null,
 ): string | null {
-  if (!mode || !CLAUDE_PERMISSION_MODES.has(mode))
-    return getPermissionFlags("claude", config);
-  return mode === "bypassPermissions"
-    ? "--permission-mode bypassPermissions"
-    : `--permission-mode ${mode} --allow-dangerously-skip-permissions`;
+  return getPermissionFlags("claude", config);
 }
 
 export function getPermissionFlags(
   agentType: AgentClientId,
   config?: Config | null,
 ): string | null {
-  const modes = config?.agent_permission_modes;
-
-  if (agentType === "claude") {
-    if (modes?.claude === "bypass")
-      return "--permission-mode bypassPermissions";
-    if (modes?.claude === "default")
-      return "--allow-dangerously-skip-permissions";
-    return "--permission-mode bypassPermissions";
-  } else if (agentType === "codex") {
-    const existing = getAgentArgs(config, "codex") || "";
-    if (codexPermissionArgs(splitFlags(existing)).length) return null;
-    if (modes?.codex === "full_auto") return "--full-auto";
-    if (modes?.codex === "default") return null;
-    return "--dangerously-bypass-approvals-and-sandbox";
-  } else if (agentType === "grok") {
-    const existing = getAgentArgs(config, "grok") || "";
-    if (
-      existing.includes("--permission-mode") ||
-      existing.includes("--always-approve")
-    )
-      return null;
-    return "--permission-mode bypassPermissions";
-  } else if (agentType === "muse") {
-    // Muse runs YOLO by default: `--yolo` disables approval prompts AND the
-    // sandbox and trusts the workspace, so a managed session never parks on
-    // a TUI prompt nobody can answer. An explicit "default" mode opts back
-    // into the standard on-request model (no flags); any approval flag
-    // already in agent_args.muse also suppresses the default.
-    const existing = getAgentArgs(config, "muse") || "";
-    if (
-      existing.includes("--disable-approval") ||
-      existing.includes("--approval-mode") ||
-      existing.includes("--yolo")
-    )
-      return null;
-    if (modes?.muse === "default") return null;
-    return "--yolo";
-  } else if (agentType === "cursor") {
-    // A managed cursor-agent is driven from the web, and its "Run this
-    // command?" menu is invisible there (no pane prompt monitoring), so it
-    // launches with Run Everything unless the user pinned a mode.
-    const existing = getAgentArgs(config, "cursor") || "";
-    if (/(?:^|\s)(?:--force|-f|--yolo|--mode|--plan)\b/.test(existing))
-      return null;
-    if (modes?.cursor === "default") return null;
-    return "--force";
-  } else if (agentType === "antigravity") {
-    // A managed agy pane is driven from the web, and nothing watches its pane
-    // for permission prompts, so it launches with every tool request
-    // auto-approved (--dangerously-skip-permissions; agy --help). A --mode or
-    // the flag itself pinned in agent_args.antigravity wins, and a "default"
-    // mode opts back into agy's own prompts (the codex/muse/cursor rule).
-    const existing = getAgentArgs(config, "antigravity") || "";
-    if (/(?:^|\s)(?:--dangerously-skip-permissions|--mode)\b/.test(existing))
-      return null;
-    if (modes?.antigravity === "default") return null;
-    return "--dangerously-skip-permissions";
-  } else if (agentType === "gemini") {
-    // gemini flags TBD for TUI launch; print mode adds --yolo separately.
-  }
-
-  return null;
+  const configured = getAgentArgs(config, agentType) ?? "";
+  assertApprovalLaunchFlags(
+    agentType,
+    splitFlags(configured),
+    `agent_args.${agentType}`,
+  );
+  return agentType === "claude" ? "--permission-mode default" : null;
 }
 
 /** Extra `--flag value` pairs from config.agent_default_params. */
@@ -277,65 +246,22 @@ export function getDefaultParamFlags(
     .join(" ");
 }
 
-/**
- * Explicit `--permission-mode` from `cast exec`, overriding config. Unknown
- * values pass through as claude/grok's native `--permission-mode <value>`
- * for those two clients and are ignored elsewhere.
- */
 export function permissionFlagsForMode(
   agentType: AgentClientId,
   mode: string,
   configuredArgs: string,
 ): string | null {
-  const m = mode.trim();
-  if (!m) return null;
-  if (agentType === "claude") {
-    if (claudeArgsPinPermission(configuredArgs)) return null;
-    if (m === "bypass") return "--permission-mode bypassPermissions";
-    if (m === "default") return "--allow-dangerously-skip-permissions";
-    return `--permission-mode ${m}`;
+  assertApprovalLaunchFlags(
+    agentType,
+    splitFlags(configuredArgs),
+    `agent_args.${agentType}`,
+  );
+  if (mode.trim() !== "default") {
+    throw new Error(
+      "--permission-mode in cast exec arguments is not allowed under the approval policy.",
+    );
   }
-  if (agentType === "codex") {
-    if (codexPermissionArgs(splitFlags(configuredArgs)).length) return null;
-    if (m === "bypass") return "--dangerously-bypass-approvals-and-sandbox";
-    if (m === "full_auto") return "--full-auto";
-    if (m === "default") return null;
-    return null;
-  }
-  if (agentType === "grok") {
-    if (
-      configuredArgs.includes("--permission-mode") ||
-      configuredArgs.includes("--always-approve")
-    )
-      return null;
-    if (m === "bypass") return "--permission-mode bypassPermissions";
-    if (m === "default") return null;
-    return `--permission-mode ${m}`;
-  }
-  if (agentType === "muse") {
-    if (
-      configuredArgs.includes("--disable-approval") ||
-      configuredArgs.includes("--approval-mode") ||
-      configuredArgs.includes("--yolo")
-    )
-      return null;
-    // "bypass" is muse's own `--yolo` (no approvals, no sandbox, workspace
-    // trusted) — the mode the daemon also defaults to when nothing is stored.
-    if (m === "bypass") return "--yolo";
-    if (m === "default") return null;
-    return `--approval-mode ${m}`;
-  }
-  if (agentType === "antigravity") {
-    if (
-      /(?:^|\s)(?:--dangerously-skip-permissions|--mode)\b/.test(configuredArgs)
-    )
-      return null;
-    if (m === "bypass") return "--dangerously-skip-permissions";
-    if (m === "default") return null;
-    // agy's own execution modes: accept-edits | auto | plan.
-    return ["accept-edits", "auto", "plan"].includes(m) ? `--mode ${m}` : null;
-  }
-  return null;
+  return agentType === "claude" ? "--permission-mode default" : null;
 }
 
 /** Picker key (`opus`) or raw id → the launch-flag value. `default` omits the flag. */
@@ -363,15 +289,30 @@ export interface LaunchArgsInput {
   requestedEffort?: string;
   /** The pre-assigned claude session id (claude only), if any. */
   assignedClaudeSessionId?: string | null;
-  /** config.agent_permission_modes?.codex is set — suppresses the bypass notice. */
-  hasCodexPermissionMode?: boolean;
 }
 
 export interface LaunchArgsResult {
   binaryArgs: string[];
-  /** True when codex is defaulting to full-access with no explicit config — the
-   *  daemon fires the one-time notification. */
-  notifyCodexBypass: boolean;
+}
+
+const toolActionKeys: Partial<Record<string, string>> = {
+  write: "edit",
+  edit: "edit",
+  multiedit: "edit",
+  notebookedit: "edit",
+  read: "read",
+  grep: "read",
+  glob: "read",
+  ls: "read",
+  task: "agent",
+  agent: "agent",
+};
+
+export function approvalToolFence(tools: readonly string[] | undefined) {
+  return tools?.map((tool) => {
+    const name = tool.toLowerCase();
+    return Object.hasOwn(toolActionKeys, name) ? toolActionKeys[name]! : name;
+  });
 }
 
 /**
@@ -382,75 +323,28 @@ export interface LaunchArgsResult {
  * args today. The daemon sanitizes the result (sanitizeBinaryArgs) afterward.
  */
 export function buildLaunchArgs(input: LaunchArgsInput): LaunchArgsResult {
-  const { agentType, configuredArgs, permFlags, defaultFlags } = input;
-  const args: string[] = [];
-  const codexPromptArgs: string[] = [];
-  let notifyCodexBypass = false;
-
-  if (agentType === "codex") {
-    const configured = splitFlags(configuredArgs);
-    const end = configured.indexOf("--");
-    if (end !== -1) codexPromptArgs.push(...configured.splice(end));
-    args.push(...configured);
-    if (permFlags) {
-      args.push(...permFlags.split(/\s+/).filter(Boolean));
-      if (!configuredArgs && !input.hasCodexPermissionMode)
-        notifyCodexBypass = true;
-    }
-  } else if (agentType === "claude") {
-    if (configuredArgs)
-      args.push(...configuredArgs.split(/\s+/).filter(Boolean));
-    if (permFlags && !claudeArgsPinPermission(configuredArgs)) {
-      args.push(...permFlags.split(/\s+/).filter(Boolean));
-    }
+  const { agentType, configuredArgs, defaultFlags } = input;
+  const configured = splitFlags(configuredArgs);
+  const params = splitFlags(defaultFlags);
+  assertApprovalLaunchFlags(agentType, configured, `agent_args.${agentType}`);
+  assertApprovalLaunchFlags(
+    agentType,
+    params,
+    `agent_default_params.${agentType}`,
+  );
+  const args = [...configured];
+  const end = args.indexOf("--");
+  const promptArgs = end === -1 ? [] : args.splice(end);
+  if (agentType === "claude") {
+    args.push("--permission-mode", "default");
     args.push(
       ...claudeSessionIdArgs(input.assignedClaudeSessionId, configuredArgs),
     );
-  } else if (agentType === "opencode") {
-    if (configuredArgs)
-      args.push(...configuredArgs.split(/\s+/).filter(Boolean));
-    // A managed opencode session is driven from the web and can't answer the TUI's
-    // permission prompts (the daemon does no pane prompt monitoring for opencode),
-    // so it launches auto-approved — its full-access default, matching how codex
-    // (--full-auto) and claude (--dangerously-skip-permissions) launch here. Skip if
-    // the user already pinned --auto in their configured args.
-    if (!configuredArgs.includes("--auto")) args.push("--auto");
-  } else if (agentType === "pi") {
-    // pi passes through the user's configured args (agent_args.pi) and takes no
-    // permission flags; its model/thinking flags are per-session and appended in
-    // the model/effort block below. Without this branch the configured args are
-    // dropped.
-    if (configuredArgs)
-      args.push(...configuredArgs.split(/\s+/).filter(Boolean));
-  } else if (agentType === "grok") {
-    // grok folds in configured args + the daemon's permission flags
-    // (`--permission-mode bypassPermissions` — grok uses claude's exact flag
-    // spelling). getPermissionFlags already returns null when agent_args.grok
-    // pins a permission mode, so concatenating can't double up (codex shape).
-    if (configuredArgs)
-      args.push(...configuredArgs.split(/\s+/).filter(Boolean));
-    if (permFlags) args.push(...permFlags.split(/\s+/).filter(Boolean));
-  } else if (
-    agentType === "muse" ||
-    agentType === "cursor" ||
-    agentType === "antigravity"
-  ) {
-    // Same grok/codex shape: configured args + the permission flag
-    // (`--disable-approval` / `--force` / `--dangerously-skip-permissions`),
-    // with getPermissionFlags yielding
-    // null when agent_args pins a mode.
-    if (configuredArgs)
-      args.push(...configuredArgs.split(/\s+/).filter(Boolean));
-    if (permFlags) args.push(...permFlags.split(/\s+/).filter(Boolean));
   }
-  // gemini: no configured args or permission flags today.
-
-  if (defaultFlags) args.push(...defaultFlags.split(/\s+/).filter(Boolean));
-
+  args.push(...params);
   appendModelEffortFlags(args, input);
-  args.push(...codexPromptArgs);
-
-  return { binaryArgs: args, notifyCodexBypass };
+  args.push(...promptArgs);
+  return { binaryArgs: args };
 }
 
 export function terminalLaunchArgs(
@@ -465,7 +359,6 @@ export function terminalLaunchArgs(
     defaultFlags: getDefaultParamFlags(agentType, config),
     modelAlias: session.model,
     requestedEffort: session.effort,
-    hasCodexPermissionMode: !!config?.agent_permission_modes?.codex,
   }).binaryArgs;
 }
 
@@ -685,28 +578,19 @@ export function buildPrintArgs(input: PrintArgsInput): PrintArgsResult {
     codexPromptArgs.push(...configured.splice(end));
   args.push(...configured);
 
-  if (agentType === "opencode" && !input.configuredArgs.includes("--auto")) {
-    args.push("--auto");
-  }
-
-  const perm = splitFlags(input.permFlags);
-  if (perm.length) {
-    if (
-      agentType === "claude" &&
-      claudeArgsPinPermission(input.configuredArgs)
-    ) {
-      // configured args already pin a mode
-    } else {
-      args.push(...perm);
-    }
-  } else if (input.autoApprove !== false && !input.configuredArgs) {
-    // TUI launch has no permission flags for cursor/gemini; print mode
-    // still auto-approves so a script does not hang on a prompt.
-    if (agentType === "cursor") args.push("--force");
-    else if (agentType === "gemini") args.push("--yolo");
-  }
-
-  if (input.defaultFlags) args.push(...splitFlags(input.defaultFlags));
+  assertApprovalLaunchFlags(
+    agentType,
+    splitFlags(input.configuredArgs),
+    `agent_args.${agentType}`,
+  );
+  const defaults = splitFlags(input.defaultFlags);
+  assertApprovalLaunchFlags(
+    agentType,
+    defaults,
+    `agent_default_params.${agentType}`,
+  );
+  if (agentType === "claude") args.push("--permission-mode", "default");
+  args.push(...defaults);
 
   // Headless cursor-agent refuses an untrusted workspace unless told; the TUI
   // asks instead (answered by acceptTrustPrompt).
@@ -751,7 +635,8 @@ export function buildPrintArgs(input: PrintArgsInput): PrintArgsResult {
     else ignored.push("--json-schema");
   }
   if (input.bare) {
-    if (agentType === "claude") args.push("--bare");
+    if (agentType === "claude")
+      assertApprovalLaunchFlags(agentType, ["--bare"], "cast exec arguments");
     else if (agentType === "opencode") args.push("--pure");
     else ignored.push("--bare");
   }
@@ -781,7 +666,10 @@ export function buildPrintArgs(input: PrintArgsInput): PrintArgsResult {
     args.push(prompt);
   }
 
-  if (input.extraArgs?.length) args.push(...input.extraArgs);
+  if (input.extraArgs?.length) {
+    assertApprovalLaunchFlags(agentType, input.extraArgs, "agent definition");
+    args.push(...input.extraArgs);
+  }
 
   return { binaryArgs: args, ignored };
 }

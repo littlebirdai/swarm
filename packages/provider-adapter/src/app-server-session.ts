@@ -1,3 +1,8 @@
+import {
+  inspectApprovalHooks,
+  codexApprovalHook,
+  HooksList,
+} from "./app-server-hooks";
 import type {
   ControlOutcome,
   DeliveryOutcome,
@@ -17,19 +22,19 @@ import {
   InterruptReply,
   Notification,
   OpenOptions,
-  Prompt,
   RpcLine,
   SteerReply,
   ThreadReply,
   TurnReply,
 } from "./app-server-schema";
-import { describePrompt, prepareAnswer } from "./app-server-prompts";
-import { inDoubt, refused, type ProviderAdapterOptions } from "./options";
+import { prepareAnswer } from "./app-server-prompts";
 import {
-  diagnostic,
-  pendingPromptLimit,
-  type DurablePayload,
-} from "./provider-events";
+  appServerPromptReceiver,
+  spawnParent,
+  type ServerPrompt,
+} from "./app-server-prompt-requests";
+import { inDoubt, refused, type ProviderAdapterOptions } from "./options";
+import { diagnostic, type DurablePayload } from "./provider-events";
 import type { ProviderFrame } from "./provider-wire";
 import { failedAction, project, providerSession } from "./provider-session";
 import {
@@ -45,7 +50,6 @@ import {
   checkProviderVersion,
 } from "./version";
 
-type ServerPrompt = { id: RpcId; turn: string; wire: typeof Prompt.Type };
 const dialect = {
   name: "Codex app-server",
   command: ["codex", "app-server"],
@@ -83,11 +87,16 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     spec,
     settings.ephemeral ? undefined : options.receiptJournal,
   );
+  const hook = options.codexApprovalHookCommand;
+  const command = options.command ?? dialect.command;
   const transport = yield* ownProviderProcess(
-    { ...options, env: options.env ?? {} },
+    { ...options, command: undefined, env: options.env ?? {} },
     spec.cwd,
     scope,
-    dialect,
+    {
+      ...dialect,
+      command: hook ? [...command, "-c", codexApprovalHook(hook)] : command,
+    },
   );
 
   const {
@@ -115,6 +124,8 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     spec,
   );
   const prompts = new Map<string, ServerPrompt>();
+  const subThreads = new Set<string>();
+  const fileChanges = new Map<string, string[]>();
   const completed = new Set<string>();
   const sentTurns = new Map<
     number,
@@ -129,6 +140,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     | { id: string; startId?: number; items: ReturnType<typeof turnItems> }
     | undefined;
   let unlocatedTurn = false;
+  let hookRefused: string | undefined;
   let projection: Effect.Effect<void>[] = [];
 
   function retain(...args: Parameters<typeof retainRaw>) {
@@ -177,6 +189,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     for (const [key, prompt] of prompts) {
       if (prompt.turn === turn) prompts.delete(key);
     }
+    fileChanges.clear();
     durable({ kind: "turn.ended", body: { reason } }, turn);
     if (completed.size >= rememberedTurns) {
       const oldest = completed.values().next().value;
@@ -193,6 +206,10 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
         ? (turn.error?.message ?? "Codex turn failed")
         : undefined,
     );
+  }
+
+  function mapsToRun(threadId: string) {
+    return threadId === checkpoint || subThreads.has(threadId);
   }
 
   function installThread(thread: typeof ThreadReply.Type.thread) {
@@ -213,6 +230,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     }
   }
 
+  const appServerBoot = crypto.randomUUID();
   const promptNamespace = options.uniquePromptIds
     ? `${crypto.randomUUID()}:`
     : "";
@@ -220,46 +238,24 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     return `${spec.run}:app-server:${promptNamespace}${typeof id}:${id}`;
   }
 
-  function rejectRequest(id: RpcId, code: number, message: string) {
-    projection.push(
-      respond({ id, error: { code, message } }).pipe(Effect.asVoid),
-    );
-  }
-
-  const receivePrompt = Effect.fn("app-server.prompt")(function* (
-    line: string,
-    id: RpcId,
-    method: string,
-    params: unknown,
-  ) {
-    const parsed = yield* Effect.result(
-      Schema.decodeUnknownEffect(Prompt)({ method, params }),
-    );
-    if (parsed._tag === "Failure") {
-      retain(line, "unknown");
-      rejectRequest(id, -32601, "Unsupported app-server client request");
-      return;
-    }
-    const wire = parsed.success;
-    const turn = active?.id;
-    if (wire.params.threadId !== checkpoint || wire.params.turnId !== turn) {
-      retain(line, "replay");
-      rejectRequest(id, -32602, "Prompt does not belong to the active turn");
-      return;
-    }
-    retain(line, "decoded");
-    const key = promptId(id);
-    if (prompts.has(key)) return;
-    if (prompts.size >= pendingPromptLimit) {
-      rejectRequest(id, -32000, "Too many pending app-server prompts");
-      return;
-    }
-    prompts.set(key, { id, turn, wire });
-    for (const event of describePrompt(wire, key)) durable(event, turn);
+  const receivePrompt = appServerPromptReceiver({
+    options,
+    retain,
+    respond,
+    enqueue: (effect) => projection.push(effect),
+    activeTurn: () => active?.id,
+    rootThread: () => checkpoint,
+    mapsToRun,
+    promptId,
+    fileChanges,
+    appServerBoot,
+    prompts,
+    durable,
   });
 
   const responseSchemas = {
     initialize: Initialize,
+    "hooks/list": HooksList,
     "thread/start": ThreadReply,
     "thread/resume": ThreadReply,
     "thread/read": ThreadReply,
@@ -323,6 +319,44 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     return transport.settle(id, result, error);
   });
 
+  function resolveServerPrompt(requestId: RpcId, threadId: string) {
+    const prompt_id = promptId(requestId);
+    const prompt = prompts.get(prompt_id);
+    if (prompt?.wire.params.threadId !== threadId || !prompts.delete(prompt_id))
+      return;
+    durable(
+      {
+        kind: "prompt.settled",
+        body: {
+          prompt_id,
+          by: { kind: "agent", id: "codex" },
+          answer: { type: "cancel" },
+        },
+      },
+      prompt.turn,
+    );
+  }
+
+  function indexSpawn(item: { receiverThreadIds: readonly string[] }) {
+    for (const threadId of item.receiverThreadIds) subThreads.add(threadId);
+  }
+
+  function trackItem(
+    threadId: string,
+    item: Extract<
+      typeof Notification.Type,
+      { method: "item/completed" }
+    >["params"]["item"],
+  ) {
+    if (item.type === "collabAgentToolCall") indexSpawn(item);
+    if (item.type === "fileChange") {
+      const paths = item.changes.flatMap((change) =>
+        typeof change.path === "string" ? [change.path] : [],
+      );
+      fileChanges.set(JSON.stringify([threadId, item.id]), paths);
+    }
+  }
+
   const receive = Effect.fn("app-server.receive")(function* (
     frame: ProviderFrame,
   ) {
@@ -345,14 +379,30 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     if (decoded._tag === "Failure") return retain(line, "unknown");
     const event = decoded.success;
     if (event.method === "thread/started") {
+      const parent = spawnParent(event.params.thread.source);
+      if (parent && mapsToRun(parent)) subThreads.add(event.params.thread.id);
       return retain(
         line,
-        checkpoint && event.params.thread.id !== checkpoint
-          ? "replay"
-          : "decoded",
+        mapsToRun(event.params.thread.id) ? "decoded" : "replay",
       );
     }
-    if (event.params.threadId !== checkpoint) return retain(line, "replay");
+    if (event.params.threadId !== checkpoint) {
+      if (subThreads.has(event.params.threadId)) {
+        if (
+          event.method === "item/started" ||
+          event.method === "item/updated" ||
+          event.method === "item/completed"
+        ) {
+          trackItem(event.params.threadId, event.params.item);
+          return retain(line, "decoded");
+        }
+        if (event.method === "serverRequest/resolved") {
+          resolveServerPrompt(event.params.requestId, event.params.threadId);
+          return retain(line, "decoded");
+        }
+      }
+      return retain(line, "replay");
+    }
     if (
       ("turnId" in event.params && event.params.turnId !== turn?.id) ||
       (event.method === "turn/started" &&
@@ -388,9 +438,13 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       case "turn/completed":
         finishTurn(event.params.turn);
         break;
+      case "item/updated":
+        trackItem(event.params.threadId, event.params.item);
+        break;
       case "item/started":
       case "item/completed": {
         const item = event.params.item;
+        trackItem(event.params.threadId, item);
         if (
           event.method === "item/completed" &&
           item.type === "userMessage" &&
@@ -428,23 +482,9 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       case "item/fileChange/outputDelta":
         turn?.items.outputDelta(event.params.itemId, event.params.delta);
         break;
-      case "serverRequest/resolved": {
-        const prompt_id = promptId(event.params.requestId);
-        const prompt = prompts.get(prompt_id);
-        if (prompt && prompts.delete(prompt_id))
-          durable(
-            {
-              kind: "prompt.settled",
-              body: {
-                prompt_id,
-                by: { kind: "agent", id: "codex" },
-                answer: null,
-              },
-            },
-            prompt.turn,
-          );
+      case "serverRequest/resolved":
+        resolveServerPrompt(event.params.requestId, event.params.threadId);
         break;
-      }
     }
   });
 
@@ -471,7 +511,10 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     return yield* awaitReply(yield* transport.request(method, params), method);
   });
 
-  const { thread, sandbox } = yield* establish(
+  const checkApprovalHooks = () =>
+    inspectApprovalHooks(roundTrip, spec.cwd, hook !== undefined);
+
+  const { thread } = yield* establish(
     projector,
     Effect.gen(function* () {
       const initialized = yield* roundTrip("initialize", {
@@ -517,11 +560,21 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
             : Result.succeed([{ method: "initialized" }]);
         })
         .pipe(Effect.raceFirst(incoming.stopped));
+      const refusal = yield* checkApprovalHooks();
+      if (refusal)
+        return yield* processError("foreign-permission-hook", refusal);
       const resuming = "checkpoint" in spec;
+      const effectiveSettings = {
+        ...settings,
+        sandbox: "read-only",
+        approvalPolicy: "untrusted",
+        approvalsReviewer: "user",
+        config: { ...settings.config, web_search: "disabled" },
+      };
       const thread = yield* roundTrip(
         resuming ? "thread/resume" : "thread/start",
         {
-          ...settings,
+          ...effectiveSettings,
           cwd: spec.cwd,
           ...(resuming ? { threadId: spec.checkpoint } : {}),
         },
@@ -551,6 +604,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
   const steer = Effect.fn("app-server.steer")(function* (
     request: SteerRequest,
   ): Effect.fn.Return<DeliveryOutcome> {
+    if (hookRefused) return refused("foreign-permission-hook", hookRefused);
     const preflight = checkTurn(request.expected, active?.id ?? null);
     if (preflight) return preflight;
     const replay = receipts.retry(request.delivery_id);
@@ -572,6 +626,13 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     const input = wireInput(request.input);
     const turn = request.expected.turn;
     const method = turn ? "turn/steer" : "turn/start";
+    if (!turn) {
+      const refusal = yield* checkApprovalHooks();
+      const afterCheck = checkTurn(request.expected, active?.id ?? null);
+      if (afterCheck) return afterCheck;
+      if (refusal) hookRefused = refusal;
+      if (hookRefused) return refused("foreign-permission-hook", hookRefused);
+    }
     const params = {
       threadId,
       input,
@@ -583,7 +644,12 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       method,
       turn
         ? { ...params, expectedTurnId: turn }
-        : { ...params, ...(sandbox ? { sandboxPolicy: sandbox } : {}) },
+        : {
+            ...params,
+            approvalPolicy: "untrusted",
+            approvalsReviewer: "user",
+            sandboxPolicy: { type: "readOnly", networkAccess: false },
+          },
     );
     const result = yield* Effect.result(
       awaitReply<DeliveryOutcome>(

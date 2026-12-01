@@ -1,24 +1,63 @@
-import type { EdgeJson, PromptOpened } from "@codecast/edge-contract";
+import {
+  parsePromptAnswer,
+  type EdgeJson,
+  type PromptOpened,
+} from "@codecast/edge-contract";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Questions, type Prompt } from "./claude-sdk-schema";
 import { diagnostic, type DurablePayload } from "./provider-events";
 
-const answers = Schema.Struct({
-  answers: Schema.Record(
-    Schema.String,
-    Schema.Struct({
-      answers: Schema.Array(Schema.String).check(
-        Schema.isMinLength(1),
-        Schema.isMaxLength(16),
-      ),
-    }),
-  ),
-});
+export function approvalPrompt(
+  wire: typeof Prompt.Type,
+  promptId: string,
+  sessionId: string,
+) {
+  const { request } = wire;
+  if (request.subtype === "elicitation") {
+    return {
+      promptId,
+      requestKey: `claude-elicitation:${sessionId}:${wire.request_id}`,
+      method: "elicitation",
+      params: {
+        mode: request.mode,
+        requestedSchema: request.requested_schema,
+        url: request.url,
+      },
+      filePaths: [],
+      summary: request.message,
+    };
+  }
+  return {
+    promptId,
+    requestKey: request.tool_use_id,
+    method: request.tool_name,
+    params: { ...request.input, itemId: request.tool_use_id },
+    filePaths: [],
+    summary: request.description ?? request.tool_name,
+  };
+}
 
 export const describePrompt = Effect.fn("claude-sdk.describe-prompt")(
-  function* ({ request }: typeof Prompt.Type, promptId: string) {
+  function* (wire: typeof Prompt.Type, promptId: string) {
+    const { request } = wire;
+    if (request.subtype === "elicitation") {
+      const events: DurablePayload[] = [
+        {
+          kind: "prompt.opened",
+          body: {
+            prompt_id: promptId,
+            kind: "question",
+            summary: diagnostic(request.message),
+            tool_call_id: wire.request_id,
+            tool_name: "Elicitation",
+          },
+        },
+      ];
+      return { events, questions: undefined, offered: [] };
+    }
     const question = request.tool_name === "AskUserQuestion";
+    const plan = request.tool_name === "ExitPlanMode";
     const decoded = question
       ? yield* Effect.result(
           Schema.decodeUnknownEffect(Questions)(request.input),
@@ -55,7 +94,7 @@ export const describePrompt = Effect.fn("claude-sdk.describe-prompt")(
         kind: "prompt.opened",
         body: {
           prompt_id: promptId,
-          kind: question ? "question" : "permission",
+          kind: question || plan ? "question" : "permission",
           ...(summary ? { summary } : {}),
           ...(offered.length ? { options: offered } : {}),
           tool_call_id: request.tool_use_id,
@@ -106,76 +145,92 @@ export const prepareAnswer = Effect.fn("claude-sdk.prepare-answer")(function* (
   details: PromptDetails,
   body: EdgeJson,
 ): Effect.fn.Return<{ response: object; publicAnswer: EdgeJson } | undefined> {
-  const { input, tool_use_id: toolUseID } = wire.request;
-  const entry =
-    body && typeof body === "object" && !Array.isArray(body) ? body : undefined;
-  const selector = entry && Object.keys(entry).length === 1 ? entry : undefined;
-  const choice =
-    selector && Object.hasOwn(selector, "option_id")
-      ? details.offered.find(({ id }) => id === selector.option_id)
-      : undefined;
-  const behavior =
-    choice?.id ??
-    (selector && Object.hasOwn(selector, "behavior")
-      ? selector.behavior
-      : undefined);
-  if (!details.questions || body === null) {
-    if (body !== null && behavior !== "allow" && behavior !== "deny") return;
-    if (body === null && !details.questions) return;
-    const allowed = behavior === "allow";
+  const decoded = parsePromptAnswer(body);
+  if (!decoded.ok) return;
+  const entry = decoded.value;
+  if (wire.request.subtype === "elicitation") {
+    if (entry.type === "deny" || entry.type === "cancel")
+      return {
+        response: { action: entry.type === "cancel" ? "cancel" : "decline" },
+        publicAnswer: body,
+      };
+    if (entry.type !== "elicitation") return;
     return {
-      response: allowed
-        ? { behavior: "allow", updatedInput: input, toolUseID }
-        : {
-            behavior: "deny",
-            message: "The user denied the request.",
-            toolUseID,
-          },
-      publicAnswer: body,
+      response: { action: entry.action, content: entry.content },
+      publicAnswer: { type: "elicitation", action: entry.action },
     };
   }
-  if (choice) {
-    const question = details.questions[0]!;
-    const label = question.options[Number(choice.id)]!.label;
+  const { input, tool_use_id: toolUseID } = wire.request;
+  if (entry.type === "deny" || entry.type === "cancel")
+    return {
+      response: {
+        behavior: "deny",
+        message:
+          (entry.type === "deny" ? entry.message : undefined) ??
+          "The user denied the request.",
+        toolUseID,
+      },
+      publicAnswer: body,
+    };
+  if (
+    entry.type === "allow" ||
+    (wire.request.tool_name === "ExitPlanMode" &&
+      entry.type === "option" &&
+      entry.option_id === "approve")
+  )
+    return {
+      response: { behavior: "allow", updatedInput: input, toolUseID },
+      publicAnswer: body,
+    };
+  if (entry.type === "option" && typeof entry.option_id === "string") {
+    const question =
+      details.questions?.length === 1 ? details.questions[0] : undefined;
+    const index = /^0#(\d+)$/.exec(entry.option_id)?.[1];
+    if (!question || index === undefined) return;
+    const option = question.options[Number(index)];
+    if (!option) return;
     return {
       response: {
         behavior: "allow",
-        updatedInput: { ...input, answers: { [question.question]: label } },
+        updatedInput: {
+          ...input,
+          answers: { [question.question]: option.label },
+        },
         toolUseID,
       },
-      publicAnswer: { option_id: choice.id },
+      publicAnswer: body,
     };
   }
-  const parsed = yield* Effect.result(
-    Schema.decodeUnknownEffect(answers)(body, { onExcessProperty: "error" }),
-  );
-  if (parsed._tag === "Failure") return;
-  const entries = Object.entries(parsed.success.answers);
-  if (entries.length !== details.questions.length) return;
-  const selected: [string, string][] = [];
-  for (const [index, question] of details.questions.entries()) {
-    const values = parsed.success.answers[String(index)]?.answers;
-    if (
-      !values ||
-      (!question.multiSelect && values.length !== 1) ||
-      values.some((value) => !value.trim())
-    )
-      return;
-    selected.push([question.question, values.join(", ")]);
+  if (entry.type === "answers" && details.questions) {
+    const mapped = entry.answers;
+    if (!mapped || typeof mapped !== "object" || Array.isArray(mapped)) return;
+    const selected = [];
+    for (const [index, question] of details.questions.entries()) {
+      const values = mapped[String(index)];
+      if (
+        !Array.isArray(values) ||
+        !values.length ||
+        !values.every((value) => typeof value === "string") ||
+        (!question.multiSelect && values.length !== 1)
+      )
+        return;
+      selected.push([question.question, values.join(", ")]);
+    }
+    return {
+      response: {
+        behavior: "allow",
+        updatedInput: { ...input, answers: Object.fromEntries(selected) },
+        toolUseID,
+      },
+      publicAnswer: {
+        type: "answers",
+        answers: Object.fromEntries(
+          Object.entries(entry.answers).map(([id, values]) => [
+            id,
+            values.map(diagnostic),
+          ]),
+        ),
+      },
+    };
   }
-  return {
-    response: {
-      behavior: "allow",
-      updatedInput: { ...input, answers: Object.fromEntries(selected) },
-      toolUseID,
-    },
-    publicAnswer: {
-      answers: Object.fromEntries(
-        entries.map(([key, value]) => [
-          key,
-          { answers: value.answers.map((answer) => diagnostic(answer)) },
-        ]),
-      ),
-    },
-  };
 });

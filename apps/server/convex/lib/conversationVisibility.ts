@@ -9,6 +9,7 @@
 // for a read check all joined one import cycle, and every function in them
 // loaded the same 3.26 MB bundle (ct-92329). Keep access.ts free of imports
 // that lead back into the function modules.
+import { internal } from "../_generated/api";
 import type { Scheduler } from "convex/server";
 import { Id } from "../_generated/dataModel";
 import { roleDropForVisibility } from "./sessionTell";
@@ -80,8 +81,28 @@ export async function patchConversationVisibility(
   if (
     "team_id" in updates &&
     String(updates.team_id ?? "") !== String(conversation.team_id ?? "")
-  )
+  ) {
     await restampDecisionTeams(ctx, conversation._id);
+    for (const [table, status] of [
+      ["pending_permissions", "pending"],
+      ["approval_runs", "live"],
+    ]) {
+      const rows = await ctx.db
+        .query(table)
+        .withIndex("by_conversation_status", (q: any) =>
+          q.eq("conversation_id", conversation._id).eq("status", status),
+        )
+        .collect();
+      for (const row of rows)
+        await ctx.db.patch(row._id, { team_id: updates.team_id ?? null });
+    }
+    if (ctx.scheduler)
+      await ctx.scheduler.runAfter(0, internal.approvalDecisions.recheckOpen, {
+        target: { scope: "conversation", id: conversation._id },
+        phase: "cards",
+        cursor: null,
+      });
+  }
   return recomputeWorkspaceForConversation(ctx, after);
 }
 

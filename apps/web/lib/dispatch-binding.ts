@@ -156,6 +156,24 @@ export function makeDispatchBinding(
           settle({ err: error });
           throw error;
         }
+        if (action === "answerApprovalCard" && typeof args?.[0] === "string") {
+          if (res?.status === "refused") {
+            const settled = [
+              "ALREADY_ANSWERED",
+              "DECLINED_BY_POLICY",
+              "PROMPT_EXPIRED",
+              "STALE_OR_UNAUTHORIZED_PROMPT",
+            ].includes(res.code);
+            useInboxStore.getState().finishApprovalCard(args[0], settled);
+            const error = new CommandReceiptRejectedError({
+              code: res.code,
+              message: res.message,
+            });
+            settle({ err: error });
+            throw error;
+          }
+          useInboxStore.getState().finishApprovalCard(args[0], true);
+        }
         settle({ ok: true });
         if (
           (action === "cancelSessionMove" ||
@@ -165,8 +183,6 @@ export function makeDispatchBinding(
           settleCarefulMoveRequest(args[0], res);
         if (action === "moveSessionToDevice" && typeof args?.[0] === "string")
           recordCarefulMoveGesture(args[0], res);
-        if (action === "answerFencedPrompt" && typeof args?.[0] === "string")
-          useInboxStore.getState().acceptFencedPromptAnswer(args[0]);
         if (lockIds?.size && action === "controlSteerComposer")
           useInboxStore
             .getState()
@@ -390,11 +406,11 @@ export function applyDispatchFailure(
   args?: unknown,
 ): void {
   if (
-    action === "answerFencedPrompt" &&
+    action === "answerApprovalCard" &&
     Array.isArray(args) &&
     typeof args[0] === "string"
   )
-    useInboxStore.getState().refuseFencedPromptAnswer(args[0]);
+    useInboxStore.getState().finishApprovalCard(args[0], false);
   if (QUIET_ACTIONS.has(action)) {
     console.warn(`[sync] ${action} not recorded`, error);
     return;

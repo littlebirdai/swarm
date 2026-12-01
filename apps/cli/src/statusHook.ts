@@ -11,41 +11,6 @@
 // python3 remains only for the AskUserQuestion sidecar (nested JSON dump).
 import { HOOK_FIELDS_READ, HOOK_STATE_DIR } from "./hookJson.js";
 import { HOOK_TOKEN_READ } from "./hookIdentity.js";
-import {
-  PERMISSION_HOOK_PATH,
-  PERMISSION_HOOK_WAIT_MS,
-  PERMISSION_LAUNCH_TOKEN_HEADER,
-} from "./permissionHookWait.js";
-
-/** Hold a permission prompt for a web answer (permissionHookWait.ts). The
- *  daemon reports the session blocked and opens the card; its decision, if one
- *  comes, is printed for Claude Code to apply. Returns 1 when the daemon never
- *  took the post (no daemon, a daemon without the route, a refusal), so the
- *  caller reports status the ordinary way. */
-export const CODECAST_PERMISSION_WAIT = `
-codecast_permission_wait() {
-PORT=
-[ -f "$CC_DIR/hook-port" ] && IFS= read -r PORT <"$CC_DIR/hook-port" 2>/dev/null
-[ -n "$PORT" ] || return 1
-${HOOK_TOKEN_READ}
-set -- -s -f -X POST "http://127.0.0.1:$PORT${PERMISSION_HOOK_PATH}" --connect-timeout 1 --max-time ${PERMISSION_HOOK_WAIT_MS / 1000 + 10}
-set -- "$@" -H "Content-Type: application/json" --data-binary @-
-[ -n "\$CODECAST_HOOK_TOKEN" ] && set -- "$@" -H "Authorization: Bearer \$CODECAST_HOOK_TOKEN"
-# The pane's launch token, as on a status post: the daemon fences a post that
-# lacks one, and a dropped prompt left the session reading as working.
-[ -n "\${CODECAST_LAUNCH_TOKEN:-}" ] && set -- "$@" -H "${PERMISSION_LAUNCH_TOKEN_HEADER}: \$CODECAST_LAUNCH_TOKEN"
-OUT=$(printf '%s' "$INPUT" | curl "$@" 2>/dev/null)
-rc=$?
-[ $rc -eq 0 ] && [ -n "$OUT" ] && printf '%s\\n' "$OUT"
-# 7: nothing listening. 22: an HTTP error (no such route on an older daemon,
-# a refusal, the boot window). Any other ending means the daemon took the
-# post and already reported the prompt; reporting it again could re-block a
-# session that has moved on.
-[ $rc -eq 7 ] || [ $rc -eq 22 ] && return 1
-return 0
-}
-`;
-
 /** Report STATUS to the daemon. Returns instead of exiting so a combined
  *  UserPromptSubmit script can run the other jobs after a successful curl. */
 export const CODECAST_STATUS_EMIT = `
@@ -201,15 +166,6 @@ elif [ "$EVENT" = "Stop" ]; then
   # waits on the daemon's file index to learn a fresh session's path.
   TRANSCRIPT_PATH="\${HOOK_transcript_path:-}"
 elif [ "$EVENT" = "PermissionRequest" ]; then
-  # A session launched in bypass mode has already said "never ask". Claude
-  # Code still raises a dialog there for its built-in rm check, which flags
-  # any Bash command it cannot parse (a big heredoc) and then stalls the
-  # agent and pings the phone. The person chose to let those run.
-  # AskUserQuestion is a question, not a permission, so it still goes through.
-  if [ "$PERM" = "bypassPermissions" ] && [ -n "$TOOL" ] && [ "$TOOL" != "AskUserQuestion" ]; then
-    printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
-    exit 0
-  fi
   # Claude Code's first-class permission event (CC >= ~2.1.x). Unlike the
   # generic Notification ('Claude needs your permission', no tool name), it
   # carries the real tool_name + tool_input + permission_mode, so the daemon
@@ -316,11 +272,5 @@ except Exception:
 fi
 
 ${CODECAST_STATUS_EMIT}
-${CODECAST_PERMISSION_WAIT}
-# A permission prompt waits for the web's answer. Claude Code shows its own
-# dialog meanwhile and takes whichever answer comes first.
-if [ "$EVENT" = "PermissionRequest" ] && [ "$STATUS" = "permission_blocked" ] && [ "$TOOL" != "AskUserQuestion" ]; then
-  codecast_permission_wait && exit 0
-fi
 codecast_status_emit
 `;

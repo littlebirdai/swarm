@@ -1107,6 +1107,7 @@ describe("workflow/runner (stations nest under the run, gates complete)", () => 
     expect(await run()).toBe("completed");
     const spawn = calls.find((c) => c.route === "/cli/spawn")!;
     expect(spawn.body.parent_session).toBe("conv_run");
+    expect(spawn.body.unattended).toBe(true);
     expect(spawn.body.title).toBe("Ground");
     expect(
       stationTitle({ id: "prove", label: "Prove" }, { task_id: "ct-9" }),

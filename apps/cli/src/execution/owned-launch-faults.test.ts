@@ -26,10 +26,8 @@ import { strictStub } from "../test-helpers/strictStub.js";
 import { OWNED_CLAUDE_PROVIDER } from "./claude-owned-profile.js";
 import { fixture, item, pending } from "./codex-owned-pilot-fixture.js";
 import { OwnedProfileSet, type OwnedRuntimeProfile } from "./driver.js";
-import {
-  closeOwnedPilotSession,
-  openOwnedProvider,
-} from "./codex-pilot-cleanup.js";
+import { closeOwnedPilotSession } from "./codex-pilot-cleanup.js";
+import { openOwnedProvider } from "./owned-provider.js";
 import * as ownedWorktree from "./owned-worktree.js";
 import { resolveOwnedWorktree } from "./owned-worktree.js";
 

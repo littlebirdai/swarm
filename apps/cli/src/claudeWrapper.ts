@@ -13,11 +13,9 @@ import {
   stableClaudeBinary,
 } from "./stableClaudeBinary.js";
 import { defaultConfigDir } from "./config/configDir.js";
-import {
-  parsePollMessage,
-  pollDeclineText,
-  pollMenuSteps,
-} from "./pollMessage.js";
+import { assertApprovalLaunchFlags } from "./launchCommand.js";
+import { registerTerminalApproval } from "./execution/approval-terminal-client.js";
+import { shellArg } from "./shellQuote.js";
 
 const CONFIG_DIR = defaultConfigDir();
 const INBOX_DIR = path.join(CONFIG_DIR, "inbox");
@@ -117,80 +115,26 @@ export type InjectionAction =
   | { op: "paste"; text: string }
   | { op: "sleep"; ms: number };
 
-// What to send to the pane for one pending message, in order. Poll answers follow the
-// daemon's tmux path (injectViaTmuxInner in daemon.ts): a free-text answer declines the
-// menu ONCE (Escape) and is typed at the prompt; otherwise the option keys are pressed and
-// `poll.text`, if any, is typed into the field the last option opened. See pollDeclineText
-// for why the decline must not happen per step. Unlike the daemon, the wrapper does not
-// check that the menu is still on screen before pressing keys.
-export function planInjection(content: string): {
-  poll: boolean;
-  actions: InjectionAction[];
-} {
-  const actions: InjectionAction[] = [];
-  const key = (k: string) => actions.push({ op: "key", key: k });
-  const paste = (text: string) => actions.push({ op: "paste", text });
-  const wait = (ms: number) => actions.push({ op: "sleep", ms });
-
-  const poll = parsePollMessage(content);
-  if (!poll) {
-    // Clear any stale input before injecting to prevent submitting draft text
-    key("Escape");
-    wait(100);
-    key("C-u");
-    wait(100);
-    paste(content);
-    wait(150);
-    key("Enter");
-    return { poll: false, actions };
-  }
-
-  const declineText = pollDeclineText(poll);
-  if (declineText !== null) {
-    key("Escape");
-    wait(500);
-    if (declineText) {
-      paste(declineText);
-      wait(150);
-      key("Enter");
-    }
-    return { poll: true, actions };
-  }
-
-  for (const step of pollMenuSteps(poll)) {
-    key(step.key);
-    wait(500);
-  }
-  if (poll.text) {
-    wait(300);
-    paste(poll.text);
-    wait(150);
-    key("Enter");
-  }
-  return { poll: true, actions };
+export function planInjection(content: string): InjectionAction[] {
+  return [
+    { op: "key", key: "Escape" },
+    { op: "sleep", ms: 100 },
+    { op: "key", key: "C-u" },
+    { op: "sleep", ms: 100 },
+    { op: "paste", text: content },
+    { op: "sleep", ms: 150 },
+    { op: "key", key: "Enter" },
+  ];
 }
 
-// The text a poll answer carries, for a transport that can only write text (no keys):
-// the free-text answer, or null when the message is not a poll or carries keys only.
-export function pollAnswerText(content: string): string | null {
-  const poll = parsePollMessage(content);
-  if (!poll) return null;
-  return (poll.text || pollDeclineText(poll) || "").trim() || null;
-}
-
-async function injectIntoPane(
-  target: string,
-  content: string,
-): Promise<boolean> {
-  const plan = planInjection(content);
-  for (const action of plan.actions) {
+async function injectIntoPane(target: string, content: string) {
+  for (const action of planInjection(content)) {
     if (action.op === "key")
       tmuxExecSync(["send-keys", "-t", target, action.key]);
     else if (action.op === "paste")
       await pasteClaudeMessage(target, action.text);
     else await sleep(action.ms);
   }
-  return plan.poll;
 }
 
 export async function runClaudeWrapper(args: string[]): Promise<void> {
@@ -212,10 +156,42 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
   log(`Claude binary: ${claudePath}`);
   log(`Args: ${args.join(" ")}`);
 
-  const sessionId = extractSessionIdFromArgs(args) || generateSessionId();
+  assertApprovalLaunchFlags("claude", args, "cast claude arguments");
+  const sessionArg = extractSessionIdFromArgs(args);
+  const sessionId = sessionArg ?? crypto.randomUUID();
   log(`Session ID: ${sessionId}`);
 
-  const client = new ConvexHttpClient(config.convex_url || CONVEX_URL);
+  const convexUrl = config.convex_url || CONVEX_URL;
+  const client = new ConvexHttpClient(convexUrl);
+  const approval = await registerTerminalApproval({
+    agent: "claude",
+    cwd: process.cwd(),
+    providerSession: sessionId,
+  });
+  const closeApproval = async () => {
+    await approval.end().catch((error: unknown) => {
+      log(`Failed to end approval run: ${String(error)}`);
+    });
+  };
+  const trailingArgs = args.indexOf("--");
+  const controlledArgs = [
+    ...(!sessionArg ? ["--session-id", sessionId] : []),
+    "--permission-mode",
+    "default",
+    ...approval.args,
+  ];
+  if (trailingArgs === -1) args = [...args, ...controlledArgs];
+  else
+    args = [
+      ...args.slice(0, trailingArgs),
+      ...controlledArgs,
+      ...args.slice(trailingArgs),
+    ];
+  const sessionEnv = {
+    CODECAST_MANAGED_SESSION: sessionId,
+    CODECAST_SESSION_ID: sessionId,
+    ...approval.env,
+  };
 
   let tmuxSessionName: string | undefined;
   if (process.env.TMUX) {
@@ -253,21 +229,6 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
     tmuxSessionName = `codecast-${sessionId.slice(0, 8)}`;
     log(`Not in tmux, creating session: ${tmuxSessionName}`);
 
-    // Create tmux session and run claude inside it
-    const tmuxCmd = [
-      "tmux",
-      "new-session",
-      "-d",
-      "-s",
-      tmuxSessionName,
-      "-n",
-      "claude",
-      claudePath,
-      ...args,
-    ]
-      .map((a) => `'${a.replace(/'/g, "'\\''")}'`)
-      .join(" ");
-
     try {
       tmuxExecSync([
         "new-session",
@@ -281,8 +242,10 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
         "-y",
         "50",
       ]);
-      const envVars = `CODECAST_MANAGED_SESSION='${sessionId}' CODECAST_SESSION_ID='${sessionId}'`;
-      const launchLine = `${envVars} ${claudePath} ${args.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`;
+      const envVars = Object.entries(sessionEnv)
+        .map(([name, value]) => `${name}=${shellArg(value)}`)
+        .join(" ");
+      const launchLine = `${envVars} ${shellArg(claudePath)} ${args.map((a) => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`;
       tmuxExecSync(["send-keys", "-t", tmuxSessionName, launchLine, "Enter"]);
       log(`Created tmux session and started Claude`);
 
@@ -301,6 +264,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
         try {
           tmuxExecSync(["kill-session", "-t", tmuxSessionName!]);
         } catch {}
+        await closeApproval();
         process.exit(code ?? 0);
       });
 
@@ -318,16 +282,8 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
           for (const msg of messages as any[]) {
             log(`Delivering message: ${msg.content.slice(0, 50)}...`);
             try {
-              const wasPoll = await injectIntoPane(
-                tmuxSessionName!,
-                msg.content,
-              );
-              log(
-                wasPoll
-                  ? `Injected poll response via tmux to session ${tmuxSessionName}`
-                  : `Injected via tmux paste to session ${tmuxSessionName}`,
-              );
-
+              await injectIntoPane(tmuxSessionName!, msg.content);
+              log(`Injected via tmux paste to session ${tmuxSessionName}`);
               await client.mutation(
                 "managedSessions:markMessageDelivered" as any,
                 {
@@ -450,6 +406,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
 
       return; // Early return - tmux handles everything
     } catch (err) {
+      await closeApproval();
       throw new Error(`Failed to create tmux session: ${err}`, { cause: err });
     }
   }
@@ -458,8 +415,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
     stdio: "inherit",
     env: {
       ...process.env,
-      CODECAST_MANAGED_SESSION: sessionId,
-      CODECAST_SESSION_ID: sessionId,
+      ...sessionEnv,
     },
   });
 
@@ -473,12 +429,8 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
   const injectMessage = async (content: string): Promise<boolean> => {
     if (tmuxPane) {
       try {
-        const wasPoll = await injectIntoPane(tmuxPane, content);
-        log(
-          wasPoll
-            ? `Injected poll response via tmux to pane ${tmuxPane}`
-            : `Injected via tmux paste to pane ${tmuxPane}`,
-        );
+        await injectIntoPane(tmuxPane, content);
+        log(`Injected via tmux paste to pane ${tmuxPane}`);
         return true;
       } catch (err) {
         log(`Failed to inject via tmux: ${err}`);
@@ -493,8 +445,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
 
     try {
       const fd = fs.openSync(ttyPath, "w");
-      // A poll's free-text answer goes out as its text, never as the raw __cc_poll JSON.
-      fs.writeSync(fd, (pollAnswerText(content) ?? content) + "\n");
+      fs.writeSync(fd, content + "\n");
       fs.closeSync(fd);
       log("Injected via TTY file write");
       return true;
@@ -647,11 +598,13 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
       log(`Warning: Failed to unregister session: ${err}`);
     }
 
+    await closeApproval();
     process.exit(code ?? 0);
   });
 
-  claude.on("error", (err) => {
+  claude.on("error", async (err) => {
     console.error(`Failed to start Claude: ${err.message}`);
+    await closeApproval();
     process.exit(1);
   });
 }
@@ -661,22 +614,29 @@ function findClaudeBinary(): string | null {
   return stableClaudeBinary({ warn: (m) => log(m) }) ?? resolveClaudeInstall();
 }
 
-function extractSessionIdFromArgs(args: string[]): string | null {
-  const resumeIndex = args.indexOf("--resume");
-  if (resumeIndex !== -1 && args[resumeIndex + 1]) {
-    return args[resumeIndex + 1];
-  }
-
-  for (const arg of args) {
-    if (arg.startsWith("--resume=")) {
-      return arg.split("=")[1];
+function extractSessionIdFromArgs(args: string[]): string | undefined {
+  let sessionId: string | undefined;
+  for (const [index, arg] of args.entries()) {
+    if (arg === "--") break;
+    const [name, value] = arg.split("=", 2);
+    if (
+      name === "--print" ||
+      name === "-p" ||
+      name === "--continue" ||
+      name === "-c" ||
+      name === "--fork-session"
+    )
+      throw new Error(
+        `${name} requires a managed launch through cast exec or cast resume.`,
+      );
+    if (name === "--resume" || name === "-r" || name === "--session-id") {
+      const id = value ?? args[index + 1];
+      if (!id || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
+        throw new Error(`${name} requires a Claude session UUID.`);
+      if (sessionId !== undefined)
+        throw new Error("Set the Claude session UUID once.");
+      sessionId = id;
     }
   }
-
-  return null;
-}
-
-function generateSessionId(): string {
-  const hex = () => Math.random().toString(16).slice(2, 10);
-  return `${hex()}${hex()}-${hex().slice(0, 4)}-${hex().slice(0, 4)}-${hex().slice(0, 4)}-${hex()}${hex()}${hex().slice(0, 4)}`;
+  return sessionId;
 }

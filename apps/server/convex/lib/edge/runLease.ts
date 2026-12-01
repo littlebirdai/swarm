@@ -1,3 +1,8 @@
+import {
+  endApprovalRun,
+  fencedApprovalRunId,
+  startApprovalRun,
+} from "../approval-run.state";
 import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import { applyHeartbeat } from "../sessionStatusWriter";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
@@ -263,7 +268,12 @@ export async function claimRunLease(
       expires_at: now + LEASE_MS,
       retain_until: now + LEASE_MS + RECEIPT_MS,
     });
-    if (binding.claim_id !== undefined) await clearEventTurn(ctx, binding, now);
+    if (binding.claim_id !== undefined) {
+      await clearEventTurn(ctx, binding, now);
+      await endApprovalRun(ctx, binding.conversation_id, "lease_replaced", {
+        runId: fencedApprovalRunId(binding.epoch),
+      });
+    }
     await ctx.db.patch(binding._id, { claim_id: args.claim_id });
   }
   const hello = registration?.edge_baton_hello;
@@ -274,6 +284,7 @@ export async function claimRunLease(
     )
       await ctx.db.patch(binding._id, { edge_capabilities: capabilities });
   }
+  await startApprovalRun(ctx, binding);
   return {
     v: RUN_LEASE_VERSION,
     status: "granted",
@@ -354,6 +365,9 @@ export async function releaseRunLease(ctx: MutationCtx, args: Fence) {
   const { binding, lease } = current;
   await ctx.db.patch(lease._id, { released_at: now });
   await clearEventTurn(ctx, binding, now);
+  await endApprovalRun(ctx, binding.conversation_id, "lease_released", {
+    runId: fencedApprovalRunId(binding.epoch),
+  });
   return { v: RUN_LEASE_VERSION, status: "released" } as const;
 }
 
@@ -371,5 +385,6 @@ export async function appendClaimedEvents(
     events,
     now,
     args.abandon_terminal_seq,
+    current.lease._id,
   );
 }

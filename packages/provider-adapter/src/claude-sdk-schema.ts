@@ -43,7 +43,7 @@ const block = Schema.Union([
 const scoped = { session_id: uuid, uuid: id };
 const commandIds = { user_message_uuids: Schema.optional(Schema.Array(uuid)) };
 
-export const Prompt = Schema.Struct({
+const ToolPrompt = Schema.Struct({
   type: Schema.Literal("control_request"),
   request_id: id,
   request: Schema.Struct({
@@ -54,6 +54,21 @@ export const Prompt = Schema.Struct({
     description: Schema.optional(Schema.String),
   }),
 });
+
+const Elicitation = Schema.Struct({
+  type: Schema.Literal("control_request"),
+  request_id: id,
+  request: Schema.Struct({
+    subtype: Schema.Literal("elicitation"),
+    mcp_server_name: id,
+    message: text,
+    mode: Schema.Literals(["form", "openai/form", "openaiForm", "url"]),
+    requested_schema: Schema.optional(input),
+    url: Schema.optional(Schema.String),
+  }),
+});
+
+export const Prompt = Schema.Union([ToolPrompt, Elicitation]);
 
 export const UnhandledRequest = Schema.fromJsonString(
   Schema.Struct({

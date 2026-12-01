@@ -16,6 +16,7 @@ import { createCodexOwnedPilot } from "./codex-owned-pilot.js";
 import {
   bindingFor,
   createFixturePeerIo,
+  fixtureApprovalDecision,
   item,
   legacyFixtureDriver,
   pending,
@@ -161,15 +162,7 @@ export function fixture(
               await questionWrite;
             return { inserted: messages.length, ids: [] };
           },
-          async createPermissionRequest(request) {
-            const id = request.fenced_prompt_id!;
-            const rowId = `row-${id}`;
-            promptPermissions.set(rowId, {
-              id,
-              turn: request.fenced_prompt_turn_id!,
-            });
-            return rowId;
-          },
+          getApiToken: () => "fixture-token",
           async cancelPermissionRequest(rowId) {
             if (promptCleanupError || rowId === failedPermissionCleanup)
               throw new Error("Prompt sync failed");
@@ -214,6 +207,8 @@ export function fixture(
             return strictStub<ReturnType<SyncService["getClient"]>>(
               "prompt query",
               {
+                mutation: async (_reference, ...[value]) =>
+                  fixtureApprovalDecision(value, promptPermissions) as never,
                 async query() {
                   const page = [
                     ...Array.from(promptPermissions, ([rowId, card]) => ({

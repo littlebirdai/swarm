@@ -4364,27 +4364,12 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       { id },
     );
   },
-  answerFencedPrompt: async (ctx, _userId, [, args]) =>
-    await ctx.runMutation!(api.permissions.answerPrompt, args),
-  resolvePermission: async (
-    ctx,
-    _userId,
-    [permissionId, status, opts]: [
-      string,
-      "approved" | "denied",
-      { message?: string; remember?: boolean }?,
-    ],
-  ) => {
-    return await (ctx as any).runMutation(
-      api.permissions.updatePermissionStatus,
-      {
-        permission_id: permissionId as Id<"pending_permissions">,
-        status,
-        ...(opts?.message ? { message: opts.message } : {}),
-        ...(opts?.remember ? { remember: true } : {}),
-      },
-    );
-  },
+  answerApprovalCard: async (ctx, _userId, [cardId, answer, remember]) =>
+    await ctx.runMutation!(api.approvalDecisions.answer, {
+      card_id: cardId as Id<"pending_permissions">,
+      answer,
+      remember,
+    }),
   // The client already shows the stub (store addPermissionRule).
   addPermissionRule: async (
     ctx,
@@ -5537,16 +5522,6 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     return await ctx.runMutation!(
       api.users.updateNotificationPreferences,
       patch as any,
-    );
-  },
-  setAgentPermissionModes: async (
-    ctx,
-    _userId,
-    [modes]: [Record<string, any>],
-  ) => {
-    return await ctx.runMutation!(
-      api.users.updateAgentPermissionModes,
-      modes as any,
     );
   },
   setAgentDefaultParams: async (

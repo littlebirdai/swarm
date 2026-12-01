@@ -20,11 +20,10 @@ release or expiry.
 
 ## Fenced prompt answers
 
-The owner can answer an open prompt through `permissions.answerPrompt`. Cards
-use the run, turn, prompt ID, and lease ID from `permissions.getPromptAddress`.
-Keep that address with the card when it opens. The answer mutation takes the
-actor from the authenticated session. It records one answer for that actor and
-prompt in a separate command queue.
+Clients read cards through `permissions.getPendingPermissions` and answer by
+card ID through `approvalDecisions.answer`. The server authenticates the
+answerer, checks the current policy and lease, and queues the accepted answer
+for the matching provider prompt.
 
 `POST /edge/v1/commands.next` returns a `prompt_answer` with the expected run and
 prompt ID, current lease fence, and answer with its actor. The same command
