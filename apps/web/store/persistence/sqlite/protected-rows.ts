@@ -1,6 +1,11 @@
 import { isConvexId } from "../../../lib/entityLinks";
 import { WEB_COLLECTION_ID_KINDS } from "../../clientSyncRegistry";
 
+export function pendingRowKey(key: string, kind?: string): string {
+  const end = key.lastIndexOf(":");
+  return kind === "field" && end > key.indexOf(":") ? key.slice(0, end) : key;
+}
+
 export function isProtectedRow(
   collection: string,
   id: string,

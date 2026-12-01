@@ -418,6 +418,7 @@ test.each(["SQLite", "memory"])(
     const dir = tempDir("sqlite-reset-capture-");
     const channelTransport = createFakeChannelTransport();
     const sql = mode === "SQLite";
+    const remembered = { _id: "remembered", updated_at: Date.now() };
     const client = createSqliteWorkerClient({
       auth: createTestAuth("userA"),
       schemaVersion: 116,
@@ -428,6 +429,14 @@ test.each(["SQLite", "memory"])(
       journal: createFakeJournal(),
       directories: diskEpochDirectories(dir),
       opfsSupported: () => sql,
+      cursorState: () => ({
+        host: false,
+        evicted: new Set(),
+        state: {
+          currentUser: { _id: "userA" },
+          sessions: { remembered },
+        },
+      }),
     });
     try {
       await client.loadCache(["sessions"]);
@@ -441,7 +450,7 @@ test.each(["SQLite", "memory"])(
       );
       await client.purgeLocalCache({ reason: "reset" });
       expect(await client.loadCache(["sessions"])).toEqual({
-        sessions: { draft },
+        sessions: { draft, remembered },
       });
     } finally {
       await client.close();

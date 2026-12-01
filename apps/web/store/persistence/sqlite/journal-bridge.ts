@@ -1,6 +1,7 @@
 import type { CacheOwnerJournal, OwnerRecord } from "./epoch-ownership";
 import { createOwnerJournal } from "./owner-journal";
 import { createJournalRetry } from "./journal-retry";
+import { pendingRowKey } from "./protected-rows";
 import { storableActionArgs } from "../../../lib/tab-safe-path";
 import { COMPOSER_RETRY_PREFIX } from "../schema";
 import type { Patch } from "mutative";
@@ -296,7 +297,9 @@ export function createIdbJournalBridge(
           accountId: principal,
           authEpoch,
           replacesPending: true,
-          protectedKeys: puts.map(({ key }) => key),
+          protectedKeys: puts.map(({ key, value }) =>
+            pendingRowKey(key, value.type),
+          ),
           write: () =>
             db.transaction("rw", db.meta, db.pendingEntries, async () => {
               await checkOwner(principal, authEpoch);
@@ -319,15 +322,15 @@ export function createIdbJournalBridge(
       await Promise.all(
         [...keys].map((key) => {
           const value = pending?.[key];
-          const keep = value !== undefined;
           return retry.enqueue({
             accountId: principal,
             authEpoch,
-            pending: { key, keep },
+            pendingKey: key,
+            protectedKeys: value ? [pendingRowKey(key, value.type)] : [],
             write: () =>
               db.transaction("rw", db.meta, db.pendingEntries, async () => {
                 await checkOwner(principal, authEpoch);
-                if (keep) {
+                if (value !== undefined) {
                   await db.pendingEntries.put({
                     key,
                     accountId: principal,

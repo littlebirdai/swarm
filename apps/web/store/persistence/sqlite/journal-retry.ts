@@ -2,7 +2,7 @@ type JournalWrite = {
   accountId: string;
   authEpoch: number;
   key?: string;
-  pending?: { key: string; keep: boolean };
+  pendingKey?: string;
   replacesPending?: boolean;
   protectedKeys?: readonly string[];
   write(): Promise<void>;
@@ -63,17 +63,17 @@ export function createJournalRetry(
     retry,
     enqueue(entry: JournalWrite) {
       if (!current(entry)) return Promise.resolve(false);
-      if (entry.pending || entry.replacesPending)
+      if (entry.pendingKey !== undefined || entry.replacesPending)
         queued = queued.filter((prior) => {
           if (
             prior === writing ||
             prior.accountId !== entry.accountId ||
             prior.authEpoch !== entry.authEpoch ||
-            !prior.pending
+            prior.pendingKey === undefined
           )
             return true;
           return (
-            !entry.replacesPending && prior.pending.key !== entry.pending?.key
+            !entry.replacesPending && prior.pendingKey !== entry.pendingKey
           );
         });
       queued.push(entry);
@@ -82,13 +82,7 @@ export function createJournalRetry(
     protectedKeys(accountId: string) {
       return queued
         .filter((entry) => entry.accountId === accountId && current(entry))
-        .flatMap((entry) =>
-          entry.pending
-            ? entry.pending.keep
-              ? [entry.pending.key]
-              : []
-            : (entry.protectedKeys ?? []),
-        );
+        .flatMap((entry) => entry.protectedKeys ?? []);
     },
     cancel(accountId: string, key: string) {
       queued = queued.filter(

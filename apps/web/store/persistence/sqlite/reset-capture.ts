@@ -2,7 +2,7 @@ import { WEB_COLLECTION_ID_KINDS } from "../../clientSyncRegistry";
 import { patchedIds } from "../../idb-collection-diff";
 import type { JournalBridge } from "./journal-bridge";
 import type { PendingWriteBatch } from "./patch-payload";
-import { isProtectedRow } from "./protected-rows";
+import { isProtectedRow, pendingRowKey } from "./protected-rows";
 import type { ResetPreparation } from "./protocol";
 import { encode } from "./schema";
 
@@ -19,15 +19,22 @@ export async function prepareProtectedReset(
     if (WEB_COLLECTION_ID_KINDS.has(collection) && collection !== "removedRows")
       named.set(`${collection}:${id}`, { collection, id });
   };
-  const locks = (keys: string[]) => {
+  const locks = (keys: readonly string[]) => {
     for (const key of keys) {
-      const [collection, id] = key.split(":");
-      if (collection && id) remember(collection, id);
+      const separator = key.indexOf(":");
+      if (separator > 0 && separator < key.length - 1)
+        remember(key.slice(0, separator), key.slice(separator + 1));
     }
   };
+  const pendingLocks = (pending: Record<string, { type?: string }> = {}) =>
+    locks(
+      Object.entries(pending).map(([key, value]) =>
+        pendingRowKey(key, value.type),
+      ),
+    );
   for (const batch of batches) {
     if (batch?.principal !== principal) continue;
-    locks(Object.keys(batch.state.pending ?? {}));
+    pendingLocks(batch.state.pending);
     for (const collection of new Set(
       batch.patches.map(({ path }) => String(path[0])),
     )) {
@@ -52,12 +59,12 @@ export async function prepareProtectedReset(
       }
     }
   }
+  locks(journal.retryProtectedKeys?.(principal) ?? []);
   const [outbox, pending] = await Promise.all([
     journal.loadOutbox(),
     journal.loadJournalKeys(["pending"], {}, principal),
   ]);
-  locks(Object.keys(pending.pending ?? {}));
-  locks([...(journal.retryProtectedKeys?.(principal) ?? [])]);
+  pendingLocks(pending.pending);
   for (const entry of outbox) {
     if (entry.accountId !== principal) continue;
     locks(entry.pendingKeys ?? []);
@@ -108,6 +115,7 @@ export function createResetCapture(options: {
     "captureRows" | "seedReset"
   >;
   pending(principal: string): Array<PendingWriteBatch | null>;
+  readStore?(): Record<string, unknown> | undefined;
 }) {
   type Request = import("./connection-machine").PurgeRequest;
   const prepared = new WeakMap<Request, Promise<ResetPreparation>>();
@@ -117,9 +125,23 @@ export function createResetCapture(options: {
       last = request.kind === "reset" ? request : undefined;
       const principal = request.principal;
       if (!last || !principal || prepared.has(request)) return;
+      const rows = options.memory.captureRows(principal);
+      const store = options.readStore?.();
+      if (
+        store?.currentUser &&
+        (store.currentUser as { _id?: string })._id === principal
+      ) {
+        for (const collection of WEB_COLLECTION_ID_KINDS.keys()) {
+          const members = store[collection];
+          if (!members || typeof members !== "object") continue;
+          const merged = rows.get(collection) ?? new Map();
+          for (const [id, row] of Object.entries(members)) merged.set(id, row);
+          rows.set(collection, merged);
+        }
+      }
       const capture = prepareProtectedReset(
         principal,
-        options.memory.captureRows(principal),
+        rows,
         options.pending(principal),
         options.journal,
       );

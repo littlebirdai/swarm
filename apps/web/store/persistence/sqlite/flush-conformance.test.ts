@@ -70,16 +70,27 @@ test("reset capture retains a protected buffered row and a journal-named synthet
   const reset = await prepareProtectedReset(
     "A",
     new Map([
-      ["shipTargets", new Map([["team:branch", { _id: "team:branch" }]])],
+      [
+        "shipTargets",
+        new Map([
+          ["team:branch", { _id: "team:branch" }],
+          ["team:pending", { _id: "team:pending" }],
+        ]),
+      ],
     ]),
     [batch],
-    journal,
+    {
+      ...journal,
+      retryProtectedKeys: () => ["shipTargets:team:pending"],
+    },
   );
   expect(reset.capture.map(({ collection, id }) => [collection, id])).toEqual([
     ["shipTargets", "team:branch"],
+    ["shipTargets", "team:pending"],
     ["tasks", "draft"],
   ]);
   expect(reset.protectedRows).toEqual([
+    { collection: "shipTargets", id: "team:pending" },
     { collection: "shipTargets", id: "team:branch" },
   ]);
 });

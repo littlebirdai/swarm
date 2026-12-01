@@ -132,6 +132,7 @@ export function createSqliteWorkerClient(
     memory,
     journal,
     pending: (principal) => [activeFlushBatch, buffer.current(principal)],
+    readStore: () => deps.cursorState?.()?.state,
   });
   let closeDrain: Promise<void> | undefined;
   let clientState: ClientState = initialClientState(true);

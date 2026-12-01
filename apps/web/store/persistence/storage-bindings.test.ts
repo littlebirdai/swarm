@@ -121,7 +121,7 @@ test("writes queued before the SQLite module loads replay only for the account t
   expect(sqlite.writes).toEqual(["messages"]);
 });
 
-test("a purge before the SQLite module loads drops the queued writes", async () => {
+test("a purge before the SQLite module loads lets the account fence decide what to clear", async () => {
   const sqlite = deferredSqliteModule();
   const storage = createLazySqliteStorage(
     sqlite.load,
@@ -133,8 +133,8 @@ test("a purge before the SQLite module loads drops the queued writes", async () 
   sqlite.resolve();
   await purge;
 
-  expect(sqlite.writes).toEqual([]);
-  expect(sqlite.purges).toEqual([0]);
+  expect(sqlite.writes).toEqual(["messages"]);
+  expect(sqlite.purges).toEqual([1]);
 });
 
 test("a signed-out write does not start loading storage or replay on sign-in", async () => {
