@@ -37,10 +37,13 @@ import {
 } from "./lib/watch-adopt.state";
 import { isSessionOwner } from "./sessionOwners";
 
+type AdoptReadCtx = Pick<QueryCtx, "db">;
+type AdoptWriteCtx = Pick<MutationCtx, "db">;
+
 type AdoptionAuthority = Awaited<ReturnType<typeof watchAdoptAuthority>>;
 
 async function offeredAgents(
-  ctx: QueryCtx,
+  ctx: AdoptReadCtx,
   conversation: Doc<"conversations">,
 ) {
   const deviceId = conversation.owner_device_id;
@@ -52,7 +55,7 @@ async function offeredAgents(
 }
 
 async function persistTransition(
-  ctx: MutationCtx,
+  ctx: AdoptWriteCtx,
   conversation: Doc<"conversations">,
   result: WatchAdoptResult,
   requestedBy = conversation.watch_adopt?.requested_by,
@@ -92,7 +95,7 @@ function canRetireAdoption(
 }
 
 async function retireAdoption(
-  ctx: MutationCtx,
+  ctx: AdoptWriteCtx,
   conversation: Doc<"conversations">,
   authority: AdoptionAuthority,
 ) {
@@ -149,7 +152,7 @@ type AdoptRequest = {
 };
 
 export async function requestAdoptAs(
-  ctx: MutationCtx,
+  ctx: AdoptWriteCtx,
   userId: Id<"users">,
   args: AdoptRequest,
 ) {
@@ -195,7 +198,7 @@ export const requestAdopt = mutation({
 });
 
 export async function dismissAdoptFailureAs(
-  ctx: MutationCtx,
+  ctx: AdoptWriteCtx,
   userId: Id<"users">,
   conversation_id: Id<"conversations">,
 ) {
@@ -236,7 +239,7 @@ type DaemonScope = {
 };
 
 async function adoptionBootAuthority(
-  ctx: QueryCtx,
+  ctx: AdoptReadCtx,
   args: DaemonScope,
   conversationId?: Id<"conversations">,
 ) {
@@ -262,7 +265,7 @@ async function adoptionBootAuthority(
 }
 
 async function daemonAdoption(
-  ctx: MutationCtx,
+  ctx: AdoptWriteCtx,
   args: DaemonScope & { conversation_id: Id<"conversations"> },
 ) {
   const { userId, current, reconciled } = await adoptionBootAuthority(
