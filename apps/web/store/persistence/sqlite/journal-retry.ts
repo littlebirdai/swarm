@@ -6,7 +6,11 @@ type JournalWrite = {
 };
 
 export function createJournalRetry(
-  auth: { current(): string | null; epoch(): number },
+  auth: {
+    current(): string | null;
+    snapshot?(): string | null;
+    epoch(): number;
+  },
   onFailure: (error: unknown) => void,
   onRecovered: () => void,
 ) {
@@ -15,7 +19,8 @@ export function createJournalRetry(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let delay = 1000;
   const current = (entry: JournalWrite) =>
-    auth.current() === entry.accountId && auth.epoch() === entry.authEpoch;
+    (auth.current() ?? auth.snapshot?.()) === entry.accountId &&
+    auth.epoch() === entry.authEpoch;
   function retry(): Promise<void> {
     if (active) return active;
     if (timer !== undefined) clearTimeout(timer);
@@ -50,9 +55,9 @@ export function createJournalRetry(
   return {
     retry,
     enqueue(entry: JournalWrite) {
-      if (!current(entry)) return Promise.resolve();
+      if (!current(entry)) return Promise.resolve(false);
       queued.push(entry);
-      return retry();
+      return retry().then(() => current(entry) && !queued.includes(entry));
     },
     cancel(accountId: string, key: string) {
       queued = queued.filter(

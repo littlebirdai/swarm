@@ -273,7 +273,6 @@ describe("SQLite epoch scope", () => {
         channelTransport,
         spawnWorker: spawner,
         workerTimeoutMs: 50,
-        drainTimeoutMs: 1000,
       }),
     );
     await client.loadCache(["sessions"]);
@@ -302,7 +301,7 @@ describe("SQLite epoch scope", () => {
       journal: createFakeJournal(),
     };
     const client = createSqliteWorkerClient(
-      options(dir, { ...shared, spawnWorker: spawner, drainTimeoutMs: 10_000 }),
+      options(dir, { ...shared, spawnWorker: spawner }),
     );
     await client.loadCache(["sessions", "syncMeta"]);
     await waitUntil(() => client.holdsLock(), 1000, "owner holds the lock");

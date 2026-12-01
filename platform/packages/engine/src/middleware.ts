@@ -1013,6 +1013,7 @@ export function mutativeMiddleware(
     let dispatchErrorFn: ((action: string, error: unknown, args?: unknown) => void) | undefined;
     let outboxEnqueueFn: OutboxEnqueueFn | null = null;
     let outboxRemoveFn: OutboxRemoveFn | null = null;
+    let outboxPaused = false;
     let outboxLoadFn: OutboxLoadFn | null = null;
     const preBindWrites = new Map<string, OutboxEntry>();
     const preBindDiscardWaiters = new Map<string, (error: unknown) => void>();
@@ -1202,7 +1203,7 @@ export function mutativeMiddleware(
     // coalesceKey → newest enqueued row for that key (by entry ts — enqueue
     // COMPLETIONS can invert order under slow storage). A newer row retires
     // the older one; an older row that completes late retires itself.
-    const coalescedOutboxIds = new Map<string, { id: string; ts: number }>();
+    const coalescedOutboxIds = new Map<string, { id: string; ts: number; accountId?: string }>();
 
     const retirePreBindWrite = (id: string) => {
       if (!preBindWrites.delete(id)) return false;
@@ -1215,6 +1216,7 @@ export function mutativeMiddleware(
     const retireOutboxEntry = async (
       id: string,
       enqueued: Promise<unknown> | null,
+      accountId?: string,
     ) => {
       if (retirePreBindWrite(id)) return;
       retiredOutboxIds.add(id);
@@ -1225,7 +1227,7 @@ export function mutativeMiddleware(
         // Wait for the row to exist (or for its write to have failed) before
         // deleting it, so the delete can't lose the race with its own commit.
         if (enqueued) await enqueued.catch(() => {});
-        await outboxRemoveFn?.(id);
+        await outboxRemoveFn?.(id, accountId);
       } catch {
         // The id stays in retiredOutboxIds; the next drain skips dispatching
         // it and retries the removal there.
@@ -1504,7 +1506,7 @@ export function mutativeMiddleware(
       };
       armWatchdog(watchdogMs);
       try {
-        await enqueue(entry);
+        const outcome = await enqueue(entry);
         settled = true;
         if (tripped) {
           overdueEnqueues--;
@@ -1516,7 +1518,7 @@ export function mutativeMiddleware(
         }
         // Committed — durability is intact, however long it took. Clear the
         // banner unless another write is still stuck past its deadline.
-        if (overdueEnqueues === 0) storageHealthFn?.(true, elapsed());
+        if (overdueEnqueues === 0 && outcome?.persisted !== false) storageHealthFn?.(true, elapsed());
       } catch (error) {
         settled = true;
         if (tripped) overdueEnqueues--;
@@ -1538,10 +1540,10 @@ export function mutativeMiddleware(
       if (entry.coalesceKey) {
         const prev = coalescedOutboxIds.get(entry.coalesceKey);
         if (prev && prev.id !== entry.id && prev.ts > entry.ts) {
-          void retireOutboxEntry(entry.id, null);
+          void retireOutboxEntry(entry.id, null, entry.accountId);
         } else {
-          coalescedOutboxIds.set(entry.coalesceKey, { id: entry.id, ts: entry.ts });
-          if (prev && prev.id !== entry.id) void retireOutboxEntry(prev.id, null);
+          coalescedOutboxIds.set(entry.coalesceKey, { id: entry.id, ts: entry.ts, accountId: entry.accountId });
+          if (prev && prev.id !== entry.id) void retireOutboxEntry(prev.id, null, prev.accountId);
         }
       }
     };
@@ -1586,6 +1588,7 @@ export function mutativeMiddleware(
       return Promise.race([operation, limit]).finally(() => clearTimeout(timer));
     };
     async function drainOutbox(countAttempts = true) {
+      if (outboxPaused) return;
       const captured = dispatchBinding;
       const durableLoad = outboxLoadFn;
       const durableRemove = outboxRemoveFn;
@@ -1618,7 +1621,7 @@ export function mutativeMiddleware(
         return [...durable, ...waiting].sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
       };
       const goneFromMemory = (id: string) => fromMemory.has(id) && !preBindWrites.has(id);
-      const capturedRemove = async (id: string) => {
+      const capturedRemove = async (id: string, accountId?: string) => {
         if (fromMemory.has(id)) {
           retirePreBindWrite(id);
           return;
@@ -1628,7 +1631,7 @@ export function mutativeMiddleware(
         parkedOutboxIds.delete(id);
         parkedCells.delete(id);
         await durableStep(
-          Promise.resolve(durableRemove?.(id)).then(() => {
+          Promise.resolve(durableRemove?.(id, accountId)).then(() => {
             retiredOutboxIds.delete(id);
           }),
         );
@@ -1678,7 +1681,7 @@ export function mutativeMiddleware(
           // must not re-dispatch; finish its deferred removal instead.
           if (retiredSinceDrainLoad.has(entry.id)) return false;
           if (retiredOutboxIds.has(entry.id)) {
-            void retireOutboxEntry(entry.id, null);
+            void retireOutboxEntry(entry.id, null, entry.accountId);
             return false;
           }
           if (inFlightOutboxIds.has(entry.id)) {
@@ -1691,11 +1694,11 @@ export function mutativeMiddleware(
           // when that send failed.
           if (liveSends.get(entry.id)?.overtaken) {
             releaseRefusedLocks(entry.action, entry.locks ?? [], undefined, entry.id);
-            void retireOutboxEntry(entry.id, null);
+            void retireOutboxEntry(entry.id, null, entry.accountId);
             return false;
           }
           if (entry.coalesceKey && newestByKey.get(entry.coalesceKey)?.id !== entry.id) {
-            void retireOutboxEntry(entry.id, null);
+            void retireOutboxEntry(entry.id, null, entry.accountId);
             return false;
           }
           if (typeof entry.ts === "number" && outboxAge(entry) > OUTBOX_MAX_REPLAY_AGE_MS) {
@@ -1703,7 +1706,7 @@ export function mutativeMiddleware(
             forgetWriter(entry.ts, cellsOf(entry.patches));
             releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
             rollBackRefusedReceipt(entry.action, entry.result, entry.id);
-            void retireOutboxEntry(entry.id, null);
+            void retireOutboxEntry(entry.id, null, entry.accountId);
             platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
             reportDispatchError(entry.action, tooStale, entry.args);
             rejectReceiptWaiter(entry.id, tooStale);
@@ -1721,6 +1724,7 @@ export function mutativeMiddleware(
         // a failure there leaves the entry exactly as-is, so routine reconnect
         // churn can't burn through a write's boot budget.
         for (const entry of entries) {
+          if (outboxPaused) break;
           // Settled live while an earlier row of this pass was on the wire.
           if (retiredSinceDrainLoad.has(entry.id) || retiredOutboxIds.has(entry.id)) continue;
           if (goneFromMemory(entry.id)) continue;
@@ -1772,7 +1776,7 @@ export function mutativeMiddleware(
                   );
                 }
                 rejectReceiptWaiter(entry.id, error);
-                await capturedRemove(entry.id);
+                await capturedRemove(entry.id, entry.accountId);
                 continue;
               }
             } else {
@@ -1786,11 +1790,11 @@ export function mutativeMiddleware(
                     `Rejected "${entry.action}" receipt could not be reconciled locally`,
                   );
                 }
-                await capturedRemove(entry.id);
+                await capturedRemove(entry.id, entry.accountId);
                 continue;
               }
             }
-            await capturedRemove(entry.id);
+            await capturedRemove(entry.id, entry.accountId);
           } catch (e) {
             if (e instanceof StaleDispatchBindingError) return;
             assertDispatchCurrent(captured);
@@ -1825,7 +1829,7 @@ export function mutativeMiddleware(
               releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
               platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
               rejectReceiptWaiter(entry.id, e);
-              await capturedRemove(entry.id);
+              await capturedRemove(entry.id, entry.accountId);
               continue;
             }
             if (!countAttempts) continue;
@@ -1841,7 +1845,7 @@ export function mutativeMiddleware(
               platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
               capturedError?.(entry.action, gaveUp, entry.args);
               rejectReceiptWaiter(entry.id, gaveUp);
-              await capturedRemove(entry.id);
+              await capturedRemove(entry.id, entry.accountId);
             }
           }
         }
@@ -1934,6 +1938,7 @@ export function mutativeMiddleware(
         owner: outboxOwner,
         ...(coalesceKey ? { coalesceKey } : {}),
         ...(fieldLocks.length > 0 ? { locks: fieldLocks } : {}),
+        pendingKeys: fieldLocks.filter((lock) => lock.membership !== "exclude").map((lock) => lock.key),
         ...(after?.length ? { after: [...after] } : {}),
       };
       noteWriter(entry.ts, writes, after);
@@ -2094,7 +2099,7 @@ export function mutativeMiddleware(
             // unavailable continuation runtime is ambiguous, so retain the
             // deduplicated command for a later replay.
             if (completed) {
-              await retireOutboxEntry(outboxId, enqueued);
+              await retireOutboxEntry(outboxId, enqueued, accountId);
               void drainOutbox(false);
             }
           }, async (error) => {
@@ -2134,7 +2139,7 @@ export function mutativeMiddleware(
         }
         const promise = dispatched.then(async (r) => {
           assertDispatchCurrent(capturedDispatch);
-          await retireOutboxEntry(outboxId, enqueued);
+          await retireOutboxEntry(outboxId, enqueued, accountId);
           void drainOutbox(false);
           return r;
         }, async (e) => {
@@ -2148,13 +2153,13 @@ export function mutativeMiddleware(
             forgetWriter(entry.ts, writes);
             releaseRefusedLocks(key, fieldLocks, outboxId);
             platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
-            await retireOutboxEntry(outboxId, enqueued);
+            await retireOutboxEntry(outboxId, enqueued, accountId);
             void drainOutbox(false);
           }
           // Its reversal is already on the server: a replay of this row would
           // land after it and undo the undo, so the row goes.
           if (e instanceof DispatchOvertakenError) {
-            await retireOutboxEntry(outboxId, enqueued);
+            await retireOutboxEntry(outboxId, enqueued, accountId);
             void drainOutbox(false);
           }
           throw e;
@@ -2436,16 +2441,21 @@ export function mutativeMiddleware(
 
     wrapped._discardPreBindWrites = discardPreBindQueue;
 
-    wrapped._clearRuntimeBindings = () => {
+    wrapped._setOutboxPaused = (paused: boolean) => {
+      outboxPaused = paused;
+    };
+
+    wrapped._clearRuntimeBindings = (options?: { keepDispatch?: boolean }) => {
+      actionTeeFn = null;
+      idbWriteFn = null;
+      discardPreBindQueue();
+      if (options?.keepDispatch) return;
       dispatchEpoch++;
       inFlightOutboxIds.clear();
       dispatchBinding = null;
-      actionTeeFn = null;
-      idbWriteFn = null;
       outboxEnqueueFn = null;
       outboxRemoveFn = null;
       outboxLoadFn = null;
-      discardPreBindQueue();
       // The drained flag described the OUTGOING principal's outbox. The successor
       // has its own principal-scoped rows and has replayed none of them, so
       // carrying the flag across would tell boot-eager consumers the replay

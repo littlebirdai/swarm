@@ -54,6 +54,13 @@ function browserOpfsSupported(): boolean {
 }
 
 let sqliteStorage: SqliteWorkerCacheClient | null = null;
+let sqliteJournal: ReturnType<typeof createIdbJournalBridge> | undefined;
+
+export function getSqliteJournal() {
+  return (sqliteJournal ??= createIdbJournalBridge(
+    sqliteStorageHealth.journal,
+  ));
+}
 
 export function getSqliteCacheStorage(): CacheStorage {
   if (!sqliteStorage) {
@@ -67,7 +74,7 @@ export function getSqliteCacheStorage(): CacheStorage {
       channelTransport: createBrowserChannelTransport(),
       spawnWorker: spawnBrowserWorker,
       opfsSupported: browserOpfsSupported,
-      journal: createIdbJournalBridge(sqliteStorageHealth.journal),
+      journal: getSqliteJournal(),
       onConnectionState: sqliteStorageHealth.cache,
     });
     if (!isWindowStoreActive()) subscribeWindowStoreStart(sqliteStorage.claim);

@@ -38,7 +38,13 @@ export type JournalBridge = Pick<
 
 export function createIdbJournalBridge(
   onHealth: (error: unknown | null) => void = () => {},
-): JournalBridge {
+): JournalBridge & {
+  saveComposerRetry(
+    accountId: string,
+    key: string,
+    value: unknown,
+  ): Promise<boolean>;
+} {
   const retry = createJournalRetry(authPrincipal, onHealth, () =>
     onHealth(null),
   );
@@ -53,6 +59,19 @@ export function createIdbJournalBridge(
   };
   return {
     retryWrites: retry.retry,
+    saveComposerRetry(accountId, key, value) {
+      const authEpoch = authPrincipal.epoch();
+      return retry.enqueue({
+        accountId,
+        authEpoch,
+        write: () =>
+          db.transaction("rw", db.meta, async () => {
+            await checkOwner(accountId, authEpoch);
+            if (value === undefined) await db.meta.delete(key);
+            else await db.meta.put({ key, value });
+          }),
+      });
+    },
     owner: createOwnerJournal({
       async open() {
         await db.open();
@@ -99,7 +118,7 @@ export function createIdbJournalBridge(
       },
     }),
     enqueueDispatch(entry) {
-      const accountId = authPrincipal.current();
+      const accountId = authPrincipal.current() ?? authPrincipal.snapshot();
       if (
         DOCS_SHOTS ||
         !accountId ||
@@ -112,22 +131,24 @@ export function createIdbJournalBridge(
         accountId,
         args: storableActionArgs(entry.action, entry.args),
       };
-      return retry.enqueue({
-        accountId,
-        authEpoch,
-        key: entry.id,
-        write: () =>
-          db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
-            await checkOwner(accountId, authEpoch);
-            await db.dispatchOutbox.put(row);
-          }),
-      });
+      return retry
+        .enqueue({
+          accountId,
+          authEpoch,
+          key: entry.id,
+          write: () =>
+            db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
+              await checkOwner(accountId, authEpoch);
+              await db.dispatchOutbox.put(row);
+            }),
+        })
+        .then((persisted) => ({ persisted }));
     },
-    removeDispatch(id, accountId = authPrincipal.current() ?? undefined) {
+    async removeDispatch(id, accountId = authPrincipal.current() ?? undefined) {
       if (DOCS_SHOTS || !accountId) return;
       retry.cancel(accountId, id);
       const authEpoch = authPrincipal.epoch();
-      return retry.enqueue({
+      await retry.enqueue({
         accountId,
         authEpoch,
         write: () =>

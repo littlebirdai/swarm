@@ -59,6 +59,7 @@ export async function prepareProtectedReset(
   locks(Object.keys(pending.pending ?? {}));
   for (const entry of outbox) {
     if (entry.accountId !== principal) continue;
+    locks(entry.pendingKeys ?? []);
     for (const lock of entry.locks ?? []) {
       if (lock.membership !== "exclude") remember(lock.storeKey, lock.recordId);
     }
