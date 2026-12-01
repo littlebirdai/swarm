@@ -1,6 +1,10 @@
 import { expect } from "bun:test";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import type { Patch } from "mutative";
+import {
+  cacheEvictionsFor,
+  withoutEvictionPatches,
+} from "../../cache-eviction";
 import type { CacheStorage } from "../../persistence/storage";
 
 export type CacheMutation = { table: string; type: string; keys: unknown[] };
@@ -26,7 +30,9 @@ export function createSyncBootCacheProbe(deps: {
 
   cacheStorage.writePatches = (patches: Patch[], state: any) => {
     if (mutations) {
-      for (const patch of patches) {
+      const evictions = cacheEvictionsFor(patches, state);
+      const persisted = withoutEvictionPatches(patches, evictions);
+      for (const patch of persisted) {
         const table = String(patch.path[0] ?? "");
         if (!table || table === "pending") continue;
         const key = patch.path[1];

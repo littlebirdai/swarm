@@ -192,7 +192,9 @@ expect(await db.table("meta").get("pendingMessages")).toBeUndefined();
 db.close();
 await cache.purgeLocalCache();
 expect(readPendingMessageJournal(localStorage)).toEqual([]);
-expect((await load())?.pendingMessages ?? {}).toEqual({});
+expect((await load())?.pendingMessages.interrupted[0].content).toBe(
+  "must survive interrupted database save",
+);
 if (process.argv[2])
   writeFileSync(process.argv[2], "web storage assertions completed");
 console.log(

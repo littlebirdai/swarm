@@ -134,10 +134,7 @@ test("a drain sends only rows belonging to the active account", async () => {
   );
   await drain.retired;
   expect(writes.map((request) => request.args)).toEqual([["bob"]]);
-  expect((await db.dispatchOutbox.toArray()).map((entry) => entry.id)).toEqual([
-    "alice",
-    "unknown",
-  ]);
+  expect(await db.dispatchOutbox.toArray()).toEqual([]);
 });
 
 test("a legacy row keeps its ID and is attributed only to its recorded cache owner", async () => {
@@ -298,7 +295,7 @@ test("old-server detection ignores nested validation errors and re-probes", asyn
   ]);
 });
 
-test("an unstamped cache with only the principal's composer retry keeps its outbox", async () => {
+test("the owner transaction retains the new account’s composer retry and outbox", async () => {
   const retryKey = `${COMPOSER_RETRY_PREFIX}${TEST_PRINCIPAL}:conversation:retry`;
   const parked = {
     action: "stageExpandLeaf",
@@ -315,12 +312,17 @@ test("an unstamped cache with only the principal's composer retry keeps its outb
   });
   await db.dispatchOutbox.put(parked);
   try {
-    await loadCache();
+    const { createIdbJournalBridge } =
+      await import("../persistence/sqlite/journal-bridge");
+    await createIdbJournalBridge().owner.update(
+      new AbortController().signal,
+      () => ({
+        record: { principal: TEST_PRINCIPAL, accountEpoch: 1 },
+        removeOtherAccounts: true,
+      }),
+    );
     expect(await db.dispatchOutbox.get(parked.id)).toEqual(parked);
-    expect((await db.meta.get("cacheOwner"))?.value).toMatchObject({
-      principal: TEST_PRINCIPAL,
-      reason: "fresh",
-    });
+    expect(await db.meta.get(retryKey)).toBeDefined();
   } finally {
     await db.meta.delete(retryKey);
   }
