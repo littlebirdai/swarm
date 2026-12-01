@@ -65,6 +65,39 @@ test("v113 pending locks survive an aborted upgrade and migrate exactly on retry
   }
 });
 
+test("opening a v116 cache resets unpacked outbox rows and the cached optimistic state", async () => {
+  const indexedDB = new IDBFactory();
+  const legacy = new Dexie(db.name, { indexedDB, IDBKeyRange });
+  legacy.version(116).stores({ ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES });
+  const key = "sessions:old:title";
+  try {
+    await legacy.table("dispatchOutbox").put({
+      id: "old",
+      action: "renameSession",
+      accountId: TEST_PRINCIPAL,
+      locks: [{ key, storeKey: "sessions", recordId: "old", field: "title" }],
+    });
+    await legacy.table("pendingEntries").put({ key, value: { type: "field" } });
+    await legacy
+      .table("sessions")
+      .put({ _id: "old", title: "Optimistic edit" });
+    await legacy
+      .table("meta")
+      .put({ key: "cacheOwner", value: { principal: TEST_PRINCIPAL } });
+    legacy.close();
+
+    await _reopenForTests({ indexedDB, IDBKeyRange });
+    expect(db.verno).toBe(117);
+    expect(await db.dispatchOutbox.count()).toBe(0);
+    expect(await db.pendingEntries.count()).toBe(0);
+    expect(await db.table("sessions").count()).toBe(0);
+    expect(await db.meta.get("cacheOwner")).toBeUndefined();
+  } finally {
+    legacy.close();
+    db.close();
+  }
+});
+
 test("a second account purges pending locks left by a stale window after sign-out", async () => {
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   try {

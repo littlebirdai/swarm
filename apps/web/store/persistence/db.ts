@@ -46,10 +46,17 @@ class CacheDB extends Dexie {
 
   constructor() {
     super("codecast-store");
+    const tables = { ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES };
     this.version(CACHE_SCHEMA_VERSION)
-      .stores({ ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES })
+      .stores(tables)
       // Keep this callback on the current version for users who skip releases.
       .upgrade(async (tx) => {
+        if (await tx.table("dispatchOutbox").count()) {
+          await Promise.all(
+            Object.keys(tables).map((name) => tx.table(name).clear()),
+          );
+          return;
+        }
         await conversationsToRows(tx);
         const meta = tx.table("meta");
         const pending = await meta.get("pending");

@@ -15,14 +15,15 @@ type PackedLock = [
 ];
 
 export type OutboxRow = Omit<OutboxEntry, "locks"> & {
-  locks?: Array<ActionFieldLock | PackedLock>;
+  locks?: PackedLock[];
 };
 
 export function encodeOutboxRow(entry: OutboxEntry): OutboxRow {
-  if (!entry.locks?.length) return entry;
+  const { locks, ...row } = entry;
+  if (!locks) return row;
   return {
-    ...entry,
-    locks: entry.locks.map(
+    ...row,
+    locks: locks.map(
       ({
         key,
         storeKey,
@@ -61,7 +62,6 @@ export function decodeOutboxRow(row: OutboxRow): OutboxEntry {
   return {
     ...entry,
     locks: locks.map((stored) => {
-      if (!Array.isArray(stored)) return stored;
       const [
         key,
         storeKey,
