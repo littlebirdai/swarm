@@ -10,6 +10,8 @@
   },
   "exports": {
     "./authoring.d.ts": "./src/authoring.d.ts",
+    "./ext-collections": "./src/ext-collections.ts",
+    "./ext-grants": "./src/ext-grants.ts",
     "./inspect": "./src/inspect.ts",
     "./localSdk": "./src/localSdk.ts",
     "./mods": "./src/mods.ts",

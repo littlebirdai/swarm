@@ -37,6 +37,7 @@ import { approvalRunTables } from "./schema/approval-run.tables";
 import { edgePromptAnswerTables } from "./schema/edge-prompt-answers.tables";
 import { edgeTranscriptReceiptTables } from "./schema/edge-transcript-receipts.tables";
 import { dataDeletionTables } from "./dataDeletionsSchema";
+import { extTables } from "./extSchema";
 import {
   accountTables,
   accountAuthTables,
@@ -227,6 +228,7 @@ export default defineSchema(
     ...scheduleTables,
     ...projectTables,
     ...modTables,
+    ...extTables,
     ...planTables,
     ...taskTables,
     ...signalTables,

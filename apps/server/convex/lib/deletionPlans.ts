@@ -153,6 +153,7 @@ function plans() {
     under("chat_session_rooms", "by_conversation_channel", "conversation_id"),
     under("authority_events", "by_conversation_created", "conversation_id"),
     under("mcp_broker_calls", "by_conversation_created", "conversation_id"),
+    under("ext_rows", "by_conversation", "conversation_id"),
     // Pages published from the session carry its content.
     {
       ...artifactBase,
@@ -401,6 +402,8 @@ function plans() {
     byTeam("user_sends", "by_team_timestamp"),
     byTeam("mods", "by_team_id", { children: modRows }),
     byWorkspace("mod_objects", "by_workspace_updated"),
+    byWorkspace("ext_grants", "by_workspace_state"),
+    byWorkspace("ext_rows", "by_workspace_updated"),
     byTeam("agent_definitions", "by_team_id"),
     byWorkspace("agent_definitions", "by_workspace"),
     byTeam("agent_chains", "by_team_id"),

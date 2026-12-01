@@ -113,6 +113,7 @@ export const counterAndSyncLogTables = {
       v.literal("docs"),
       v.literal("plans"),
       v.literal("projects"),
+      v.literal("ext_rows"),
       v.literal("chat_messages"),
       v.literal("chat_reactions"),
       // Scope membership lifecycle: entity_id is the team id, op is

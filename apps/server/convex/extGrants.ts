@@ -1,0 +1,316 @@
+import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { mutation, query } from "./functions";
+import { heldKeysFor, parseWorkspaceKey } from "./lib/accessKeys";
+import { recordAuthorityEvent } from "./lib/authorityEvents";
+import {
+  transitionExtGrant,
+  type ExtGrantActor,
+  type ExtGrantEvent,
+} from "@codecast/mods/ext-grants";
+import { validateExtCollections } from "@codecast/mods/ext-collections";
+import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
+import type { Doc, Id } from "./_generated/dataModel";
+
+const EXTENSION_ID_RE = /^[a-z0-9][a-z0-9._-]{0,79}$/;
+
+type Ctx = { db: any };
+
+async function actorFor(
+  ctx: Ctx,
+  userId: Id<"users">,
+  workspace: string,
+): Promise<ExtGrantActor> {
+  const ws = parseWorkspaceKey(workspace);
+  if (ws?.type !== "team") return { userId: String(userId) };
+  const teamId = ctx.db.normalizeId("teams", ws.teamId);
+  if (!teamId) return { userId: String(userId), teamRole: null };
+  const membership = await ctx.db
+    .query("team_memberships")
+    .withIndex("by_user_team", (q: any) =>
+      q.eq("user_id", userId).eq("team_id", teamId),
+    )
+    .first();
+  return {
+    userId: String(userId),
+    teamRole: !membership
+      ? null
+      : membership.role === "admin"
+        ? "admin"
+        : "member",
+  };
+}
+
+async function ownsMachine(
+  ctx: Ctx,
+  userId: Id<"users">,
+  machineId: string,
+): Promise<boolean> {
+  const device = await ctx.db
+    .query("devices")
+    .withIndex("by_user_device", (q: any) =>
+      q.eq("user_id", userId).eq("device_id", machineId),
+    )
+    .first();
+  return !!device;
+}
+
+function teamIdOf(ctx: Ctx, workspace: string): Id<"teams"> | undefined {
+  const ws = parseWorkspaceKey(workspace);
+  if (ws?.type !== "team") return undefined;
+  return ctx.db.normalizeId("teams", ws.teamId) ?? undefined;
+}
+
+function checkKeys(workspace: string, extensionId: string): void {
+  if (!parseWorkspaceKey(workspace))
+    throw new Error(`Unknown workspace "${workspace}"`);
+  if (!EXTENSION_ID_RE.test(extensionId))
+    throw new Error(`Invalid extension id "${extensionId}"`);
+}
+
+async function requireUser(ctx: any): Promise<Id<"users">> {
+  const userId = await getAuthUserId(ctx);
+  if (!userId) throw new Error("Not authenticated");
+  return userId;
+}
+
+type ApplyExtra = { collections?: unknown[] };
+
+async function applyGrantEvent(
+  ctx: any,
+  userId: Id<"users">,
+  workspace: string,
+  extensionId: string,
+  build: (actor: ExtGrantActor, now: number) => ExtGrantEvent,
+  extra: ApplyExtra = {},
+) {
+  checkKeys(workspace, extensionId);
+  const actor = await actorFor(ctx, userId, workspace);
+  const row = await grantRowFor(ctx, workspace, extensionId);
+  const before = grantStateOf(row, extensionId, workspace);
+  const now = Date.now();
+  const event = build(actor, now);
+  const result = transitionExtGrant(before, event);
+  if (!result.ok) throw new Error(result.message);
+  const next = result.state;
+  const team_id = teamIdOf(ctx, workspace);
+  const fields = {
+    version_range: next.versionRange,
+    state: next.phase,
+    capabilities: next.capabilities,
+    requested_capabilities: next.requestedCapabilities,
+    requested_by: next.requestedBy
+      ? (next.requestedBy as Id<"users">)
+      : undefined,
+    granted_by: next.grantedBy ? (next.grantedBy as Id<"users">) : undefined,
+    machine_id: next.machineId,
+    granted_by_machine_owner: next.grantedByMachineOwner,
+    updated_at: now,
+    revoked_at: next.phase === "revoked" ? now : undefined,
+    ...(extra.collections ? { collections: extra.collections } : {}),
+    ...(next.phase === "uninstalled" ? { collections: [] } : {}),
+  };
+  let id: Id<"ext_grants">;
+  if (row) {
+    id = row._id;
+    await ctx.db.patch(row._id, fields);
+  } else {
+    id = await ctx.db.insert("ext_grants", {
+      extension_id: extensionId,
+      workspace,
+      ...(team_id ? { team_id } : {}),
+      user_id: userId,
+      collections: [],
+      created_at: now,
+      ...Object.fromEntries(
+        Object.entries(fields).filter(([, value]) => value !== undefined),
+      ),
+    });
+  }
+  await recordAuthorityEvent(ctx, {
+    kind:
+      event.type === "request_install"
+        ? "ext_grant_requested"
+        : next.phase === "revoked" || next.phase === "uninstalled"
+          ? "ext_grant_revoked"
+          : "ext_grant_changed",
+    actor_user_id: userId,
+    ...(team_id ? { team_id } : {}),
+    role_id: extensionId,
+    detail: {
+      before: {
+        state: before.phase,
+        capabilities: before.capabilities,
+        machine_id: before.machineId,
+      },
+      after: {
+        event: event.type,
+        state: next.phase,
+        capabilities: next.capabilities,
+        machine_id: next.machineId,
+        version_range: next.versionRange,
+      },
+    },
+  });
+  return { id, state: next.phase, capabilities: next.capabilities };
+}
+
+const target = { workspace: v.string(), extension_id: v.string() };
+
+export const requestInstall = mutation({
+  args: {
+    ...target,
+    version_range: v.string(),
+    capabilities: v.array(v.string()),
+    collections: v.optional(v.array(v.any())),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx);
+    const collections = validateExtCollections(args.collections ?? []);
+    if (!collections.ok) throw new Error(collections.errors.join("; "));
+    return applyGrantEvent(
+      ctx,
+      userId,
+      args.workspace,
+      args.extension_id,
+      (actor, now) => ({
+        type: "request_install",
+        actor,
+        versionRange: args.version_range,
+        capabilities: args.capabilities,
+        now,
+      }),
+      { collections: collections.collections },
+    );
+  },
+});
+
+async function machineFacts(
+  ctx: any,
+  userId: Id<"users">,
+  machineId: string | undefined,
+) {
+  if (machineId === undefined) return {};
+  return {
+    machineId,
+    grantedByMachineOwner: await ownsMachine(ctx, userId, machineId),
+  };
+}
+
+export const approveGrant = mutation({
+  args: {
+    ...target,
+    capabilities: v.optional(v.array(v.string())),
+    machine_id: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx);
+    const machine = await machineFacts(ctx, userId, args.machine_id);
+    return applyGrantEvent(
+      ctx,
+      userId,
+      args.workspace,
+      args.extension_id,
+      (actor, now) => ({
+        type: "approve_grant",
+        actor,
+        ...(args.capabilities ? { capabilities: args.capabilities } : {}),
+        ...machine,
+        now,
+      }),
+    );
+  },
+});
+
+export const updateGrantCapabilities = mutation({
+  args: {
+    ...target,
+    capabilities: v.array(v.string()),
+    machine_id: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx);
+    const row = await grantRowFor(ctx, args.workspace, args.extension_id);
+    const machineId = args.machine_id ?? row?.machine_id;
+    const machine = await machineFacts(ctx, userId, machineId);
+    return applyGrantEvent(
+      ctx,
+      userId,
+      args.workspace,
+      args.extension_id,
+      (actor, now) => ({
+        type: "update_capabilities",
+        actor,
+        capabilities: args.capabilities,
+        ...machine,
+        now,
+      }),
+    );
+  },
+});
+
+function simpleMove(type: "suspend" | "resume" | "revoke" | "uninstall") {
+  return mutation({
+    args: target,
+    handler: async (ctx, args) => {
+      const userId = await requireUser(ctx);
+      return applyGrantEvent(
+        ctx,
+        userId,
+        args.workspace,
+        args.extension_id,
+        (actor, now) => ({ type, actor, now }),
+      );
+    },
+  });
+}
+
+export const suspendGrant = simpleMove("suspend");
+export const resumeGrant = simpleMove("resume");
+export const revokeGrant = simpleMove("revoke");
+export const uninstallGrant = simpleMove("uninstall");
+
+function publicGrant(row: Doc<"ext_grants">) {
+  return {
+    extension_id: row.extension_id,
+    version_range: row.version_range,
+    workspace: row.workspace,
+    state: row.state,
+    capabilities: row.capabilities,
+    requested_capabilities: row.requested_capabilities,
+    collections: row.collections,
+    granted_by: row.granted_by,
+    machine_id: row.machine_id,
+    updated_at: row.updated_at,
+    revoked_at: row.revoked_at,
+  };
+}
+
+async function mayRead(ctx: Ctx, userId: Id<"users">, workspace: string) {
+  return (await heldKeysFor(ctx, userId)).has(workspace);
+}
+
+export const getGrant = query({
+  args: target,
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId || !(await mayRead(ctx, userId, args.workspace))) return null;
+    const row = await grantRowFor(ctx, args.workspace, args.extension_id);
+    return row ? publicGrant(row) : null;
+  },
+});
+
+export const listWorkspaceGrants = query({
+  args: { workspace: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId || !(await mayRead(ctx, userId, args.workspace))) return [];
+    const rows = await ctx.db
+      .query("ext_grants")
+      .withIndex("by_workspace_extension", (q) =>
+        q.eq("workspace", args.workspace),
+      )
+      .take(200);
+    return rows.map(publicGrant);
+  },
+});
