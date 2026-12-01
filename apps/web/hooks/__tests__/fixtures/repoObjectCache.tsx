@@ -6,6 +6,11 @@ import { ConvexProvider } from "convex/react";
 import { getFunctionName } from "convex/server";
 import { JSDOM } from "jsdom";
 import { replaceGlobals } from "../../../test-helpers/globals";
+import { installBrowserSqliteWorker } from "../../../store/persistence/sqlite/__tests__/browser-worker-globals";
+import {
+  removeTempDirs,
+  tempDir,
+} from "../../../store/persistence/sqlite/__tests__/client-harness";
 
 const dom = new JSDOM("<!doctype html><div id='root'></div>", {
   url: "http://localhost/",
@@ -18,8 +23,8 @@ const restore = replaceGlobals({
   localStorage: dom.window.localStorage,
   IS_REACT_ACT_ENVIRONMENT: true,
 });
-const { stampCacheOwner } =
-  await import("../../../store/__tests__/fixtures/signedInPrincipal");
+const sqlite = installBrowserSqliteWorker(tempDir("repo-object-cache-"));
+await import("../../../store/__tests__/fixtures/signedInPrincipal");
 const { useInboxStore } = await import("../../../store/inboxStore");
 const { flushSyncPublishes } = await import("../../../store/syncTransaction");
 const { usePullRequest } = await import("../../useSyncTimeline");
@@ -35,8 +40,11 @@ for (
 )
   await new Promise((resolve) => setTimeout(resolve, 1));
 expect(useInboxStore.getState().clientStateInitialized).toBe(true);
-await stampCacheOwner();
 cache.setHydrating(false);
+const readCache = async (keys: string[]) => {
+  await cache.flushPersistence();
+  return cache.loadCache(keys);
+};
 const store = () => useInboxStore.getState();
 store()._setIDBWrite(cache.writePatchesToIDB);
 const container = dom.window.document.getElementById("root")!;
@@ -144,8 +152,12 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
 });
-afterAll(() => {
+afterAll(async () => {
   store()._setIDBWrite(() => {});
+  await cache.flushPersistence();
+  for (const database of sqlite.databases) database.close();
+  sqlite.restore();
+  removeTempDirs();
   dom.window.close();
   restore();
 });
@@ -172,7 +184,7 @@ test("a PR preview feeds the page and persists the row without its files", async
   expect(store().pullRequests.pr1.title).toBe(pr.title);
   expect(store().pullRequests.pr1.files).toBeUndefined();
   expect((store() as any).pullRequestDetails.pr1).toBeUndefined();
-  const disk = await cache.loadCache(["pullRequests"]);
+  const disk = await readCache(["pullRequests"]);
   expect(disk?.pullRequests.pr1.title).toBe(pr.title);
   expect(disk?.pullRequests.pr1.files).toBeUndefined();
   await sync("pullRequests", [{ ...pr, _id: "pr2", number: 3592 }]);
@@ -195,7 +207,7 @@ test("opening a card's diff reads the pull request's files into its detail and p
   expect(container.textContent).not.toContain("No file changes synced yet");
   expect((store() as any).pullRequestDetails[prId].files).toEqual(full.files);
   expect(store().pullRequests[prId].files).toBeUndefined();
-  const disk = await cache.loadCache(["pullRequestDetails"]);
+  const disk = await readCache(["pullRequestDetails"]);
   expect(disk?.pullRequestDetails[prId].files).toEqual(full.files);
 });
 
@@ -203,7 +215,7 @@ test("commit previews persist and keep receiving store updates offline", async (
   responses.set("commits:webGet", commit);
   await render(<Reference type="commit" />);
   expect(container.textContent).toContain(commit.message);
-  expect((await cache.loadCache(["commits"]))?.commits.commit1.message).toBe(
+  expect((await readCache(["commits"]))?.commits.commit1.message).toBe(
     commit.message,
   );
   responses.clear();
@@ -217,7 +229,7 @@ test("commit previews persist and keep receiving store updates offline", async (
 test("a visited PR restores from disk and renders with no network response", async () => {
   responses.set("pull_requests:webGet", pr);
   await render(<Reference />);
-  const disk = await cache.loadCache(["pullRequests"]);
+  const disk = await readCache(["pullRequests"]);
   expect(disk?.pullRequests.pr1).toBeDefined();
   await act(async () => root.unmount());
   responses.clear();
