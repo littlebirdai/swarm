@@ -23,6 +23,11 @@ import {
   codexSafeCommand,
   type ApprovalWorkspace,
 } from "./approval-request";
+import {
+  endRefusalEscalation,
+  escalatedPreTool,
+  escalateRefusal,
+} from "./claude-refusal-escalation";
 
 type Input = FunctionArgs<typeof api.approvalDecisions.decide>;
 type Decision = FunctionReturnType<typeof api.approvalDecisions.decide>;
@@ -641,9 +646,11 @@ export async function unfencedClaudeHook(
 ) {
   const event = hook.hook_event_name;
   if (event === "SessionEnd") {
+    endRefusalEscalation(run);
     await run.end();
     return {};
   }
+  if (event === "PermissionDenied") return escalateRefusal(run, hook);
 
   const isElicitation = event === "Elicitation";
   if (!isElicitation && event !== "PreToolUse" && event !== "PermissionRequest")
@@ -708,7 +715,8 @@ export async function unfencedClaudeHook(
   });
 
   if (event === "PreToolUse") {
-    if (decision.outcome === "defer") return {};
+    const escalation = escalatedPreTool(run, hook);
+    if (decision.outcome === "defer") return escalation;
     return {
       hookSpecificOutput: {
         hookEventName: event,

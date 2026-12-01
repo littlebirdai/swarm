@@ -71,6 +71,7 @@ export function claudeTerminalApprovalSettings(
     preCheck: string;
     permission: string;
     elicitation: string;
+    refused: string;
     end: string;
   },
 ) {
@@ -104,6 +105,7 @@ export function claudeTerminalApprovalSettings(
   });
   hooks.PermissionRequest = [status, group(hook.permission, 86_400)];
   hooks.Elicitation = [group(hook.elicitation, 86_400)];
+  hooks.PermissionDenied = [group(hook.refused, 60)];
   hooks.SessionEnd = [...hooks.SessionEnd!, group(hook.end, 60)];
   return {
     ...codecast,

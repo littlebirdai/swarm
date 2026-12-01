@@ -67,6 +67,15 @@ export function sdkApprovalHooks(
           ],
         },
       ],
+      PermissionDenied: [
+        {
+          matcher: "*",
+          hooks: [
+            async (input, _id, { signal }) =>
+              (await callHook(spec, "PermissionDenied", input, signal)) ?? {},
+          ],
+        },
+      ],
       SessionEnd: [
         {
           hooks: [
