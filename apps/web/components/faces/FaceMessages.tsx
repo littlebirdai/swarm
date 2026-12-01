@@ -1,3 +1,4 @@
+import { useChatScopeViewTarget } from "../../hooks/use-scope-view-target";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { ArrowUpRight, CornerDownRight } from "lucide-react";
@@ -59,10 +60,14 @@ function SyncPlace({
   channelId: string;
   threadRootId?: string;
 }) {
-  useChannelMessagesSync(
+  const feed = useChannelMessagesSync(
     !threadRootId && isConvexId(channelId) ? channelId : undefined,
   );
-  useThreadSync(threadRootId);
+  const thread = useThreadSync(threadRootId);
+  useChatScopeViewTarget(
+    channelId,
+    threadRootId ? !thread.unavailable : !feed.unavailable,
+  );
   return null;
 }
 
@@ -171,7 +176,10 @@ export function FaceMessages({
   const openChat = useOpenChatPath();
   const viewerId = useInboxStore((s: any) => String(s.currentUser?._id ?? ""));
   const dmId = useDmChannelId(memberId);
-  useChannelMessagesSync(dmId && isConvexId(dmId) ? dmId : undefined);
+  const dmFeed = useChannelMessagesSync(
+    dmId && isConvexId(dmId) ? dmId : undefined,
+  );
+  useChatScopeViewTarget(dmId, !dmFeed.unavailable);
   const channels = useInboxStore(
     (s: any) => s.chatChannels as Record<string, { kind?: string }>,
   );

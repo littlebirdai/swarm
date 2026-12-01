@@ -35,6 +35,7 @@
 // own toasts is the exact failure this file's read rule exists to prevent.
 
 import { useCallsAvailable, useTeamFeature } from "../../lib/teamFeatures";
+import { useChatScopeViewTarget } from "../../hooks/use-scope-view-target";
 import { TeamFeatureOff } from "../../components/TeamFeatureOff";
 import {
   useCallback,
@@ -254,6 +255,10 @@ export default function ChatPage({
 
   // ── Data ──────────────────────────────────────────────────────────────────
   const feed = useChannelMessagesSync(activeChannelId);
+  useChatScopeViewTarget(
+    activeChannelId,
+    (chatOn || community) && !isGuest && !feed.unavailable,
+  );
   // Only the rows the feed has paged to without a gap: a cached row from an
   // earlier visit or a line imported behind the pages waits until paging
   // reaches it, instead of rendering as a hole in the room.

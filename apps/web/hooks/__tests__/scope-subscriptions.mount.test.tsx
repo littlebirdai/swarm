@@ -424,6 +424,7 @@ test("grace expires on a visible window after 60 s and handles follower views", 
         syncRole: "host",
         clientStateInitialized: true,
         scopeSubscriptions: initialScopeSubscriptionState(),
+        teams: [{ _id: "team1" }] as any,
         projects: {
           "p-view": {
             _id: "p-view",
@@ -496,7 +497,7 @@ test("grace expires on a visible window after 60 s and handles follower views", 
   const lastHeadArgs = backend.queryRequests
     .filter(({ name }) => name === getFunctionName(api.syncLog.getHeads))
     .at(-1)?.args as { scopes?: string[] } | undefined;
-  expect(lastHeadArgs?.scopes).toEqual(["user:viewer"]);
+  expect(lastHeadArgs?.scopes).toEqual(["user:viewer", "dir:team1"]);
 
   const hostMsgs: ReplicationMessage[] = [];
   let listener: ((m: ReplicationMessage) => void) | null = null;

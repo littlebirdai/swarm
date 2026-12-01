@@ -17,6 +17,8 @@ import { Mono, uiFace } from "@/constants/fonts";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useSyncDocDetail } from "@codecast/web/hooks/use-sync-docs";
+import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
+import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
 import { isConvexId } from "@codecast/web/store/inboxStore";
 import { DOC_TYPE_CONFIG } from "@/components/DocItem";
@@ -29,6 +31,7 @@ export default function DocDetailScreen() {
   const Theme = useTheme();
   const textSize = useTextSize();
   const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
+  const removed = useFocusedOpenScopeRow("doc", id, share);
   const router = useRouter();
   // The one row, not the collection: a whole-collection subscription would
   // repaint this page on every doc sync across the workspace.
@@ -58,6 +61,7 @@ export default function DocDetailScreen() {
     ? sharedDoc !== undefined
     : !docsLoading && liveDetail !== undefined;
 
+  if (removed) return <RemovedScopeRow entry={removed} kind="doc" />;
   if (!doc) {
     return (
       <>

@@ -5,7 +5,6 @@ import {
   extractScopeCandidates,
   initialScopeSubscriptionState,
 } from "../scope-subscriptions";
-import { holdScopeViewTarget } from "../scope-view-targets";
 import { scopeInputsSig } from "../../hooks/use-scope-subscriptions";
 
 const cid = (label: string) =>
@@ -114,16 +113,5 @@ describe("view target owners", () => {
     expect(owners).toContain("bottom");
     expect(owners).not.toContain("pushed-0");
     expect(owners.length).toBe(16);
-  });
-
-  test("a held target lasts until its release", () => {
-    const release = holdScopeViewTarget("focused", "project", P);
-    expect(useInboxStore.getState().scopeViewTargets.focused).toEqual([
-      { kind: "project", id: P },
-    ]);
-    release();
-    expect(useInboxStore.getState().scopeViewTargets).toEqual({});
-    expect(holdScopeViewTarget("none", "project", undefined)).toBeFunction();
-    expect(useInboxStore.getState().scopeViewTargets).toEqual({});
   });
 });

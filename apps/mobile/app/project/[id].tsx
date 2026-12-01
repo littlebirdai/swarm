@@ -13,6 +13,8 @@ import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { type ProjectItem } from "@codecast/web/store/slices/plans-projects-slice";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
+import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import {
   useInitiatives,
   useSyncInitiatives,
@@ -52,7 +54,8 @@ import {
 export default function ProjectScreen() {
   const Theme = useTheme();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
+  const removed = useFocusedOpenScopeRow("project", id, share);
   const now = useCoarseNow(60_000);
   useSyncInitiatives();
   const loading = useFeedLoading("projects");
@@ -66,6 +69,7 @@ export default function ProjectScreen() {
         ))
       : undefined,
   );
+  if (removed) return <RemovedScopeRow entry={removed} kind="project" />;
   if (!project)
     return <ObjectMissing what="Project" id={id} loading={loading} />;
   return (

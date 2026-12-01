@@ -21,12 +21,17 @@ import {
 
 const CHANNEL = fixtureId("chatgeneral");
 
-const { mountPage } = installDom(`https://app.test/chat/${CHANNEL}`);
-const backend = await installMissingBackend();
+const { mountPage, mountSurface } = installDom(
+  `https://app.test/chat/${CHANNEL}`,
+);
+const answers: Record<string, unknown> = {};
+const backend = await installMissingBackend({ answers });
 await seedViewer();
 
 const { useInboxStore } = await import("../../store/inboxStore");
 const { default: ChatPage } = await import("../../app/chat/page");
+const { TeamFeatureOverride } = await import("../../lib/teamFeatures");
+const { MemoryRouter, Route, Routes } = await import("react-router");
 
 const now = Date.now();
 const store = useInboxStore.getState();
@@ -95,5 +100,50 @@ test("standalone community chat uses its own page wrapper", async () => {
     }
   } finally {
     window.history.replaceState(null, "", originalPath);
+  }
+}, 120_000);
+
+test("the chat view releases its channel target when chat is disabled or the feed is unavailable", async () => {
+  const page = (chat: boolean) =>
+    mountSurface(
+      <MemoryRouter initialEntries={[`/chat/${CHANNEL}`]}>
+        <TeamFeatureOverride.Provider value={{ chat }}>
+          <Routes>
+            <Route path="/chat/:channelId" element={<ChatPage />} />
+          </Routes>
+        </TeamFeatureOverride.Provider>
+      </MemoryRouter>,
+    );
+  const targets = () =>
+    Object.values(useInboxStore.getState().scopeViewTargets);
+  for (const [chat, unavailable] of [
+    [true, false],
+    [false, false],
+    [true, true],
+  ] as const) {
+    if (unavailable) answers["chat:listMessages"] = { unavailable: true };
+    let pinned = false;
+    const unsubscribe = useInboxStore.subscribe(() => {
+      if (targets().some((set) => set.some(({ id }) => id === CHANNEL)))
+        pinned = true;
+    });
+    try {
+      const mounted = await page(chat);
+      try {
+        expect(describeFailures(mounted)).toBe("");
+        if (unavailable)
+          await mounted.waitFor(() =>
+            mounted.text().includes("This channel isn't available"),
+          );
+        expect(pinned, `chat=${chat}, unavailable=${unavailable}`).toBe(
+          chat && !unavailable,
+        );
+      } finally {
+        await mounted.unmount();
+      }
+    } finally {
+      unsubscribe();
+      delete answers["chat:listMessages"];
+    }
   }
 }, 120_000);
