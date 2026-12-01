@@ -35,7 +35,6 @@ type Intent =
         | "revive"
         | "unpark"
         | "promotion"
-        | "validate"
         | "claim"
         | "report"
         | "place"
@@ -322,7 +321,7 @@ export async function admitLiveOnDevice(
     if (!registered) noDevice("The session's device was removed");
   }
   const next = { ...fresh, ...patch, owner_device_id: device };
-  if (intent.kind !== "place" && intent.kind !== "validate") {
+  if (intent.kind !== "place") {
     if (intent.kind !== "move" && !isCounted(fresh) && isCounted(next)) {
       assertTreeRoom(root, descendants, 1);
     }

@@ -641,7 +641,7 @@ export async function enqueuePendingMessage(
     (fields.hold ||
       (fields.defer && !conversation.standing_role_id) ||
       isWorkflowRunLog(conversation));
-  if (!fields.queue && !held) {
+  if (!fields.queue && !held && !fields.observed_turn) {
     held = await shouldHoldRefusedSessionSend(ctx, conversation, fields);
   }
   const admission =

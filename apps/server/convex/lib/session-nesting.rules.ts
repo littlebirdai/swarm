@@ -361,17 +361,16 @@ export async function assertMachineRoom(
   const limit =
     machineLiveLimitFromMemory(resources?.snapshot?.sample?.memoryTotal) ??
     MIN_MACHINE_LIVE_LIMIT;
-  const rows = await ctx.db
+  const deviceRows = ctx.db
     .query("conversations")
-    .withIndex("by_live_device", (q) => q.eq("live_device_id", device))
-    .collect();
-  const occupied = rows.filter(
-    (row) =>
-      row._id !== exclude && (!promoting || row.subagent_slot !== "queued"),
-  ).length;
-  if (occupied >= limit) {
+    .withIndex("by_live_device", (q) => q.eq("live_device_id", device));
+  const activeRows = promoting
+    ? deviceRows.filter((q) => q.neq(q.field("subagent_slot"), "queued"))
+    : deviceRows;
+  const rows = await activeRows.take(limit + Number(exclude !== undefined));
+  if (rows.filter((row) => row._id !== exclude).length >= limit) {
     throw new Error(
-      `${SESSION_NESTING_MACHINE_LIMIT}: Machine already has ${occupied} live agents (limit ${limit})`,
+      `${SESSION_NESTING_MACHINE_LIMIT}: Machine has reached its limit of ${limit} live agents`,
     );
   }
 }

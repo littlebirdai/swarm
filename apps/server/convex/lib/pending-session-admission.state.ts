@@ -53,35 +53,33 @@ export async function shouldHoldRefusedSessionSend(
   conversation: Doc<"conversations">,
   fields: { human?: boolean; origin?: string; from_conversation_id?: string },
 ) {
-  if (conversation.cloud_placement !== "pending") {
-    const nested = isNestingChild(conversation);
-    const wakingTree =
-      !isCounted(conversation) &&
-      (nested ||
-        conversation.execution_protocol_state === "fenced" ||
-        (await countedTreeRows(ctx.db, conversation._id)).length > 0);
-    if (nested || wakingTree) {
-      try {
-        await admitLiveOnDevice(ctx, conversation, {
-          kind: wakingTree ? "revive" : "validate",
-          checkOnly: !wakingTree,
-          patch: wakingTree
-            ? {
-                status: "active",
-                inbox_killed_at: undefined,
-                inbox_dismissed_at: undefined,
-              }
-            : undefined,
-        });
-      } catch (error) {
-        if (
-          !isAdmissionRefusal(error) ||
-          (fields.human && !fields.origin && !fields.from_conversation_id)
-        )
-          throw error;
-        return true;
-      }
-    }
+  if (
+    conversation.cloud_placement === "pending" ||
+    (isCounted(conversation) && !conversation.execution_stopped)
+  )
+    return false;
+  if (
+    !isNestingChild(conversation) &&
+    conversation.execution_protocol_state !== "fenced" &&
+    (await countedTreeRows(ctx.db, conversation._id)).length === 0
+  )
+    return false;
+  try {
+    await admitLiveOnDevice(ctx, conversation, {
+      kind: "revive",
+      patch: {
+        status: "active",
+        inbox_killed_at: undefined,
+        inbox_dismissed_at: undefined,
+      },
+    });
+  } catch (error) {
+    if (
+      !isAdmissionRefusal(error) ||
+      (fields.human && !fields.origin && !fields.from_conversation_id)
+    )
+      throw error;
+    return true;
   }
   return false;
 }
