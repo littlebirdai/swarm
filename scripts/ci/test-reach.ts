@@ -19,7 +19,7 @@
 // per area, and its crossing tests.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import {
   readWorkspaces,
   workspaceDirectories,
@@ -70,9 +70,9 @@ const SKIP_DIRS = new Set([
   "coverage",
   "out",
 ]);
-const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
+export const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
 const TEST_FILE = /\.test\.(ts|tsx|js|jsx|mjs|cjs)$/;
-const READS_DISK =
+export const READS_DISK =
   /\b(readFileSync|readdirSync|readFile|readdir|existsSync|statSync|Bun\.file|Bun\.Glob|new Glob|globSync|scanSync)\b/;
 
 export function testFiles(dir: string, out: string[] = []): string[] {
@@ -99,7 +99,7 @@ const WORKSPACE_DIRS = new Map(
 );
 const WORKSPACES = readWorkspaces(ROOT, workspacePaths);
 
-const PLATFORM_MARKER = join(ROOT, "platform", "packages");
+export const PLATFORM_MARKER = join(ROOT, "platform", "packages");
 
 /**
  * Packages whose tsconfig maps `@/*` to the package root (web, mobile). Read
@@ -113,6 +113,24 @@ const ROOT_ALIAS_PACKAGES = [...WORKSPACE_DIRS.values()].filter((dir) => {
     /"@\/\*"\s*:\s*\[\s*"\.\/\*"/.test(readFileSync(tsconfig, "utf8"))
   );
 });
+
+const PATH_ALIASES = new Map(
+  [...WORKSPACE_DIRS.values()].map((dir) => {
+    const tsconfig = join(ROOT, dir, "tsconfig.json");
+    const paths = existsSync(tsconfig)
+      ? /"paths"\s*:\s*\{([^}]*)\}/.exec(readFileSync(tsconfig, "utf8"))?.[1]
+      : undefined;
+    const aliases = [...(paths ?? "").matchAll(/"([^"]+)"\s*:/g)]
+      .map((match) => match[1].replace(/\/\*$/, ""))
+      .filter((alias) => alias !== "@");
+    return [dir, aliases] as const;
+  }),
+);
+
+function pathAliasesOf(fromFile: string): string[] {
+  const workspace = relative(ROOT, fromFile).split("/").slice(0, 2).join("/");
+  return PATH_ALIASES.get(workspace) ?? [];
+}
 
 function resolveFile(spec: string, fromDir: string): string | null {
   try {
@@ -143,9 +161,32 @@ export function resolveImport(spec: string, fromFile: string): string | null {
       return resolveFile(join(dir, spec.slice(2)), dir);
     }
   }
+  if (
+    !spec.startsWith(".") &&
+    !spec.startsWith("/") &&
+    !pathAliasesOf(fromFile).some(
+      (alias) => spec === alias || spec.startsWith(`${alias}/`),
+    )
+  )
+    return null;
   const resolved = resolveFile(spec, dirname(fromFile));
   if (!resolved || resolved.includes("/node_modules/")) return null;
   return resolved;
+}
+
+export function importedPath(spec: string, fromFile: string): string | null {
+  const workspace = workspaceImport(WORKSPACES, spec);
+  if (workspace)
+    return workspace.target ? resolve(workspace.dir, workspace.target) : null;
+  if (spec.startsWith("@/")) {
+    const workspace = relative(ROOT, fromFile).split("/").slice(0, 2).join("/");
+    return ROOT_ALIAS_PACKAGES.includes(workspace)
+      ? join(ROOT, workspace, spec.slice(2))
+      : null;
+  }
+  if (spec.startsWith(".") || spec.startsWith("/"))
+    return resolve(dirname(fromFile), spec);
+  return null;
 }
 
 const transpilers = new Map<string, Bun.Transpiler>();
@@ -165,7 +206,7 @@ function transpilerFor(file: string): Bun.Transpiler {
   return transpiler;
 }
 
-function importsOf(file: string, text: string): string[] {
+export function importsOf(file: string, text: string): string[] {
   try {
     return transpilerFor(file)
       .scanImports(text)
@@ -204,7 +245,7 @@ const ROOTED_REACH = new RegExp(
   "g",
 );
 const DOCS_REACH = /["'`/]docs\//;
-const TEST_CODE =
+export const TEST_CODE =
   /(\.test\.[a-z]+$|\/(test-helpers|__tests__|__fixtures__|fixtures)\/)/;
 
 /**

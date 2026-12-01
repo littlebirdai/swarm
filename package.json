@@ -19,6 +19,7 @@
     "typecheck": "TURBO_TELEMETRY_DISABLED=1 turbo run typecheck",
     "typecheck:packages": "tsc -p packages/tsconfig.json",
     "test": "TURBO_TELEMETRY_DISABLED=1 turbo run test",
+    "test:changed": "bun scripts/test-changed.ts",
     "postinstall": "bash patches/convex-auth-iss-fix.sh"
   },
   "devDependencies": {
