@@ -174,7 +174,7 @@ describe("fenced daemon runtime rail", () => {
     }
   });
 
-  test("startup recovery leaves unstructured work watch-only", async () => {
+  test("startup recovery drains durable work before subscribing", async () => {
     const calls: string[] = [];
     const events: string[] = [];
     const runtime = new DaemonExecutionRuntime({
@@ -185,12 +185,16 @@ describe("fenced daemon runtime rail", () => {
       journal: new InMemoryExecutionOperationJournal(),
     });
     await runtime.start();
-    expect(events).toEqual([]);
+    expect(events).toEqual(["deliver"]);
     expect(calls).toEqual([
       "mutation:startExecutionDaemonBoot",
       "mutation:registerExecutionDaemonBoot",
       "query:listExecutionWork:boot-1",
       "mutation:claimExecutionStart",
+      "mutation:claimNextDelivery",
+      "mutation:startDelivery",
+      "mutation:completeDelivery",
+      "mutation:claimNextDelivery",
       "subscribe:listExecutionWork:boot-1",
       "subscribe:sessionAdopt:listAdoptions:boot-1",
     ]);
@@ -301,6 +305,7 @@ describe("fenced daemon runtime rail", () => {
     expect(calls).toEqual([
       "claimExecutionStart",
       "activateExecutionSuccessor",
+      "claimNextDelivery",
     ]);
   });
 

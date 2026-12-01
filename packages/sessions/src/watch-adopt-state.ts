@@ -28,11 +28,15 @@ export function deriveInitialWatchAdoptState({
   executionProtocolState,
   hasOwnedBinding,
   adoptRecord,
+  closed = false,
 }: {
   executionProtocolState?: string;
   hasOwnedBinding: boolean;
   adoptRecord?: WatchAdoptRecord;
+  closed?: boolean;
 }): WatchAdoptState {
+  if (closed)
+    return { phase: "observed", adoptEpoch: adoptRecord?.adopt_epoch ?? 0 };
   const ready = executionProtocolState === "fenced" && hasOwnedBinding;
   if (!adoptRecord)
     return { phase: ready ? "owned" : "observed", adoptEpoch: 0 };

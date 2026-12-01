@@ -4,11 +4,20 @@ import type { EnsureBindingRequest } from "./types.js";
 import { WatchAdoptRunner, type Adoption } from "./watch-adopt.js";
 import { parseEnsureRequest } from "./work-feed-parser.js";
 
+function isAccepted(result: unknown) {
+  return (
+    typeof result === "object" &&
+    result !== null &&
+    "ok" in result &&
+    result.ok === true
+  );
+}
+
 export class WatchAdoptFeed {
   private readonly adoptionStarts = new Map<string, number>();
   private unsubscribe?: () => void;
   private closed = false;
-  private pending = Promise.resolve();
+  private readonly chains = new Map<string, Promise<void>>();
 
   constructor(
     private readonly options: {
@@ -57,24 +66,23 @@ export class WatchAdoptFeed {
         return options.launchOwned(request);
       },
       completeAdopt: async (adoption, epoch) => {
-        const result = await transport.executionControlMutation(
-          "sessionAdopt:completeAdopt",
-          {
-            ...argsFor(adoption),
-            binding_epoch: epoch,
-          },
-        );
-        if (
-          result &&
-          typeof result === "object" &&
-          "error" in result &&
-          (result.error === "stale_epoch" ||
-            result.error === "invalid_binding_epoch")
-        ) {
-          this.adoptionStarts.delete(adoption.conversationId);
-          await options.closeUnclaimed(adoption.conversationId, epoch);
+        let result: unknown;
+        try {
+          result = await transport.executionControlMutation(
+            "sessionAdopt:completeAdopt",
+            {
+              ...argsFor(adoption),
+              binding_epoch: epoch,
+            },
+          );
+          return result;
+        } finally {
+          if (!isAccepted(result)) {
+            if (this.adoptionStarts.get(adoption.conversationId) === epoch)
+              this.adoptionStarts.delete(adoption.conversationId);
+            await options.closeUnclaimed(adoption.conversationId, epoch);
+          }
         }
-        return result;
       },
       failAdopt: async (adoption, reason) => {
         const result = await transport.executionControlMutation(
@@ -87,8 +95,13 @@ export class WatchAdoptFeed {
         if (
           this.adoptionStarts.get(adoption.conversationId) ===
           adoption.adoptEpoch
-        )
+        ) {
           this.adoptionStarts.delete(adoption.conversationId);
+          await options.closeUnclaimed(
+            adoption.conversationId,
+            adoption.adoptEpoch,
+          );
+        }
         return result;
       },
     });
@@ -97,18 +110,21 @@ export class WatchAdoptFeed {
       scope,
       (value) => {
         if (!Array.isArray(value) || this.closed) return;
-        this.pending = this.pending.then(async () => {
-          for (const adoption of value as Adoption[]) {
-            if (this.closed) return;
-            await runner
-              .run(adoption)
-              .catch((error) =>
-                options.log(`[session-adopt] ${String(error)}`),
-              );
-          }
-        });
+        for (const adoption of value as Adoption[])
+          this.enqueue(adoption.conversationId, () => runner.run(adoption));
       },
     );
+  }
+
+  private enqueue(conversationId: string, run: () => Promise<void>): void {
+    const next = (this.chains.get(conversationId) ?? Promise.resolve())
+      .then(() => (this.closed ? undefined : run()))
+      .catch((error) => this.options.log(`[session-adopt] ${String(error)}`))
+      .finally(() => {
+        if (this.chains.get(conversationId) === next)
+          this.chains.delete(conversationId);
+      });
+    this.chains.set(conversationId, next);
   }
 
   retain(
@@ -131,6 +147,6 @@ export class WatchAdoptFeed {
   async close(): Promise<void> {
     this.closed = true;
     this.unsubscribe?.();
-    await this.pending;
+    await Promise.all(this.chains.values());
   }
 }

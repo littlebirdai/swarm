@@ -16,7 +16,10 @@ export const MOVE_SYNC_COLLECTIONS = {
     feeds: ["sessionMigrations.listBatches"],
   },
   watchAdoptOptions: {
-    sync: { isDelta: true },
+    sync: {
+      isDelta: true,
+      deepFields: ["state", "canInjectRemoteInput", "offeredOwnedAgents"],
+    },
     feeds: ["sessionAdopt.getAdoptState"],
   },
   forcedMoveOptions: {

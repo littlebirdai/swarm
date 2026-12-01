@@ -1,6 +1,9 @@
+import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import {
+  canInjectRemoteInput,
   deriveInitialWatchAdoptState,
+  type RemoteInputAdmission,
   type WatchAdoptRecord,
 } from "@codecast/sessions/watch-adopt-state";
 import type { Doc } from "../_generated/dataModel";
@@ -40,8 +43,37 @@ export async function watchAdoptAuthority(
       conversation.execution_protocol_state === "fenced"
         ? "fenced"
         : undefined,
-    hasOwnedBinding: !closed && isReadyOwnedBinding(binding),
+    hasOwnedBinding: isReadyOwnedBinding(binding),
     adoptRecord,
+    closed,
   });
   return { head, binding, state, closed };
+}
+
+type WatchAdoptAuthority = Awaited<ReturnType<typeof watchAdoptAuthority>>;
+
+export async function remoteInputAdmission(
+  ctx: DbCtx,
+  conversation: Doc<"conversations">,
+  authority?: WatchAdoptAuthority,
+): Promise<RemoteInputAdmission> {
+  if (isHostedAgentType(conversation.agent_type)) return { allowed: true };
+  const { head, state } =
+    authority ?? (await watchAdoptAuthority(ctx, conversation));
+  if (
+    conversation.watch_adopt === undefined &&
+    (head !== null || conversation.execution_protocol_state !== undefined)
+  )
+    return { allowed: true };
+  return canInjectRemoteInput(state);
+}
+
+export async function adoptionRefusesRemoteInput(
+  ctx: DbCtx,
+  conversation: Doc<"conversations">,
+) {
+  return (
+    conversation.watch_adopt !== undefined &&
+    !(await remoteInputAdmission(ctx, conversation)).allowed
+  );
 }

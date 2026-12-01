@@ -137,7 +137,21 @@ function setupBackend(
   backend.mutation(api.docSync.removePresence, null);
 }
 
-test("ConversationComposerDock mounts MessageInput, thread state panel, and fork map tray for the owner", async () => {
+function adoptState(
+  allowed: boolean,
+): FunctionReturnType<typeof api.sessionAdopt.getAdoptState> {
+  return {
+    _id: makeConversation()._id,
+    state: { phase: allowed ? "owned" : "observed", adoptEpoch: 0 },
+    canInjectRemoteInput: allowed
+      ? { allowed: true }
+      : { allowed: false, reason: "watch_only_no_inject" },
+    offeredOwnedAgents: [],
+    canDismiss: true,
+  };
+}
+
+test("ConversationComposerDock keeps the composer closed until remote input is admitted", async () => {
   const ui = await mountWeb(
     <ConversationView
       conversation={makeConversation()}
@@ -149,6 +163,33 @@ test("ConversationComposerDock mounts MessageInput, thread state panel, and fork
       authenticated: true,
       dispatch: true,
       setup: (backend, store) => setupBackend(backend, store),
+    },
+  );
+  expect(ui.container.querySelector("[data-sv-composer] textarea")).toBeNull();
+  await act(async () => {
+    ui.backend.set(api.sessionAdopt.getAdoptState, adoptState(true));
+  });
+  await act(async () => flushSyncPublishes());
+  expect(
+    ui.container.querySelector("[data-sv-composer] textarea"),
+  ).not.toBeNull();
+});
+
+test("ConversationComposerDock mounts MessageInput, thread state panel, and fork map tray for the owner", async () => {
+  const ui = await mountWeb(
+    <ConversationView
+      conversation={makeConversation()}
+      backHref="/"
+      initialDensity="full"
+      autoFocusInput={false}
+    />,
+    {
+      authenticated: true,
+      dispatch: true,
+      setup: (backend, store) => {
+        setupBackend(backend, store);
+        backend.set(api.sessionAdopt.getAdoptState, adoptState(true));
+      },
     },
   );
 
@@ -167,13 +208,7 @@ test("ConversationComposerDock mounts MessageInput, thread state panel, and fork
   });
   expect(ui.container.textContent).toContain("Fork child");
   await act(async () => {
-    ui.backend.set(api.sessionAdopt.getAdoptState, {
-      _id: makeConversation()._id,
-      state: { phase: "observed", adoptEpoch: 0 },
-      canInjectRemoteInput: { allowed: false, reason: "watch_only_no_inject" },
-      offeredOwnedAgents: [],
-      canDismiss: true,
-    });
+    ui.backend.set(api.sessionAdopt.getAdoptState, adoptState(false));
   });
   await act(async () => flushSyncPublishes());
   expect(ui.container.textContent).toContain("Watch-only");
@@ -194,7 +229,10 @@ test("ConversationComposerDock mounts NonOwnerMessageInput and external thread s
     {
       authenticated: true,
       dispatch: true,
-      setup: (backend, store) => setupBackend(backend, store, otherId),
+      setup: (backend, store) => {
+        setupBackend(backend, store, otherId);
+        backend.set(api.sessionAdopt.getAdoptState, adoptState(true));
+      },
     },
   );
 
@@ -264,6 +302,7 @@ test("ConversationComposerDock renders workflow gate banner and RunLogEndedBar",
       dispatch: true,
       setup: (backend, store) => {
         setupBackend(backend, store);
+        backend.set(api.sessionAdopt.getAdoptState, adoptState(true));
         store.syncTable("workflowRuns", [
           {
             _id: runId,

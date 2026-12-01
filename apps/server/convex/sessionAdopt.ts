@@ -7,7 +7,6 @@ import {
 } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import {
-  canInjectRemoteInput,
   transitionWatchAdopt,
   type WatchAdoptResult,
 } from "@codecast/sessions/watch-adopt-state";
@@ -33,9 +32,10 @@ import type { TargetInput } from "./lib/execution-binding.validators";
 import { runnerDeviceOf } from "./lib/runnerDevice";
 import {
   isReadyOwnedBinding,
+  remoteInputAdmission,
   watchAdoptAuthority,
 } from "./lib/watch-adopt.state";
-import { isSessionOwner } from "./sessionOwners";
+import { isConversationOwner } from "./privacy";
 
 type AdoptReadCtx = Pick<QueryCtx, "db">;
 type AdoptWriteCtx = Pick<MutationCtx, "db">;
@@ -81,17 +81,44 @@ function canRetireAdoption(
   conversation: Doc<"conversations">,
   authority: AdoptionAuthority,
 ) {
-  const binding = authority.binding;
+  const { binding, head } = authority;
   return (
-    authority.head?.protocol_state === "adopting" &&
+    head?.protocol_state === "adopting" &&
     conversation.execution_protocol_state === undefined &&
-    binding &&
-    binding.epoch === conversation.watch_adopt?.adopt_epoch &&
-    (binding.state === "requested" ||
-      binding.state === "start-failed-before-effect" ||
-      (binding.state === "stopped" &&
-        binding.pre_ready_disposition === "no-runtime-proven"))
+    (!binding || binding.epoch === head.current_epoch)
   );
+}
+
+function retiredBindingPatch(binding: Doc<"execution_bindings">, now: number) {
+  switch (binding.state) {
+    case "requested":
+      return {
+        state: "stopped" as const,
+        pre_ready_disposition: "no-runtime-proven" as const,
+        stopped_reason: "Adoption ended",
+        updated_at: now,
+      };
+    case "starting":
+    case "start-ambiguous":
+      return {
+        state: "quarantined" as const,
+        pre_ready_disposition: "runtime-quarantined" as const,
+        suspected_runtime_id:
+          binding.suspected_runtime_id ?? binding.runtime_id,
+        stopped_reason: "Adoption ended",
+        updated_at: now,
+      };
+    case "ready":
+      return {
+        state: "stopped" as const,
+        stopped_reason: "Adoption ended",
+        updated_at: now,
+      };
+    case "start-failed-before-effect":
+    case "stopped":
+    case "quarantined":
+      return null;
+  }
 }
 
 async function retireAdoption(
@@ -101,22 +128,19 @@ async function retireAdoption(
 ) {
   if (!canRetireAdoption(conversation, authority)) return;
   const { binding, head } = authority;
-  if (!binding || !head) return;
+  if (!head) return;
   const now = Date.now();
-  if (binding.state === "requested")
-    await ctx.db.patch(binding._id, {
-      state: "stopped",
-      pre_ready_disposition: "no-runtime-proven",
-      stopped_reason: "Adoption ended",
-      updated_at: now,
-    });
-  await endExecutionRun(
-    ctx,
-    conversation._id,
-    binding.epoch,
-    "Adoption ended",
-    now,
-  );
+  if (binding) {
+    const patch = retiredBindingPatch(binding, now);
+    if (patch) await ctx.db.patch(binding._id, patch);
+    await endExecutionRun(
+      ctx,
+      conversation._id,
+      binding.epoch,
+      "Adoption ended",
+      now,
+    );
+  }
   await ctx.db.delete(head._id);
 }
 
@@ -128,11 +152,15 @@ export const getAdoptState = query({
       await requireAccessibleConversation(ctx, userId, conversation_id);
     const authority = await watchAdoptAuthority(ctx, conversation);
     const { state, head, closed } = authority;
-    const isOwner = await isSessionOwner(ctx, conversation_id, userId);
+    const isOwner = await isConversationOwner(ctx, userId, conversation);
     return {
       _id: conversation_id,
       state,
-      canInjectRemoteInput: canInjectRemoteInput(state),
+      canInjectRemoteInput: await remoteInputAdmission(
+        ctx,
+        conversation,
+        authority,
+      ),
       offeredOwnedAgents:
         isOwner &&
         (!head || canRetireAdoption(conversation, authority)) &&
@@ -158,7 +186,7 @@ export async function requestAdoptAs(
 ) {
   const conversation: Doc<"conversations"> =
     await requireAccessibleConversation(ctx, userId, args.conversation_id);
-  const actorAuthorized = await isSessionOwner(ctx, conversation._id, userId);
+  const actorAuthorized = await isConversationOwner(ctx, userId, conversation);
   const authority = await watchAdoptAuthority(ctx, conversation);
   const offered =
     actorAuthorized &&
@@ -210,7 +238,7 @@ export async function dismissAdoptFailureAs(
     conversation,
     transitionWatchAdopt(state, {
       type: "dismiss_failure",
-      actorAuthorized: await isSessionOwner(ctx, conversation_id, userId),
+      actorAuthorized: await isConversationOwner(ctx, userId, conversation),
     }),
   );
 }
@@ -362,7 +390,7 @@ export const claimAdopt = mutation({
     }
     const { targetAgent, targetTransport } = transition.state;
     const owner = conversation.watch_adopt?.requested_by;
-    if (!owner || !(await isSessionOwner(ctx, conversation._id, owner)))
+    if (!owner || !(await isConversationOwner(ctx, owner, conversation)))
       return { ok: false as const, error: "adopt_owner_changed" };
     if (
       authority.closed ||
@@ -458,6 +486,15 @@ export const failAdopt = mutation({
   handler: async (ctx, args) => {
     const { conversation, authority } = await daemonAdoption(ctx, args);
     const { binding } = authority;
+    if (authority.closed && args.adopt_epoch === authority.state.adoptEpoch) {
+      await retireAdoption(ctx, conversation, authority);
+      await persistTransition(
+        ctx,
+        conversation,
+        transitionWatchAdopt(authority.state, { type: "session_closed" }),
+      );
+      return { ok: false as const, error: "session_closed" };
+    }
     const event = {
       type: "adopt_failed",
       adoptEpoch: args.adopt_epoch,

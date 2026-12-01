@@ -136,6 +136,23 @@ test("a ready owned binding and the fenced marker are both required", () => {
   ).toBe("owned");
 });
 
+for (const phase of [
+  "adopt_requested",
+  "adopting",
+  "owned",
+  "adopt_failed",
+] as const)
+  test(`a closed session derives observed from ${phase}`, () => {
+    expect(
+      deriveInitialWatchAdoptState({
+        hasOwnedBinding: true,
+        executionProtocolState: "fenced",
+        adoptRecord: { phase, adopt_epoch: 2 },
+        closed: true,
+      }),
+    ).toEqual({ phase: "observed", adoptEpoch: 2 });
+  });
+
 for (const [type, phase] of [
   ["request_adopt", "observed"],
   ["retry_adopt", "adopt_failed"],

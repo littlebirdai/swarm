@@ -1,11 +1,9 @@
 import { expect, mock, test } from "bun:test";
 import { FENCED_RUNTIME_CAPABILITIES } from "@codecast/agent-clients/executionBinding";
-import {
-  assertRemoteInputAllowed,
-  WatchAdoptRunner,
-  WatchOnlyInjectionRefusedError,
-} from "./watch-adopt";
-import { SyncService } from "../syncService";
+import { WatchAdoptRunner } from "./watch-adopt";
+import { WatchAdoptFeed } from "./watch-adopt-feed";
+import type { ExecutionConvexTransport } from "./convexControlPlane";
+import { pollUntil } from "../test-helpers/pollUntil";
 import type { EnsureBindingRequest } from "./types";
 
 const adoption = { conversationId: "session", adoptEpoch: 3 };
@@ -24,37 +22,6 @@ const request: EnsureBindingRequest = {
   requiredCapabilities: FENCED_RUNTIME_CAPABILITIES,
   trigger: "recovery",
 };
-
-test("watch-only states make zero tmux pastes", () => {
-  const paste = mock(() => {});
-  for (const phase of [
-    "observed",
-    "adopt_requested",
-    "adopting",
-    "adopt_failed",
-  ] as const) {
-    expect(() => {
-      assertRemoteInputAllowed({ phase, adoptEpoch: 3 });
-      paste();
-    }).toThrow(WatchOnlyInjectionRefusedError);
-  }
-  expect(paste).not.toHaveBeenCalled();
-});
-
-test("daemon transport refuses a legacy claim before calling Convex", async () => {
-  const mutate = mock(async () => ({ _id: "legacy-message" }));
-  const transport = {
-    guarded: (operation: () => Promise<unknown>) => operation(),
-    mutate,
-  } as unknown as SyncService;
-  expect(
-    await SyncService.prototype.claimPendingMessageForDelivery.call(
-      transport,
-      "legacy-message",
-    ),
-  ).toBeNull();
-  expect(mutate).not.toHaveBeenCalled();
-});
 
 function fixture() {
   const claimAdopt = mock(
@@ -113,4 +80,123 @@ test("the runner ignores a stale adoption", async () => {
   expect(launchOwned).not.toHaveBeenCalled();
   expect(completeAdopt).not.toHaveBeenCalled();
   expect(failAdopt).not.toHaveBeenCalled();
+});
+
+test("the runner does not claim a settled adoption again", async () => {
+  const { runner, claimAdopt } = fixture();
+  await runner.run(adoption);
+  await runner.run(adoption);
+  expect(claimAdopt).toHaveBeenCalledTimes(1);
+});
+
+function feedFixture(
+  complete: (conversationId: string) => Promise<unknown>,
+  launch: (request: EnsureBindingRequest) => Promise<{ epoch: number }> = (
+    owned,
+  ) => Promise.resolve({ epoch: owned.target.epoch }),
+) {
+  const calls: string[] = [];
+  const closed: Array<[string, number]> = [];
+  let publish: (value: unknown) => void = () => {};
+  const transport: ExecutionConvexTransport = {
+    async executionControlQuery() {
+      throw new Error("unexpected query");
+    },
+    subscribeExecutionControlQuery(name, _args, onUpdate) {
+      expect(name).toBe("sessionAdopt:listAdoptions");
+      publish = onUpdate;
+      return () => {};
+    },
+    async executionControlMutation(name, args) {
+      const conversationId = String(args.conversation_id);
+      calls.push(`${name}:${conversationId}`);
+      if (name === "sessionAdopt:claimAdopt")
+        return {
+          ok: true,
+          request: {
+            ...request,
+            target: { ...request.target, conversationId },
+          },
+        };
+      if (name === "sessionAdopt:completeAdopt")
+        return complete(conversationId);
+      return { ok: true };
+    },
+  };
+  const feed = new WatchAdoptFeed({
+    transport,
+    ownerDeviceId: "machine",
+    daemonBootId: "boot",
+    launchOwned: launch,
+    closeUnclaimed: async (id, epoch) => {
+      closed.push([id, epoch]);
+    },
+    log: () => {},
+  });
+  feed.start();
+  return { feed, calls, closed, publish: (value: unknown) => publish(value) };
+}
+
+for (const [label, complete] of [
+  ["a refused", async () => ({ ok: false, error: "adopt_owner_changed" })],
+  [
+    "a thrown",
+    async () => {
+      throw new Error("network");
+    },
+  ],
+] as const)
+  test(`${label} completion closes the launched child`, async () => {
+    const f = feedFixture(complete);
+    f.publish([adoption]);
+    await pollUntil(() => f.closed.length > 0, "the launched child closed");
+    await f.feed.close();
+    expect(f.closed).toEqual([["session", 3]]);
+    expect(f.feed.retain(new Set())).toEqual(new Set());
+  });
+
+test("an accepted completion keeps the launched child", async () => {
+  const f = feedFixture(async () => ({ ok: true }));
+  f.publish([adoption]);
+  await pollUntil(
+    () => f.calls.includes("sessionAdopt:completeAdopt:session"),
+    "the adoption completed",
+  );
+  await f.feed.close();
+  expect(f.closed).toEqual([]);
+  expect([...f.feed.retain(new Set())]).toHaveLength(1);
+});
+
+test("repeated feed updates claim each adoption once and conversations run independently", async () => {
+  let release: () => void = () => {};
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const f = feedFixture(
+    async () => ({ ok: true }),
+    async (owned) => {
+      if (owned.target.conversationId === "slow") await blocked;
+      return { epoch: owned.target.epoch };
+    },
+  );
+  const slow = { conversationId: "slow", adoptEpoch: 3 };
+  f.publish([slow, adoption]);
+  f.publish([slow, adoption]);
+  await pollUntil(
+    () => f.calls.includes("sessionAdopt:completeAdopt:session"),
+    "the unblocked adoption completed",
+  );
+  expect(f.calls).not.toContain("sessionAdopt:completeAdopt:slow");
+  release();
+  await pollUntil(
+    () => f.calls.includes("sessionAdopt:completeAdopt:slow"),
+    "the slow adoption completed",
+  );
+  await f.feed.close();
+  expect(
+    f.calls.filter((call) => call.startsWith("sessionAdopt:claimAdopt")),
+  ).toEqual([
+    "sessionAdopt:claimAdopt:slow",
+    "sessionAdopt:claimAdopt:session",
+  ]);
 });

@@ -114,7 +114,8 @@ export function claudeFixture(
         pendingWorktreeRetirements: [],
       };
     },
-    subscribeExecutionControlQuery(_name, _args, onUpdate) {
+    subscribeExecutionControlQuery(name, _args, onUpdate) {
+      if (name !== "listExecutionWork") return () => {};
       updateWork = onUpdate;
       return () => {
         if (updateWork === onUpdate) updateWork = undefined;

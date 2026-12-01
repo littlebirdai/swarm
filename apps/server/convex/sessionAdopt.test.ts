@@ -9,6 +9,7 @@ const modules = {
   "./_generated/server.ts": () => import("./_generated/server"),
   "./dispatch.ts": () => import("./dispatch"),
   "./executionBindings.ts": () => import("./executionBindings"),
+  "./pendingMessages.ts": () => import("./pendingMessages"),
   "./sessionAdopt.ts": () => import("./sessionAdopt"),
   "./syncOutbox.ts": () => import("./syncOutbox"),
 };
@@ -130,11 +131,63 @@ test("an observed session is viewable and refuses remote input", async () => {
   ).rejects.toThrow();
 });
 
-test("view access alone cannot request adoption", async () => {
+test("the session creator adopts without a session owner row", async () => {
   const f = await fixture();
   await f.t.run(({ db }) => db.delete(f.owner));
-  expect(await f.offer()).toEqual({ ok: false, error: "unauthorized" });
-  expect((await f.row())?.watch_adopt).toBeUndefined();
+  expect(await f.read()).toMatchObject({
+    offeredOwnedAgents: ["claude"],
+    canDismiss: true,
+  });
+  expect(await f.offer()).toMatchObject({
+    ok: true,
+    state: { phase: "adopt_requested", adoptEpoch: 1 },
+  });
+  expect(await f.claim(1)).toMatchObject({ ok: true });
+  expect(await f.fail(1)).toMatchObject({ ok: true });
+  expect(await f.dismiss()).toEqual({
+    ok: true,
+    state: { phase: "observed", adoptEpoch: 1 },
+  });
+});
+
+test("a teammate with read access cannot adopt or dismiss", async () => {
+  const f = await fixture();
+  await f.t.run(async ({ db }) => {
+    const team = await db.insert("teams", {
+      name: "Team",
+      invite_code: "ADOPT123",
+      created_at: 1,
+    });
+    for (const user_id of [f.user, f.other])
+      await db.insert("team_memberships", {
+        user_id,
+        team_id: team,
+        role: "member",
+        joined_at: 1,
+      });
+    await db.patch(f.conversation, { is_private: false, team_id: team });
+  });
+  const teammate = f.t.withIdentity({ subject: `${f.other}|session` });
+  expect(
+    await teammate.query(api.sessionAdopt.getAdoptState, f.conversationArgs),
+  ).toMatchObject({ offeredOwnedAgents: [], canDismiss: false });
+  expect(
+    await teammate.mutation(api.sessionAdopt.requestAdopt, {
+      ...f.conversationArgs,
+      target_agent: "claude",
+      target_transport: "sdk",
+    }),
+  ).toEqual({ ok: false, error: "unauthorized" });
+  await f.offer();
+  await f.claim(1);
+  await f.fail(1);
+  expect(
+    await teammate.mutation(
+      api.sessionAdopt.dismissAdoptFailure,
+      f.conversationArgs,
+    ),
+  ).toEqual({ ok: false, error: "unauthorized" });
+  expect((await f.row())?.watch_adopt?.phase).toBe("adopt_failed");
 });
 
 test("adoption requires an online, offered, structured channel", async () => {
@@ -285,4 +338,157 @@ test("closing an observed session invalidates its pending adoption", async () =>
   expect((await f.row())?.watch_adopt?.phase).toBe("observed");
   expect(await f.list()).toEqual([]);
   expect((await f.read()).offeredOwnedAgents).toEqual([]);
+});
+
+const startCapabilities = [
+  "single-flight-binding",
+  "delivery-permit-v1",
+  "strict-agent-routing",
+  "runtime-inspection-v1",
+  "steer-baton-v1",
+] as const;
+
+async function crashMidAdoption(
+  f: Awaited<ReturnType<typeof fixture>>,
+  stage: "starting" | "start-ambiguous" | "ready",
+) {
+  await f.offer();
+  await f.claim(1);
+  expect(
+    (
+      await f.t.mutation(api.executionBindings.claimExecutionStart, {
+        ...f.daemon,
+        epoch: 1,
+        configuration_revision: 1,
+        protocol_version: 1,
+        proposed_operation_id: "start-adoption",
+        required_capabilities: [...startCapabilities],
+      })
+    ).state,
+  ).toBe("claimed");
+  if (stage === "start-ambiguous")
+    await f.t.run(async ({ db }) => {
+      const binding = await db.query("execution_bindings").first();
+      await db.patch(binding!._id, {
+        state: "start-ambiguous",
+        suspected_runtime_id: "lost-runtime",
+      });
+    });
+  if (stage === "ready")
+    expect(
+      (
+        await f.t.mutation(api.executionBindings.publishReadyBinding, {
+          ...f.daemon,
+          epoch: 1,
+          requested_agent: "claude",
+          actual_agent: "claude",
+          transport: "sdk",
+          handle: "owned-claude-v1:checkpoint",
+          runtime_id: "owned-runtime",
+          operation_id: "start-adoption",
+          applied_configuration_revision: 1,
+          protocol_version: 1,
+          capabilities: [...startCapabilities],
+        })
+      ).accepted,
+    ).toBe(true);
+  await f.t.run(async ({ db }) => {
+    const row = await db.query("execution_daemon_boots").first();
+    await db.patch(row!._id, { daemon_boot_id: "adopt-boot-2" });
+  });
+  const restarted = { ...f.daemon, daemon_boot_id: "adopt-boot-2" };
+  expect(
+    await f.t.mutation(api.sessionAdopt.claimAdopt, {
+      ...restarted,
+      adopt_epoch: 1,
+    }),
+  ).toEqual({ ok: false, error: "adopt_boot_changed" });
+  expect(
+    await f.t.mutation(api.sessionAdopt.failAdopt, {
+      ...restarted,
+      adopt_epoch: 1,
+      reason: "Machine restarted during adoption",
+    }),
+  ).toMatchObject({ ok: true, state: { phase: "adopt_failed" } });
+  return restarted;
+}
+
+for (const [stage, retired] of [
+  ["starting", "quarantined"],
+  ["start-ambiguous", "quarantined"],
+  ["ready", "stopped"],
+] as const)
+  test(`a restart while the adopted agent is ${stage} keeps retry and dismiss`, async () => {
+    const f = await fixture();
+    const restarted = await crashMidAdoption(f, stage);
+    const heads = await f.t.run(({ db }) =>
+      db.query("conversation_execution_heads").collect(),
+    );
+    expect(heads).toEqual([]);
+    expect(
+      (await f.t.run(({ db }) => db.query("execution_bindings").first()))
+        ?.state,
+    ).toBe(retired);
+    expect(await f.read()).toMatchObject({
+      state: { phase: "adopt_failed", adoptEpoch: 1 },
+      offeredOwnedAgents: ["claude"],
+      canDismiss: true,
+    });
+    expect(await f.offer("claude", "sdk", true)).toMatchObject({
+      ok: true,
+      state: { phase: "adopt_requested", adoptEpoch: 2 },
+    });
+    expect(
+      await f.t.mutation(api.sessionAdopt.claimAdopt, {
+        ...restarted,
+        adopt_epoch: 2,
+      }),
+    ).toMatchObject({ ok: true, request: { target: { epoch: 2 } } });
+  });
+
+test("a restart mid-adoption can be dismissed back to observed", async () => {
+  const f = await fixture();
+  await crashMidAdoption(f, "starting");
+  expect(await f.dismiss()).toEqual({
+    ok: true,
+    state: { phase: "observed", adoptEpoch: 1 },
+  });
+  expect(await f.offer()).toMatchObject({
+    ok: true,
+    state: { phase: "adopt_requested", adoptEpoch: 2 },
+  });
+});
+
+test("closing a session mid-adoption shows it observed and retires the head", async () => {
+  const f = await fixture();
+  await f.offer();
+  await f.claim(1);
+  await f.t.run(({ db }) => db.patch(f.conversation, { status: "completed" }));
+  expect((await f.read()).state).toEqual({ phase: "observed", adoptEpoch: 1 });
+  expect(await f.fail(1)).toEqual({ ok: false, error: "session_closed" });
+  expect((await f.row())?.watch_adopt?.phase).toBe("observed");
+  expect(
+    await f.t.run(({ db }) =>
+      db.query("conversation_execution_heads").collect(),
+    ),
+  ).toEqual([]);
+});
+
+test("remote input is refused while an adoption is pending or failed", async () => {
+  const f = await fixture();
+  const send = () =>
+    f.viewer.mutation(api.pendingMessages.sendMessageToSession, {
+      ...f.conversationArgs,
+      content: "hello",
+      client_id: crypto.randomUUID(),
+    });
+  await f.offer();
+  await expect(send()).rejects.toThrow("WATCH_ONLY_NO_INJECT");
+  await f.claim(1);
+  await expect(send()).rejects.toThrow("WATCH_ONLY_NO_INJECT");
+  await f.fail(1);
+  await expect(send()).rejects.toThrow("WATCH_ONLY_NO_INJECT");
+  expect(
+    await f.t.run(({ db }) => db.query("pending_messages").collect()),
+  ).toEqual([]);
 });

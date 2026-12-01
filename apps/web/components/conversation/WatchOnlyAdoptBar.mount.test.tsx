@@ -76,8 +76,10 @@ test("a machine without an owned agent shows only the Watch-only badge", async (
 for (const phase of ["adopt_requested", "adopting"] as const) {
   test(`${phase} does not offer a duplicate action`, async () => {
     const ui = await mount(phase);
-    expect(ui.container.textContent).toContain("Adopting");
-    expect(button(ui.container, "Adopting…").disabled).toBe(true);
+    expect(ui.container.querySelector('[role="status"]')?.textContent).toBe(
+      "Adopting…",
+    );
+    expect(ui.container.querySelector("button")).toBeNull();
   });
 }
 

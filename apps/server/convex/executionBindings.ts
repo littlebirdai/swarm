@@ -103,6 +103,7 @@ import {
   publishStartOutcomeInDb,
   disposePreReadyBindingInDb,
 } from "./lib/execution-daemon.state";
+import { adoptionRefusesRemoteInput } from "./lib/watch-adopt.state";
 import {
   assertReadyFence,
   claimNextDeliveryInDb,
@@ -158,7 +159,7 @@ export async function allocateFencedDeliveryMetadata(
 }> {
   const head = await executionHead(ctx, conversation._id);
   const marker = conversation.execution_protocol_state;
-  if (conversation.watch_adopt && conversation.watch_adopt.phase !== "owned")
+  if (await adoptionRefusesRemoteInput(ctx, conversation))
     fail("WATCH_ONLY_NO_INJECT", "The session is watch-only");
   if (!marker && !head) return null;
   if (!head || marker !== head.protocol_state) {

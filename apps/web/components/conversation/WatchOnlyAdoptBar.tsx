@@ -64,13 +64,7 @@ export function WatchOnlyAdoptBar({
   return (
     <div className="flex items-center gap-2 px-3 py-1 text-meta">
       <span role="status" className="text-sol-text-muted">
-        {busy ? (
-          <Button type="button" variant="ghost" size="sm" disabled>
-            Adopting…
-          </Button>
-        ) : (
-          "Watch-only"
-        )}
+        {busy ? "Adopting…" : "Watch-only"}
       </span>
       {failed && !busy && (
         <span className="text-sol-red">{state.failureReason}</span>
