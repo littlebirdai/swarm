@@ -17,12 +17,12 @@ export const CHAT_SYNC_COLLECTIONS = {
   // (store/chatSlice.ts explains both).
   chatChannels: {
     writtenBy: ["chat"],
-    persistence: { kind: "collection", key: "chatChannels" },
+    persistence: { kind: "collection", key: "chatChannels", idKind: "convex" },
     hydration: { phase: "deferred" },
   },
   chatMessages: {
     writtenBy: ["chat"],
-    persistence: { kind: "collection", key: "chatMessages" },
+    persistence: { kind: "collection", key: "chatMessages", idKind: "convex" },
     hydration: { phase: "deferred" },
     // A channel (or a thread) reads off disk without scanning every message
     // the client ever cached.
@@ -46,12 +46,12 @@ export const CHAT_SYNC_COLLECTIONS = {
     },
   },
   chatReactions: {
-    persistence: { kind: "collection", key: "chatReactions" },
+    persistence: { kind: "collection", key: "chatReactions", idKind: "convex" },
     hydration: { phase: "deferred" },
     indexes: "_id, message_id",
   },
   chatReads: {
-    persistence: { kind: "collection", key: "chatReads" },
+    persistence: { kind: "collection", key: "chatReads", idKind: "convex" },
     hydration: { phase: "deferred" },
     indexes: "_id, channel_id",
   },
@@ -60,7 +60,11 @@ export const CHAT_SYNC_COLLECTIONS = {
   // payload is the COMPLETE set for the team, so a plain snapshot sync: an
   // unlinked row disappears on the next push.
   chatSlackLinks: {
-    persistence: { kind: "collection", key: "chatSlackLinks" },
+    persistence: {
+      kind: "collection",
+      key: "chatSlackLinks",
+      idKind: "convex",
+    },
     hydration: { phase: "deferred" },
     indexes: "_id, chat_channel_id, team_id",
   },
@@ -68,7 +72,11 @@ export const CHAT_SYNC_COLLECTIONS = {
   // composer offers the unmatched ones as @mention targets, the People popup
   // lists them all. The query serves the complete set, so a snapshot sync.
   chatSlackPeople: {
-    persistence: { kind: "collection", key: "chatSlackPeople" },
+    persistence: {
+      kind: "collection",
+      key: "chatSlackPeople",
+      idKind: "synthetic",
+    },
     hydration: { phase: "deferred" },
     indexes: "_id, team_id, codecast_user_id",
     feeds: ["slackSync.listSlackPeople"],
@@ -81,7 +89,7 @@ export const CHAT_SYNC_COLLECTIONS = {
   // keeps them. Delta: a page names only its own authors and must not evict
   // the rest. Lookup only — never a mention target or a roster.
   chatAuthors: {
-    persistence: { kind: "collection", key: "chatAuthors" },
+    persistence: { kind: "collection", key: "chatAuthors", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
   },

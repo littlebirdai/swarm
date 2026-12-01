@@ -1,5 +1,10 @@
+import { sqliteStorageHealth } from "./storage-health";
 import { authPrincipal } from "../../../lib/authPrincipal";
-import { isCallPanelWindow } from "../../../lib/windowRole";
+import {
+  desktopPanelKind,
+  isWindowStoreActive,
+  subscribeWindowStoreStart,
+} from "../../../lib/windowRole";
 import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
 import { CACHE_SCHEMA_VERSION } from "../schema";
 import type { CacheStorage } from "../storage";
@@ -55,14 +60,17 @@ export function getSqliteCacheStorage(): CacheStorage {
     sqliteStorage = createSqliteWorkerClient({
       auth: authPrincipal,
       schemaVersion: CACHE_SCHEMA_VERSION,
-      panel: isCallPanelWindow(),
+      panel: desktopPanelKind() !== undefined,
+      warmSpare: !isWindowStoreActive(),
       epochStore: browserEpochStore(),
       locks: browserLocks(),
       channelTransport: createBrowserChannelTransport(),
       spawnWorker: spawnBrowserWorker,
       opfsSupported: browserOpfsSupported,
-      journal: createIdbJournalBridge(),
+      journal: createIdbJournalBridge(sqliteStorageHealth.journal),
+      onConnectionState: sqliteStorageHealth.cache,
     });
+    if (!isWindowStoreActive()) subscribeWindowStoreStart(sqliteStorage.claim);
   }
   return sqliteStorage;
 }

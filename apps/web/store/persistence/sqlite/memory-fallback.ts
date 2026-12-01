@@ -1,3 +1,4 @@
+import { stripScopeCursors } from "./sync-meta";
 import type { AuthPrincipalTracker } from "@platform/auth/web";
 import type { Patch } from "mutative";
 import {
@@ -25,26 +26,9 @@ import type {
   CachedDocDetailRef,
   CacheStorage,
 } from "../storage";
+import type { ResetRows } from "./reset-capture";
+import type { ResetPreparation } from "./protocol";
 import type { PendingWriteBatch } from "./patch-payload";
-
-export function replayBatchToMemory(
-  memory: MemoryCacheStorage,
-  batch: PendingWriteBatch,
-): void {
-  if (batch.patches.length) memory.writePatches(batch.patches, batch.state);
-  for (const [conversationId, entry] of batch.conversations) {
-    if (entry.messages) {
-      memory.writeConversationMessages(
-        conversationId,
-        entry.messages.rows,
-        entry.messages.pagination,
-      );
-    }
-    if (entry.userMessages) {
-      memory.writeConversationUserMessages(conversationId, entry.userMessages);
-    }
-  }
-}
 
 export function computeLatestTimestamp(messages: unknown[]): number {
   let max = 0;
@@ -68,7 +52,11 @@ export type MemoryCacheStorage = Omit<
   | "persistPendingMessageChanges"
   | "loadPaintCache"
   | "loadPaintCacheSync"
->;
+> & {
+  replayBatch(batch: PendingWriteBatch): void;
+  captureRows(principal: string): ResetRows;
+  seedReset(principal: string, capture: ResetPreparation["capture"]): void;
+};
 
 function paginationRecord(
   pagination: unknown,
@@ -91,20 +79,20 @@ export function createMemoryCacheFallback(
   let collections = new Map<string, Map<string, Record<string, unknown>>>();
   let conversations = new Map<string, CachedConversation>();
 
-  function clear(nextOwner: string | null) {
+  function clear() {
     meta = new Map();
     collections = new Map();
     conversations = new Map();
-    boundOwner = nextOwner;
+    boundOwner = null;
   }
 
   function ensureOwner(principal: string | null): boolean {
     if (principal === null) {
-      clear(null);
+      clear();
       return false;
     }
     if (boundOwner !== null && boundOwner !== principal) {
-      clear(principal);
+      clear();
       return false;
     }
     boundOwner = principal;
@@ -182,10 +170,135 @@ export function createMemoryCacheFallback(
     return Object.keys(result).length ? result : null;
   }
 
+  function applyPatches(
+    patches: Patch[],
+    state: Record<string, any>,
+    evictions?: PendingWriteBatch["evictions"],
+  ) {
+    const principal = auth.current();
+    const stateOwner = state.currentUser?._id;
+    if (
+      principal === null ||
+      (boundOwner !== null && boundOwner !== principal) ||
+      (stateOwner !== undefined && stateOwner !== principal)
+    )
+      return;
+    boundOwner = principal;
+    const keys = new Set(
+      patches.flatMap(({ path }) => (path.length ? [String(path[0])] : [])),
+    );
+    for (const key of keys) {
+      if (Object.hasOwn(WEB_COLLECTION_INDEXES, key)) {
+        const data = state[key];
+        if (!data || typeof data !== "object") continue;
+        let map = collections.get(key);
+        if (!map) collections.set(key, (map = new Map()));
+        const pending = state.pending ?? {};
+        const snapshot = hasSnapshotDrops(key);
+        const ids = snapshot ? null : patchedIds(patches, key);
+        const affected = ids ?? new Set([...Object.keys(data), ...map.keys()]);
+        for (const id of affected) {
+          const row = Object.hasOwn(data, id) ? data[id] : undefined;
+          if (row != null) map.set(id, row);
+          else if (
+            !evictions?.get(key)?.has(id) &&
+            deleteAllowed(key, id, pending)
+          )
+            map.delete(id);
+        }
+        if (snapshot) clearSnapshotDrops(key);
+      } else if (metaKeys.has(key)) {
+        if (state[key] === undefined) meta.delete(key);
+        else
+          meta.set(
+            key,
+            key === "syncMeta" ? stripScopeCursors(state[key]) : state[key],
+          );
+      }
+    }
+  }
+
+  function applyConversationMessages(
+    conversationId: string,
+    messages: unknown[],
+    pagination?: unknown,
+  ) {
+    const principal = auth.current();
+    if (principal === null || (boundOwner !== null && boundOwner !== principal))
+      return;
+    boundOwner = principal;
+    const prev = conversations.get(conversationId);
+    const tail = persistedMessageTail(
+      messages as any[],
+      paginationRecord(pagination),
+    );
+    const latestTimestamp = (
+      tail.messages as Array<{ timestamp?: number }>
+    ).reduce(
+      (max, m) =>
+        typeof m?.timestamp === "number" && Number.isFinite(m.timestamp)
+          ? Math.max(max, m.timestamp)
+          : max,
+      0,
+    );
+    conversations.set(conversationId, {
+      messages: tail.messages,
+      pagination: tail.pagination,
+      latestTimestamp,
+      userMessages: prev?.userMessages,
+    });
+  }
+
+  function applyConversationUserMessages(
+    conversationId: string,
+    userMessages: unknown[],
+  ) {
+    const principal = auth.current();
+    if (principal === null || (boundOwner !== null && boundOwner !== principal))
+      return;
+    boundOwner = principal;
+    const prev = conversations.get(conversationId);
+    conversations.set(conversationId, {
+      messages: prev?.messages ?? [],
+      pagination: prev?.pagination,
+      latestTimestamp: prev?.latestTimestamp ?? 0,
+      userMessages: userMessages as any[],
+    });
+  }
+
   return {
+    captureRows(principal) {
+      return boundOwner === principal
+        ? new Map([...collections].map(([key, rows]) => [key, new Map(rows)]))
+        : new Map();
+    },
+    seedReset(principal, capture) {
+      if (auth.current() !== principal) return;
+      if (boundOwner !== null && boundOwner !== principal) return;
+      boundOwner = principal;
+      for (const row of capture) {
+        let map = collections.get(row.collection);
+        if (!map) collections.set(row.collection, (map = new Map()));
+        if (!map.has(row.id)) map.set(row.id, JSON.parse(row.value));
+      }
+    },
+    replayBatch(batch) {
+      if (auth.current() !== batch.principal) return;
+      applyPatches(batch.patches, batch.state, batch.evictions);
+      for (const [id, entry] of batch.conversations) {
+        if (entry.messages)
+          applyConversationMessages(
+            id,
+            entry.messages.rows,
+            entry.messages.pagination,
+          );
+        if (entry.userMessages)
+          applyConversationUserMessages(id, entry.userMessages);
+      }
+    },
     async loadCache(keys, context = {}) {
-      const authEpoch = auth.epoch();
       const principal = await auth.resolve();
+      const authEpoch = auth.epoch();
       if (authEpoch !== auth.epoch() || auth.current() !== principal)
         return null;
       if (!ensureOwner(principal)) return null;
@@ -195,97 +308,24 @@ export function createMemoryCacheFallback(
       hydrating = value;
     },
     writePatches(patches: Patch[], state: Record<string, any>) {
-      if (hydrating) return;
-      const principal = auth.current();
-      const stateOwner = state.currentUser?._id;
-      if (
-        principal === null ||
-        (boundOwner !== null && boundOwner !== principal) ||
-        (stateOwner !== undefined && stateOwner !== principal)
-      )
-        return;
-      boundOwner = principal;
-      const keys = new Set(
-        patches.flatMap(({ path }) => (path.length ? [String(path[0])] : [])),
-      );
-      for (const key of keys) {
-        if (Object.hasOwn(WEB_COLLECTION_INDEXES, key)) {
-          const data = state[key];
-          if (!data || typeof data !== "object") continue;
-          let map = collections.get(key);
-          if (!map) collections.set(key, (map = new Map()));
-          const pending = state.pending ?? {};
-          const snapshot = hasSnapshotDrops(key);
-          const ids = snapshot ? null : patchedIds(patches, key);
-          const affected =
-            ids ?? new Set([...Object.keys(data), ...map.keys()]);
-          for (const id of affected) {
-            const row = Object.hasOwn(data, id) ? data[id] : undefined;
-            if (row != null) map.set(id, row);
-            else if (deleteAllowed(key, id, pending)) map.delete(id);
-          }
-          if (snapshot) clearSnapshotDrops(key);
-        } else if (metaKeys.has(key)) {
-          if (state[key] === undefined) meta.delete(key);
-          else meta.set(key, state[key]);
-        }
-      }
+      if (!hydrating) applyPatches(patches, state);
     },
     flushPersistence: () => Promise.resolve(),
     async loadConversationMessages(conversationId) {
-      const authEpoch = auth.epoch();
       const principal = await auth.resolve();
+      const authEpoch = auth.epoch();
       if (authEpoch !== auth.epoch() || auth.current() !== principal)
         return null;
       if (!ensureOwner(principal)) return null;
       return conversations.get(conversationId) ?? null;
     },
     writeConversationMessages(conversationId, messages, pagination) {
-      if (hydrating) return;
-      const principal = auth.current();
-      if (
-        principal === null ||
-        (boundOwner !== null && boundOwner !== principal)
-      )
-        return;
-      boundOwner = principal;
-      const prev = conversations.get(conversationId);
-      const tail = persistedMessageTail(
-        messages as any[],
-        paginationRecord(pagination),
-      );
-      const latestTimestamp = (
-        tail.messages as Array<{ timestamp?: number }>
-      ).reduce(
-        (max, m) =>
-          typeof m?.timestamp === "number" && Number.isFinite(m.timestamp)
-            ? Math.max(max, m.timestamp)
-            : max,
-        0,
-      );
-      conversations.set(conversationId, {
-        messages: tail.messages,
-        pagination: tail.pagination,
-        latestTimestamp,
-        userMessages: prev?.userMessages,
-      });
+      if (!hydrating)
+        applyConversationMessages(conversationId, messages, pagination);
     },
     writeConversationUserMessages(conversationId, userMessages) {
-      if (hydrating) return;
-      const principal = auth.current();
-      if (
-        principal === null ||
-        (boundOwner !== null && boundOwner !== principal)
-      )
-        return;
-      boundOwner = principal;
-      const prev = conversations.get(conversationId);
-      conversations.set(conversationId, {
-        messages: prev?.messages ?? [],
-        pagination: prev?.pagination,
-        latestTimestamp: prev?.latestTimestamp ?? 0,
-        userMessages: userMessages as any[],
-      });
+      if (!hydrating)
+        applyConversationUserMessages(conversationId, userMessages);
     },
     async deleteInvalidatedDocDetails(ids, current) {
       const principal = auth.current();
@@ -305,8 +345,8 @@ export function createMemoryCacheFallback(
       return deleted;
     },
     async readCachedDocDetails() {
-      const authEpoch = auth.epoch();
       const principal = await auth.resolve();
+      const authEpoch = auth.epoch();
       if (authEpoch !== auth.epoch() || auth.current() !== principal) return [];
       if (!ensureOwner(principal)) return [];
       const map = collections.get("docDetails");
@@ -341,8 +381,8 @@ export function createMemoryCacheFallback(
       return typeof row?.workspace === "string" ? row.workspace : undefined;
     },
     compactPersistedDocDetails() {},
-    async purgeLocalCache(options) {
-      clear(options?.keepPendingInputFor ?? null);
+    async purgeLocalCache() {
+      clear();
     },
   };
 }

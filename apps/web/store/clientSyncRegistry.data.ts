@@ -8,7 +8,11 @@ export const DATA_SYNC_COLLECTIONS = {
   // one complete set per doc. Persisted so a reopened dashboard paints its
   // last numbers at once while the live answer arrives.
   dataResults: {
-    persistence: { kind: "collection", key: "dataResults" },
+    persistence: {
+      kind: "collection",
+      key: "dataResults",
+      idKind: "synthetic",
+    },
     hydration: { phase: "deferred" },
     indexes: "_id, doc_id",
     sync: { isDelta: true },

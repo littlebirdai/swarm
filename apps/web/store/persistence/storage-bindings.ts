@@ -15,7 +15,7 @@ export function createLazySqliteStorage(
   auth: Pick<AuthPrincipalTracker, "current" | "epoch">,
 ): () => CacheStorage {
   type QueuedCall = {
-    owner: { principal: string | null; authEpoch: number } | null;
+    owner: { principal: string; authEpoch: number } | null;
     run: (storage: CacheStorage) => void;
   };
   let instance: CacheStorage | null = null;
@@ -24,8 +24,10 @@ export function createLazySqliteStorage(
   const queuedSync: QueuedCall[] = [];
 
   const queueForOwner = (run: QueuedCall["run"]) => {
+    const principal = auth.current();
+    if (principal === null) return;
     queuedSync.push({
-      owner: { principal: auth.current(), authEpoch: auth.epoch() },
+      owner: { principal, authEpoch: auth.epoch() },
       run,
     });
     void ensureLoaded().catch(() => {});
@@ -120,16 +122,20 @@ export function createLazySqliteStorage(
         },
         enqueueDispatch: async (entry) =>
           (await ensureLoaded()).enqueueDispatch(entry),
-        removeDispatch: async (id) => (await ensureLoaded()).removeDispatch(id),
+        removeDispatch: async (...args) =>
+          (await ensureLoaded()).removeDispatch(...args),
         loadOutbox: async () => (await ensureLoaded()).loadOutbox(),
         outboxAccountId: () =>
           loaded ? loaded.outboxAccountId() : syncFallback.outboxAccountId(),
         persistPendingMessageChanges(before, after, ownerId) {
           if (loaded) {
-            loaded.persistPendingMessageChanges(before, after, ownerId);
-            return;
+            return loaded.persistPendingMessageChanges(before, after, ownerId);
           }
-          syncFallback.persistPendingMessageChanges(before, after, ownerId);
+          return syncFallback.persistPendingMessageChanges(
+            before,
+            after,
+            ownerId,
+          );
         },
         async purgeLocalCache(options) {
           if (!loaded) {

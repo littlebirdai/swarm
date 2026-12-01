@@ -29,7 +29,10 @@ type ConversationMessageMeta = {
 
 class CacheDB extends Dexie {
   meta!: Dexie.Table<{ key: string; value: any }, string>;
-  pendingEntries!: Dexie.Table<{ key: string; value: PendingEntry }, string>;
+  pendingEntries!: Dexie.Table<
+    { key: string; accountId: string; value: PendingEntry },
+    string
+  >;
   conversationMessageMeta!: Dexie.Table<ConversationMessageMeta, string>;
   conversationMessageRows!: Dexie.Table<
     ConversationMessageRow,

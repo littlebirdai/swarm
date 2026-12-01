@@ -289,13 +289,10 @@ describe("SQLite cache worker coordinator", () => {
         if (!patches.some(({ path }) => path[0] === "pending")) return;
         const puts = Object.entries(pending ?? {}).map(([key, value]) => ({
           key,
+          accountId: "userA",
           value,
         }));
         if (puts.length) await dexie.pendingEntries.bulkPut(puts);
-      },
-      purgeJournal: async () => {
-        await dexie.pendingEntries.clear();
-        await dexie.dispatchOutbox.clear();
       },
     };
     const client = createSqliteWorkerClient({
@@ -348,6 +345,7 @@ describe("SQLite cache worker coordinator", () => {
       });
       expect(await dexie.pendingEntries.get(`sessions:${sid}`)).toEqual({
         key: `sessions:${sid}`,
+        accountId: "userA",
         value: { type: "exclude" },
       });
       expect(await client.loadOutbox()).toHaveLength(1);

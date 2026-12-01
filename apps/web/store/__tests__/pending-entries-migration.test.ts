@@ -77,6 +77,7 @@ test("a second account purges pending locks left by a stale window after sign-ou
     expect((await db.meta.get("cacheOwner"))?.value.principal).toBeNull();
     await db.pendingEntries.put({
       key: "docs:shared:title",
+      accountId: TEST_PRINCIPAL,
       value: { type: "field", ts: Date.now(), value: "First account's edit" },
     });
     installSignedInPrincipal("userB");

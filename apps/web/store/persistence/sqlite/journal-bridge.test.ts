@@ -150,36 +150,31 @@ describe("createIdbJournalBridge", () => {
       [`sessions:${freshSid}`]: pending[`sessions:${freshSid}`],
     });
   });
+});
 
-  test("purgeJournal keeps owner pending input and stamps cacheOwner", async () => {
-    const bridge = createIdbJournalBridge();
-    bridge.persistPendingMessageChanges(
-      {},
-      {
-        c1: [{ id: "draft-1", text: "keep me", sentAt: 100 } as any],
-      },
-      "userA",
-    );
-    await bridge.writePendingEntries(
-      [
-        {
-          op: "replace",
-          path: ["pending", "sessions:x"],
-          value: { type: "include" },
-        },
-      ],
-      { "sessions:x": { type: "include" } },
-    );
-
-    await bridge.purgeJournal("userA");
-
-    expect((await db.meta.get("cacheOwner"))?.value?.principal).toBe("userA");
-    expect(await db.pendingEntries.count()).toBe(0);
-    const reloaded = await bridge.loadJournalKeys(
-      ["pendingMessages"],
-      {},
-      "userA",
-    );
-    expect(reloaded.pendingMessages?.c1?.[0]?.text).toBe("keep me");
+test("pending writes wait for the same owner's durable stamp and drop on account change", async () => {
+  const health: unknown[] = [];
+  const bridge = createIdbJournalBridge((error) => health.push(error));
+  await setOwner(bridge, "userB");
+  const key = "sessions:row";
+  const pending = { [key]: { type: "include" } };
+  const change = [
+    { op: "add", path: ["pending", key], value: pending[key] },
+  ] as const;
+  await bridge.writePendingEntries(change, pending);
+  expect(await db.pendingEntries.count()).toBe(0);
+  expect(health.at(-1)).toBeInstanceOf(Error);
+  await setOwner(bridge, "userA");
+  await bridge.retryWrites?.();
+  expect(await db.pendingEntries.get(key)).toMatchObject({
+    key,
+    accountId: "userA",
   });
+  expect(health.at(-1)).toBeNull();
+  await setOwner(bridge, "userB");
+  await bridge.writePendingEntries(change, pending);
+  installSignedInPrincipal("userB");
+  authPrincipal.check();
+  await bridge.retryWrites?.();
+  expect(await db.pendingEntries.count()).toBe(0);
 });

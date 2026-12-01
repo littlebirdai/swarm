@@ -27,7 +27,11 @@ export const PENDING_PERMISSION_SYNC = {
     preserveFields: ["answer_pending"],
   },
   unprotectedFields: ["answer_pending"],
-  persistence: { kind: "collection", key: "pendingPermissions" },
+  persistence: {
+    kind: "collection",
+    key: "pendingPermissions",
+    idKind: "convex",
+  },
   hydration: { phase: "deferred" },
   localFirst: true,
   indexes: "_id, conversation_id",
@@ -40,6 +44,7 @@ export const CONVERSATION_SYNC_COLLECTIONS = {
     persistence: {
       kind: "collection" as const,
       key: "sessions",
+      idKind: "convex" as const,
       liveFields: [
         "updated_at",
         "message_count",
@@ -66,6 +71,7 @@ export const CONVERSATION_SYNC_COLLECTIONS = {
     persistence: {
       kind: "meta" as const,
       key: "conversations",
+      idKind: "convex" as const,
       webTable: true,
     },
     localFirst: true as const,

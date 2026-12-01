@@ -193,10 +193,6 @@ export function createFakeJournal(): JournalBridge & {
         Object.assign(pending, nextPending ?? {});
       }
     },
-    purgeJournal: async () => {
-      outbox.length = 0;
-      for (const k of Object.keys(pending)) delete pending[k];
-    },
   };
 }
 

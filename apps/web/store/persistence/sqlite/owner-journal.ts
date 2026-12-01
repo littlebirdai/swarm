@@ -14,11 +14,7 @@ type OwnerJournalSchema = {
   encodeOwner(record: OwnerRecord): unknown;
   journalStores: Record<
     string,
-    (
-      value: unknown,
-      key: IDBValidKey,
-      previousOwner: OwnerRecord | null,
-    ) => JournalRow | null
+    (value: unknown, key: IDBValidKey) => JournalRow | null
   >;
 };
 
@@ -94,7 +90,7 @@ export function createOwnerJournal(
               try {
                 const cursor = scan.result;
                 if (cursor) {
-                  const row = decodeRow(cursor.value, cursor.primaryKey, owner);
+                  const row = decodeRow(cursor.value, cursor.primaryKey);
                   if (row) rows.push({ store, row });
                   cursor.continue();
                 } else if (--remaining === 0) update();

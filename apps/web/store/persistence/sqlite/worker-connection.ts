@@ -56,11 +56,8 @@ import { handleCacheControl } from "./cache-control";
 import { openEpochWorker } from "./worker-opening";
 import { drainWorker } from "./worker-drain";
 import { openWorkerSession } from "./worker-session";
-
 export { WorkerRpcError };
-
 type Session = Awaited<ReturnType<typeof openWorkerSession>>;
-
 export type WorkerConnectionDeps = OwnershipDeps & {
   clientId: string;
   channelTransport: ChannelTransport | null;
@@ -87,9 +84,7 @@ export type WorkerConnectionDeps = OwnershipDeps & {
   onPurgeCommitted?(request: PurgeRequest): void;
   flushBeforeDetach?(): Promise<void>;
 };
-
 export type WorkerConnection = ReturnType<typeof createWorkerConnection>;
-
 export function createWorkerConnection(deps: WorkerConnectionDeps) {
   const {
     auth,
@@ -118,7 +113,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
   let requestSequence = 0;
   let drain: Promise<void> | undefined;
   let pendingPurge: Promise<void> | undefined;
-
   const rpc = createRpcChannelManager({
     clientId,
     channelTransport,
@@ -201,9 +195,15 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
     }
     deps.onStateChange?.(next);
     if (state !== next) return;
-    if (event.type === "purge") {
-      deps.onPurgeStart?.(event.request);
-      deps.onAccountClear?.(event.request.kind === "reset");
+    if (next.kind === "purging" && !sameWork) {
+      deps.onPurgeStart?.(next.request);
+      deps.onAccountClear?.(next.request.kind === "reset");
+    } else if (
+      next.kind === "purging" &&
+      event.type === "purge" &&
+      event.request.kind !== "reset"
+    ) {
+      deps.onAccountClear?.(false);
     }
     if (
       previous.kind === "ownerRead" &&

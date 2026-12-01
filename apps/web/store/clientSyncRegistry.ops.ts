@@ -15,7 +15,7 @@ export const OPS_SYNC_COLLECTIONS = {
   // its workspace (ingest.createSource), so an add's stub supersedes onto the
   // server row by name.
   opsSources: {
-    persistence: { kind: "collection", key: "opsSources" },
+    persistence: { kind: "collection", key: "opsSources", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
     sync: { altKey: "name" },
@@ -26,7 +26,7 @@ export const OPS_SYNC_COLLECTIONS = {
     feeds: ["ingest.listSources"],
   },
   opsGroups: {
-    persistence: { kind: "collection", key: "opsGroups" },
+    persistence: { kind: "collection", key: "opsGroups", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
     indexes: "_id, source_id",
@@ -37,7 +37,7 @@ export const OPS_SYNC_COLLECTIONS = {
   // ingest.getGroup for each group a person opens. Read by group_id; each
   // answer vouches for its group's samples (hooks/useSyncOps).
   opsSamples: {
-    persistence: { kind: "collection", key: "opsSamples" },
+    persistence: { kind: "collection", key: "opsSamples", idKind: "convex" },
     hydration: { phase: "deferred" },
     indexes: "_id, group_id",
     sync: { isDelta: true },
@@ -45,7 +45,7 @@ export const OPS_SYNC_COLLECTIONS = {
     feeds: ["ingest.listSamples"],
   },
   opsEvents: {
-    persistence: { kind: "collection", key: "opsEvents" },
+    persistence: { kind: "collection", key: "opsEvents", idKind: "convex" },
     hydration: { phase: "deferred" },
     // Windows of the stream (the newest page, one source's newest, older pages a reader scrolled to) land in one
     // collection, each pruning only the span it vouches for (useSyncOps eventsWindow).
@@ -53,7 +53,7 @@ export const OPS_SYNC_COLLECTIONS = {
     feeds: ["ingest.listEvents", "ingest.groupTransitions"],
   },
   opsReplays: {
-    persistence: { kind: "collection", key: "opsReplays" },
+    persistence: { kind: "collection", key: "opsReplays", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
     feeds: ["replays.list", "replays.get", "replays.browse"],
@@ -63,14 +63,22 @@ export const OPS_SYNC_COLLECTIONS = {
   // the matches fold into. Keyed by the workspace and the filter
   // (hooks/useSyncOps replayBrowseKey); the rows themselves are opsReplays.
   opsReplayTallies: {
-    persistence: { kind: "collection", key: "opsReplayTallies" },
+    persistence: {
+      kind: "collection",
+      key: "opsReplayTallies",
+      idKind: "synthetic",
+    },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, deepFields: ["people"] },
   },
   // One opened replay's text timeline and linked groups, keyed by the replay
   // _id: the part of replays.get the list never carries.
   opsReplayTimelines: {
-    persistence: { kind: "collection", key: "opsReplayTimelines" },
+    persistence: {
+      kind: "collection",
+      key: "opsReplayTimelines",
+      idKind: "convex",
+    },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
   },
@@ -78,7 +86,7 @@ export const OPS_SYNC_COLLECTIONS = {
   // (opsSlice updateOpsWatch) and hold until the server echoes them. Points,
   // state and the history read are the poll's.
   opsWatches: {
-    persistence: { kind: "collection", key: "opsWatches" },
+    persistence: { kind: "collection", key: "opsWatches", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
     unprotectedFields: ["history", "state"],
@@ -90,7 +98,11 @@ export const OPS_SYNC_COLLECTIONS = {
   // cards). Keyed by the watch, the window and the bucket count
   // (components/ops/metricSeries.ts seriesKey); each answer replaces its row.
   opsWatchSeries: {
-    persistence: { kind: "collection", key: "opsWatchSeries" },
+    persistence: {
+      kind: "collection",
+      key: "opsWatchSeries",
+      idKind: "synthetic",
+    },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, deepFields: ["points"] },
     feeds: ["metrics.series", "metrics.seriesMany"],
@@ -101,7 +113,7 @@ export const OPS_SYNC_COLLECTIONS = {
   // from opsSources, and they compare by content here so the copy is at least
   // never older than its last push.
   opsApps: {
-    persistence: { kind: "collection", key: "opsApps" },
+    persistence: { kind: "collection", key: "opsApps", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, deepFields: ["grants", "watch_state", "source"] },
     feeds: ["sources.app.capabilities"],
@@ -111,13 +123,13 @@ export const OPS_SYNC_COLLECTIONS = {
   // the row _id and read by repository and run_id. Fed per run the issue page
   // shows; a run once read does not change.
   opsCiRuns: {
-    persistence: { kind: "collection", key: "opsCiRuns" },
+    persistence: { kind: "collection", key: "opsCiRuns", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, deepFields: ["jobs", "annotations"] },
     feeds: ["ciRuns.get"],
   },
   opsAppCalls: {
-    persistence: { kind: "collection", key: "opsAppCalls" },
+    persistence: { kind: "collection", key: "opsAppCalls", idKind: "convex" },
     hydration: { phase: "deferred" },
     indexes: "_id, source_id",
     sync: { isDelta: true },

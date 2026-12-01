@@ -1,3 +1,4 @@
+import { stripScopeCursors } from "./sync-meta";
 import type { Patch } from "mutative";
 import { WEB_COLLECTION_INDEXES } from "../../clientSyncRegistry";
 import {
@@ -182,8 +183,11 @@ export function buildFlushPayload(params: {
       }
     } else if (metaKeys.has(key) || key === "syncMeta") {
       hasCollectionOrMeta = true;
-      slice[key] = batch.state[key];
-      stagedMeta.set(key, batch.state[key]);
+      slice[key] =
+        key === "syncMeta"
+          ? stripScopeCursors(batch.state[key])
+          : batch.state[key];
+      stagedMeta.set(key, slice[key]);
     }
   }
 

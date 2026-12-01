@@ -136,3 +136,36 @@ test("a purge before the SQLite module loads drops the queued writes", async () 
   expect(sqlite.writes).toEqual([]);
   expect(sqlite.purges).toEqual([0]);
 });
+
+test("a signed-out write does not start loading storage or replay on sign-in", async () => {
+  const sqlite = deferredSqliteModule();
+  const auth = switchableAuth(null);
+  let loads = 0;
+  const storage = createLazySqliteStorage(
+    () => {
+      loads++;
+      return sqlite.load();
+    },
+    syncFallback,
+    auth,
+  )();
+  storage.writeConversationMessages("conversation", [], {});
+  expect(loads).toBe(0);
+  auth.switchTo("userA");
+  sqlite.resolve();
+  await storage.flushPersistence();
+  expect(sqlite.writes).toEqual([]);
+});
+
+test("the same account returning after sign-out cannot replay its previous session's queued writes", async () => {
+  const sqlite = deferredSqliteModule();
+  const auth = switchableAuth("userA");
+  const storage = createLazySqliteStorage(sqlite.load, syncFallback, auth)();
+  storage.writeConversationMessages("conversation", [], {});
+  auth.switchTo(null);
+  auth.switchTo("userA");
+  storage.writeConversationUserMessages("conversation", []);
+  sqlite.resolve();
+  await storage.flushPersistence();
+  expect(sqlite.writes).toEqual(["userMessages"]);
+});

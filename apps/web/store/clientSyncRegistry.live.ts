@@ -11,7 +11,11 @@ export const LIVE_SYNC_COLLECTIONS = {
   // same values. The feed is a revision tail (rows with rev > what the store
   // holds), so every answer is a delta.
   liveElements: {
-    persistence: { kind: "collection", key: "liveElements" },
+    persistence: {
+      kind: "collection",
+      key: "liveElements",
+      idKind: "synthetic",
+    },
     hydration: { phase: "deferred" },
     localFirst: true,
     indexes: "_id, doc_id",
@@ -24,7 +28,7 @@ export const LIVE_SYNC_COLLECTIONS = {
   // Per doc: the head revision and the pending draft. Fanned out of the
   // elementsSince answer.
   liveHeads: {
-    persistence: { kind: "collection", key: "liveHeads" },
+    persistence: { kind: "collection", key: "liveHeads", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, deepFields: ["draft", "restoring"] },
   },
@@ -39,7 +43,7 @@ export const LIVE_SYNC_COLLECTIONS = {
   },
   // An artifact's checkpoints, keyed by the version _id.
   liveVersions: {
-    persistence: { kind: "collection", key: "liveVersions" },
+    persistence: { kind: "collection", key: "liveVersions", idKind: "convex" },
     hydration: { phase: "deferred" },
     indexes: "_id, doc_id",
     sync: { isDelta: true },

@@ -9,7 +9,7 @@ export const FLOW_SYNC_COLLECTIONS = {
   // localFirst: the switch flips the row in the draft (setLiveFlowOn) and
   // holds until the server echoes it.
   liveFlows: {
-    persistence: { kind: "collection", key: "liveFlows" },
+    persistence: { kind: "collection", key: "liveFlows", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
     indexes: "_id, team_id",
@@ -34,7 +34,7 @@ export const FLOW_SYNC_COLLECTIONS = {
   // and where it was saved in the library.
   // localFirst: Save marks the row saved in the draft (saveSessionFlow).
   sessionFlows: {
-    persistence: { kind: "collection", key: "sessionFlows" },
+    persistence: { kind: "collection", key: "sessionFlows", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
     indexes: "_id, graph_hash",
@@ -47,7 +47,7 @@ export const FLOW_SYNC_COLLECTIONS = {
   // live flow's lanes with the runs at each step, and the pipeline header's
   // counts. One row per workspace, keyed by the workspace.
   flowMaps: {
-    persistence: { kind: "collection", key: "flowMaps" },
+    persistence: { kind: "collection", key: "flowMaps", idKind: "synthetic" },
     hydration: { phase: "deferred" },
     indexes: "_id",
     sync: {
@@ -61,7 +61,7 @@ export const FLOW_SYNC_COLLECTIONS = {
   // checkout's flows ahead of the shipped ones of the same slug, as `cast flow
   // run` does there.
   repoFlows: {
-    persistence: { kind: "collection", key: "repoFlows" },
+    persistence: { kind: "collection", key: "repoFlows", idKind: "convex" },
     hydration: { phase: "deferred" },
     indexes: "_id, root, repository",
     // Each picker feeds the one row of its session's checkout, so delta; its

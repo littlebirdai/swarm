@@ -1,4 +1,7 @@
-import { accountKeyOf } from "./hydrated-epoch";
+import type { Patch } from "mutative";
+import { WEB_COLLECTION_INDEXES } from "../../clientSyncRegistry";
+import { patchedIds } from "../../idb-collection-diff";
+import { accountKeyOf } from "./cursor-backing";
 import type { PendingWriteBatch } from "./patch-payload";
 import type { CacheEpoch } from "./protocol";
 
@@ -14,13 +17,65 @@ export type WriteBuffer = {
   holds(batch: PendingWriteBatch): boolean;
 };
 
-export function createWriteBuffer(activeKey: () => string | null): WriteBuffer {
+function mergePatchedState(
+  previous: PendingWriteBatch["state"],
+  next: PendingWriteBatch["state"],
+  patches: readonly Patch[],
+) {
+  const state = { ...previous, ...next };
+  for (const key of Object.keys(next)) {
+    if (
+      !Object.hasOwn(WEB_COLLECTION_INDEXES, key) ||
+      !previous[key] ||
+      !next[key]
+    )
+      continue;
+    const changed = patchedIds(patches, key);
+    if (!changed) continue;
+    const merged = { ...previous[key], ...next[key] };
+    for (const id of changed)
+      if (!Object.hasOwn(next[key], id)) delete merged[id];
+    state[key] = merged;
+  }
+  return state;
+}
+
+export function stagePatches(
+  batch: PendingWriteBatch,
+  patches: Patch[],
+  state: PendingWriteBatch["state"],
+  evictions: readonly { key: string; id: string }[],
+) {
+  const next: PendingWriteBatch["state"] = {};
+  for (const { path } of patches) {
+    const key = path[0];
+    if (typeof key === "string" && Object.hasOwn(state, key))
+      next[key] = state[key];
+  }
+  if (state.currentUser?._id) next.currentUser = state.currentUser;
+  for (const key of [
+    "pending",
+    "liveInboxIdList",
+    "lastFocusedConversationId",
+  ]) {
+    if (state[key] !== undefined) next[key] = state[key];
+  }
+  batch.state = mergePatchedState(batch.state, next, patches);
+  batch.patches.push(...patches);
+  for (const { key, id } of evictions) {
+    let set = batch.evictions.get(key);
+    if (!set) batch.evictions.set(key, (set = new Set()));
+    set.add(id);
+  }
+}
+
+export function createWriteBuffer(): WriteBuffer {
   let batch: PendingWriteBatch | null = null;
   let seenKey: string | null = null;
   let scope = 0;
 
   const matches = (candidate: PendingWriteBatch, principal: string) =>
-    candidate.principal === principal && candidate.accountKey === activeKey();
+    candidate.principal === principal && candidate.accountKey === seenKey;
 
   return {
     current(principal) {
@@ -30,7 +85,7 @@ export function createWriteBuffer(activeKey: () => string | null): WriteBuffer {
       if (batch && !matches(batch, principal)) batch = null;
       batch ??= {
         principal,
-        accountKey: activeKey(),
+        accountKey: seenKey,
         scope,
         patches: [],
         state: {},
@@ -54,8 +109,8 @@ export function createWriteBuffer(activeKey: () => string | null): WriteBuffer {
         batch = failed;
         return;
       }
+      batch.state = mergePatchedState(failed.state, batch.state, batch.patches);
       batch.patches = [...failed.patches, ...batch.patches];
-      batch.state = { ...failed.state, ...batch.state };
       for (const [key, ids] of failed.evictions)
         batch.evictions.set(
           key,

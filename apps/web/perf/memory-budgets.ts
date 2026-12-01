@@ -333,6 +333,7 @@ async function measureReplayPersistedRows() {
       db.pendingEntries.bulkPut(
         Array.from({ length: 400 }, (_, index) => ({
           key: `sessions:${id(index + 1)}:title`,
+          accountId: TEST_PRINCIPAL,
           value: {
             type: "field" as const,
             value: `Queued ${index + 1}`,

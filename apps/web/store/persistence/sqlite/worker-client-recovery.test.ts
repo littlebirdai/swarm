@@ -105,10 +105,27 @@ describe("SQLite worker client recovery", () => {
     const epochStore = createFakeEpochStore();
     const { locks, acquisitions, releaseFirst } = releasableLocks();
     const disk = createDiskWorkerSpawner(dir, channelTransport);
-    const { spawner, swallowed } = swallowFirstRequest(
+    const { spawner: swallow, swallowed } = swallowFirstRequest(
       disk.spawner,
       "flushBatch",
     );
+    const copying = Promise.withResolvers<void>();
+    const releaseCopy = Promise.withResolvers<void>();
+    const spawner: WorkerSpawner = (epoch, receive, fail) => {
+      const worker = swallow(epoch, receive, fail);
+      return {
+        terminate: () => worker.terminate(),
+        postMessage(message) {
+          if (
+            epoch.generation === 2 &&
+            (message as { type?: string })?.type === "init"
+          ) {
+            copying.resolve();
+            void releaseCopy.promise.then(() => worker.postMessage(message));
+          } else worker.postMessage(message);
+        },
+      };
+    };
     const client = createSqliteWorkerClient({
       auth: createTestAuth("userA"),
       schemaVersion: 116,
@@ -135,8 +152,19 @@ describe("SQLite worker client recovery", () => {
       });
       const lost = client.flushPersistence();
       await waitUntil(swallowed, 1000, "first flush reaches the worker");
+      const older = { _id: "older", updated_at: Date.now() };
+      const newest = { ...r1, title: "new value" };
+      client.writePatches(
+        [patch("sessions", s1), patch("sessions", older._id)],
+        {
+          sessions: { [s1]: newest, [older._id]: older },
+        },
+      );
       releaseFirst();
       await lost;
+      await copying.promise;
+      client.writePatches([patch("sessions", s2)], { sessions: { [s2]: r2 } });
+      releaseCopy.resolve();
       await waitUntil(
         () => acquisitions() >= 2 && client.holdsLock(),
         1000,
@@ -145,8 +173,8 @@ describe("SQLite worker client recovery", () => {
       expect(await client.loadCache(["sessions"])).toBeNull();
       expect(await client.loadCache(["sessions", "syncMeta"])).toBeNull();
 
-      client.writePatches([patch("sessions", s2), patch("syncMeta")], {
-        sessions: { [s1]: r1, [s2]: r2 },
+      client.writePatches([patch("syncMeta")], {
+        sessions: { [s1]: newest, [s2]: r2, [older._id]: older },
         syncMeta: { cursor: 2 },
       });
       await client.flushPersistence();
@@ -154,10 +182,11 @@ describe("SQLite worker client recovery", () => {
       expect(epochStore.read()?.generation).toBe(2);
       expect(client.currentEpoch()?.generation).toBe(2);
       expect(await client.loadCache(["sessions", "syncMeta"])).toEqual({
-        sessions: { [s1]: r1, [s2]: r2 },
+        sessions: { [s1]: newest, [s2]: r2, [older._id]: older },
         syncMeta: { cursor: 2 },
       });
     } finally {
+      releaseCopy.resolve();
       client.close();
     }
   });
@@ -234,7 +263,7 @@ describe("SQLite worker client recovery", () => {
       );
       await waitUntil(swallowed, 1000, "delete reaches the worker");
       releaseFirst();
-      expect(await deleting).toEqual([]);
+      expect(await deleting).toEqual([doc._id]);
       await waitUntil(
         () => acquisitions() >= 2 && client.holdsLock(),
         1000,
@@ -242,9 +271,7 @@ describe("SQLite worker client recovery", () => {
       );
 
       expect(epochStore.read()?.generation).toBe(2);
-      expect(await client.loadCache(["docDetails"])).toEqual({
-        docDetails: { [doc._id]: doc },
-      });
+      expect(await client.loadCache(["docDetails"])).toBeNull();
     } finally {
       client.close();
     }
@@ -445,7 +472,7 @@ describe("SQLite worker client recovery", () => {
 
         expect(await deleting).toEqual([]);
         await client.loadCache(["sessions"]);
-        expect(client.isMemoryFallback()).toBe(true);
+        expect(client.isMemoryFallback()).toBe(cutOff !== "close");
       } finally {
         client.close();
       }
@@ -551,83 +578,105 @@ describe("SQLite worker client recovery", () => {
     }
   });
 
-  test("serializes overlapping flushes and a delete racing a waiting flush", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "swarm-sqlite-serial-"));
-    const auth = createTestAuth("userA");
-    const epochStore = createFakeEpochStore();
-    const channels = createFakeChannelTransport();
-    const locks = createFakeLockAdapter();
-    const spawner = createDiskWorkerSpawner(dir, channels);
-    let inFlightFlushCount = 0;
-    let maxConcurrentFlushes = 0;
-    const opOrder: string[] = [];
+  test.each(["cold", "ready"] as const)(
+    "serializes a held flush, another flush and a delete from %s",
+    async (boot) => {
+      const dir = mkdtempSync(join(tmpdir(), "swarm-sqlite-serial-"));
+      const auth = createTestAuth("userA");
+      const epochStore = createFakeEpochStore();
+      const channels = createFakeChannelTransport();
+      const locks = createFakeLockAdapter();
+      const spawner = createDiskWorkerSpawner(dir, channels);
+      let inFlightFlushCount = 0;
+      let maxConcurrentFlushes = 0;
+      const opOrder: string[] = [];
+      let releaseFirst: (() => void) | undefined;
+      let sentWhileBlocked = false;
+      let held = false;
 
-    const client = createSqliteWorkerClient({
-      auth,
-      schemaVersion: 116,
-      epochStore,
-      locks,
-      channelTransport: channels,
-      spawnWorker: (epoch, onMsg, onErr) => {
-        const handle = spawner.spawner(
-          epoch,
-          (data) => {
-            const msg = data as { type?: string };
-            if (msg.type === "response")
-              inFlightFlushCount = Math.max(0, inFlightFlushCount - 1);
-            onMsg(data);
-          },
-          onErr,
-        );
-        return {
-          postMessage(data) {
-            const msg = data as { type?: string; op?: string };
-            if (msg.type === "request" && msg.op) {
-              opOrder.push(msg.op);
-              if (msg.op === "flushBatch") {
-                inFlightFlushCount++;
-                maxConcurrentFlushes = Math.max(
-                  maxConcurrentFlushes,
-                  inFlightFlushCount,
-                );
+      const client = createSqliteWorkerClient({
+        auth,
+        schemaVersion: 116,
+        epochStore,
+        locks,
+        channelTransport: channels,
+        spawnWorker: (epoch, onMsg, onErr) => {
+          const handle = spawner.spawner(
+            epoch,
+            (data) => {
+              const msg = data as { type?: string };
+              if (msg.type === "response")
+                inFlightFlushCount = Math.max(0, inFlightFlushCount - 1);
+              onMsg(data);
+            },
+            onErr,
+          );
+          return {
+            postMessage(data) {
+              const msg = data as { type?: string; op?: string };
+              if (msg.type === "request" && msg.op) {
+                opOrder.push(msg.op);
+                if (held) sentWhileBlocked = true;
+                if (msg.op === "flushBatch") {
+                  inFlightFlushCount++;
+                  maxConcurrentFlushes = Math.max(
+                    maxConcurrentFlushes,
+                    inFlightFlushCount,
+                  );
+                }
               }
-            }
-            handle.postMessage(data);
-          },
-          terminate: () => handle.terminate(),
-        };
-      },
-      journal: createFakeJournal(),
-      directories: diskEpochDirectories(dir),
-      opfsSupported: () => true,
-      workerTimeoutMs: 500,
-    });
-
-    try {
-      const doc1 = { _id: "d1", workspace: "user:userA", content: "v1" };
-      client.writePatches([patch("docDetails", "d1")], {
-        docDetails: { d1: doc1 },
-        pending: {},
+              if (!releaseFirst && msg.op === "flushBatch") {
+                held = true;
+                releaseFirst = () => {
+                  held = false;
+                  handle.postMessage(data);
+                };
+                return;
+              }
+              handle.postMessage(data);
+            },
+            terminate: () => handle.terminate(),
+          };
+        },
+        journal: createFakeJournal(),
+        directories: diskEpochDirectories(dir),
+        opfsSupported: () => true,
+        workerTimeoutMs: 500,
       });
-      const flush1 = client.flushPersistence();
 
-      client.writePatches([patch("sessions", "s2")], {
-        sessions: { s2: { _id: "s2", updated_at: Date.now() } },
-        pending: {},
-      });
-      const flush2 = client.flushPersistence();
-      const del = client.deleteInvalidatedDocDetails?.(["d1"], () => true);
+      try {
+        if (boot === "ready") await client.loadCache(["docDetails"]);
+        const doc1 = { _id: "d1", workspace: "user:userA", content: "v1" };
+        client.writePatches([patch("docDetails", "d1")], {
+          docDetails: { d1: doc1 },
+          pending: {},
+        });
+        const flush1 = client.flushPersistence();
+        if (boot === "ready") await waitUntil(() => held);
 
-      await Promise.all([flush1, flush2, del]);
-      expect(maxConcurrentFlushes).toBe(1);
-      expect(opOrder.at(-1)).toBe("deleteDocDetails");
-      const loaded = await client.loadCache(["docDetails"]);
-      expect(loaded?.docDetails?.d1).toBeUndefined();
-    } finally {
-      client.close();
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+        client.writePatches([patch("sessions", "s2")], {
+          sessions: { s2: { _id: "s2", updated_at: Date.now() } },
+          pending: {},
+        });
+        const flush2 = client.flushPersistence();
+        const del = client.deleteInvalidatedDocDetails?.(["d1"], () => true);
+
+        await waitUntil(() => held);
+        await Bun.sleep(10);
+        expect(sentWhileBlocked).toBe(false);
+        releaseFirst?.();
+        await Promise.all([flush1, flush2, del]);
+        expect(maxConcurrentFlushes).toBe(1);
+        expect(opOrder.at(-1)).toBe("deleteDocDetails");
+        const loaded = await client.loadCache(["docDetails"]);
+        expect(loaded?.docDetails?.d1).toBeUndefined();
+      } finally {
+        if (held) releaseFirst?.();
+        client.close();
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 
   test("memory fallback clears on sign-out, gates persistedDocDetailWorkspace, and re-checks principal after await", async () => {
     const auth = createTestAuth("userA");

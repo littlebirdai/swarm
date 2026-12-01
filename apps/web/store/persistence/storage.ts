@@ -39,14 +39,14 @@ export type CacheStorage = {
     messages: unknown[],
   ): void;
   enqueueDispatch: OutboxEnqueueFn;
-  removeDispatch(id: string): void | Promise<void>;
+  removeDispatch(id: string, accountId?: string): void | Promise<void>;
   loadOutbox(): Promise<OutboxEntry[]>;
   outboxAccountId(): string | null;
   persistPendingMessageChanges(
     before: PendingMessages,
     after: PendingMessages,
     ownerId?: string,
-  ): void;
+  ): void | readonly string[];
   purgeLocalCache(options?: {
     keepPendingInputFor?: string | null;
     reason?: string;

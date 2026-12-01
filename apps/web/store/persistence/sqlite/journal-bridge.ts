@@ -1,6 +1,7 @@
 import type { CacheOwnerJournal, OwnerRecord } from "./epoch-ownership";
 import { createOwnerJournal } from "./owner-journal";
-import { OWNER_READ_TIMEOUT_MS, within } from "./cache-locks";
+import { createJournalRetry } from "./journal-retry";
+import { storableActionArgs } from "../../../lib/tab-safe-path";
 import { COMPOSER_RETRY_PREFIX } from "../schema";
 import type { Patch } from "mutative";
 import { authPrincipal } from "../../../lib/authPrincipal";
@@ -8,18 +9,12 @@ import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
 import { expireExcludeTombstones } from "../../cacheRetention";
 import { queuedMessagesFromPending } from "../../pendingMessageJournal";
 import { db } from "../db";
+
 import {
-  enqueueDispatch,
-  loadOutbox,
-  outboxAccountId,
-  removeDispatch,
-} from "../outbox";
-import { writePendingEntries } from "../pending-entries";
-import {
-  loadPendingInput,
-  persistPendingMessageChanges,
-} from "../pendingInputJournal";
-import { purgeLocalCache } from "../purge";
+  readWebPendingInput,
+  sweepWebPendingInput,
+  writeWebPendingInput,
+} from "./web-pending-input";
 import type { CacheStorage } from "../storage";
 
 export type JournalBridge = Pick<
@@ -31,31 +26,33 @@ export type JournalBridge = Pick<
   | "persistPendingMessageChanges"
 > & {
   owner: CacheOwnerJournal;
+  retryWrites?(): Promise<void>;
+  sweepPendingInput?(): void;
   loadJournalKeys(
     keys: readonly string[] | undefined,
     context: Record<string, unknown>,
     principal: string | null,
   ): Promise<Record<string, any>>;
   writePendingEntries(patches: readonly Patch[], pending: any): Promise<void>;
-  purgeJournal(keepPendingInputFor: string | null): Promise<void>;
 };
 
-async function ownerStampMatches(principal: string): Promise<boolean> {
-  try {
-    const row = await within(
-      new AbortController().signal,
-      OWNER_READ_TIMEOUT_MS,
-      new Error("The cache owner could not be read"),
-      async () => db.meta.get("cacheOwner"),
-    );
-    return row?.value?.principal === principal;
-  } catch {
-    return false;
-  }
-}
-
-export function createIdbJournalBridge(): JournalBridge {
+export function createIdbJournalBridge(
+  onHealth: (error: unknown | null) => void = () => {},
+): JournalBridge {
+  const retry = createJournalRetry(authPrincipal, onHealth, () =>
+    onHealth(null),
+  );
+  const checkOwner = async (principal: string, authEpoch: number) => {
+    const owner = await db.meta.get("cacheOwner");
+    if (
+      owner?.value?.principal !== principal ||
+      authPrincipal.current() !== principal ||
+      authPrincipal.epoch() !== authEpoch
+    )
+      throw new Error("Journal owner changed");
+  };
   return {
+    retryWrites: retry.retry,
     owner: createOwnerJournal({
       async open() {
         await db.open();
@@ -82,13 +79,10 @@ export function createIdbJournalBridge(): JournalBridge {
             accountId: (value as { accountId?: string }).accountId ?? null,
           };
         },
-        pendingEntries(value, key, previousOwner) {
+        pendingEntries(value, key) {
           return {
             key,
-            accountId:
-              (value as { accountId?: string }).accountId ??
-              previousOwner?.principal ??
-              null,
+            accountId: (value as { accountId?: string }).accountId ?? null,
           };
         },
         meta(_value, key) {
@@ -104,11 +98,75 @@ export function createIdbJournalBridge(): JournalBridge {
         },
       },
     }),
-    enqueueDispatch,
-    removeDispatch,
-    loadOutbox,
-    outboxAccountId,
-    persistPendingMessageChanges,
+    enqueueDispatch(entry) {
+      const accountId = authPrincipal.current();
+      if (
+        DOCS_SHOTS ||
+        !accountId ||
+        (entry.accountId !== undefined && entry.accountId !== accountId)
+      )
+        return;
+      const authEpoch = authPrincipal.epoch();
+      const row = {
+        ...entry,
+        accountId,
+        args: storableActionArgs(entry.action, entry.args),
+      };
+      return retry.enqueue({
+        accountId,
+        authEpoch,
+        key: entry.id,
+        write: () =>
+          db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
+            await checkOwner(accountId, authEpoch);
+            await db.dispatchOutbox.put(row);
+          }),
+      });
+    },
+    removeDispatch(id, accountId = authPrincipal.current() ?? undefined) {
+      if (DOCS_SHOTS || !accountId) return;
+      retry.cancel(accountId, id);
+      const authEpoch = authPrincipal.epoch();
+      return retry.enqueue({
+        accountId,
+        authEpoch,
+        write: () =>
+          db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
+            const row = await db.dispatchOutbox.get(id);
+            await checkOwner(accountId, authEpoch);
+            if (row?.accountId === accountId)
+              await db.dispatchOutbox.delete(id);
+          }),
+      });
+    },
+    async loadOutbox() {
+      const principal = await authPrincipal.resolve();
+      if (!principal) return [];
+      const authEpoch = authPrincipal.epoch();
+      try {
+        return await db.transaction(
+          "r",
+          db.meta,
+          db.dispatchOutbox,
+          async () => {
+            const rows = await db.dispatchOutbox.toArray();
+            await checkOwner(principal, authEpoch);
+            return rows.filter((row) => row.accountId === principal);
+          },
+        );
+      } catch {
+        return [];
+      }
+    },
+    outboxAccountId: () => authPrincipal.current() ?? authPrincipal.snapshot(),
+    persistPendingMessageChanges(before, after, ownerId) {
+      if (!DOCS_SHOTS) return writeWebPendingInput(before, after, ownerId);
+    },
+    sweepPendingInput: () =>
+      sweepWebPendingInput(() => ({
+        state: authPrincipal.tokenState(),
+        principal: authPrincipal.current(),
+      })),
     async loadJournalKeys(keys, context, principal) {
       if (DOCS_SHOTS) return {};
       const claimed = (context.currentUser as { _id?: string } | undefined)
@@ -131,17 +189,25 @@ export function createIdbJournalBridge(): JournalBridge {
         )
       )
         return {};
-      if (
-        !principal ||
-        (await authPrincipal.resolve()) !== principal ||
-        !(await ownerStampMatches(principal))
-      )
+      if (!principal || (await authPrincipal.resolve()) !== principal)
         return {};
+      const authEpoch = authPrincipal.epoch();
       const out: Record<string, any> = {};
 
       if (!wanted || wanted.has("pending")) {
         try {
-          const rows = await db.pendingEntries.toArray();
+          const rows = await db.transaction(
+            "r",
+            db.meta,
+            db.pendingEntries,
+            async () => {
+              const owner = await db.meta.get("cacheOwner");
+              if (owner?.value?.principal !== principal) return [];
+              return (await db.pendingEntries.toArray()).filter(
+                (row) => row.accountId === principal,
+              );
+            },
+          );
           if (rows.length > 0) {
             const raw = Object.fromEntries(
               rows.map(({ key, value }) => [key, value]),
@@ -158,32 +224,48 @@ export function createIdbJournalBridge(): JournalBridge {
         wanted.has("queuedMessages")
       ) {
         try {
-          const pendingMessages = await loadPendingInput(principal);
+          const pendingMessages = readWebPendingInput(principal);
           if (Object.keys(pendingMessages).length > 0) {
             out.pendingMessages = pendingMessages;
             out.queuedMessages = queuedMessagesFromPending(pendingMessages);
           }
         } catch {}
       }
-      return out;
+      return authPrincipal.current() === principal &&
+        authPrincipal.epoch() === authEpoch
+        ? out
+        : {};
     },
     async writePendingEntries(patches, pending) {
       if (DOCS_SHOTS) return;
       const principal = authPrincipal.current();
       if (!principal) return;
-      if (
-        !(await ownerStampMatches(principal)) ||
-        authPrincipal.current() !== principal
-      )
-        return;
-      await writePendingEntries(patches, pending ?? {});
-    },
-    async purgeJournal(keepPendingInputFor) {
-      if (DOCS_SHOTS) return;
-      await purgeLocalCache({
-        keepPendingInputFor,
-        reason: "sqlite-journal-purge",
-      });
+      const paths = patches.filter(({ path }) => path[0] === "pending");
+      if (!paths.length) return;
+      const authEpoch = authPrincipal.epoch();
+      const write = () =>
+        db.transaction("rw", db.meta, db.pendingEntries, async () => {
+          const replace = paths.some(({ path }) => path.length === 1);
+          const ids = replace
+            ? new Set([
+                ...(await db.pendingEntries.toArray())
+                  .filter((row) => row.accountId === principal)
+                  .map((row) => row.key),
+                ...Object.keys(pending ?? {}),
+              ])
+            : new Set(paths.map(({ path }) => String(path[1])));
+          await checkOwner(principal, authEpoch);
+          const puts = [];
+          const deletes = [];
+          for (const key of ids) {
+            if (Object.hasOwn(pending ?? {}, key))
+              puts.push({ key, accountId: principal, value: pending[key] });
+            else deletes.push(key);
+          }
+          if (puts.length) await db.pendingEntries.bulkPut(puts);
+          if (deletes.length) await db.pendingEntries.bulkDelete(deletes);
+        });
+      await retry.enqueue({ accountId: principal, authEpoch, write });
     },
   };
 }

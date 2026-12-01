@@ -130,6 +130,7 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
         sessions: { s1: { _id: "s1", title: "v2", updated_at: now + 1 } },
         pending: {},
       });
+      client.setHydrating(true);
       reportToOwner!({
         type: "worker-opfs-missing",
         epochId: heldFlush!.epochId,
@@ -137,6 +138,7 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
         error: "Missing required OPFS APIs.",
       });
       await flushing;
+      client.setHydrating(false);
 
       const loaded = await client.loadCache(["sessions"]);
       expect(
@@ -291,3 +293,95 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
     }
   });
 });
+
+test("an unencodable batch sends no flush RPC and does not poison the new generation", async () => {
+  const dir = tempDir("sqlite-poison-batch-");
+  const channelTransport = createFakeChannelTransport();
+  const epochStore = createFakeEpochStore();
+  const { spawner } = createDiskWorkerSpawner(dir, channelTransport);
+  const flushes: unknown[] = [];
+  const client = createSqliteWorkerClient({
+    auth: createTestAuth("userA"),
+    schemaVersion: 116,
+    epochStore,
+    locks: createFakeLockAdapter(),
+    channelTransport,
+    spawnWorker(epoch, receive, crash) {
+      const worker = spawner(epoch, receive, crash);
+      return {
+        terminate: () => worker.terminate(),
+        postMessage(message) {
+          if ((message as { op?: string }).op === "flushBatch")
+            flushes.push(message);
+          worker.postMessage(message);
+        },
+      };
+    },
+    journal: createFakeJournal(),
+    directories: diskEpochDirectories(dir),
+    opfsSupported: () => true,
+  });
+  try {
+    await client.loadCache(["sessions"]);
+    client.writePatches([patch("sessions", "bad"), patch("sessions", "good")], {
+      sessions: {
+        bad: { _id: "bad", data: 1n, updated_at: Date.now() },
+        good: { _id: "good", updated_at: Date.now() },
+      },
+    });
+    await client.flushPersistence();
+    await waitUntil(
+      () => client.holdsLock() && epochStore.read()?.generation === 2,
+    );
+    expect(flushes).toEqual([]);
+    expect(await client.loadCache(["sessions"])).toBeNull();
+    const clean = { _id: "clean", updated_at: Date.now() };
+    client.writePatches([patch("sessions", clean._id)], {
+      sessions: { clean },
+    });
+    await client.flushPersistence();
+    expect(await client.loadCache(["sessions"])).toEqual({
+      sessions: { clean },
+    });
+    expect(flushes).toHaveLength(1);
+  } finally {
+    await client.close();
+  }
+});
+
+test.each(["SQLite", "memory"])(
+  "reset retains an unsent buffered row in %s",
+  async (mode) => {
+    const dir = tempDir("sqlite-reset-capture-");
+    const channelTransport = createFakeChannelTransport();
+    const sql = mode === "SQLite";
+    const client = createSqliteWorkerClient({
+      auth: createTestAuth("userA"),
+      schemaVersion: 116,
+      epochStore: createFakeEpochStore(),
+      locks: createFakeLockAdapter(),
+      channelTransport,
+      spawnWorker: createDiskWorkerSpawner(dir, channelTransport).spawner,
+      journal: createFakeJournal(),
+      directories: diskEpochDirectories(dir),
+      opfsSupported: () => sql,
+    });
+    try {
+      await client.loadCache(["sessions"]);
+      const draft = { _id: "draft", updated_at: Date.now() };
+      const server = { _id: "s".repeat(32), updated_at: Date.now() };
+      client.writePatches(
+        [patch("sessions", draft._id), patch("sessions", server._id)],
+        {
+          sessions: { [draft._id]: draft, [server._id]: server },
+        },
+      );
+      await client.purgeLocalCache({ reason: "reset" });
+      expect(await client.loadCache(["sessions"])).toEqual({
+        sessions: { draft },
+      });
+    } finally {
+      await client.close();
+    }
+  },
+);
