@@ -30,6 +30,9 @@ export type ExtRowKeys = { k1?: string; k2?: string; k3?: string; k4?: string };
 
 export const EXT_MAX_INDEXED_FIELDS = 4;
 export const EXT_MAX_FIELDS = 32;
+export const EXT_MAX_COLLECTIONS = 32;
+export const EXT_MAX_ENUM_OPTIONS = 64;
+export const EXT_ENUM_OPTION_MAX_LENGTH = 128;
 export const EXT_KEY_MAX_LENGTH = 512;
 export const EXT_STRING_MAX_LENGTH = 4096;
 
@@ -102,11 +105,17 @@ export function validateExtCollection(
         if (
           !Array.isArray(options) ||
           options.length === 0 ||
-          !options.every((o) => typeof o === "string" && o.length > 0) ||
+          options.length > EXT_MAX_ENUM_OPTIONS ||
+          !options.every(
+            (o) =>
+              typeof o === "string" &&
+              o.length > 0 &&
+              o.length <= EXT_ENUM_OPTION_MAX_LENGTH,
+          ) ||
           new Set(options).size !== options.length
         ) {
           errors.push(
-            `${label}: enum field "${field}" needs distinct non-empty options`,
+            `${label}: enum field "${field}" needs 1 to ${EXT_MAX_ENUM_OPTIONS} distinct options of at most ${EXT_ENUM_OPTION_MAX_LENGTH} characters`,
           );
           continue;
         }
@@ -158,6 +167,13 @@ export function validateExtCollections(
   | { ok: false; errors: string[] } {
   if (!Array.isArray(input))
     return { ok: false, errors: ["collections must be a list"] };
+  if (input.length > EXT_MAX_COLLECTIONS)
+    return {
+      ok: false,
+      errors: [
+        `an extension declares at most ${EXT_MAX_COLLECTIONS} collections`,
+      ],
+    };
   const errors: string[] = [];
   const collections: ExtCollectionDecl[] = [];
   const names = new Set<string>();

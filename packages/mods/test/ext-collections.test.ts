@@ -85,6 +85,31 @@ describe("validateExtCollection", () => {
     expect(validateExtCollection(null).ok).toBe(false);
   });
 
+  test("bounds the number of collections and enum options", () => {
+    const many = Array.from({ length: 33 }, (_, i) => ({
+      ...CARDS,
+      name: `c${i}`,
+      prefix: `p${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`,
+    }));
+    expect(validateExtCollections(many).ok).toBe(false);
+    expect(validateExtCollections(many.slice(0, 32)).ok).toBe(true);
+    const options = Array.from({ length: 65 }, (_, i) => `o${i}`);
+    expect(
+      validateExtCollection({
+        ...CARDS,
+        fields: { lane: { type: "enum", options } },
+        index: [],
+      }).ok,
+    ).toBe(false);
+    expect(
+      validateExtCollection({
+        ...CARDS,
+        fields: { lane: { type: "enum", options: options.slice(0, 64) } },
+        index: [],
+      }).ok,
+    ).toBe(true);
+  });
+
   test("a list rejects repeated names and prefixes", () => {
     expect(validateExtCollections([CARDS, CARDS]).ok).toBe(false);
     expect(

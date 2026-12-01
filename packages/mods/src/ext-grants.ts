@@ -48,13 +48,20 @@ export type ExtGrantEvent =
   | {
       type: "approve_grant" | "update_capabilities";
       actor: ExtGrantActor;
-      capabilities?: string[];
+      capabilities: string[];
       machineId?: string;
       grantedByMachineOwner?: boolean;
       now: number;
     }
   | {
-      type: "suspend" | "resume" | "revoke" | "uninstall";
+      type: "resume";
+      actor: ExtGrantActor;
+      machineId?: string;
+      grantedByMachineOwner?: boolean;
+      now: number;
+    }
+  | {
+      type: "suspend" | "revoke" | "uninstall";
       actor: ExtGrantActor;
       now: number;
     };
@@ -122,9 +129,12 @@ function parseOrigin(value: string): string | null {
   }
 }
 
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+
 function parseHostPath(value: string): string | null {
   if (!(value.startsWith("/") || value.startsWith("~/"))) return null;
-  if (value.includes("\0") || value.length > 1024) return null;
+  if (value === "/" || value === "~/" || value.length > 1024) return null;
+  if (value.includes("\\") || CONTROL_CHAR_RE.test(value)) return null;
   if (value.split("/").some((segment) => segment === "..")) return null;
   return value;
 }
@@ -268,23 +278,25 @@ function grantCapabilities(
         ? "Only a team admin may grant extension capabilities in a team workspace"
         : "Only the workspace owner may grant extension capabilities",
     );
-  const valid = validateExtCapabilities(
-    event.capabilities ?? state.requestedCapabilities,
-  );
+  if (!Array.isArray(event.capabilities))
+    return refuse(
+      "invalid_capability",
+      `${event.type} needs the explicit list of capabilities to grant`,
+    );
+  const valid = validateExtCapabilities(event.capabilities);
   if (!valid.ok) return refuse("invalid_capability", valid.message);
-  const machineId = event.machineId ?? state.machineId;
-  const grantedByMachineOwner =
-    event.machineId !== undefined
-      ? event.grantedByMachineOwner === true
-      : (event.grantedByMachineOwner ?? state.grantedByMachineOwner) === true;
   if (
     valid.capabilities.includes("host.unrestricted") &&
-    !(machineId && grantedByMachineOwner)
+    !machineOwnerActs(event)
   )
     return refuse(
       "host_unrestricted_requires_machine_owner",
       "Missing capability: host.unrestricted can only be granted by the owner of the bound machine",
     );
+  const machineId = event.machineId || state.machineId;
+  const grantedByMachineOwner = event.machineId
+    ? event.grantedByMachineOwner === true
+    : state.grantedByMachineOwner === true;
   return {
     ok: true,
     state: {
@@ -297,6 +309,38 @@ function grantCapabilities(
       updatedAt: event.now,
     },
   };
+}
+
+function machineOwnerActs(event: {
+  machineId?: string;
+  grantedByMachineOwner?: boolean;
+}): boolean {
+  return (
+    typeof event.machineId === "string" &&
+    event.machineId.length > 0 &&
+    event.grantedByMachineOwner === true
+  );
+}
+
+function resumeGrant(
+  state: ExtGrantState,
+  event: Extract<ExtGrantEvent, { type: "resume" }>,
+): ExtGrantTransition {
+  const resumed = authorityMove(state, event, {
+    ...state,
+    phase: "granted",
+    updatedAt: event.now,
+  });
+  if (
+    resumed.ok &&
+    state.capabilities.includes("host.unrestricted") &&
+    !(machineOwnerActs(event) && event.machineId === state.machineId)
+  )
+    return refuse(
+      "host_unrestricted_requires_machine_owner",
+      "Missing capability: host.unrestricted can only be resumed by the owner of the bound machine",
+    );
+  return resumed;
 }
 
 function requestInstall(
@@ -426,11 +470,7 @@ export function transitionExtGrant(
         case "update_capabilities":
           return grantCapabilities(state, event, "suspended");
         case "resume":
-          return authorityMove(state, event, {
-            ...state,
-            phase: "granted",
-            updatedAt: event.now,
-          });
+          return resumeGrant(state, event);
         case "revoke":
           return authorityMove(state, event, {
             ...state,
@@ -520,7 +560,12 @@ export function checkExtCapability(
     );
   const wanted = parsed.capability;
   const isHost = wanted.kind.startsWith("host.");
-  if (isHost && grant.machineId && opts.machineId !== grant.machineId)
+  const onBoundMachine =
+    !!grant.machineId && opts.machineId === grant.machineId;
+  if (
+    (isHost && grant.machineId && !onBoundMachine) ||
+    (wanted.kind === "host.unrestricted" && !onBoundMachine)
+  )
     return deny(
       capability,
       "machine_mismatch",
@@ -534,8 +579,7 @@ export function checkExtCapability(
     if (
       isHost &&
       held.capability.kind === "host.unrestricted" &&
-      grant.machineId &&
-      opts.machineId === grant.machineId
+      onBoundMachine
     )
       return { allowed: true, capability };
   }

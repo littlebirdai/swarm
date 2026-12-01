@@ -2,6 +2,7 @@ import { afterEach, describe, expect, jest, test } from "bun:test";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { makeChangeTrackedDb } from "./changeLog";
+import { projectAction } from "./lib/sync-range.reads";
 import {
   asUser,
   serverTest,
@@ -21,12 +22,25 @@ const CARDS = {
   },
   index: ["lane", "owner", "points"],
 };
+const NOTES = {
+  name: "notes",
+  prefix: "note",
+  home: "conversation",
+  fields: { text: { type: "string" } },
+};
 const SPRINTS = {
   name: "sprints",
   prefix: "spr",
   home: "project",
   fields: { goal: { type: "string" } },
 };
+
+const EXTRA_CAPS = [
+  "read:ext.sprints",
+  "write:ext.sprints",
+  "read:ext.notes",
+  "write:ext.notes",
+];
 
 afterEach(() => {
   jest.useRealTimers();
@@ -70,10 +84,13 @@ async function seed(capabilities = ["read:ext.cards", "write:ext.cards"]) {
   await asUser(t, ids.owner).mutation(api.extGrants.requestInstall, {
     ...target,
     version_range: "^1",
-    capabilities: [...capabilities, "read:ext.sprints", "write:ext.sprints"],
-    collections: [CARDS, SPRINTS],
+    capabilities: [...capabilities, ...EXTRA_CAPS],
+    collections: [CARDS, SPRINTS, NOTES],
   });
-  await asUser(t, ids.owner).mutation(api.extGrants.approveGrant, target);
+  await asUser(t, ids.owner).mutation(api.extGrants.approveGrant, {
+    ...target,
+    capabilities: [...capabilities, ...EXTRA_CAPS],
+  });
   await settle(t);
   return { t, ws, target, ...ids };
 }
@@ -153,7 +170,7 @@ describe("the change log tracks extension rows", () => {
         k1: "todo",
         fields: { lane: "todo" },
       });
-      expect((await ctx.db.get(id))?.home_scope).toBe(ws);
+      expect((await ctx.db.get(id as Id<"ext_rows">))?.home_scope).toBe(ws);
 
       await db.patch(id, { k1: "done", fields: { lane: "done" } });
       const afterPatch = await ctx.db.query("sync_actions").collect();
@@ -205,7 +222,6 @@ describe("extension rows end to end", () => {
 
     const actions = await actionsFor(t, id);
     expect(actions.map((a) => [a.scope_key, a.op, a.entity_type])).toEqual([
-      [`user:${owner}`, "upsert", "ext_rows"],
       [`dir:${team}`, "upsert", "ext_rows"],
     ]);
     for (const a of actions) {
@@ -213,8 +229,11 @@ describe("extension rows end to end", () => {
       expect(a.access_key).toBe(ws);
     }
 
-    const ownerSees = actionOf(await range(t, owner, `user:${owner}`), id);
+    const ownerSees = actionOf(await range(t, owner, `dir:${team}`), id);
     expect(ownerSees?.op).toBe("upsert");
+    expect(
+      actionOf(await range(t, owner, `user:${owner}`), id),
+    ).toBeUndefined();
     const teammateSees = actionOf(await range(t, teammate, `dir:${team}`), id);
     expect(teammateSees?.op).toBe("upsert");
     expect(teammateSees?.patch).toMatchObject({
@@ -244,9 +263,88 @@ describe("extension rows end to end", () => {
       expect(
         await asUser(t, user).query(api.extRows.byIds, { ids: [id] }),
       ).toEqual([]);
-    await expect(
-      asUser(t, leaver).query(api.extRows.getRow, { id: created.id }),
-    ).rejects.toThrow("Missing capability: read:ext.cards");
+    expect(
+      await asUser(t, leaver).query(api.extRows.getRow, { id: created.id }),
+    ).toBeNull();
+  });
+
+  test("a creator removed from the team receives none of the later edits to their row", async () => {
+    const { t, target, teammate, leaver, team, leaverMembership } = await seed([
+      "read:ext.cards",
+      "write:ext.cards",
+    ]);
+    const created = await asUser(t, leaver).mutation(api.extRows.createRow, {
+      ...target,
+      collection: "cards",
+      title: "Leaver card",
+      fields: { lane: "todo" },
+    });
+    await settle(t);
+    const id = String(created.id);
+    await t.run(async (ctx) => ctx.db.delete(leaverMembership));
+    await asUser(t, teammate).mutation(api.extRows.updateRow, {
+      id: created.id,
+      title: "Secret plan",
+      body: "Secret body",
+      fields: { lane: "done", owner: "bo" },
+    });
+    await settle(t);
+
+    const own = await range(t, leaver, `user:${leaver}`);
+    expect(
+      ("actions" in own ? (own.actions ?? []) : []).filter(
+        (a) => a.entity_id === id,
+      ),
+    ).toEqual([]);
+    const dir = await range(t, leaver, `dir:${team}`);
+    expect("authorized" in dir ? dir.authorized : true).toBe(false);
+    expect("actions" in dir ? dir.actions : []).toEqual([]);
+    expect(
+      await asUser(t, leaver).query(api.extRows.byIds, { ids: [id] }),
+    ).toEqual([]);
+    expect(
+      await asUser(t, leaver).query(api.extRows.getRow, { id: created.id }),
+    ).toBeNull();
+    const all = await actionsFor(t, id);
+    expect(all.map((a) => a.scope_key)).toEqual([`dir:${team}`]);
+    const teammateSees = actionOf(await range(t, teammate, `dir:${team}`), id);
+    expect(teammateSees?.patch).toMatchObject({
+      title: "Secret plan",
+      k1: "done",
+    });
+    expect(teammateSees?.patch).not.toHaveProperty("body");
+    expect(teammateSees?.omitted).toContain("body");
+  });
+
+  test("the sync projection authorizes ext_rows by workspace key only, never by owner", async () => {
+    const row = {
+      position: 1,
+      entity_type: "ext_rows",
+      entity_id: "r1",
+      op: "upsert",
+      scope_key: "user:leaver",
+      access_owner: "leaver",
+      access_key: "team:T",
+      patch: { title: "x" },
+    };
+    expect(
+      projectAction(row, {
+        userId: "leaver",
+        heldKeys: new Set(["user:leaver"]),
+      }).op,
+    ).toBe("delete");
+    expect(
+      projectAction(row, {
+        userId: "mate",
+        heldKeys: new Set(["user:mate", "team:T"]),
+      }).op,
+    ).toBe("upsert");
+    expect(
+      projectAction(
+        { ...row, entity_type: "tasks" },
+        { userId: "leaver", heldKeys: new Set(["user:leaver"]) },
+      ).op,
+    ).toBe("upsert");
   });
 
   test("an update re-projects k1..k4 and a delete revokes the row from every scope", async () => {
@@ -304,7 +402,6 @@ describe("extension rows end to end", () => {
     await settle(t);
     const actions = await actionsFor(t, String(created.id));
     expect(actions.map((a) => [a.scope_key, a.op])).toEqual([
-      [`user:${owner}`, "delete"],
       [`dir:${team}`, "delete"],
     ]);
     expect(
@@ -467,5 +564,165 @@ describe("capability refusals", () => {
     ).rejects.toThrow(
       "Missing capability: write:ext.cards (the caller has no access to this workspace)",
     );
+  });
+});
+
+describe("conversation homes stay inside their workspace", () => {
+  async function conversations(
+    t: ServerTest,
+    owner: Id<"users">,
+    team: Id<"teams">,
+  ) {
+    return t.run(async (ctx) => {
+      const rows = fixtureRows(ctx.db, "ext-rows-conversations");
+      const otherTeam = await rows.team({ name: "Other" });
+      await rows.membership(owner, otherTeam, { role: "admin" });
+      const privateConv = await rows.conversation(owner, {
+        team_id: team,
+        is_private: true,
+      });
+      const teamConv = await rows.conversation(owner, {
+        team_id: team,
+        is_private: false,
+        team_visibility: "full",
+      });
+      const otherTeamConv = await rows.conversation(owner, {
+        team_id: otherTeam,
+        is_private: false,
+        team_visibility: "full",
+      });
+      return { otherTeam, privateConv, teamConv, otherTeamConv };
+    });
+  }
+
+  test("a conversation from another workspace is refused in all three directions", async () => {
+    const { t, target, owner, team } = await seed();
+    const c = await conversations(t, owner, team);
+    const note = (workspace: string, conversation_id: Id<"conversations">) =>
+      asUser(t, owner).mutation(api.extRows.createRow, {
+        workspace,
+        extension_id: EXT,
+        collection: "notes",
+        title: "Note",
+        fields: { text: "x" },
+        conversation_id,
+      });
+
+    await expect(note(target.workspace, c.privateConv)).rejects.toThrow(
+      "Forbidden: that conversation is not in this workspace",
+    );
+    await expect(note(target.workspace, c.otherTeamConv)).rejects.toThrow(
+      "Forbidden: that conversation is not in this workspace",
+    );
+
+    const personal = { workspace: `user:${owner}`, extension_id: EXT };
+    await asUser(t, owner).mutation(api.extGrants.requestInstall, {
+      ...personal,
+      version_range: "^1",
+      capabilities: ["write:ext.notes"],
+      collections: [NOTES],
+    });
+    await asUser(t, owner).mutation(api.extGrants.approveGrant, {
+      ...personal,
+      capabilities: ["write:ext.notes"],
+    });
+    await expect(note(personal.workspace, c.teamConv)).rejects.toThrow(
+      "Forbidden: that conversation is not in this workspace",
+    );
+
+    expect(
+      await t.run(async (ctx) => ctx.db.query("ext_rows").collect()),
+    ).toEqual([]);
+
+    const inTeam = await note(target.workspace, c.teamConv);
+    const inPersonal = await note(personal.workspace, c.privateConv);
+    const stored = await t.run(async (ctx) => [
+      await ctx.db.get(inTeam.id),
+      await ctx.db.get(inPersonal.id),
+    ]);
+    expect(stored.map((r) => r?.workspace)).toEqual([
+      target.workspace,
+      personal.workspace,
+    ]);
+  });
+});
+
+describe("foreign rows reveal nothing", () => {
+  test("an outsider learns neither that a row exists nor its collection", async () => {
+    const { t, target, owner, outsider } = await seed();
+    const created = await asUser(t, owner).mutation(api.extRows.createRow, {
+      ...target,
+      collection: "cards",
+      title: "Card",
+      fields: {},
+    });
+    expect(
+      await asUser(t, outsider).query(api.extRows.getRow, { id: created.id }),
+    ).toBeNull();
+    for (const call of [
+      () =>
+        asUser(t, outsider).mutation(api.extRows.updateRow, {
+          id: created.id,
+          title: "x",
+        }),
+      () =>
+        asUser(t, outsider).mutation(api.extRows.archiveRow, {
+          id: created.id,
+        }),
+      () =>
+        asUser(t, outsider).mutation(api.extRows.deleteRow, { id: created.id }),
+    ]) {
+      const error = await call().then(
+        () => null,
+        (e: Error) => e.message,
+      );
+      expect(error).toContain("Row not found");
+      expect(error).not.toContain("cards");
+    }
+  });
+});
+
+describe("listRows", () => {
+  test("serves k3 lookups, ignores a NaN limit and is not starved by archived rows", async () => {
+    const { t, target, owner } = await seed();
+    const ids = [];
+    for (const points of [1, 2, 3])
+      ids.push(
+        (
+          await asUser(t, owner).mutation(api.extRows.createRow, {
+            ...target,
+            collection: "cards",
+            title: `Card ${points}`,
+            fields: { lane: "todo", points },
+          })
+        ).id,
+      );
+    await asUser(t, owner).mutation(api.extRows.archiveRow, { id: ids[1] });
+    await asUser(t, owner).mutation(api.extRows.archiveRow, { id: ids[2] });
+    const list = (extra: Record<string, unknown>) =>
+      asUser(t, owner).query(api.extRows.listRows, {
+        ...target,
+        collection: "cards",
+        ...extra,
+      });
+    expect((await list({ limit: 1 })).map((r) => r.title)).toEqual(["Card 1"]);
+    expect(
+      (await list({ limit: 1, where: { field: "lane", value: "todo" } })).map(
+        (r) => r.title,
+      ),
+    ).toEqual(["Card 1"]);
+    expect((await list({ limit: Number.NaN })).map((r) => r.title)).toEqual([
+      "Card 1",
+    ]);
+    expect(
+      (
+        await list({
+          where: { field: "points", value: 3 },
+          include_archived: true,
+        })
+      ).map((r) => r.title),
+    ).toEqual(["Card 3"]);
+    expect(await list({ where: { field: "points", value: 3 } })).toEqual([]);
+    expect((await list({ include_archived: true })).length).toBe(3);
   });
 });

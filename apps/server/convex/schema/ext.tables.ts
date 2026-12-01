@@ -73,6 +73,18 @@ export const extTables = {
       "collection",
       "k2",
     ])
+    .index("by_workspace_ext_k3", [
+      "workspace",
+      "extension_id",
+      "collection",
+      "k3",
+    ])
+    .index("by_workspace_ext_k4", [
+      "workspace",
+      "extension_id",
+      "collection",
+      "k4",
+    ])
     .index("by_workspace_prefix_number", ["workspace", "prefix", "number"])
     .index("by_workspace_updated", ["workspace", "updated_at"])
     .index("by_conversation", ["conversation_id"])

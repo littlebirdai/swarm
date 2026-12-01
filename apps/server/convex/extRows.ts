@@ -4,6 +4,7 @@ import { mutation, query } from "./functions";
 import {
   accessStampFor,
   authorizedFor,
+  computeWorkspaceKeyDb,
   heldKeysFor,
   parseWorkspaceKey,
   resolveWorkspaceKey,
@@ -115,6 +116,12 @@ async function homeFor(
     !(await canAccessConversation(ctx, userId, conversation))
   )
     throw new Error("That conversation is not one you can read");
+  const conversationWorkspace = await computeWorkspaceKeyDb(ctx, {
+    user_id: conversation.user_id,
+    conversation_id: conversation._id,
+  });
+  if (conversationWorkspace !== workspace)
+    throw new Error("Forbidden: that conversation is not in this workspace");
   return { conversation_id: args.conversation_id };
 }
 
@@ -125,6 +132,12 @@ function teamIdOf(ctx: Ctx, workspace: string): Id<"teams"> | undefined {
 }
 
 const KEY_FIELDS = ["k1", "k2", "k3", "k4"] as const;
+const KEY_INDEX = {
+  k1: "by_workspace_ext_k1",
+  k2: "by_workspace_ext_k2",
+  k3: "by_workspace_ext_k3",
+  k4: "by_workspace_ext_k4",
+} as const;
 
 function keyPatch(
   collection: ExtCollectionDecl,
@@ -213,8 +226,15 @@ async function rowForWrite(
   id: Id<"ext_rows">,
 ): Promise<{ row: Doc<"ext_rows">; collection: ExtCollectionDecl }> {
   const row = await ctx.db.get(id);
-  if (!row) throw new Error("Row not found");
-  const collection = await authorizeExtCollection(ctx, userId, row, "write");
+  const held = await heldKeysFor(ctx, userId);
+  if (!row || !held.has(row.workspace)) throw new Error("Row not found");
+  const collection = await authorizeExtCollection(
+    ctx,
+    userId,
+    row,
+    "write",
+    held,
+  );
   return { row, collection };
 }
 
@@ -291,8 +311,9 @@ export const getRow = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
     const row = await ctx.db.get(args.id);
-    if (!row) return null;
-    await authorizeExtCollection(ctx, userId, row, "read");
+    const held = await heldKeysFor(ctx, userId);
+    if (!row || !held.has(row.workspace)) return null;
+    await authorizeExtCollection(ctx, userId, row, "read", held);
     return row;
   },
 });
@@ -309,49 +330,40 @@ export const listRows = query({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx);
     const collection = await authorizeExtCollection(ctx, userId, args, "read");
-    const limit = Math.min(Math.max(args.limit ?? LIST_LIMIT, 1), LIST_LIMIT);
+    const requested =
+      typeof args.limit === "number" && Number.isFinite(args.limit)
+        ? Math.floor(args.limit)
+        : LIST_LIMIT;
+    const limit = Math.min(Math.max(requested, 1), LIST_LIMIT);
     const base = (q: any) =>
       q
         .eq("workspace", args.workspace)
         .eq("extension_id", args.extension_id)
         .eq("collection", collection.name);
-    let rows: Doc<"ext_rows">[];
-    if (args.where) {
-      const slot = extKeySlotFor(collection, args.where.field);
-      if (!slot)
-        throw new Error(
-          `${collection.name} has no indexed field "${args.where.field}"`,
-        );
-      const value = extKeyOf(args.where.value);
-      if (value === undefined)
-        throw new Error(`${args.where.field} needs a value`);
-      if (slot === "k1" || slot === "k2") {
-        rows = await ctx.db
-          .query("ext_rows")
-          .withIndex(
-            slot === "k1" ? "by_workspace_ext_k1" : "by_workspace_ext_k2",
-            (q) => base(q).eq(slot, value),
-          )
-          .take(limit * 2);
-      } else {
-        rows = (
-          await ctx.db
-            .query("ext_rows")
-            .withIndex("by_workspace_ext_collection", base)
-            .order("desc")
-            .take(LIST_LIMIT * 5)
-        ).filter((row) => row[slot] === value);
-      }
-    } else {
-      rows = await ctx.db
+    const live = (q: any) => q.neq(q.field("archived"), true);
+    if (!args.where) {
+      const listed = ctx.db
         .query("ext_rows")
         .withIndex("by_workspace_ext_collection", base)
-        .order("desc")
-        .take(limit * 2);
+        .order("desc");
+      return await (args.include_archived ? listed : listed.filter(live)).take(
+        limit,
+      );
     }
-    return rows
-      .filter((row) => args.include_archived || !row.archived)
-      .slice(0, limit);
+    const slot = extKeySlotFor(collection, args.where.field);
+    if (!slot)
+      throw new Error(
+        `${collection.name} has no indexed field "${args.where.field}"`,
+      );
+    const value = extKeyOf(args.where.value);
+    if (value === undefined)
+      throw new Error(`${args.where.field} needs a value`);
+    const keyed = ctx.db
+      .query("ext_rows")
+      .withIndex(KEY_INDEX[slot], (q: any) => base(q).eq(slot, value));
+    return await (args.include_archived ? keyed : keyed.filter(live)).take(
+      limit,
+    );
   },
 });
 

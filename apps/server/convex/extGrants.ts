@@ -149,6 +149,7 @@ async function applyGrantEvent(
         capabilities: next.capabilities,
         machine_id: next.machineId,
         version_range: next.versionRange,
+        requested_capabilities: next.requestedCapabilities,
       },
     },
   });
@@ -200,7 +201,7 @@ async function machineFacts(
 export const approveGrant = mutation({
   args: {
     ...target,
-    capabilities: v.optional(v.array(v.string())),
+    capabilities: v.array(v.string()),
     machine_id: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -214,7 +215,7 @@ export const approveGrant = mutation({
       (actor, now) => ({
         type: "approve_grant",
         actor,
-        ...(args.capabilities ? { capabilities: args.capabilities } : {}),
+        capabilities: args.capabilities,
         ...machine,
         now,
       }),
@@ -249,7 +250,23 @@ export const updateGrantCapabilities = mutation({
   },
 });
 
-function simpleMove(type: "suspend" | "resume" | "revoke" | "uninstall") {
+export const resumeGrant = mutation({
+  args: target,
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx);
+    const row = await grantRowFor(ctx, args.workspace, args.extension_id);
+    const machine = await machineFacts(ctx, userId, row?.machine_id);
+    return applyGrantEvent(
+      ctx,
+      userId,
+      args.workspace,
+      args.extension_id,
+      (actor, now) => ({ type: "resume", actor, ...machine, now }),
+    );
+  },
+});
+
+function simpleMove(type: "suspend" | "revoke" | "uninstall") {
   return mutation({
     args: target,
     handler: async (ctx, args) => {
@@ -266,7 +283,6 @@ function simpleMove(type: "suspend" | "resume" | "revoke" | "uninstall") {
 }
 
 export const suspendGrant = simpleMove("suspend");
-export const resumeGrant = simpleMove("resume");
 export const revokeGrant = simpleMove("revoke");
 export const uninstallGrant = simpleMove("uninstall");
 

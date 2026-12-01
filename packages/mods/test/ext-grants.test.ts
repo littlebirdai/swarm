@@ -232,16 +232,31 @@ describe("grant authority", () => {
     expect(r.ok ? null : r.reason).toBe("not_authorized");
   });
 
-  test("approve without explicit capabilities grants what was requested", () => {
+  test("approve without an explicit capability list is refused", () => {
     const r = transitionExtGrant(stateIn("requested"), {
       type: "approve_grant",
       actor: OWNER,
       now: NOW,
+    } as unknown as ExtGrantEvent);
+    expect(r.ok ? null : r.reason).toBe("invalid_capability");
+  });
+
+  test("approve grants the explicit list even after a new request replaced the requested list", () => {
+    const rerequested = transitionExtGrant(stateIn("requested", TEAM), {
+      type: "request_install",
+      actor: MEMBER,
+      versionRange: "^1",
+      capabilities: ["sessions.start"],
+      now: NOW,
     });
-    expect(r.ok && r.state.capabilities).toEqual([
-      "read:ext.cards",
-      "write:ext.cards",
-    ]);
+    if (!rerequested.ok) throw new Error(rerequested.message);
+    const r = transitionExtGrant(rerequested.state, {
+      type: "approve_grant",
+      actor: ADMIN,
+      capabilities: ["read:ext.cards"],
+      now: NOW,
+    });
+    expect(r.ok && r.state.capabilities).toEqual(["read:ext.cards"]);
   });
 
   test("a revoked grant cannot resume and must be requested again", () => {
@@ -364,6 +379,11 @@ describe("capability grammar", () => {
     "secret:1abc",
     "host.fs:relative/path",
     "host.fs:/a/../etc",
+    "host.fs:/",
+    "host.fs:~/",
+    "host.fs:/a\\b",
+    "host.fs:/a\nb",
+    "host.fs:/a\u0007b",
     "host.exec:rm -rf /",
     "provider:Claude",
     "model:-1",
@@ -459,6 +479,97 @@ describe("checkExtCapability", () => {
       checkExtCapability(bound, "read:ext.cards", { machineId: "mac-1" })
         .allowed,
     ).toBe(false);
+  });
+});
+
+describe("host.unrestricted bypasses stay closed", () => {
+  const BOUND: ExtGrantState = {
+    ...stateIn("granted", TEAM),
+    capabilities: ["host.unrestricted"],
+    machineId: "mac-a",
+    grantedByMachineOwner: true,
+    grantedBy: "a1",
+  };
+  const ADMIN_B: ExtGrantActor = { userId: "b1", teamRole: "admin" };
+
+  test("an update by another admin does not inherit the earlier machine owner flag", () => {
+    const r = transitionExtGrant(BOUND, {
+      type: "update_capabilities",
+      actor: ADMIN_B,
+      capabilities: ["host.unrestricted", "sessions.send"],
+      now: NOW,
+    });
+    expect(r.ok ? null : r.reason).toBe(
+      "host_unrestricted_requires_machine_owner",
+    );
+    const named = transitionExtGrant(BOUND, {
+      type: "update_capabilities",
+      actor: ADMIN_B,
+      capabilities: ["host.unrestricted"],
+      machineId: "mac-a",
+      grantedByMachineOwner: false,
+      now: NOW,
+    });
+    expect(named.ok).toBe(false);
+  });
+
+  test("resume of a suspended host.unrestricted grant needs the owner of the bound machine", () => {
+    const suspended = { ...BOUND, phase: "suspended" as const };
+    const byB = transitionExtGrant(suspended, {
+      type: "resume",
+      actor: ADMIN_B,
+      now: NOW,
+    });
+    expect(byB.ok ? null : byB.reason).toBe(
+      "host_unrestricted_requires_machine_owner",
+    );
+    const otherMachine = transitionExtGrant(suspended, {
+      type: "resume",
+      actor: ADMIN_B,
+      machineId: "mac-b",
+      grantedByMachineOwner: true,
+      now: NOW,
+    });
+    expect(otherMachine.ok).toBe(false);
+    const byOwner = transitionExtGrant(suspended, {
+      type: "resume",
+      actor: ADMIN,
+      machineId: "mac-a",
+      grantedByMachineOwner: true,
+      now: NOW,
+    });
+    expect(byOwner.ok && byOwner.state.phase).toBe("granted");
+    const member = transitionExtGrant(suspended, {
+      type: "resume",
+      actor: MEMBER,
+      machineId: "mac-a",
+      grantedByMachineOwner: true,
+      now: NOW,
+    });
+    expect(member.ok ? null : member.reason).toBe("not_authorized");
+  });
+
+  test("an unbound host.unrestricted grant never serves a call", () => {
+    const unbound = {
+      phase: "granted" as const,
+      extensionId: "acme.board",
+      workspace: TEAM,
+      capabilities: ["host.unrestricted"],
+    };
+    const d = checkExtCapability(unbound, "host.unrestricted");
+    expect(d.allowed ? null : d.reason).toBe("machine_mismatch");
+    expect(
+      checkExtCapability(unbound, "host.unrestricted", { machineId: "x" })
+        .allowed,
+    ).toBe(false);
+    expect(checkExtCapability(unbound, "host.exec:git").allowed).toBe(false);
+    expect(
+      checkExtCapability(
+        { ...unbound, machineId: "mac-a" },
+        "host.unrestricted",
+        { machineId: "mac-a" },
+      ).allowed,
+    ).toBe(true);
   });
 });
 

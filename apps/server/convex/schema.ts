@@ -37,7 +37,7 @@ import { approvalRunTables } from "./schema/approval-run.tables";
 import { edgePromptAnswerTables } from "./schema/edge-prompt-answers.tables";
 import { edgeTranscriptReceiptTables } from "./schema/edge-transcript-receipts.tables";
 import { dataDeletionTables } from "./dataDeletionsSchema";
-import { extTables } from "./extSchema";
+import { extTables } from "./schema/ext.tables";
 import {
   accountTables,
   accountAuthTables,

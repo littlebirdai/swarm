@@ -217,7 +217,6 @@ import type * as expectationsSchema from "../expectationsSchema.js";
 import type * as externalEvents from "../externalEvents.js";
 import type * as extGrants from "../extGrants.js";
 import type * as extRows from "../extRows.js";
-import type * as extSchema from "../extSchema.js";
 import type * as failedRunResume from "../failedRunResume.js";
 import type * as favoriteViewWrites from "../favoriteViewWrites.js";
 import type * as feedPagination from "../feedPagination.js";
@@ -1150,7 +1149,6 @@ declare const fullApi: ApiFromModules<{
   externalEvents: typeof externalEvents;
   extGrants: typeof extGrants;
   extRows: typeof extRows;
-  extSchema: typeof extSchema;
   failedRunResume: typeof failedRunResume;
   favoriteViewWrites: typeof favoriteViewWrites;
   feedPagination: typeof feedPagination;

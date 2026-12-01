@@ -45,11 +45,12 @@ export function projectAction(
   if (row.op !== "upsert") return { ...base, op: row.op };
   if (!row.access_owner) return { ...base, op: "upsert" };
   const channel = CHANNEL_ENTITIES.has(row.entity_type);
-  if (
-    channel
-      ? row.access_key !== row.scope_key
-      : viewer && !authorizedFor(row, viewer.userId, viewer.heldKeys)
-  ) {
+  const denied = channel
+    ? row.access_key !== row.scope_key
+    : row.entity_type === "ext_rows"
+      ? viewer && !(row.access_key && viewer.heldKeys.has(row.access_key))
+      : viewer && !authorizedFor(row, viewer.userId, viewer.heldKeys);
+  if (denied) {
     return { ...base, op: "delete" };
   }
   if (!includeCargo) return { ...base, op: "upsert" };

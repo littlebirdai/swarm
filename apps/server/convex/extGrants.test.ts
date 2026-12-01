@@ -24,10 +24,14 @@ async function seed() {
       role: "admin",
     });
     const memberMembership = await rows.membership(member, team);
+    const adminB = await rows.user({ name: "Admin B" });
+    await rows.membership(adminB, team, { role: "admin" });
+    await rows.device(adminB, { device_id: "admin-b-mac" });
     await rows.device(member, { device_id: "member-mac" });
     await rows.device(admin, { device_id: "admin-mac" });
     return {
       admin,
+      adminB,
       member,
       outsider,
       team,
@@ -76,7 +80,10 @@ describe("extension grants in a personal workspace", () => {
     expect((await grantRow(t, ws))?.state).toBe("requested");
     expect((await grantRow(t, ws))?.capabilities).toEqual([]);
 
-    await me.mutation(api.extGrants.approveGrant, target);
+    await me.mutation(api.extGrants.approveGrant, {
+      ...target,
+      capabilities: ["read:ext.cards", "write:ext.cards"],
+    });
     const granted = await grantRow(t, ws);
     expect(granted?.state).toBe("granted");
     expect(granted?.capabilities).toEqual([
@@ -174,7 +181,10 @@ describe("extension grants in a personal workspace", () => {
     const { t, member } = await seed();
     const target = { workspace: `user:${member}`, extension_id: EXT };
     await expect(
-      asUser(t, member).mutation(api.extGrants.approveGrant, target),
+      asUser(t, member).mutation(api.extGrants.approveGrant, {
+        ...target,
+        capabilities: ["read:ext.cards"],
+      }),
     ).rejects.toThrow(
       "Cannot approve_grant an extension grant that is uninstalled",
     );
@@ -216,10 +226,16 @@ describe("extension grants in a team workspace", () => {
       collections: [CARDS],
     });
     await expect(
-      asUser(t, member).mutation(api.extGrants.approveGrant, target),
+      asUser(t, member).mutation(api.extGrants.approveGrant, {
+        ...target,
+        capabilities: ["read:ext.cards"],
+      }),
     ).rejects.toThrow("Only a team admin may grant");
     expect((await grantRow(t, teamWs))?.state).toBe("requested");
-    await asUser(t, admin).mutation(api.extGrants.approveGrant, target);
+    await asUser(t, admin).mutation(api.extGrants.approveGrant, {
+      ...target,
+      capabilities: ["read:ext.cards"],
+    });
     expect((await grantRow(t, teamWs))?.state).toBe("granted");
     for (const fn of [
       api.extGrants.suspendGrant,
@@ -246,7 +262,10 @@ describe("extension grants in a team workspace", () => {
     });
     await t.run(async (ctx) => ctx.db.delete(adminMembership));
     await expect(
-      asUser(t, admin).mutation(api.extGrants.approveGrant, target),
+      asUser(t, admin).mutation(api.extGrants.approveGrant, {
+        ...target,
+        capabilities: ["read:ext.cards"],
+      }),
     ).rejects.toThrow("Only a team admin");
     expect(
       await asUser(t, admin).query(api.extGrants.getGrant, target),
@@ -267,18 +286,23 @@ describe("extension grants in a team workspace", () => {
       capabilities: ["host.unrestricted"],
     });
     await expect(
-      asUser(t, admin).mutation(api.extGrants.approveGrant, target),
+      asUser(t, admin).mutation(api.extGrants.approveGrant, {
+        ...target,
+        capabilities: ["host.unrestricted"],
+      }),
     ).rejects.toThrow("Missing capability: host.unrestricted");
     await expect(
       asUser(t, admin).mutation(api.extGrants.approveGrant, {
         ...target,
         machine_id: "member-mac",
+        capabilities: ["host.unrestricted"],
       }),
     ).rejects.toThrow("Missing capability: host.unrestricted");
     expect((await grantRow(t, teamWs))?.state).toBe("requested");
     await asUser(t, admin).mutation(api.extGrants.approveGrant, {
       ...target,
       machine_id: "admin-mac",
+      capabilities: ["host.unrestricted"],
     });
     const row = await grantRow(t, teamWs);
     expect(row?.state).toBe("granted");
@@ -296,7 +320,10 @@ describe("extension grants in a team workspace", () => {
         capabilities: ["read:ext.cards"],
       });
     await request();
-    await asUser(t, admin).mutation(api.extGrants.approveGrant, target);
+    await asUser(t, admin).mutation(api.extGrants.approveGrant, {
+      ...target,
+      capabilities: ["read:ext.cards"],
+    });
     await asUser(t, admin).mutation(api.extGrants.revokeGrant, target);
     await expect(
       asUser(t, admin).mutation(api.extGrants.resumeGrant, target),
@@ -304,7 +331,10 @@ describe("extension grants in a team workspace", () => {
     await request();
     expect((await grantRow(t, teamWs))?.state).toBe("requested");
     expect((await grantRow(t, teamWs))?.capabilities).toEqual([]);
-    await asUser(t, admin).mutation(api.extGrants.approveGrant, target);
+    await asUser(t, admin).mutation(api.extGrants.approveGrant, {
+      ...target,
+      capabilities: ["read:ext.cards"],
+    });
     expect((await grantRow(t, teamWs))?.state).toBe("granted");
     const kinds = (await authorityKinds(t)).map((e) => e.kind);
     expect(kinds).toEqual([
@@ -320,5 +350,91 @@ describe("extension grants in a team workspace", () => {
       ),
     );
     expect(new Set(workspaces)).toEqual(new Set([teamWs]));
+  });
+});
+
+describe("host.unrestricted cannot be borrowed by another admin", () => {
+  async function boundGrant() {
+    const s = await seed();
+    const target = { workspace: s.teamWs, extension_id: EXT };
+    await asUser(s.t, s.member).mutation(api.extGrants.requestInstall, {
+      ...target,
+      version_range: "^1",
+      capabilities: ["host.unrestricted"],
+    });
+    await asUser(s.t, s.admin).mutation(api.extGrants.approveGrant, {
+      ...target,
+      capabilities: ["host.unrestricted"],
+      machine_id: "admin-mac",
+    });
+    return { ...s, target };
+  }
+
+  test("an update by another admin does not inherit the machine owner flag", async () => {
+    const { t, adminB, teamWs, target } = await boundGrant();
+    await expect(
+      asUser(t, adminB).mutation(api.extGrants.updateGrantCapabilities, {
+        ...target,
+        capabilities: ["host.unrestricted", "sessions.send"],
+      }),
+    ).rejects.toThrow("Missing capability: host.unrestricted");
+    await expect(
+      asUser(t, adminB).mutation(api.extGrants.updateGrantCapabilities, {
+        ...target,
+        capabilities: ["host.unrestricted"],
+        machine_id: "admin-mac",
+      }),
+    ).rejects.toThrow("Missing capability: host.unrestricted");
+    const row = await grantRow(t, teamWs);
+    expect(row?.capabilities).toEqual(["host.unrestricted"]);
+    expect(row?.granted_by_machine_owner).toBe(true);
+  });
+
+  test("a suspended host.unrestricted grant resumes only for the machine owner", async () => {
+    const { t, admin, adminB, teamWs, target } = await boundGrant();
+    await asUser(t, adminB).mutation(api.extGrants.suspendGrant, target);
+    await expect(
+      asUser(t, adminB).mutation(api.extGrants.resumeGrant, target),
+    ).rejects.toThrow("Missing capability: host.unrestricted");
+    expect((await grantRow(t, teamWs))?.state).toBe("suspended");
+    await asUser(t, admin).mutation(api.extGrants.resumeGrant, target);
+    expect((await grantRow(t, teamWs))?.state).toBe("granted");
+  });
+});
+
+describe("approve grants exactly the list the admin names", () => {
+  test("a request replaced before approval cannot widen the grant", async () => {
+    const { t, admin, member, teamWs } = await seed();
+    const target = { workspace: teamWs, extension_id: EXT };
+    await asUser(t, member).mutation(api.extGrants.requestInstall, {
+      ...target,
+      version_range: "^1",
+      capabilities: ["read:ext.cards"],
+    });
+    await asUser(t, member).mutation(api.extGrants.requestInstall, {
+      ...target,
+      version_range: "^1",
+      capabilities: ["read:ext.cards", "sessions.start", "secret:TOKEN"],
+    });
+    await asUser(t, admin).mutation(api.extGrants.approveGrant, {
+      ...target,
+      capabilities: ["read:ext.cards"],
+    });
+    expect((await grantRow(t, teamWs))?.capabilities).toEqual([
+      "read:ext.cards",
+    ]);
+    const requested = await t.run(async (ctx) =>
+      (await ctx.db.query("authority_events").collect())
+        .filter((e) => e.kind === "ext_grant_requested")
+        .map(
+          (e) =>
+            (e.detail.after as { requested_capabilities?: string[] })
+              .requested_capabilities,
+        ),
+    );
+    expect(requested).toEqual([
+      ["read:ext.cards"],
+      ["read:ext.cards", "secret:TOKEN", "sessions.start"],
+    ]);
   });
 });
