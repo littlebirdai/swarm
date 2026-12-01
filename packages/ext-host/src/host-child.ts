@@ -65,8 +65,16 @@ async function start(message: HostChildStart): Promise<void> {
         send({ t: "call", id, method, args });
       }),
     log: (text) => send({ t: "log", text }),
-    onInterrupt: () =>
-      send({ t: "exceeded", reason: "Guest CPU turn limit exceeded" }),
+    onHalt: (kind) => {
+      if (realm)
+        send({
+          t: "exceeded",
+          reason:
+            kind === "memory"
+              ? "Guest memory limit exceeded"
+              : "Guest CPU turn limit exceeded",
+        });
+    },
   });
   const loaded = guest.load(message.source);
   if (!loaded.ok) {

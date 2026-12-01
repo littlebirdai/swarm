@@ -2,6 +2,7 @@ import variant from "@jitl/quickjs-wasmfile-release-sync";
 import {
   newQuickJSWASMModuleFromVariant,
   type QuickJSContext,
+  type QuickJSDeferredPromise,
   type QuickJSHandle,
   type QuickJSRuntime,
   type QuickJSWASMModule,
@@ -18,7 +19,7 @@ export type GuestRealmOptions = {
   readonly maxStackBytes?: number;
   readonly call: (method: string, args: string) => Promise<string>;
   readonly log: (text: string) => void;
-  readonly onInterrupt?: () => void;
+  readonly onHalt?: (kind: "timeout" | "memory") => void;
 };
 
 export type GuestOutcome =
@@ -145,7 +146,7 @@ const PRELUDE = String.raw`(function (config) {
     if (allowed[name]) continue;
     try { delete g[name]; } catch {}
   }
-  const describe = (error) => {
+  const describeValue = (error) => {
     if (InternalErrorCtor && error instanceof InternalErrorCtor && error.message === "out of memory") return { memory: true };
     if (typeof error === "string") return { message: error };
     if (error !== null && typeof error === "object") {
@@ -153,6 +154,9 @@ const PRELUDE = String.raw`(function (config) {
       if (own && typeof own.value === "string") return { message: own.value };
     }
     return { message: "Extension threw a non-Error value" };
+  };
+  const describe = (error) => {
+    try { return describeValue(error); } catch { return { message: "Extension threw a hostile value" }; }
   };
   const finish = (id, error) => {
     const described = describe(error);
@@ -268,6 +272,9 @@ export async function createGuestRealm(
     return false;
   });
 
+  const deferreds = new Set<QuickJSDeferredPromise>();
+  let exhausted = false;
+
   const settleAll = (outcome: GuestOutcome) => {
     for (const [id, resolve] of pending) {
       pending.delete(id);
@@ -277,7 +284,7 @@ export async function createGuestRealm(
 
   const markInterrupted = () => {
     settleAll({ type: "timeout" });
-    options.onInterrupt?.();
+    options.onHalt?.("timeout");
   };
 
   const turn = <T>(body: () => T): T => {
@@ -293,8 +300,24 @@ export async function createGuestRealm(
     }
   };
 
+  const halted = () => disposed || interrupted || exhausted;
+
+  const markExhausted = () => {
+    exhausted = true;
+    settleAll({ type: "memory" });
+    options.onHalt?.("memory");
+  };
+
+  const guestString = (text: string): QuickJSHandle | undefined => {
+    const handle = vm.newString(text);
+    if (vm.typeof(handle) === "string") return handle;
+    handle.dispose();
+    markExhausted();
+    return undefined;
+  };
+
   const pump = () => {
-    if (disposed || interrupted) return;
+    if (halted()) return;
     const result = turn(() => runtime.executePendingJobs());
     if (result.error) result.error.dispose();
     if (interrupted) markInterrupted();
@@ -311,27 +334,28 @@ export async function createGuestRealm(
       const method = readString(vm, methodHandle);
       const args = readString(vm, argsHandle);
       const deferred = vm.newPromise();
-      const reject = (message: string) => {
-        if (disposed || !deferred.alive) return;
-        const handle = vm.newString(message);
-        deferred.reject(handle);
-        handle.dispose();
+      deferreds.add(deferred);
+      const settle = (ok: boolean, text: string) => {
+        if (halted() || !deferred.alive) return;
+        const handle = guestString(text);
+        if (handle) {
+          if (ok) deferred.resolve(handle);
+          else deferred.reject(handle);
+          handle.dispose();
+        }
+        deferreds.delete(deferred);
+        deferred.dispose();
         pump();
       };
       if (method === undefined || args === undefined || !methods.has(method)) {
-        queueMicrotask(() => reject("Unknown capability call"));
+        queueMicrotask(() => settle(false, "Unknown capability call"));
         return deferred.handle;
       }
       options.call(method, args).then(
-        (body) => {
-          if (disposed || !deferred.alive) return;
-          const handle = vm.newString(body);
-          deferred.resolve(handle);
-          handle.dispose();
-          pump();
-        },
+        (body) => settle(true, body),
         (error: unknown) =>
-          reject(
+          settle(
+            false,
             error instanceof Error ? error.message : "Capability call failed",
           ),
       );
@@ -348,6 +372,7 @@ export async function createGuestRealm(
   install(
     "__done",
     vm.newFunction("done", (idHandle, kindHandle, textHandle) => {
+      if (halted()) return;
       if (!idHandle || vm.typeof(idHandle) !== "number") return;
       const id = vm.getNumber(idHandle);
       const kind = readString(vm, kindHandle);
@@ -387,12 +412,15 @@ export async function createGuestRealm(
   const failure = (): Exclude<GuestOutcome, { type: "done" }> =>
     interrupted
       ? { type: "timeout" }
-      : { type: "error", message: "Guest call failed" };
+      : exhausted
+        ? { type: "memory" }
+        : { type: "error", message: "Guest call failed" };
 
   return {
     load(source) {
-      if (disposed || interrupted) return { ok: false, outcome: failure() };
-      const sourceHandle = vm.newString(source);
+      if (halted()) return { ok: false, outcome: failure() };
+      const sourceHandle = guestString(source);
+      if (!sourceHandle) return { ok: false, outcome: failure() };
       const result = turn(() => vm.callFunction(loadFn, api, sourceHandle));
       sourceHandle.dispose();
       if (result.error) {
@@ -415,17 +443,17 @@ export async function createGuestRealm(
       };
     },
     invoke(kind, name, payload) {
-      if (disposed || interrupted) return Promise.resolve(failure());
+      if (halted()) return Promise.resolve(failure());
+      const strings = [kind, name, payload].map(guestString);
+      if (strings.some((handle) => handle === undefined)) {
+        for (const handle of strings) handle?.dispose();
+        return Promise.resolve(failure());
+      }
       const id = nextId++;
       const outcome = new Promise<GuestOutcome>((resolve) =>
         pending.set(id, resolve),
       );
-      const args = [
-        vm.newString(kind),
-        vm.newString(name),
-        vm.newString(payload),
-        vm.newNumber(id),
-      ];
+      const args = [...(strings as QuickJSHandle[]), vm.newNumber(id)];
       const result = turn(() => vm.callFunction(invokeFn, api, ...args));
       for (const handle of args) handle.dispose();
       if (result.error) {
@@ -446,10 +474,10 @@ export async function createGuestRealm(
       loadFn.dispose();
       invokeFn.dispose();
       api.dispose();
-      try {
-        vm.dispose();
-        runtime.dispose();
-      } catch {}
+      for (const deferred of deferreds) deferred.dispose();
+      deferreds.clear();
+      vm.dispose();
+      runtime.dispose();
     },
   };
 }

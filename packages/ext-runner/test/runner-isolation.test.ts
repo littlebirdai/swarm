@@ -413,3 +413,67 @@ test("live() after close rejects as closed", async () => {
   expect(error).toBeInstanceOf(ExtRunnerError);
   expect((error as ExtRunnerError).reason).toBe("closed");
 });
+
+it.effect(
+  "a spin after an awaited call is reported as a timeout",
+  () =>
+    Effect.gen(function* () {
+      const started = performance.now();
+      const result = yield* run(
+        request({
+          source: `extension.action("go", async (ctx) => { await ctx.read("tasks"); for (;;) {} })`,
+          grants: ["read:tasks"],
+          caller: { read: ["tasks"], write: [] },
+          limits: { cpuTimeoutMs: 50, wallTimeoutMs: 2_000 },
+        }),
+        { read: async () => [] },
+      );
+      expect(result.phase).toBe("timed_out");
+      expect(performance.now() - started).toBeLessThan(500);
+    }),
+  SLOW,
+);
+
+it.effect(
+  "a host reply larger than the guest heap ends the run as memory_exceeded",
+  () =>
+    Effect.gen(function* () {
+      const started = performance.now();
+      const result = yield* run(
+        request({
+          source: `extension.action("go", async (ctx) => (await ctx.read("tasks")).length)`,
+          grants: ["read:tasks"],
+          caller: { read: ["tasks"], write: [] },
+          limits: { maxMemoryBytes: 1024 * 1024, wallTimeoutMs: 5_000 },
+        }),
+        { read: async () => "x".repeat(4 * 1024 * 1024) },
+      );
+      expect(result.phase).toBe("memory_exceeded");
+      expect(performance.now() - started).toBeLessThan(1_000);
+    }),
+  SLOW,
+);
+
+it.effect(
+  "a hostile Proxy rejection fails fast",
+  () =>
+    Effect.gen(function* () {
+      const started = performance.now();
+      const result = yield* run(
+        request({
+          source: `extension.action("go", async () => {
+            throw new Proxy({}, {
+              getOwnPropertyDescriptor() { throw new Error("trap"); },
+              getPrototypeOf() { throw new Error("trap"); },
+              get() { throw new Error("trap"); },
+            });
+          })`,
+          limits: { cpuTimeoutMs: 50, wallTimeoutMs: 2_000 },
+        }),
+      );
+      expect(result.phase).toBe("failed");
+      expect(result.reason).toBe("Extension threw a hostile value");
+      expect(performance.now() - started).toBeLessThan(500);
+    }),
+  SLOW,
+);

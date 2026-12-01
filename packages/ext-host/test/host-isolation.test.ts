@@ -320,3 +320,25 @@ test("close rejects pending waiters as closed", async () => {
   expect(error).toBeInstanceOf(ExtHostError);
   expect((error as ExtHostError).reason).toBe("closed");
 });
+
+it.effect(
+  "a spin after an awaited call stops the extension without a handler result",
+  () =>
+    withHost(
+      (host) =>
+        Effect.gen(function* () {
+          yield* host.install({
+            id: "await-spin",
+            source: `extension.handle("go", async (ctx) => { await ctx.fs.list(${JSON.stringify(root)}); for (;;) {} });`,
+            grant: grant([`host.fs:${root}`]),
+          });
+          yield* host.start("await-spin");
+          const refused = yield* failure(host.invoke("await-spin", "go"));
+          expect(refused._tag).toBe("HostRefusedError");
+          const stopped = yield* host.waitFor("await-spin", ["stopped"]);
+          expect(stopped.reason).toContain("CPU turn limit");
+        }),
+      { limits: { turnTimeoutMs: 100, heartbeatTimeoutMs: 5_000 } },
+    ),
+  SLOW,
+);
