@@ -127,3 +127,54 @@ The current CLI path retains the reconnectable host, account selection,
 launchd, daemon hooks, transcript files, automatic restart, permission
 rule persistence, plan-mode restoration, and live model or mode changes.
 The adapter keeps other protocol frames in the raw record.
+
+## Harness conformance
+
+`tests/harness-conformance/` runs six scenarios against the installed
+provider binaries through the owned adapters. It does not run in CI.
+
+```bash
+cd tests/harness-conformance
+CODECAST_RUN_LIVE_TESTS=1 bun run check:harnesses
+```
+
+The scenarios are:
+
+- `start`: start a session, send a prompt, and receive a completed turn,
+  an assistant message, and a receipt when the adapter offers receipts.
+- `resume`: send a second prompt on the same session. The reply must
+  contain the code word from the first prompt.
+- `restart-resume`: close the first process, resume its checkpoint with a
+  new adapter, and ask for the code word again.
+- `cancel`: interrupt a long turn. The turn must end as interrupted, and
+  the process must stop when the session closes.
+- `enforced-allow`: allow every permission prompt. The requested file
+  must exist.
+- `enforced-deny`: deny every permission prompt. The requested file must
+  not exist.
+
+The command exits with one of these codes:
+
+- `0`: all selected scenarios passed.
+- `1`: one or more scenarios failed. A failure is a protocol or
+  enforcement fault, a timeout, or a process that did not stop.
+- `2`: no scenario failed, but at least one scenario could not run. The
+  causes are a missing opt-in variable, a missing binary, an unsupported
+  version, a Codex permission hook outside Swarm, a missing login, or a
+  quota or rate limit.
+
+Use `--adapter=claude,codex,acp` and `--scenario=<name>,...` to select
+work. Use `--<adapter>-bin=<path>` and `--<adapter>-model=<model>` to
+change the binary or model. Claude uses the `haiku` model by default.
+Use `--turn-timeout=<ms>` to change the wait for each turn, `--json` to
+print the report, and `--keep` to keep the work folders.
+
+Codex refuses to run when `~/.codex/hooks.json` contains a permission
+hook. To check Codex on such a machine, set `CODEX_HOME` to a folder that
+contains only a link to your `auth.json`.
+
+`test/harness-conformance.test.ts` checks the runner offline. It uses
+`test/conformance-fake-cli.ts`, a fake that speaks all three protocols.
+Set `FAKE_BREAK` on the fake to make it ignore a denial, write without a
+prompt, forget context after a restart, ignore an interrupt, hang, or
+report a quota or login error.

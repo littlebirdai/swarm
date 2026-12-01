@@ -1,0 +1,11 @@
+{
+  "name": "@codecast/test-harness-conformance",
+  "private": true,
+  "scripts": {
+    "check:harnesses": "bun ./check-harnesses.ts",
+    "test:live": "bun ./check-harnesses.ts"
+  },
+  "dependencies": {
+    "@codecast/provider-adapter": "workspace:*"
+  }
+}

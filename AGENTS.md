@@ -28,7 +28,7 @@ CI and the source walkers find the new library automatically.
 
 `tests/` contains test suites that use more than one package. Each suite with a `package.json` is a workspace member.
 
-The suites in `tests/fork/` and `tests/jsonl-fidelity/` use live data. Both require `CODECAST_RUN_LIVE_TESTS=1` and use the `test:live` script. The fork suite uses the deployment in the local Codecast config. The JSONL fidelity suite reads local session transcripts.
+The suites in `tests/fork/`, `tests/jsonl-fidelity/` and `tests/harness-conformance/` use live data. All three require `CODECAST_RUN_LIVE_TESTS=1` and use the `test:live` script. The fork suite uses the deployment in the local Codecast config. The JSONL fidelity suite reads local session transcripts. The harness conformance suite runs the installed `claude`, `codex` and `grok` binaries through the owned provider adapters and spends provider tokens; `packages/provider-adapter/README.md` describes its exit codes.
 
 `platform/` is a generated mirror. Do not change its structure by hand.
 

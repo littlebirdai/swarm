@@ -11,7 +11,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./effect": "./src/effect.ts",
-    "./process-identity": "./src/process-identity.ts"
+    "./process-identity": "./src/process-identity.ts",
+    "./conformance": "./src/conformance.ts"
   },
   "dependencies": {
     "@codecast/edge-contract": "workspace:*",

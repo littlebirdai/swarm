@@ -21,7 +21,7 @@ import {
 
 export { AdapterError } from "./provider-process";
 
-type OwnedProviderSession = Effect.Success<
+export type OwnedProviderSession = Effect.Success<
   ReturnType<typeof openAcp | typeof openAppServer | typeof openClaudeSdk>
 >;
 
