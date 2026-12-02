@@ -75,6 +75,7 @@ import {
   PUBLIC_REPO_PREFIXES as repoPublicPrefixes,
 } from "./repoPublicHttp";
 import { registerEdgeRoutes } from "./lib/edge/routes";
+import { registerMcpBrokerRoutes } from "./lib/mcpBrokerRoutes";
 import {
   EMAIL_UNSUBSCRIBE_PATH,
   emailUnsubscribe,
@@ -82,6 +83,7 @@ import {
 
 const http = httpRouter();
 registerEdgeRoutes(http);
+registerMcpBrokerRoutes(http);
 // A `cast` route on this router: POST + OPTIONS, the device-binding gate and the CLI error shape (lib/cliRoute.ts).
 // A decision's 1-5 weight from `cast decide --impact`, on ask and on edit.
 const decisionImpactOf = (body: any) => ({

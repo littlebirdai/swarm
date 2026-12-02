@@ -8,6 +8,7 @@ for (const [name, handler] of [
   ["sample sync outbox age", internal.analytics.sampleSyncOutbox],
   ["lapse idle drive and type rungs", internal.participantLapse.sweep],
   ["sweep lapsed sso sign-in requests", internal.ssoSignIn.sweepExpired],
+  ["mcp broker expiry", internal.mcpBrokerCapability.sweepCapabilities],
 ] as const)
   crons.interval(name, { minutes: 1 }, handler, {});
 
