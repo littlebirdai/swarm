@@ -1,3 +1,4 @@
+import { deleteCommandClaims, commandClaimOf } from "./lib/daemon-claims.state";
 import { hasDirectBackend } from "@codecast/agent-clients/claudeBackend";
 import { REWIND_FILES_OPS } from "@codecast/daemon/rewindFiles";
 import { mutation, query } from "./functions";
@@ -123,9 +124,10 @@ export const switchBackend = mutation({
     for (const c of pending) {
       if (
         c.command === "switch_claude_backend" &&
-        !c.claimed_by &&
-        extractDaemonCommandConversationId(c.args) === conv._id.toString()
+        extractDaemonCommandConversationId(c.args) === conv._id.toString() &&
+        !(await commandClaimOf(ctx.db, c._id))
       ) {
+        await deleteCommandClaims(ctx.db, c._id);
         await ctx.db.delete(c._id);
       }
     }

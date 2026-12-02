@@ -7,9 +7,20 @@ export const sessionSharingTables = {
   claims: defineTable({
     conversation_id: v.optional(v.id("conversations")),
     task_id: v.optional(v.id("tasks")),
-    kind: v.union(v.literal("steer"), v.literal("terminal"), v.literal("task")),
+    agent_task_id: v.optional(v.id("agent_tasks")),
+    command_id: v.optional(v.id("daemon_commands")),
+    scope: v.optional(v.string()),
+    kind: v.union(
+      v.literal("steer"),
+      v.literal("terminal"),
+      v.literal("task"),
+      v.literal("trigger"),
+      v.literal("command"),
+    ),
     pane_instance: v.optional(v.number()),
     holder: v.optional(v.id("users")),
+    daemon: v.optional(v.string()),
+    granted_at: v.optional(v.number()),
     purpose: v.optional(v.string()),
     token: v.number(),
     lease_until: v.number(),
@@ -59,6 +70,8 @@ export const sessionSharingTables = {
   })
     .index("by_conversation_kind", ["conversation_id", "kind"])
     .index("by_task_kind", ["task_id", "kind"])
+    .index("by_agent_task", ["agent_task_id"])
+    .index("by_command_scope", ["command_id", "scope"])
     .index("by_kind_lease_until", ["kind", "lease_until"])
     .index("by_holder", ["holder"])
     .index("by_request_holder", ["request_holder"])

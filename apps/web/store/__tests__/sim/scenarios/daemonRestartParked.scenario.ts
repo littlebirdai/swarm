@@ -11,7 +11,6 @@
 
 import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
 import { scenario, type ScenarioWorld } from "../dsl";
-import { daemonDeviceFor } from "../world";
 
 // One managed_sessions row per conversation, and one conversation per session uuid.
 async function expectNoDuplicateSessions(w: ScenarioWorld): Promise<void> {
@@ -69,9 +68,7 @@ export async function daemonRestartParked(w: ScenarioWorld): Promise<void> {
   await daemon.restart([live]);
   await daemon.heartbeat(live, "working");
   await daemon.claimTask(trigger);
-  await w.expect.server
-    .row(trigger)
-    .has({ status: "running", lease_holder: daemonDeviceFor("ada") });
+  await w.expect.server.row(trigger).has({ status: "running" });
   await w.expect(ada.host).shows(live, { bucket: "working" });
   await stillParked();
   await expectNoDuplicateSessions(w);

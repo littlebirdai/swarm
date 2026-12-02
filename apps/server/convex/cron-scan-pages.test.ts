@@ -60,20 +60,29 @@ test("the lease reclaim cursor reaches later expired tasks without scanning futu
   const tasks = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "task-reclaim-pages");
     const owner = await rows.user();
-    const task = (lease_expires_at: number) =>
-      db.insert("agent_tasks", {
+    const task = async (lease_until: number) => {
+      const id = await db.insert("agent_tasks", {
         user_id: owner,
         title: "Sweep lease",
         prompt: "Run",
         schedule_type: "once",
         mode: "apply",
         status: "running",
-        lease_expires_at,
         run_at: NOW - 60_000,
         run_count: 0,
         retry_count: 0,
         created_at: NOW - 60_000,
       });
+      await db.insert("claims", {
+        kind: "trigger",
+        agent_task_id: id,
+        daemon: "sweep-daemon",
+        token: 1,
+        granted_at: NOW - 60_000,
+        lease_until,
+      });
+      return id;
+    };
     const expired = [];
     for (let i = 0; i < 37; i++) expired.push(await task(NOW - 1));
     for (let i = 0; i < 110; i++)

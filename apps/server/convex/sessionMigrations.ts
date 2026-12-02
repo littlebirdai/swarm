@@ -1,3 +1,4 @@
+import { commandClaimOf } from "./lib/daemon-claims.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { ownerMove } from "./lib/edge/device-move-entry.state";
 import { WATCH_ONLY_ADOPT_FIRST } from "./lib/watch-adopt.state";
@@ -1056,7 +1057,7 @@ export const commandStatus = query({
       executed_at: cmd.executed_at ?? null,
       result: cmd.result ?? null,
       error: cmd.error ?? null,
-      claimed_at: cmd.claimed_at ?? null,
+      claimed_at: (await commandClaimOf(ctx.db, cmd._id))?.claimedAt ?? null,
     };
   },
 });

@@ -149,8 +149,6 @@ export const scheduleTables = {
       // A retired role's triggers: cancelled, not completed, so nothing re-arms them.
       v.literal("cancelled"),
     ),
-    lease_holder: v.optional(v.string()),
-    lease_expires_at: v.optional(v.number()),
     retry_count: v.number(),
     max_retries: v.optional(v.number()),
 
@@ -184,8 +182,6 @@ export const scheduleTables = {
     // Denormalized newest precheck skip, same role as last_run_* above: the
     // trigger rows and `cast trigger log` read one row, not the skip history.
     last_precheck_skip_at: v.optional(v.number()),
-    /** When the firing now holding the lease was claimed: a lapsed lease is judged only by a run started after it. */
-    firing_claimed_at: v.optional(v.number()),
     last_precheck_skip_reason: v.optional(v.string()),
     run_count: v.number(),
     created_at: v.number(),
@@ -213,7 +209,6 @@ export const scheduleTables = {
     .index("by_user_status", ["user_id", "status"])
     .index("by_user_run_at", ["user_id", "run_at"])
     .index("by_status_run_at", ["status", "run_at"])
-    .index("by_status_lease_expiration", ["status", "lease_expires_at"])
     // The hosted routines a deployment with no cloud wake host still fires.
     .index("by_hosted_status_run_at", ["hosted_home", "status", "run_at"])
     // A firing reads only the triggers armed on its name (matchTaskTriggers).

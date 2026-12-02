@@ -43,8 +43,6 @@ function task(overrides: Record<string, any> = {}) {
     prompt: "Report it.",
     schedule_type: "once",
     status: "running",
-    lease_holder: DAEMON,
-    lease_expires_at: NOW + 60_000,
     run_at: NOW - 1,
     run_count: 0,
     retry_count: 0,
@@ -55,12 +53,31 @@ function task(overrides: Record<string, any> = {}) {
   };
 }
 
+function triggerClaim(lease_until = NOW + 60_000) {
+  return {
+    _id: "claims_trigger",
+    kind: "trigger",
+    agent_task_id: "agent_tasks_owned",
+    daemon: DAEMON,
+    token: 1,
+    granted_at: NOW - 1000,
+    lease_until,
+  };
+}
+
+function holdAgain(tables: Record<string, any[]>) {
+  tables.agent_tasks[0].status = "running";
+  Object.assign(tables.claims[0], triggerClaim());
+}
+
 async function world(
-  overrides: Record<string, any> = {},
+  { lease_until, ...overrides }: Record<string, any> = {},
   tableOverrides: Record<string, any[]> = {},
 ) {
+  const running = (overrides.status ?? "running") === "running";
   const tables: Record<string, any[]> = {
     agent_tasks: [task(overrides)],
+    claims: running ? [triggerClaim(lease_until)] : [],
     conversations: [
       {
         _id: OWNER,
@@ -216,10 +233,7 @@ describe("a once spawn run and its owner", () => {
     });
     expect(wakes(tables)).toHaveLength(0);
 
-    Object.assign(tables.agent_tasks[0], {
-      status: "running",
-      lease_holder: DAEMON,
-    });
+    holdAgain(tables);
     await fail(ctx, { error: "Exceeded max runtime (10min)" });
     expect(tables.agent_tasks[0].status).toBe("failed");
     expect(wakes(tables)).toHaveLength(1);
@@ -254,10 +268,7 @@ describe("a recurring spawn run and its parent", () => {
     await fail(ctx, { error: "boom" });
     expect(wakes(tables)).toHaveLength(0);
 
-    Object.assign(tables.agent_tasks[0], {
-      status: "running",
-      lease_holder: DAEMON,
-    });
+    holdAgain(tables);
     await fail(ctx, { error: "boom" });
     expect(wakes(tables)).toHaveLength(1);
     expect(wakes(tables)[0].content).toContain("boom");
@@ -499,7 +510,7 @@ describe("a run parked at a usage limit", () => {
       parked_run_session_uuid: RUN_UUID,
       last_run_failed: true,
     });
-    expect(tables.agent_tasks[0].lease_holder).toBeUndefined();
+    expect(tables.claims[0].daemon).toBeUndefined();
     expect(wakes(tables)).toHaveLength(0);
   });
 
@@ -542,7 +553,7 @@ describe("a run parked at a usage limit", () => {
 describe("a lapsed lease on a spawn run", () => {
   const lapsed = (conv: Record<string, any> = {}, agentStatus?: string) =>
     world(
-      { lease_expires_at: NOW - 1 },
+      { lease_until: NOW - 1 },
       {
         conversations: [
           {
@@ -623,14 +634,14 @@ describe("a lapsed lease on a spawn run", () => {
       "stopped",
     );
     tables.agent_tasks[0].retry_count = 3;
-    tables.agent_tasks[0].firing_claimed_at = NOW - 6 * 60_000;
+    tables.claims[0].granted_at = NOW - 6 * 60_000;
     await reclaim(ctx);
     expect(tables.agent_tasks[0]).toMatchObject({
       status: "scheduled",
       retry_count: 3,
       run_at: NOW,
-      lease_holder: undefined,
     });
+    expect(tables.claims[0]).toMatchObject({ daemon: undefined, token: 1 });
     // The earlier run is not settled again, and nobody is told this firing failed.
     expect(wakes(tables)).toHaveLength(0);
     expect(tables.agent_tasks[0].run_count).toBe(0);
@@ -645,16 +656,16 @@ describe("a lapsed lease on a spawn run", () => {
     );
     Object.assign(tables.agent_tasks[0], {
       created_device_id: "laptop",
-      firing_claimed_at: NOW - 6 * 60_000,
       retry_count: 2,
     });
+    tables.claims[0].granted_at = NOW - 6 * 60_000;
     tables.devices[0].last_seen = NOW - 11 * 60_000;
     await reclaim(ctx);
     expect(tables.agent_tasks[0]).toMatchObject({
       status: "running",
       retry_count: 2,
-      lease_holder: DAEMON,
     });
+    expect(tables.claims[0].daemon).toBe(DAEMON);
     expect(wakes(tables)).toHaveLength(0);
   });
 
@@ -664,10 +675,9 @@ describe("a lapsed lease on a spawn run", () => {
         { _creationTime: NOW - 60_000 },
         "working",
       );
-      Object.assign(tables.agent_tasks[0], {
-        created_device_id: lastSeen === undefined ? undefined : "laptop",
-        firing_claimed_at: NOW - 6 * 60_000,
-      });
+      tables.agent_tasks[0].created_device_id =
+        lastSeen === undefined ? undefined : "laptop";
+      tables.claims[0].granted_at = NOW - 6 * 60_000;
       if (lastSeen !== undefined) tables.devices[0].last_seen = lastSeen;
       await reclaim(ctx);
       expect(tables.agent_tasks[0]).toMatchObject({
@@ -677,12 +687,8 @@ describe("a lapsed lease on a spawn run", () => {
     }
   });
 
-  test("a retried claim whose answer was lost gets the same firing; another daemon or a later one does not", async () => {
-    const { ctx, tables } = await world({
-      status: "scheduled",
-      lease_holder: undefined,
-      lease_expires_at: undefined,
-    });
+  test("a retried claim whose answer was lost gets the same firing and token; another daemon or a later one does not", async () => {
+    const { ctx, tables } = await world({ status: "scheduled" });
     const claim = (daemon_id: string) =>
       (claimTask as any)._handler(ctx, {
         api_token: TOKEN,
@@ -690,14 +696,39 @@ describe("a lapsed lease on a spawn run", () => {
         daemon_id,
       });
     expect(await claim(DAEMON)).toMatchObject({ status: "running" });
-    expect(tables.agent_tasks[0].firing_claimed_at).toBe(NOW);
-    expect(await claim(DAEMON)).toMatchObject({
-      status: "running",
-      lease_holder: DAEMON,
+    const granted = { ...tables.claims[0] };
+    expect(granted).toMatchObject({
+      kind: "trigger",
+      daemon: DAEMON,
+      granted_at: NOW,
     });
+    expect(await claim(DAEMON)).toMatchObject({ status: "running" });
+    expect(tables.claims[0]).toMatchObject(granted);
     expect(await claim("other-daemon")).toBeNull();
     time.mockReturnValue(NOW + 5 * 60_000);
     expect(await claim(DAEMON)).toBeNull();
+  });
+
+  test("a reclaimed firing fences its old holder and the next claim takes a higher token", async () => {
+    const { ctx, tables } = await lapsed({}, "working");
+    const before = tables.claims[0].token;
+    await reclaim(ctx);
+    expect(tables.claims[0]).toMatchObject({
+      daemon: undefined,
+      token: before,
+    });
+    expect(await fail(ctx, { error: "late" })).toBe(false);
+    await (claimTask as any)._handler(ctx, {
+      api_token: TOKEN,
+      task_id: "agent_tasks_owned",
+      daemon_id: "other-daemon",
+    });
+    expect(tables.claims[0].daemon).toBe("other-daemon");
+    expect(tables.claims[0].token).toBeGreaterThan(before);
+    expect(await complete(ctx, { daemon_id: DAEMON, summary: "stale" })).toBe(
+      false,
+    );
+    expect(tables.agent_tasks[0].status).toBe("running");
   });
 });
 
@@ -985,7 +1016,7 @@ describe("a run's notification opens the run", () => {
 
   test("an exhausted lease reports to the owning agent", async () => {
     const { ctx, tables } = await world(
-      { retry_count: 3, lease_expires_at: NOW - 1 },
+      { retry_count: 3, lease_until: NOW - 1 },
       {
         users: [user],
         notifications: [],

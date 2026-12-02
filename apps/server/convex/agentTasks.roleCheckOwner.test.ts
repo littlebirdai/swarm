@@ -532,7 +532,6 @@ test("a role trigger pointed at a teammate's session is never handed to that tea
     ctx.db.patch(w.checkId, {
       status: "scheduled",
       run_at: Date.now() - 1_000,
-      lease_holder: undefined,
     }),
   );
   expect(await due(w.t, "ashot-token")).not.toContain(String(w.checkId));

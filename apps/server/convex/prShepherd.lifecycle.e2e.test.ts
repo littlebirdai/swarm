@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { findTriggerClaim, grantTriggerLease } from "./lib/daemon-claims.state";
 import { getFunctionName } from "convex/server";
 import { hashToken } from "./apiTokens";
 import {
@@ -320,19 +321,15 @@ describe("passive discovery and explicit shepherd lifecycle", () => {
       await f.toggle("on");
       const taskId = f.pr().shepherd_task_id;
       const watchId = await f.watch(merged ? "pr_merged" : "pr_closed");
-      await f.db.patch(taskId, {
-        status: "running",
-        lease_holder: "daemon-test",
-        lease_expires_at: Date.now() + 60_000,
-      });
+      await f.db.patch(taskId, { status: "running" });
+      await grantTriggerLease(f.db, taskId, "daemon-test", Date.now());
       await f.db.insert("tasks", { _id: "unrelated", status: "in_progress" });
       await f.close(merged);
       await f.drainWatches();
       const task = await f.db.get(taskId);
       expect(task.status).toBe("completed");
       expect(task.run_at).toBeUndefined();
-      expect(task.lease_holder).toBeUndefined();
-      expect(task.lease_expires_at).toBeUndefined();
+      expect((await findTriggerClaim(f.db, taskId))?.daemon).toBeUndefined();
       expect(task.run_count).toBe(0);
       expect(task.last_run_at).toBeUndefined();
       expect(task.last_run_summary).toContain(
@@ -446,11 +443,8 @@ describe("passive discovery and explicit shepherd lifecycle", () => {
             : undefined,
         originating_conversation_id: CONV,
       });
-      await f.db.patch(id, {
-        status: "running",
-        lease_holder: "daemon-test",
-        lease_expires_at: Date.now() + 60_000,
-      });
+      await f.db.patch(id, { status: "running" });
+      await grantTriggerLease(f.db, id, "daemon-test", Date.now());
       expect(
         await call(completeTaskRun, f.ctx, {
           api_token: TOKEN,
@@ -486,8 +480,7 @@ describe("passive discovery and explicit shepherd lifecycle", () => {
       expect(task.last_run_summary).toBe(
         "Terminal condition verified: receipt saved",
       );
-      expect(task.lease_holder).toBeUndefined();
-      expect(task.lease_expires_at).toBeUndefined();
+      expect((await findTriggerClaim(f.db, id))?.daemon).toBeUndefined();
       expect((await f.db.get(CONV)).armed_trigger_kind).toBe("none");
     },
   );

@@ -52,6 +52,9 @@ async function fixture() {
   return { ctx, db, task: task as any, args };
 }
 
+const triggerClaim = async (ctx: any) =>
+  (await ctx.db.query("claims").collect())[0];
+
 test("manual request is consumed by claim; completed recurring runs return to gated cadence", async () => {
   const { ctx, task, args } = await fixture();
   await applyRunNow(ctx, task);
@@ -59,7 +62,7 @@ test("manual request is consumed by claim; completed recurring runs return to ga
   const claimed = await (claimTask as any)._handler(ctx, args);
   expect(claimed.last_run_source).toBe("manual");
   expect(task.requested_run_source).toBeUndefined();
-  expect(task.lease_holder).toBe("daemon-one");
+  expect(await triggerClaim(ctx)).toMatchObject({ daemon: "daemon-one" });
   expect(
     await (claimTask as any)._handler(ctx, { ...args, daemon_id: "other" }),
   ).toBeNull();
@@ -79,7 +82,9 @@ test("manual failure retry and stale lease reclaim retain the request source", a
   expect((await (claimTask as any)._handler(ctx, args)).last_run_source).toBe(
     "manual",
   );
-  task.lease_expires_at = Date.now() - 1;
+  await ctx.db.patch((await triggerClaim(ctx))._id, {
+    lease_until: Date.now() - 1,
+  });
   expect(await (reclaimStaleTasks as any)._handler(ctx, {})).toBe(1);
   expect((await (claimTask as any)._handler(ctx, args)).last_run_source).toBe(
     "manual",
@@ -105,7 +110,7 @@ test("precheck skip records the claimed source and preserves lease ownership", a
   expect(await (skipTaskRun as any)._handler(ctx, result)).toBe(true);
   expect(task.status).toBe("scheduled");
   expect(task.run_count).toBe(0);
-  expect(task.lease_holder).toBeUndefined();
+  expect((await triggerClaim(ctx)).daemon).toBeUndefined();
   const skip = db._inserted.find(
     (r: any) => r.table === "agent_task_precheck_skips",
   ).doc;

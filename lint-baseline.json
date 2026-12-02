@@ -8095,7 +8095,7 @@
     "swarm/no-comments": 35
   },
   "apps/server/convex/agentTasks.ts": {
-    "swarm/no-comments": 615
+    "swarm/no-comments": 614
   },
   "apps/server/convex/agentTasks.verbHistory.test.ts": {
     "swarm/no-comments": 2
@@ -8569,7 +8569,7 @@
     "swarm/no-comments": 13
   },
   "apps/server/convex/cloud.ts": {
-    "swarm/no-comments": 101
+    "swarm/no-comments": 99
   },
   "apps/server/convex/cloudPlacement.test.ts": {
     "swarm/no-comments": 14
@@ -8854,7 +8854,7 @@
     "swarm/no-comments": 172
   },
   "apps/server/convex/daemonCommandClaim.test.ts": {
-    "swarm/no-comments": 13
+    "swarm/no-comments": 6
   },
   "apps/server/convex/daemonCommandUtils.test.ts": {
     "swarm/no-comments": 5
@@ -9553,7 +9553,7 @@
     "swarm/no-comments": 36
   },
   "apps/server/convex/lib/agentTaskRows.ts": {
-    "swarm/no-comments": 48
+    "swarm/no-comments": 42
   },
   "apps/server/convex/lib/anchorBootstrap.ts": {
     "swarm/no-comments": 37
@@ -9734,9 +9734,6 @@
   },
   "apps/server/convex/lib/convexFieldNames.ts": {
     "swarm/no-comments": 2
-  },
-  "apps/server/convex/lib/daemonCommandClaim.ts": {
-    "swarm/no-comments": 31
   },
   "apps/server/convex/lib/daemonLiveness.ts": {
     "swarm/no-comments": 7
@@ -11806,7 +11803,7 @@
     "swarm/no-comments": 28
   },
   "apps/server/convex/schema/machines.tables.ts": {
-    "swarm/no-comments": 149
+    "swarm/no-comments": 139
   },
   "apps/server/convex/schema/managed-sessions.tables.ts": {
     "swarm/no-comments": 55
@@ -11842,7 +11839,7 @@
     "swarm/no-comments": 73
   },
   "apps/server/convex/schema/schedules.tables.ts": {
-    "swarm/no-comments": 136
+    "swarm/no-comments": 135
   },
   "apps/server/convex/schema/session-decisions.tables.ts": {
     "swarm/no-comments": 157
