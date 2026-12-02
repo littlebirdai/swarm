@@ -1,13 +1,18 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "fs";
 import os from "os";
 import path from "path";
 import {
   discardPrimedClaim,
+  dropClaim,
+  heldClaimCount,
+  heldClaimToken,
+  holdClaim,
   primeCommandClaims,
+  releaseHeldClaims,
   releaseStrandedCommandClaims,
   takePrimedClaim,
-} from "./daemon.js";
+} from "./command-claims.js";
 
 // The command lease over the wire. The decision itself lives on the server and
 // is tested there; what these cover is the daemon half: one round trip for a
@@ -18,7 +23,12 @@ import {
 const SITE = "https://example.invalid";
 const TOKEN = "tok";
 
-type Call = { command_id: string; boot_id: string; release?: boolean };
+type Call = {
+  command_id: string;
+  boot_id: string;
+  release?: boolean;
+  token?: number;
+};
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -189,5 +199,86 @@ describe("leases stranded by the previous daemon", () => {
       ),
     ).toBe(0);
     expect(calls.length).toBe(0);
+  });
+});
+
+describe("fencing tokens", () => {
+  const savedDir = process.env.CODECAST_DIR;
+  beforeEach(() => {
+    process.env.CODECAST_DIR = fs.mkdtempSync(
+      path.join(os.tmpdir(), "held-claims-"),
+    );
+  });
+  afterEach(() => {
+    if (savedDir === undefined) delete process.env.CODECAST_DIR;
+    else process.env.CODECAST_DIR = savedDir;
+  });
+  const config = {
+    auth_token: TOKEN,
+    convex_url: "https://example.convex.cloud",
+  } as any;
+
+  test("a claim asks without a token and a discarded claim hands its token back", async () => {
+    const calls = stubFetch((call) =>
+      call.release ? { released: true } : { claimed: true, token: 41 },
+    );
+    primeCommandClaims(["fenced"], SITE, TOKEN);
+    discardPrimedClaim("fenced", SITE, TOKEN);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls[0].token).toBeUndefined();
+    expect(calls[1]).toMatchObject({
+      command_id: "fenced",
+      release: true,
+      token: 41,
+    });
+  });
+
+  test("a held lease keeps its token until it is dropped or released", async () => {
+    const calls = stubFetch(() => ({ released: true }));
+    holdClaim("done", 3);
+    holdClaim("open", 9);
+    holdClaim("legacy");
+    expect(heldClaimToken("open")).toBe(9);
+    const [file] = fs.readdirSync(process.env.CODECAST_DIR!);
+    expect(
+      JSON.parse(
+        fs.readFileSync(path.join(process.env.CODECAST_DIR!, file), "utf-8"),
+      ).tokens,
+    ).toEqual({ done: 3, open: 9 });
+    dropClaim("done");
+    expect(heldClaimToken("done")).toBeUndefined();
+
+    expect(await releaseHeldClaims(config, 1_000)).toBe(2);
+    expect(heldClaimCount()).toBe(0);
+    const byId = Object.fromEntries(calls.map((c) => [c.command_id, c]));
+    expect(Object.keys(byId).sort()).toEqual(["legacy", "open"]);
+    expect(byId.open).toMatchObject({ release: true, token: 9 });
+    expect("token" in byId.legacy).toBe(false);
+  });
+
+  test("a lease the server did not release stays held with its token", async () => {
+    stubFetch(() => ({ released: false, reason: "not_holder" }));
+    holdClaim("stuck", 5);
+    expect(await releaseHeldClaims(config, 1_000)).toBe(0);
+    expect(heldClaimToken("stuck")).toBe(5);
+    dropClaim("stuck");
+    expect(heldClaimCount()).toBe(0);
+  });
+
+  test("the next daemon releases a stranded lease with the token it was granted", async () => {
+    const calls = stubFetch(() => ({ released: true }));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "claims-"));
+    fs.writeFileSync(
+      path.join(dir, "daemon.claims.deadbeef.json"),
+      JSON.stringify({
+        boot_id: "deadbeef",
+        ids: ["x", "y"],
+        tokens: { x: 12 },
+      }),
+    );
+    expect(await releaseStrandedCommandClaims(config, dir, "0ff1ce")).toBe(2);
+    const byId = Object.fromEntries(calls.map((c) => [c.command_id, c]));
+    expect(byId.x).toMatchObject({ boot_id: "deadbeef", token: 12 });
+    expect("token" in byId.y).toBe(false);
   });
 });

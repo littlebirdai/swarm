@@ -359,18 +359,21 @@ describe("daemon restart gating", () => {
   // restart) is inserted for the whole fleet, so a claim that omitted the
   // device would let one machine swallow every broadcast.
   test("the claim carries the device and the lease is given back on the way out", () => {
-    const daemon = src("daemon.ts");
-    const at = daemon.indexOf("async function requestCommandClaim(");
+    const claims = src("command-claims.ts");
+    const at = claims.indexOf("async function requestCommandClaim(");
     expect(at).toBeGreaterThan(-1);
-    const body = daemon.slice(at, daemon.indexOf("\n}\n", at));
+    const body = claims.slice(at, claims.indexOf("\n}\n", at));
     expect(body).toContain("device_id: deviceId()");
     // The boot id is overridable: a release for the previous daemon's leases
     // has to carry ITS id, because only the holder may let go.
     expect(body).toContain("boot_id: opts.bootId ?? BOOT_ID");
     expect(body).toContain("AbortSignal.timeout(");
-    expect(functionBody(daemon, "releaseHeldCommandClaims")).toContain(
+    expect(functionBody(claims, "releaseHeldClaims")).toContain(
       "release: true",
     );
+    expect(
+      functionBody(src("daemon.ts"), "releaseHeldCommandClaims"),
+    ).toContain("releaseHeldClaims(config, budgetMs)");
   });
 
   // The claim runs after all three delivery paths have already marked the
@@ -456,21 +459,24 @@ describe("daemon restart gating", () => {
   // is on disk so the NEXT daemon gives those leases back, which the shutdown
   // release alone cannot do.
   test("held leases are written to disk and released by the next daemon at boot", () => {
-    const daemon = src("daemon.ts");
-    expect(functionBody(daemon, "holdClaim")).toContain("persistHeldClaims()");
-    expect(functionBody(daemon, "dropClaim")).toContain("persistHeldClaims()");
-    expect(functionBody(daemon, "persistHeldClaims")).toContain(
+    const claims = src("command-claims.ts");
+    expect(functionBody(claims, "holdClaim")).toContain("persistHeldClaims()");
+    expect(functionBody(claims, "dropClaim")).toContain("persistHeldClaims()");
+    expect(functionBody(claims, "persistHeldClaims")).toContain(
       "heldClaimsFile(BOOT_ID)",
     );
-    expect(functionBody(daemon, "releaseHeldCommandClaims")).toContain(
+    expect(functionBody(claims, "releaseHeldClaims")).toContain(
       "persistHeldClaims()",
     );
     // Boot releases them after the port answers, off the boot path.
-    expect(daemon).toContain("void releaseStrandedCommandClaims(config)");
+    expect(src("daemon.ts")).toContain(
+      "void releaseStrandedCommandClaims(config)",
+    );
     // The raw set is touched only inside those helpers, so no write can skip
     // the disk mirror.
-    expect(daemon.split("heldClaimIds.add(").length - 1).toBe(1);
-    expect(daemon.split("heldClaimIds.delete(").length - 1).toBe(1);
+    expect(claims.split("heldClaimIds.set(").length - 1).toBe(1);
+    expect(claims.split("heldClaimIds.delete(").length - 1).toBe(1);
+    expect(src("daemon.ts")).not.toContain("heldClaimIds");
   });
 
   test("forgetProcessedCommand clears both dedup sets", () => {

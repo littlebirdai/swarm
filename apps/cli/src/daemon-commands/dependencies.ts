@@ -158,6 +158,7 @@ export type ClaimAnswer = {
   sentAt?: number;
   released?: boolean;
   reason?: string;
+  token?: number;
 } | null;
 
 export type CommandOutcome = {
@@ -255,7 +256,7 @@ export interface DaemonCommandDeps {
     sessionId: string,
     conversationId?: string,
   ) => Promise<{ result?: string; error?: string }>;
-  readonly holdClaim: (commandId: string) => void;
+  readonly holdClaim: (commandId: string, token?: number) => void;
   readonly hookListening: Promise<number>;
   readonly hookServerPort: number;
   readonly hostReports: () => Promise<

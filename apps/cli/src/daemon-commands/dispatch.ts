@@ -217,7 +217,8 @@ async function runRemoteCommand(
       : commandArgs;
   // Held from here until the result is reported, so a graceful stop in between
   // gives the command back instead of stranding it for the grace window.
-  if (claim?.claimed && command !== "move_files") holdClaim(commandId);
+  if (claim?.claimed && command !== "move_files")
+    holdClaim(commandId, claim.token);
 
   try {
     switch (command) {

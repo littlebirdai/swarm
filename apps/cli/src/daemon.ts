@@ -12,7 +12,18 @@ import {
   executeRemoteCommand,
   settleCopyRuns,
 } from "./daemon-commands/dispatch.js";
-import { abortCopies, unreleasedClaims } from "./daemon-commands/cloud.js";
+import { abortCopies } from "./daemon-commands/cloud.js";
+import {
+  BOOT_ID,
+  discardPrimedClaim,
+  dropClaim,
+  heldClaimCount,
+  holdClaim,
+  primeCommandClaims,
+  releaseHeldClaims,
+  releaseStrandedCommandClaims,
+  takePrimedClaim,
+} from "./command-claims.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
@@ -27,7 +38,6 @@ import type {
   StartedSessionInfo,
   SessionFileInfo,
   ClaudeSessionInfo,
-  ClaimAnswer,
 } from "./daemon-commands/dependencies.js";
 import { shellArg } from "./shellQuote.js";
 import { LOGIN_PATH_FILENAME } from "./loginShellPath.js";
@@ -149,7 +159,7 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
-import { randomUUID, createHash, randomBytes } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import * as http from "http";
 import { Database } from "bun:sqlite";
 import {
@@ -2216,24 +2226,6 @@ const VERSION_FILE = path.join(CONFIG_DIR, "daemon.version");
 // instead of "is the version string different". Missing file = a daemon from
 // before this existed, and every reader falls back to the version compare.
 const BUILD_FILE = path.join(CONFIG_DIR, "daemon.build");
-// Which daemon process this is. Two daemons can briefly share a device (an
-// upgrade, a rogue self spawn); the boot id is what lets the server hand each
-// command to exactly one of them.
-const BOOT_ID = randomBytes(8).toString("hex");
-// Command leases this process holds, kept on disk so the NEXT daemon can give
-// them back. A restart is the common case on a busy machine, and most restart
-// paths never reach the graceful shutdown: launchd kickstart kills us, the self
-// heal exits straight away, the watchdog sends SIGKILL. Whatever this daemon
-// claimed and did not finish would then stay hidden from its own replacement
-// for the whole grace window, which is exactly the resume or kill a user is
-// waiting on.
-//
-// One file per boot id, because only the boot id that took a lease may give it
-// back. Two daemons briefly sharing a device would otherwise overwrite and
-// delete each other's record, and the survivor's leases would strand.
-const heldClaimsFile = (bootId: string) =>
-  path.join(CONFIG_DIR, `daemon.claims.${bootId}.json`);
-const HELD_CLAIMS_FILE_RE = /^daemon\.claims\.([0-9a-f]+)\.json$/;
 const STARTED_SESSIONS_FILE = path.join(CONFIG_DIR, "started-sessions.json");
 // Learned project-path map: basename/recorded-path -> local dir, auto-populated from
 // repos observed locally (see recordProjectMapping). Lets cross-machine forks resume
@@ -4647,92 +4639,13 @@ const cloudSpawnInFlight = new Map<string, Promise<unknown>>();
 // lapsed lease can then come back to us.
 const processedPollCommandIds = new Set<string>();
 const processedCommandIds = new Set<string>();
+const copyShutdown = new AbortController();
 
 /** Forget a command so a later offer of it is honoured. Called when a claim is
  *  refused: the winner may die before executing, and the lease then lapses. */
 function forgetProcessedCommand(commandId: string): void {
   processedPollCommandIds.delete(commandId);
   processedCommandIds.delete(commandId);
-}
-
-// Commands this process holds a lease on and has not finished. A crashed
-// claimer is what the lease grace window is for, but a `cast restart` is the
-// common case on a busy machine and it is not a crash: without a release the
-// command stays hidden from this device's next daemon for the full two
-// minutes, so a resume or a kill lands that late.
-const heldClaimIds = new Set<string>();
-const copyShutdown = new AbortController();
-
-/** Mirror the held set to disk under this process's boot id. Only the boot id
- *  that took a lease can give it back, so the next daemon needs the id as much
- *  as it needs the list. Writes are tiny and only happen when a command is
- *  claimed or reported. */
-function persistHeldClaims(): void {
-  try {
-    if (heldClaimIds.size === 0) {
-      fs.unlinkSync(heldClaimsFile(BOOT_ID));
-      return;
-    }
-    fs.writeFileSync(
-      heldClaimsFile(BOOT_ID),
-      JSON.stringify({
-        boot_id: BOOT_ID,
-        device_id: deviceId(),
-        ids: [...heldClaimIds],
-      }),
-      { mode: 0o600 },
-    );
-  } catch {}
-}
-
-function holdClaim(commandId: string): void {
-  heldClaimIds.add(commandId);
-  persistHeldClaims();
-}
-
-function dropClaim(commandId: string): void {
-  if (heldClaimIds.delete(commandId)) persistHeldClaims();
-}
-
-/** Ask the server for the lease on one command, or give it back. Answers null
- *  when the endpoint is unreachable, wedged or older than the claim. The caller
- *  reads that as "carry on". A claim that cannot be reached must never wedge
- *  every command on the machine. */
-async function requestCommandClaim(
-  siteUrl: string,
-  apiToken: string,
-  commandId: string,
-  opts: { release?: boolean; timeoutMs?: number; bootId?: string } = {},
-): Promise<{
-  claimed?: boolean;
-  released?: boolean;
-  reason?: string;
-  sentAt?: number;
-} | null> {
-  const sentAt = Date.now();
-  try {
-    const response = await fetch(`${siteUrl}/cli/command-claim`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 5000),
-      body: JSON.stringify({
-        api_token: apiToken,
-        command_id: commandId,
-        // Usually this process. A release left behind by the previous daemon
-        // carries ITS boot id, because the server only lets the holder let go.
-        boot_id: opts.bootId ?? BOOT_ID,
-        // The lease is scoped to this machine. An untargeted command
-        // (kill_session, an admin restart) is inserted for the whole fleet, so
-        // a hold by another device must not hide it from this one.
-        device_id: deviceId(),
-        ...(opts.release ? { release: true } : {}),
-      }),
-    });
-    if (!response.ok) return null;
-    return { ...(await response.json()), sentAt };
-  } catch {
-    return null;
-  }
 }
 
 /** Hand back every lease this process still holds. Bounded hard: it runs on
@@ -4745,82 +4658,9 @@ async function releaseHeldCommandClaims(
   copyShutdown.abort();
   abortCopies();
   await settleCopyRuns(budgetMs);
-  if (heldClaimIds.size === 0) return 0;
-  if (!config.auth_token || !config.convex_url) return 0;
-  const siteUrl = resolveSiteUrl(config);
-  const ids = [...heldClaimIds];
-  heldClaimIds.clear();
-  const results = await Promise.all(
-    ids.map((id) =>
-      requestCommandClaim(siteUrl, config.auth_token!, id, {
-        release: true,
-        timeoutMs: budgetMs,
-      }),
-    ),
-  );
-  for (const id of unreleasedClaims(ids, results)) holdClaim(id);
-  persistHeldClaims();
-  return results.filter((r) => r?.released).length;
+  return releaseHeldClaims(config, budgetMs);
 }
 
-/** Give back the leases the PREVIOUS daemon on this machine left behind, once,
- *  at boot. It covers every exit that skips the graceful shutdown: a launchd
- *  kickstart, a self heal, a watchdog SIGKILL, a crash. Without it the
- *  replacement cannot see those commands at all, because a hold is hidden from
- *  the other daemons on its own device. */
-export async function releaseStrandedCommandClaims(
-  config: Config,
-  dir = CONFIG_DIR,
-  currentBootId = BOOT_ID,
-): Promise<number> {
-  let entries: string[] = [];
-  try {
-    entries = fs.readdirSync(dir);
-  } catch {
-    return 0;
-  }
-  const work: Array<{ bootId: string; ids: string[] }> = [];
-  for (const name of entries) {
-    // The boot id comes from the file NAME, which is what the writer could not
-    // get wrong. The copy inside the body is there for a human reading it.
-    const bootId = name.match(HELD_CLAIMS_FILE_RE)?.[1];
-    if (!bootId || bootId === currentBootId) continue;
-    const file = path.join(dir, name);
-    let ids: string[] = [];
-    try {
-      const record = JSON.parse(fs.readFileSync(file, "utf-8"));
-      ids = Array.isArray(record?.ids)
-        ? record.ids.filter((id: unknown) => typeof id === "string")
-        : [];
-    } catch {}
-    // Read once. A second boot must not re-release commands the fleet has
-    // moved on from, and an unreadable record is never going to become
-    // readable.
-    try {
-      fs.unlinkSync(file);
-    } catch {}
-    if (ids.length > 0) work.push({ bootId, ids });
-  }
-  if (work.length === 0) return 0;
-  if (!config.auth_token || !config.convex_url) return 0;
-  const siteUrl = resolveSiteUrl(config);
-  const results = await Promise.all(
-    work.flatMap(({ bootId, ids }) =>
-      ids.map((id) =>
-        requestCommandClaim(siteUrl, config.auth_token!, id, {
-          release: true,
-          bootId,
-          timeoutMs: 5_000,
-        }),
-      ),
-    ),
-  );
-  const released = results.filter((r) => r?.released).length;
-  if (released > 0)
-    log(`Released ${released} command claim(s) stranded by a previous daemon`);
-  return released;
-}
-const primedClaims = new Map<string, Promise<ClaimAnswer>>();
 const pendingAgentSwitches = new Map<string, string>();
 const pendingSessionStarts = new Map<string, string>();
 
@@ -4850,54 +4690,6 @@ export function sessionStartConversationId(
   } catch {
     return undefined;
   }
-}
-
-export function primeCommandClaims(
-  ids: string[],
-  siteUrl: string,
-  apiToken: string,
-): void {
-  for (const id of ids) {
-    if (primedClaims.has(id)) continue;
-    primedClaims.set(
-      id,
-      requestCommandClaim(siteUrl, apiToken, id).catch(() => null),
-    );
-  }
-}
-
-/** The primed answer for one command, or a fresh claim when nothing primed it
- *  (a caller outside the batch paths). */
-export function takePrimedClaim(
-  commandId: string,
-  siteUrl: string,
-  apiToken: string,
-): Promise<ClaimAnswer> {
-  const primed = primedClaims.get(commandId);
-  primedClaims.delete(commandId);
-  return primed ?? requestCommandClaim(siteUrl, apiToken, commandId);
-}
-
-/** Hand back a lease this daemon primed but will not execute. The owner guard
- *  defers a session command to the device that owns the session, and that
- *  device is a different machine, but a peer daemon HERE would still be blocked
- *  by our hold. */
-export function discardPrimedClaim(
-  commandId: string,
-  siteUrl: string,
-  apiToken: string,
-): void {
-  const primed = primedClaims.get(commandId);
-  if (!primed) return;
-  primedClaims.delete(commandId);
-  void primed
-    .then((claim) => {
-      if (claim?.claimed)
-        return requestCommandClaim(siteUrl, apiToken, commandId, {
-          release: true,
-        });
-    })
-    .catch(() => {});
 }
 
 /**
@@ -13965,7 +13757,7 @@ async function reapOrphanedAgent(
     lastSentAgentStatus.get(sessionId) === status &&
     !restartingSessionIds.has(sessionId) &&
     !pendingAgentSwitches.has(conversationId) &&
-    heldClaimIds.size === 0 &&
+    heldClaimCount() === 0 &&
     commands ===
       JSON.stringify([
         [...processedCommandIds],
