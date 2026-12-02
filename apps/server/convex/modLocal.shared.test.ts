@@ -67,6 +67,18 @@ async function seed(shared: boolean) {
       created_at: now,
       updated_at: now,
     } as any);
+    await ctx.db.insert("ext_grants", {
+      extension_id: "union",
+      version_range: ">=0",
+      workspace: `user:${ana}`,
+      user_id: ana,
+      state: "granted",
+      capabilities: [],
+      requested_capabilities: [],
+      collections: [],
+      created_at: now,
+      updated_at: now,
+    });
     return { team, ana, ben, cat, mod };
   });
   const as = (u: string) => t.withIdentity({ subject: `${u}|test` });

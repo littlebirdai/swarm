@@ -49,6 +49,7 @@ export {
   HostRefusedError,
   HostUnknownExtensionError,
   type HostAdapters,
+  type HostCodecastCall,
   type HostExtensionSnapshot,
   type HostExtensionSpec,
   type HostFetch,

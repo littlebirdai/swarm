@@ -5616,6 +5616,9 @@ cliRoute("/cli/mods/local-report", async (ctx, body) =>
 cliRoute("/cli/mods/local-device", async (ctx, body) =>
   ctx.runMutation((api as any).modLocal.cliSetLocalDevice, body),
 );
+cliRoute("/cli/mods/grant", async (ctx, body) =>
+  ctx.runMutation((api as any).modLocal.cliSetLocalGrant, body),
+);
 cliRoute("/cli/mods/secret-set", async (ctx, body) =>
   ctx.runAction((api as any).modSecrets.cliSet, body),
 );

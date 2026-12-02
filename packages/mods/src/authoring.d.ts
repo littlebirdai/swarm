@@ -752,8 +752,8 @@ declare module "codecast-mod" {
 }
 
 // The local half: `import { type LocalRegister } from "codecast-mod/local"`.
-// It runs in the codecast daemon on your machine with that machine's access
-// (node:fs, processes, network), on each of your machines where it is on.
+// It runs in the daemon's sandbox with no node:, Bun or network access. Grant what it calls with cast mod grant:
+// host.exec:cast for $.cast, host.exec:sh for $.sh, write:<prefix> for $.objects, events:session.state for hooks.
 declare module "codecast-mod/local" {
   export type RunResult = { code: number; stdout: string; stderr: string };
   export interface LocalApi {

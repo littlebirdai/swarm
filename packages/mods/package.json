@@ -13,7 +13,7 @@
     "./ext-collections": "./src/ext-collections.ts",
     "./ext-grants": "./src/ext-grants.ts",
     "./inspect": "./src/inspect.ts",
-    "./localSdk": "./src/localSdk.ts",
+    "./local-sdk": "./src/local-sdk.ts",
     "./mods": "./src/mods.ts",
     "./sdk": "./src/sdk.ts",
     "./theme": "./src/theme.ts"

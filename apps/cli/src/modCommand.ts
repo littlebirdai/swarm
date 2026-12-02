@@ -21,7 +21,8 @@ import { formatModGuide } from "./mods/guide.js";
 import { tscInTree } from "./check.js";
 import { MOD_NAME_RE } from "@codecast/mods/mods";
 import { webBaseUrl } from "./config/readLocalConfig.js";
-import { localDeviceName, localHash } from "./mods/localRunner.js";
+import { localDeviceName, localHash } from "./mods/local-identity.js";
+import { registerModGrantCommand } from "./mods/grant-command.js";
 import { notFoundLine } from "./argChecks.js";
 
 const cwd = () => process.env.CODECAST_CWD || process.cwd();
@@ -753,6 +754,8 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
       );
     });
 
+  registerModGrantCommand(mod, deps);
+
   mod
     .command("local")
     .description("The local halves your mods have, and which this machine runs")
@@ -767,7 +770,9 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
           ? "off"
           : (m.local_off ?? []).includes(here)
             ? "off here: cast mod approve"
-            : "runs here";
+            : m.grant?.state !== "granted"
+              ? `grant ${m.grant?.state ?? "missing"}: cast mod grant ${m.name}`
+              : "runs here";
         console.log(`${m.name.padEnd(24)} ${hash}  ${state}`);
         for (const d of m.local_devices ?? [])
           if (d.device !== here)

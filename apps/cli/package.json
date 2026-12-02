@@ -46,6 +46,7 @@
     "@codecast/edge-contract": "workspace:*",
     "@codecast/edge-supervisor": "workspace:*",
     "@codecast/entities": "workspace:*",
+    "@codecast/ext-host": "workspace:*",
     "@codecast/evals-api": "workspace:*",
     "@codecast/fence": "workspace:*",
     "@codecast/files": "workspace:*",

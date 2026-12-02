@@ -15,6 +15,7 @@ import type { HostChildMessage, HostChildStart } from "./host-protocol";
 export {
   DEFAULT_HOST_LIMITS,
   type HostAdapters,
+  type HostCodecastCall,
   type HostFetch,
   type HostLimits,
 } from "./host-calls";
@@ -62,6 +63,7 @@ export type HostSupervisorOptions = {
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly limits?: Partial<HostLimits>;
   readonly crashLoop?: Partial<CrashLoopPolicy>;
+  readonly onLog?: (extensionId: string, text: string) => void;
 };
 
 export type HostExtensionSpec = {
@@ -338,6 +340,7 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
         return;
       case "log":
         entry.logs.push(message.text);
+        options.onLog?.(entry.id, message.text);
         if (entry.logs.length > LOG_LIMIT)
           entry.logs.splice(0, entry.logs.length - LOG_LIMIT);
         return;
@@ -415,7 +418,14 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
     const grant = entry.state.grant;
     if (!grant) return Promise.reject(new Error("Extension has no grant"));
     return serveHostCall(
-      { grant, machineId: options.machineId, env, limits, adapters },
+      {
+        extensionId: entry.id,
+        grant,
+        machineId: options.machineId,
+        env,
+        limits,
+        adapters,
+      },
       method,
       argsText,
       signal,

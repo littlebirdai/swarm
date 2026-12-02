@@ -3,6 +3,7 @@ import { internalMutation, internalAction } from "./functions";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { computeWorkspaceKeyDb, linkedConversationId } from "./lib/access";
+import { expectedExtRowWorkspace } from "./lib/extRowWorkspace";
 
 // Workspace reconciler + backfill for the stored ACCESS key on work items.
 //
@@ -22,7 +23,7 @@ import { computeWorkspaceKeyDb, linkedConversationId } from "./lib/access";
 // between team_id and workspace is the legitimate "routed to team T, readable
 // only by the owner" state, not drift.
 
-const TABLES = ["tasks", "plans", "docs", "projects"] as const;
+const TABLES = ["tasks", "plans", "docs", "projects", "ext_rows"] as const;
 
 export const sweepPage = internalMutation({
   args: {
@@ -31,6 +32,7 @@ export const sweepPage = internalMutation({
       v.literal("plans"),
       v.literal("docs"),
       v.literal("projects"),
+      v.literal("ext_rows"),
     ),
     cursor: v.optional(v.string()),
     apply: v.optional(v.boolean()),
@@ -46,7 +48,10 @@ export const sweepPage = internalMutation({
     let stale = 0;
     const movedTasks: Id<"tasks">[] = [];
     for (const row of page.page as any[]) {
-      const expected = await computeWorkspaceKeyDb(ctx, row);
+      const expected =
+        args.table === "ext_rows"
+          ? await expectedExtRowWorkspace(ctx, row)
+          : await computeWorkspaceKeyDb(ctx, row);
       const stored =
         typeof row.workspace === "string" && row.workspace
           ? row.workspace

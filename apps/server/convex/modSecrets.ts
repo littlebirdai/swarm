@@ -13,7 +13,7 @@ import { tokenUser } from "./modLocal";
  * keys its requests need, set by the author and never sent to a browser. The
  * value is stored encrypted under the deployment's connection key with its own
  * derivation, so a ciphertext from here never decrypts as anything else's.
- * modServer.ts attaches one to a fetch bound for an origin it declares. The
+ * extDispatch.ts attaches one to a fetch bound for an origin it declares. The
  * mod row's `secrets_set` says which are set and when, for the Mods page.
  */
 

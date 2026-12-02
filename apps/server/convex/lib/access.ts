@@ -17,6 +17,7 @@ import {
   teamVisibleConvTeam,
 } from "../privacy";
 import { forbidden, notFound } from "./auth";
+import { recomputeExtRowsForConversation } from "./extRowWorkspace";
 import {
   accessStampFor,
   accessStampFromDoc,
@@ -314,7 +315,7 @@ export async function recomputeWorkspaceForConversation(
       task_ids: movedTasks,
     });
   }
-  return updated;
+  return updated + (await recomputeExtRowsForConversation(ctx, conv._id));
 }
 
 /**

@@ -54,6 +54,14 @@ export const DEFAULT_HOST_LIMITS: HostLimits = {
 
 export type HostFetch = GuardedFetch;
 
+export type HostCodecastCall = {
+  readonly extensionId: string;
+  readonly grant: HostGrant;
+  readonly machineId: string;
+  readonly method: string;
+  readonly args: unknown;
+};
+
 export type HostAdapters = {
   readonly fetch?: HostFetch;
   readonly lookup?: HostLookup;
@@ -62,9 +70,14 @@ export type HostAdapters = {
     input: unknown,
     signal: AbortSignal,
   ) => Promise<unknown>;
+  readonly codecast?: (
+    call: HostCodecastCall,
+    signal: AbortSignal,
+  ) => Promise<unknown>;
 };
 
 export type HostCallContext = {
+  readonly extensionId: string;
   readonly grant: HostGrant;
   readonly machineId: string;
   readonly env: Record<string, string>;
@@ -229,6 +242,24 @@ export async function serveHostCall(
         throw new Error("No provider adapter on this machine");
       return json(
         await adapters.provider(check.agent, args[1] ?? null, signal),
+      );
+    }
+    case "codecast.call": {
+      if (!adapters.codecast)
+        throw new Error("No codecast adapter on this machine");
+      if (typeof args[0] !== "string" || !args[0])
+        throw new Error("Malformed codecast call");
+      return json(
+        await adapters.codecast(
+          {
+            extensionId: context.extensionId,
+            grant,
+            machineId,
+            method: args[0],
+            args: args[1] ?? null,
+          },
+          signal,
+        ),
       );
     }
     default:

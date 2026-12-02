@@ -142,16 +142,23 @@ it is right.
 
 ## The local half
 
-When the mod needs the machine itself (files, git, processes, a private API
-behind your network), add `"local": { "main": "local.ts" }` and export
+When the mod needs the machine itself (cast, a shell command, objects, session
+changes), add `"local": { "main": "local.ts" }` and export
 `register(on)` from `codecast-mod/local`: `on("local.start")` to publish values
 on a timer with `$.publish`, `on("local.call", { method })` to answer the UI's
 `$.local.call`, `on("session.state")` to react to any session changing who
 acts next with no window open. The UI reads published values with
 `$.local.get` and redraws when they change. The daemon on each of the
-person's machines starts it within 30s of a push and restarts it when it
-changes; `cast mod local` shows where it runs, `cast mod revoke <name>` stops
-it on one machine.
+person's machines runs it in a QuickJS sandbox with no `node:` modules, Bun,
+fetch or timers of its own. It runs only while the mod's extension grant is
+active, and each call needs its capability in that grant: `$.cast` needs
+`host.exec:cast`, `$.sh` needs `host.exec:sh`, `$.objects` needs
+`write:<prefix>`, and a `session.state` hook needs `events:session.state`.
+The person grants them with `cast mod grant <name> <capability>...`, and
+`cast mod grant <name> --suspend` or `--revoke` stops the half on every
+machine. The daemon starts it within 30s of a push or a grant and restarts it
+when either changes; `cast mod local` shows where it runs, `cast mod revoke
+<name>` stops it on one machine.
 
 When it is done, give the person the pane's link and say what it adds and what
 it may read and write.

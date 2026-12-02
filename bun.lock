@@ -50,6 +50,7 @@
         "@codecast/edge-supervisor": "workspace:*",
         "@codecast/entities": "workspace:*",
         "@codecast/evals-api": "workspace:*",
+        "@codecast/ext-host": "workspace:*",
         "@codecast/fence": "workspace:*",
         "@codecast/files": "workspace:*",
         "@codecast/flows": "workspace:*",

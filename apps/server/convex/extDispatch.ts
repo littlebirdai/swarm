@@ -11,30 +11,95 @@ import { appCall } from "./sources/app";
 import { reachesMod } from "./modLocal";
 import { decryptModSecret } from "./modSecrets";
 import { guardedFetch } from "./lib/guardedFetch";
-
-/**
- * The requests a mod's UI makes that cannot run in the viewer's browser: a
- * connector reader (codecast signs those, so no key exists to hold) and a
- * fetch carrying one of the mod's secrets. Both run as the person viewing the
- * mod, for mods they may run: their own, and their team's shared ones.
- */
+import { heldKeysFor } from "./lib/accessKeys";
+import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
+import { authorizeExtensionCall } from "@codecast/mods/ext-grants";
+import type { Id } from "./_generated/dataModel";
 
 const FETCH_TIMEOUT_MS = 20_000;
 const MAX_RESPONSE = 1_000_000;
 
-export const modFor = internalQuery({
-  args: { mod_id: v.id("mods"), user_id: v.id("users") },
-  handler: async (ctx, args) => {
+type Authorized =
+  | {
+      ok: true;
+      mod: {
+        _id: Id<"mods">;
+        name: string;
+        manifest: ModManifest;
+      };
+      scope: DispatchScope;
+    }
+  | { ok: false; error: string };
+
+type DispatchMod = {
+  user_id: Id<"users">;
+  team_id?: Id<"teams">;
+  shared?: boolean;
+};
+
+export type DispatchScope =
+  | { key: string; workspace: "team"; team_id: Id<"teams"> }
+  | { key: string; workspace: "personal" };
+
+export function dispatchScope(mod: DispatchMod): DispatchScope {
+  return mod.shared && mod.team_id
+    ? { key: `team:${mod.team_id}`, workspace: "team", team_id: mod.team_id }
+    : { key: `user:${mod.user_id}`, workspace: "personal" };
+}
+
+export const authorize = internalQuery({
+  args: {
+    mod_id: v.id("mods"),
+    user_id: v.id("users"),
+    capabilities: v.array(v.string()),
+  },
+  handler: async (ctx, args): Promise<Authorized> => {
     const mod = await ctx.db.get(args.mod_id);
-    if (!mod || !(await reachesMod(ctx, args.user_id, mod))) return null;
+    if (!mod || !(await reachesMod(ctx, args.user_id, mod)))
+      return { ok: false, error: "this mod is not one you run" };
+    const scope = dispatchScope(mod);
+    const workspace = scope.key;
+    const held = await heldKeysFor(ctx, args.user_id);
+    const grant = grantStateOf(
+      await grantRowFor(ctx, workspace, mod.name),
+      mod.name,
+      workspace,
+    );
+    for (const capability of args.capabilities) {
+      const decision = authorizeExtensionCall({
+        grant,
+        capability,
+        callerHasWorkspaceAccess: held.has(workspace),
+      });
+      if (!decision.allowed) return { ok: false, error: decision.message };
+    }
     return {
-      _id: mod._id,
-      name: mod.name,
-      team_id: mod.team_id,
-      manifest: mod.manifest as ModManifest,
+      ok: true,
+      mod: {
+        _id: mod._id,
+        name: mod.name,
+        manifest: mod.manifest as ModManifest,
+      },
+      scope,
     };
   },
 });
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+function capabilitiesFor(method: string, callArgs: unknown[]): string[] | null {
+  if (method === "connector.read") return [`read:${String(callArgs[0])}`];
+  const init = callArgs[1] as { secret?: unknown } | undefined;
+  const origin = originOf(String(callArgs[0]));
+  if (!origin) return null;
+  return [`net:${origin}`, `secret:${String(init?.secret ?? "")}`];
+}
 
 type Answer = {
   ok: boolean;
@@ -58,20 +123,26 @@ export const call = action({
   args: {
     mod_id: v.id("mods"),
     method: v.union(v.literal("connector.read"), v.literal("http.fetch")),
-    /** The SDK call's arguments as JSON: a reader's args or a fetch's body need not be valid Convex values. */
     args_json: v.string(),
-    /** The viewer's active team, for a personal mod reading a team's connector. */
-    team_id: v.optional(v.id("teams")),
   },
   handler: async (ctx, args): Promise<Answer> => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return { ok: false, error: "Not signed in" };
-    const mod = await ctx.runQuery(internal.modServer.modFor, {
-      mod_id: args.mod_id,
-      user_id: userId,
-    });
-    if (!mod) return { ok: false, error: "this mod is not one you run" };
-    const callArgs = JSON.parse(args.args_json) as unknown[];
+    let callArgs: unknown[];
+    try {
+      const parsed = JSON.parse(args.args_json) as unknown;
+      callArgs = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return { ok: false, error: "args_json is not JSON" };
+    }
+    const capabilities = capabilitiesFor(args.method, callArgs);
+    if (!capabilities) return { ok: false, error: "the URL is not valid" };
+    const authorized: Authorized = await ctx.runQuery(
+      internal.extDispatch.authorize,
+      { mod_id: args.mod_id, user_id: userId, capabilities },
+    );
+    if (!authorized.ok) return { ok: false, error: authorized.error };
+    const mod = authorized.mod;
 
     if (args.method === "connector.read") {
       const [source, reader, readerArgs] = callArgs as [
@@ -89,8 +160,10 @@ export const call = action({
         "read",
         {
           user_id: userId,
-          team_id: mod.team_id ?? args.team_id,
-          workspace: mod.team_id || args.team_id ? "team" : undefined,
+          workspace: authorized.scope.workspace,
+          ...(authorized.scope.workspace === "team"
+            ? { team_id: authorized.scope.team_id }
+            : {}),
           source: String(source),
           name: String(reader),
           args_json: readerArgs ? JSON.stringify(readerArgs) : undefined,
@@ -145,8 +218,6 @@ export const call = action({
       if (k.toLowerCase() !== header.toLowerCase()) headers[k] = String(val);
     headers[header] = allowed.secret.header ? value : `Bearer ${value}`;
     try {
-      // Redirects come back as they are: following one could carry the key to an origin it was never declared for.
-      // The guard refuses a host inside codecast's network, by name or by what the name resolves to, before the key leaves.
       const res = await guardedFetch(String(url), {
         method: init?.method ?? "GET",
         headers,
