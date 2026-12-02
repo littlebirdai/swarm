@@ -71,6 +71,65 @@ never shared and stays per-window. The `Record` type makes an unclassified
 new key a compile error, and `syncReplication.test.ts` pins the classified set
 to the registry, so every key is classified consciously.
 
+## What each follower holds
+
+A follower holds only the keys it shows. Each replicated key belongs to one
+key group in `store/replication-key-groups.ts`. The `core` group (50 keys)
+holds what every window draws: the inbox, the chrome, auth, the workspace and
+the scope collections. Each other group holds the keys of one section:
+`conversation`, `decisions`, `work`, `docs`, `threads`, `chat`, `calls`,
+`code`, `agents`, `line`, `ops`, `org`, `trial` and `settings`. A test makes
+sure that every replicated key is in exactly one group.
+
+| Window                                                       | Keys it holds                           |
+| ------------------------------------------------------------ | --------------------------------------- |
+| Host                                                         | 169 (all)                               |
+| Conversation breakout, main follower on the inbox            | 82                                      |
+| Chat window                                                  | 54                                      |
+| Work window                                                  | 67                                      |
+| Conversation, then Tasks (both held during the grace period) | 99                                      |
+| Route with no entry in the route table                       | 169                                     |
+| Palette, people, call, agent dock panels                     | 57, 30, 67, 24 (fixed lists, unchanged) |
+
+Before this change every full follower held all 169 keys.
+
+A full follower window joins with `core` plus the groups of the route it
+opened on (`routeKeyGroups`). Views claim more groups while they are mounted:
+
+- `DashboardLayout` claims the groups of the current route
+  (`useRouteKeyGroups`).
+- The detail feeders claim the groups they read: `useSyncDocDetail` claims
+  `docs`, `useSyncTaskDetail` and `useSyncTaskThreads` claim `work`.
+- Any other view calls `useReplicatedKeyGroups(groups)`.
+
+A claim that adds a group sends a `demand` message on the scope control
+channel with the full key set. The host stores the new set for that peer and
+sends one `demandSnapshot` message on the peer's own channel. It holds only
+the added keys, at the host's current `seq`. The host captures the snapshot
+and changes the peer's key set in the same turn, and both messages travel on
+the same channel, so every later update for those keys comes after the
+snapshot. The host never sends the keys again that the peer already holds.
+
+When the last claim on a group goes, the follower waits 15 seconds
+(`DEMAND_GRACE_MS`). Then it sends a `demand` with the smaller set and
+removes the group's keys from its memory (`evictFollowerKeys`). It does not
+touch disk. A key that holds an unacknowledged write (an entry in `pending`)
+stays until the write settles. Boot hydration does not put a released key
+back (`isReleasedKey`).
+
+Every `hello` carries the follower's current key set, so a follower that
+joins a new host, or rejoins after a resync, announces what it holds. Every
+eligible window now serves this scoped protocol as host, in a browser too.
+The shared channel still carries every update, for a follower whose scope
+lease expired.
+
+Promotion with a partial key set: before a follower takes the host role
+(elected or solo), it reads every key it released from the disk cache and
+merges it into memory with the hydration merge (`restoreFollowerKeys`). This
+is a raw `setState`, so nothing is written back to disk. The window then
+installs the host writer and mounts the feeders as before. If the disk read
+fails, the promotion tries again after one second.
+
 ## Protocol
 
 All messages carry `{hostId, seq}`. Followers track `lastSeq`; a gap or a new
@@ -88,7 +147,10 @@ All messages carry `{hostId, seq}`. Followers track `lastSeq`; a gap or a new
 - `snapshot` (host → follower): the legacy `{seq, entries: {key: value}}` response
   for followers without a request token. New followers also accept this
   response from older hosts. Identical rows no-op through the same engine path.
-- `update` (host → all): the teed row updates.
+- `update` (host → all): the teed row updates. A scoped peer gets only the
+  updates for the keys it holds.
+- `demand` (follower → host, scope control channel): the follower's current
+  key set. `demandSnapshot` (host → follower): the rows of the added keys.
 - `mut` (follower → host): the follower's own action writes. A row the action
   EDITED ships as exactly the fields it wrote (`fields`, from the action's
   patches, with the action time); a row it created or replaced ships whole.

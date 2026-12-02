@@ -98,13 +98,18 @@ async function measureWindowPopulatedCollections(roleFlag: string | null) {
         (key) => !allowedKeys.has(key) && key in hostState,
       )
     : undefined;
-  const hostTransport = panelReplicationTransport(name, "host", true);
+  const hostTransport = panelReplicationTransport(
+    name,
+    "host",
+    true,
+    () => REPLICATED_STORE_KEYS,
+  );
   hostTransport.activateHost();
   const panelTransport = panelReplicationTransport(
     name,
     "follower",
     false,
-    keys,
+    () => keys ?? REPLICATED_STORE_KEYS,
   );
   const wireViolations: string[] = [];
   const liveSession = { ...session(9999), title: "Live included" };

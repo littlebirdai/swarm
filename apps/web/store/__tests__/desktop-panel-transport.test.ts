@@ -26,10 +26,15 @@ test("the scoped snapshot and updates carry only requested keys and preserve the
   }));
   const received: ReplicationUpdate[] = [];
   let usedLegacy = false;
-  const scope = scopedFollowerChannel(name, "panel", ["docs"], () => {
-    usedLegacy = true;
-    return replicationTransport(name, "panel");
-  });
+  const scope = scopedFollowerChannel(
+    name,
+    "panel",
+    () => ["docs"],
+    () => {
+      usedLegacy = true;
+      return replicationTransport(name, "panel");
+    },
+  );
   const ready = Promise.withResolvers<void>();
   const live = Promise.withResolvers<void>();
   let joins = 0;
@@ -91,8 +96,11 @@ test("a legacy host's snapshot and updates are filtered before entering the pane
   const original = useInboxStore.getState();
   useInboxStore.setState({ syncRole: "follower" });
   jest.useFakeTimers();
-  const scope = scopedFollowerChannel(name, "panel", ["docs"], () =>
-    replicationTransport(name, "panel"),
+  const scope = scopedFollowerChannel(
+    name,
+    "panel",
+    () => ["docs"],
+    () => replicationTransport(name, "panel"),
   );
   const ready = Promise.withResolvers<void>();
   const follower = replicationFollowerFor(
@@ -147,10 +155,15 @@ test.each(["legacy", "scoped"] as const)(
       docs: { row: { _id: "row", title: "First host" } },
     }));
     let usedLegacy = false;
-    const scope = scopedFollowerChannel(name, "panel", ["docs"], () => {
-      usedLegacy = true;
-      return replicationTransport(name, "panel");
-    });
+    const scope = scopedFollowerChannel(
+      name,
+      "panel",
+      () => ["docs"],
+      () => {
+        usedLegacy = true;
+        return replicationTransport(name, "panel");
+      },
+    );
     const ready = Promise.withResolvers<void>();
     const replaced = Promise.withResolvers<void>();
     const live = Promise.withResolvers<void>();

@@ -32,6 +32,7 @@ import { JSDOM } from "jsdom";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 import type { SyncReplicationStatus } from "../sync-replication";
 import { inboxAuthoritativeFor } from "../inbox-authority";
+import { scopedHostPeer } from "./fixtures/scoped-host-peer";
 
 const dom = new JSDOM("", { url: "https://example.test/" });
 const globals = globalThis as Record<string, unknown>;
@@ -201,7 +202,7 @@ function connectHost(
   hostRows: ReturnType<typeof cachedSessions>,
   scopeMachine: Record<string, typeof initialScope> = {},
 ) {
-  const transport = replicationTransport(
+  const transport = scopedHostPeer(
     replicationChannelName(TEST_PRINCIPAL),
     "previous-host",
   );
@@ -609,10 +610,7 @@ test.each(["elected", "follower", "solo"] as const)(
     const oldVerdict = Promise.withResolvers<null>();
     const localReads: string[] = [];
     const hostId = "detail-authority";
-    const peer = replicationTransport(
-      replicationChannelName(TEST_PRINCIPAL),
-      hostId,
-    );
+    const peer = scopedHostPeer(replicationChannelName(TEST_PRINCIPAL), hostId);
     const messages: Array<
       ReplicationMessage & { detailInvalidation?: { request?: unknown } }
     > = [];
@@ -678,6 +676,7 @@ test.each(["elected", "follower", "solo"] as const)(
       if (nextRole === "solo") {
         await waitFor(() => requests().length === 1);
         expect(localReads).toEqual([]);
+        peer.close();
         jest.advanceTimersByTime(8001);
       } else {
         await waitFor(() => localReads.length === 1);

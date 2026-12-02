@@ -13,6 +13,7 @@ import { scopeMachineFromDisk } from "./scope-sync-state";
 import { dropRevokedRowMap } from "./scope-revocation-gate";
 import { revokedOnDisk } from "./scope-revocation-disk";
 import { desktopWindowKeys } from "./desktop-panel-keys";
+import { isReleasedKey } from "./follower-demand";
 import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
 import { canHydrateDetail } from "./doc-detail-cache";
@@ -303,7 +304,7 @@ async function hydrateInboxCacheFromIDB(
     const updates: Record<string, any> = {};
     for (const key of pick) {
       const val = source[key];
-      if (val == null) continue;
+      if (val == null || isReleasedKey(key)) continue;
       const cur = (state as any)[key];
       if (key === "clientState" && state.clientStateInitialized) {
         // Merge tips (set_union)

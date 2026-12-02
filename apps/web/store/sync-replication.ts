@@ -11,6 +11,16 @@ import {
   trackScopeHost,
 } from "./scope-replication-lifecycle";
 import { desktopWindowKeys } from "./desktop-panel-keys";
+import {
+  createFollowerDemand,
+  setActiveFollowerDemand,
+} from "./follower-demand";
+import {
+  evictFollowerKeys,
+  keyHasPendingProtection,
+  restoreFollowerKeys,
+} from "./follower-key-residency";
+import { routeKeyGroups } from "./replication-key-groups";
 import { scopeViewTransportFor } from "./scope-view-transport";
 import { isReplicatedEphemeralKey } from "./replicated-ephemeral-keys";
 import { takeHostRole } from "./host-role";
@@ -45,8 +55,6 @@ import { overlayReplicatedPullRequests } from "../lib/cardPullRequestRows";
 import {
   createReplicationFollower,
   createReplicationHost,
-  extractReplicationUpdates,
-  type ActionTeeMeta,
   type ReplicationChannel,
   type ReplicationFollower,
   type ReplicationHost,
@@ -65,7 +73,18 @@ import { syncTransaction } from "./syncTransaction";
 import { markInboxAuthoritative } from "./inbox-authority";
 export { applyBridgedGesture } from "./apply-bridged-gesture";
 import {
-  isMutRowKey,
+  followerActionTee,
+  setActionTee,
+  type MutUpdate,
+} from "./follower-mut-tee";
+export {
+  buildMutUpdates,
+  followerActionTee,
+  offerRollbackToHost,
+  setFollowerTee,
+  type MutUpdate,
+} from "./follower-mut-tee";
+import {
   isReplicatedCollectionKey,
   REPLICATED_STORE_KEYS,
 } from "./clientSyncRegistry";
@@ -123,86 +142,6 @@ export function canWriteSharedDocDetails(principalId: string): boolean {
   return status?.holdsLock === true && status.principalId === principalId;
 }
 
-export type MutUpdate = ReplicationUpdate & {
-  fields?: Record<string, Record<string, unknown>>;
-  /** The action's time on the follower: the mirrored lock's `ts`, so the write's later acknowledgement (sent after the action) matches it. */
-  ts?: number;
-  /** Rows the follower put back whole (an undo of a hide that forgot them): the host lifts the excludes its own forget planted. */
-  readds?: string[];
-  /** A refused write rolled back on the follower: per row and field, the value the server refused. The host releases the lock it mirrored on that value and takes `fields` without locking them. */
-  release?: Record<string, Record<string, unknown>>;
-};
-
-export function buildMutUpdates(
-  patches: readonly any[],
-  state: any,
-): MutUpdate[] {
-  const updates: MutUpdate[] = extractReplicationUpdates(
-    patches,
-    state,
-    isReplicated,
-    isMutRowKey,
-  );
-  const ts = Date.now();
-  const edited = new Map<string, Map<string, Record<string, unknown>>>();
-  const whole = new Map<string, Set<string>>();
-  const readded = new Map<string, Set<string>>();
-  for (const patch of patches) {
-    const path = patch.path as (string | number)[];
-    if (path.length < 2) continue;
-    const key = String(path[0]);
-    if (!isReplicated(key) || !isMutRowKey(key)) continue;
-    const id = String(path[1]);
-    if (path.length === 2) {
-      // The row itself was set or removed: whole-row semantics for this id.
-      let w = whole.get(key);
-      if (!w) whole.set(key, (w = new Set()));
-      w.add(id);
-      if (
-        patch.op === "add" &&
-        (key === "sessions" || key === "conversations")
-      ) {
-        let r = readded.get(key);
-        if (!r) readded.set(key, (r = new Set()));
-        r.add(id);
-      }
-      continue;
-    }
-    if (path.length !== 3) continue; // a nested edit: the row ships whole
-    let rows = edited.get(key);
-    if (!rows) edited.set(key, (rows = new Map()));
-    let f = rows.get(id);
-    if (!f) rows.set(id, (f = {}));
-    const field = String(path[2]);
-    f[field] = state?.[key]?.[id]?.[field];
-  }
-  for (const u of updates) {
-    const back = readded.get(u.key);
-    if (back && u.upserts?.some((row: any) => back.has(String(row._id)))) {
-      u.readds = [...back];
-      u.ts ??= ts;
-    }
-    const rows = edited.get(u.key);
-    if (!rows || !u.upserts) continue;
-    const w = whole.get(u.key);
-    const fields: Record<string, Record<string, unknown>> = {};
-    const upserts: any[] = [];
-    for (const row of u.upserts) {
-      const id = String(row._id);
-      const f = rows.get(id);
-      if (f && !w?.has(id) && Object.keys(f).length > 0) fields[id] = f;
-      else upserts.push(row);
-    }
-    if (Object.keys(fields).length > 0) {
-      u.fields = fields;
-      u.ts = ts;
-    }
-    if (upserts.length > 0) u.upserts = upserts;
-    else delete u.upserts;
-  }
-  return updates;
-}
-
 const isReplicated = (key: string) => REPLICATED_STORE_KEYS.includes(key);
 
 // A follower mounts no liveness overlay, so the host's replicated row is its
@@ -214,92 +153,6 @@ const REPLICA_SESSIONS_OPTS = {
     (f) => !(INBOX_FACT_FIELDS as readonly string[]).includes(f),
   ),
 };
-
-/**
- * A synced follower's action tee (wire to `_setActionTee`): its own
- * optimistic writes, offered to the host as field-level muts. The engine's
- * own mutTee ships whole rows; buildMutUpdates keeps an edited row from
- * overlaying the host's fresher copy.
- */
-export function followerActionTee(channel: ReplicationChannel, selfId: string) {
-  return (
-    _name: string,
-    patches: any[],
-    state: any,
-    meta?: ActionTeeMeta,
-  ): void => {
-    const updates = buildMutUpdates(patches, state);
-    if (meta?.refused) {
-      for (const u of updates) {
-        if (!u.fields) continue;
-        const release: Record<string, Record<string, unknown>> = {};
-        for (const l of meta.refused) {
-          if (l.storeKey !== u.key || !u.fields[l.recordId]) continue;
-          (release[l.recordId] ??= {})[l.field] = l.value;
-        }
-        if (Object.keys(release).length > 0) u.release = release;
-      }
-    }
-    if (updates.length > 0)
-      channel.post({ type: "mut", from: selfId, updates });
-  };
-}
-
-type FollowerTee = ReturnType<typeof followerActionTee>;
-
-// The tee each store offers its writes through while its window follows a
-// host, keyed by the store's own tee setter (one per store).
-const followerTees = new WeakMap<object, FollowerTee>();
-
-/** Wire `state`'s store to offer its writes through `tee`, or stop with null. */
-export function setFollowerTee(state: any, tee: FollowerTee | null): void {
-  if (tee) followerTees.set(state._setActionTee, tee);
-  else followerTees.delete(state._setActionTee);
-  state._setActionTee(tee);
-}
-
-const setActionTee = (tee: FollowerTee | null) =>
-  setFollowerTee(useInboxStore.getState(), tee);
-
-/**
- * A refused write this window rolled back by hand: a sync() undo of a field
- * no lock protects, which the engine's refused-lock tee never sees. Offer it
- * to the host the same way, naming the value the server refused per row
- * (`before`, the collection as it stood before the rollback), so the host
- * releases the lock it mirrored on that value. A no-op unless this window
- * follows a host; a host's own rollback reaches IDB and its followers
- * through its write-through.
- */
-export function offerRollbackToHost(
-  actionName: string,
-  key: string,
-  field: string,
-  before: Record<string, any>,
-): void {
-  const state = useInboxStore.getState() as any;
-  const followerTee = followerTees.get(state._setActionTee);
-  if (!followerTee) return;
-  const after = state[key] ?? {};
-  const patches: any[] = [];
-  const refused: NonNullable<ActionTeeMeta["refused"]> = [];
-  for (const id in before) {
-    const row = after[id];
-    const value = before[id]?.[field];
-    if (!row || row[field] === value) continue;
-    patches.push({ op: "replace", path: [key, id, field], value: row[field] });
-    refused.push({
-      key: `${key}:${id}:${field}`,
-      storeKey: key,
-      recordId: id,
-      field,
-      ts: Date.now(),
-      value,
-      prior: row[field],
-      hadPrior: true,
-    });
-  }
-  if (patches.length > 0) followerTee(actionName, patches, state, { refused });
-}
 
 /** The host runtime an elected window runs. A follower's mut lands as its optimistic rows, held under the same locks. */
 export function replicationHostFor(
@@ -319,23 +172,53 @@ export function replicationHostFor(
   return trackScopeHost(getState()._dispatch, host);
 }
 
+export function demandSnapshotFor(
+  host: ReplicationHost | null,
+  state: Record<string, any>,
+  keys: readonly string[],
+): { seq: number; updates: ReplicationUpdate[] } | undefined {
+  if (!host) return undefined;
+  const { snapshotOmit } = scopeSnapshotOptions(() => state);
+  const updates: ReplicationUpdate[] = [];
+  for (const key of keys) {
+    if (!REPLICATED_STORE_KEYS.includes(key)) continue;
+    const value = state[key];
+    if (!isReplicatedCollectionKey(key)) {
+      updates.push({ key, value, hasValue: true });
+      continue;
+    }
+    updates.push({
+      key,
+      upserts: Object.entries(value ?? {})
+        .filter(([id]) => !snapshotOmit?.(key, id))
+        .map(([, row]) => row),
+    });
+  }
+  return { seq: host.seq(), updates };
+}
+
 /** The follower runtime. The host's rows land through applyUpdatesToStore, authoritative for this window. */
 export function replicationFollowerFor(
   selfId: string,
   channel: ReplicationChannel,
   onSynced: (synced: boolean) => void,
   details?: ReturnType<typeof createDetailInvalidationTransport>,
-  keys: readonly string[] = REPLICATED_STORE_KEYS,
+  keys: readonly string[] | (() => ReadonlySet<string>) = REPLICATED_STORE_KEYS,
   beforeSnapshot?: () => void,
 ): ReplicationFollower {
-  const scope = keys === REPLICATED_STORE_KEYS ? undefined : new Set(keys);
+  const fixed =
+    typeof keys === "function" || keys === REPLICATED_STORE_KEYS
+      ? undefined
+      : new Set(keys);
+  const scope = typeof keys === "function" ? keys : fixed && (() => fixed);
   return createReplicationFollower({
     selfId,
     channel,
-    replicatedKeys: keys,
+    replicatedKeys: typeof keys === "function" ? REPLICATED_STORE_KEYS : keys,
     isCollectionKey: isReplicatedCollectionKey,
     applyUpdates: (batch, origin, hostCommit) => {
-      const updates = scope ? batch.filter(({ key }) => scope.has(key)) : batch;
+      const held = scope?.();
+      const updates = held ? batch.filter(({ key }) => held.has(key)) : batch;
       for (const update of updates) {
         if (
           update.key === "docDetails" &&
@@ -578,12 +461,44 @@ export function startSyncReplication(opts: {
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
   const keys = desktopWindowKeys()?.filter(isReplicated);
+  const fixedKeys = keys && new Set(keys);
+  const demand = keys
+    ? undefined
+    : createFollowerDemand({
+        initial: routeKeyGroups(
+          typeof location === "undefined" ? "/" : location.pathname,
+        ),
+        announce: () => transport.demand(),
+        evict: evictFollowerKeys,
+        protects: keyHasPendingProtection,
+      });
+  setActiveFollowerDemand(demand ?? null);
+  const wanted = (): ReadonlySet<string> => fixedKeys ?? demand!.wanted();
   const transport = panelReplicationTransport(
     replicationChannelName(opts.principalId),
     selfId,
-    opts.eligible,
-    keys,
+    opts.eligible && !keys,
+    wanted,
+    (message) => {
+      if (stopped || elected) return;
+      const held = wanted();
+      applyUpdatesToStore(message.updates.filter(({ key }) => held.has(key)));
+    },
   );
+  let restoring: readonly string[] = [];
+  const restoreReleased = (then: (restored: boolean) => void) => {
+    if (demand)
+      restoring = [...new Set([...restoring, ...demand.takeReleased()])];
+    const pending = restoring;
+    if (!pending.length) {
+      then(true);
+      return;
+    }
+    void restoreFollowerKeys(pending, () => !stopped).then((restored) => {
+      if (restored && restoring === pending) restoring = [];
+      then(restored);
+    });
+  };
   let stopped = false;
   let elected = false;
   let follower: ReplicationFollower | null = null;
@@ -627,26 +542,35 @@ export function startSyncReplication(opts: {
   const armSoloFallback = () => {
     if (soloTimer) clearTimeout(soloTimer);
     soloTimer = setTimeout(() => {
-      if (!stopped && !elected && !follower?.synced()) {
-        takeHostRole({
-          installWriter: () => {
-            setActionTee(null);
-            (useInboxStore.getState() as any)._setIDBWrite(
-              keys ? persistence.followerWrite : persistence.hostWrite,
-            );
-          },
-          setRole: () => setRole("host"),
-          start: () => {
-            if (keys) persistence.discardSkipped();
-            else persistence.persistSkipped();
-            details?.enterSolo();
-            scopeView?.stopFollowing(false);
-          },
-          useDiskCache: () => setDeferredSharedCacheSource("disk"),
-        });
-        retention.soon();
-      }
+      const solo = () => !stopped && !elected && !follower?.synced();
+      if (solo()) restoreReleased(goSolo);
     }, SOLO_FALLBACK_MS);
+  };
+  const goSolo = (restored: boolean) => {
+    const solo = () => !stopped && !elected && !follower?.synced();
+    if (!restored) {
+      if (solo()) armSoloFallback();
+      return;
+    }
+    if (solo()) {
+      takeHostRole({
+        installWriter: () => {
+          setActionTee(null);
+          (useInboxStore.getState() as any)._setIDBWrite(
+            keys ? persistence.followerWrite : persistence.hostWrite,
+          );
+        },
+        setRole: () => setRole("host"),
+        start: () => {
+          if (keys) persistence.discardSkipped();
+          else persistence.persistSkipped();
+          details?.enterSolo();
+          scopeView?.stopFollowing(false);
+        },
+        useDiskCache: () => setDeferredSharedCacheSource("disk"),
+      });
+      retention.soon();
+    } else if (follower?.synced() && !elected) demand?.follow();
   };
 
   const startFollower = () => {
@@ -667,6 +591,7 @@ export function startSyncReplication(opts: {
           setActionTee(followerActionTee(channel, selfId));
           scopeView?.startFollowing();
           markInboxAuthoritative(opts.principalId);
+          demand?.follow();
           retention.soon();
         } else {
           scopeView?.stopFollowing(false);
@@ -675,7 +600,7 @@ export function startSyncReplication(opts: {
         }
       },
       details,
-      keys,
+      wanted,
       () => {
         if (elected || useInboxStore.getState().syncRole !== "host") return;
         setRole("follower");
@@ -688,13 +613,21 @@ export function startSyncReplication(opts: {
   const becomeElectedHost = () => {
     if (stopped || !isElectedSyncHost()) return;
     if (soloTimer) clearTimeout(soloTimer);
-    void promoteScopeReplica({
-      principal: opts.principalId,
-      current: () => !stopped && isElectedSyncHost(),
-      finish: finishPromotion,
-      retry: () => {
-        promotionRetry = setTimeout(becomeElectedHost, 1000);
-      },
+    const retry = () => {
+      promotionRetry = setTimeout(becomeElectedHost, 1000);
+    };
+    restoreReleased((restored) => {
+      if (stopped || !isElectedSyncHost()) return;
+      if (!restored) {
+        retry();
+        return;
+      }
+      void promoteScopeReplica({
+        principal: opts.principalId,
+        current: () => !stopped && isElectedSyncHost(),
+        finish: finishPromotion,
+        retry,
+      });
     });
   };
   const finishPromotion = (
@@ -725,7 +658,9 @@ export function startSyncReplication(opts: {
         setActionTee(null);
       },
       start: () => {
-        transport.activateHost();
+        transport.activateHost((added) =>
+          demandSnapshotFor(host, useInboxStore.getState(), added),
+        );
         scopeView?.startHost();
         host = replicationHostFor(selfId, channel, () =>
           useInboxStore.getState(),
@@ -756,6 +691,8 @@ export function startSyncReplication(opts: {
     stopArchivedDocs?.();
     if (soloTimer) clearTimeout(soloTimer);
     clearTimeout(promotionRetry);
+    demand?.stop();
+    setActiveFollowerDemand(null);
     follower?.stop();
     host?.stop();
     if (details) setDetailInvalidationReporter();

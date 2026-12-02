@@ -36,6 +36,7 @@ import {
   sqliteMayPrepareEmpty,
 } from "../persistence/sqlite/store-runtime";
 import { useInboxStore } from "../inboxStore";
+import { scopedHostPeer } from "./fixtures/scoped-host-peer";
 
 // Replication is scoped to the account a window acts for: channel and lock
 // names carry the principal, so a host and its followers share one account
@@ -167,27 +168,21 @@ describe("startSyncReplication", () => {
   it("opens the account's channel and requests the account's lock", async () => {
     startSyncReplication({ eligible: true, principalId: "userA" });
     await new Promise((r) => setTimeout(r, 0));
-    // The account's shared channel, and this window's own for snapshots addressed to it.
     expect(hub.opened).toHaveLength(2);
-    expect(hub.opened[0]).toBe(replicationChannelName("userA"));
-    expect(hub.opened[1]).toStartWith(`${replicationChannelName("userA")}:to:`);
+    expect(hub.opened[0]).toBe(`${replicationChannelName("userA")}:scope`);
+    expect(hub.opened[1]).toStartWith(
+      `${replicationChannelName("userA")}:scope:`,
+    );
     expect(hub.locks).toEqual([replicationLockName("userA")]);
     expect((window as any).__syncReplication().principalId).toBe("userA");
   });
 
-  it("holding the election lock alone does not open a desktop scope channel", async () => {
-    const shell = g.window.__CODECAST_ELECTRON__;
-    g.window.__CODECAST_ELECTRON__ = {};
-    try {
-      startSyncReplication({ eligible: true, principalId: "userA" });
-      const channel = `${replicationChannelName("userA")}:scope`;
-      expect(hub.opened).not.toContain(channel);
-      await Promise.resolve();
-      expect(hub.opened).not.toContain(channel);
-    } finally {
-      if (shell === undefined) delete g.window.__CODECAST_ELECTRON__;
-      else g.window.__CODECAST_ELECTRON__ = shell;
-    }
+  it("holding the election lock alone does not open the host channels", async () => {
+    startSyncReplication({ eligible: true, principalId: "userA" });
+    const channel = replicationChannelName("userA");
+    expect(hub.opened).not.toContain(channel);
+    await Promise.resolve();
+    expect(hub.opened).not.toContain(channel);
   });
 
   it("does not let a solo host prepare an empty cache without election", () => {
@@ -223,10 +218,7 @@ describe("startSyncReplication", () => {
       { invalidateCursor, adoptCursor() {}, backCursor() {} },
       async () => [],
     );
-    const transport = replicationTransport(
-      replicationChannelName("userA"),
-      "host",
-    );
+    const transport = scopedHostPeer(replicationChannelName("userA"), "host");
     const host = createReplicationHost({
       hostId: "host",
       channel: transport.channel,
@@ -312,11 +304,10 @@ describe("startSyncReplication", () => {
   it("stopSyncReplication ends the old account's transport and leaves the window a host", async () => {
     startSyncReplication({ eligible: false, principalId: "userA" });
     stopSyncReplication();
-    // A fresh start for the next account opens that account's channel, not the old one.
     startSyncReplication({ eligible: false, principalId: "userB" });
-    expect(hub.opened.filter((n) => !n.includes(":to:"))).toEqual([
-      replicationChannelName("userA"),
-      replicationChannelName("userB"),
+    expect(hub.opened.filter((n) => n.endsWith(":scope"))).toEqual([
+      `${replicationChannelName("userA")}:scope`,
+      `${replicationChannelName("userB")}:scope`,
     ]);
     expect(useInboxStore.getState().syncRole).toBe("host");
   });

@@ -232,6 +232,7 @@ export function createDetailInvalidationTransport(opts: Options) {
           (msg.type === "update" ||
             msg.type === "snapshot" ||
             msg.type === "snapshotChunk") &&
+          msg.hostId &&
           msg.hostId !== opts.selfId
         ) {
           if (soloChecks || joiningHostSupportsInvalidation !== undefined) {

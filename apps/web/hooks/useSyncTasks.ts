@@ -31,6 +31,10 @@ import {
 } from "../lib/detail-rows";
 import { useServerAuthState } from "./useServerAuthSettled";
 import { useWatchEffect } from "./useWatchEffect";
+import { useReplicatedKeyGroups } from "./use-replicated-key-groups";
+
+const TASK_DETAIL_GROUPS = ["work"] as const;
+const NO_GROUPS = [] as const;
 
 const api = _api as any;
 
@@ -428,6 +432,7 @@ export function ingestTaskDetail(
 }
 
 export function useSyncTaskDetail(id?: string) {
+  useReplicatedKeyGroups(id ? TASK_DETAIL_GROUPS : NO_GROUPS);
   const data = useQueryNoThrow(
     api.taskMining.webGetTaskDetail,
     id ? { id: id as any } : "skip",
@@ -498,6 +503,7 @@ export function useSyncTaskThreads(
   tasks: ReadonlyArray<{ _id: string; last_comment_at?: number | null }>,
   enabled = true,
 ): void {
+  useReplicatedKeyGroups(enabled ? TASK_DETAIL_GROUPS : NO_GROUPS);
   const convex = useConvex();
   const threads = useInboxStore((s) => s.taskComments) as Record<
     string,
