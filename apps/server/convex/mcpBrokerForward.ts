@@ -15,6 +15,7 @@ export const installationRow = internalQuery({
       team_id: row.team_id,
       scope_user_id: row.scope_user_id,
       connected_by: row.connected_by,
+      config: (row.config ?? {}) as Record<string, string>,
       pending: Boolean(row.pending_confirm_hash),
     };
   },
@@ -25,6 +26,7 @@ export const forwardCall = internalAction({
   handler: async (ctx, args): Promise<{ ok: boolean }> => {
     const claim: {
       ok: boolean;
+      workspace?: string;
       endpoint_url?: string;
       credential_installation_id?: Id<"app_installations">;
       tool_name?: string;
@@ -32,11 +34,17 @@ export const forwardCall = internalAction({
     } = await ctx.runMutation(internal.mcpBroker.claimForward, {
       call_id: args.call_id,
     });
-    if (!claim.ok || !claim.endpoint_url || !claim.tool_name)
+    if (
+      !claim.ok ||
+      !claim.endpoint_url ||
+      !claim.tool_name ||
+      !claim.workspace
+    )
       return { ok: false };
     const credential = await brokerCredential(
       ctx,
       claim.credential_installation_id,
+      { endpointUrl: claim.endpoint_url, workspace: claim.workspace },
     );
     const reply = credential.ok
       ? await callBrokerUpstream({
@@ -70,6 +78,7 @@ export const listUpstreamTools = internalAction({
     | { ok: false; error: string }
   > => {
     const connection: {
+      workspace: string;
       endpoint_url: string;
       credential_installation_id?: Id<"app_installations">;
       serves: boolean;
@@ -84,6 +93,7 @@ export const listUpstreamTools = internalAction({
     const credential = await brokerCredential(
       ctx,
       connection.credential_installation_id,
+      { endpointUrl: connection.endpoint_url, workspace: connection.workspace },
     );
     if (!credential.ok) return { ok: false, error: credential.error };
     const reply = await callBrokerUpstream({

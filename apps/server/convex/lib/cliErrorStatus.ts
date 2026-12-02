@@ -11,6 +11,18 @@ export const CLI_ERROR_STATUS: Record<string, number> = {
   INVALID: 400,
   CONFLICT: 409,
   RATE_LIMITED: 429,
+  unauthenticated: 401,
+  forbidden: 403,
+  not_found: 404,
+  capability_invalid: 401,
+  capability_expired: 401,
+  capability_revoked: 401,
+  invalid_session: 400,
+  invalid_tool: 400,
+  invalid_args: 400,
+  invalid_connector: 400,
+  args_too_large: 413,
+  connection_unavailable: 409,
 };
 
 /** What a CLI route (http.ts cliRoute) answers for a throw: its status and JSON body. */

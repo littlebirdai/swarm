@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { api } from "@codecast/convex/convex/_generated/api";
+import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { Hand, Plus, Server } from "lucide-react";
 import { useInboxStore } from "../../store/inboxStore";
 import {
@@ -35,12 +37,67 @@ type Review =
     }
   | { kind: "revoke"; row: McpBrokerConnectionRow };
 
-function prettyArgs(row: McpBrokerApprovalRow): string {
+function prettyJson(text: string): string {
   try {
-    return JSON.stringify(JSON.parse(row.args_preview), null, 2);
+    return JSON.stringify(JSON.parse(text), null, 2);
   } catch {
-    return `${row.args_preview}${row.args_truncated ? "…" : ""}`;
+    return text;
   }
+}
+
+function prettyArgs(row: McpBrokerApprovalRow): string {
+  return row.args_truncated
+    ? `${row.args_preview}…`
+    : prettyJson(row.args_preview);
+}
+
+function ApproveReview({
+  call,
+  now,
+  onClose,
+  onConfirm,
+}: {
+  call: McpBrokerApprovalRow;
+  now: number;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const full = useQueryNoThrow(
+    api.mcpBrokerViews.approvalArguments,
+    call.args_truncated ? { call_id: call._id } : "skip",
+  ).data;
+  const complete =
+    !call.args_truncated || (!!full && full.call_digest === call.call_digest);
+  const args = call.args_truncated
+    ? full
+      ? prettyJson(full.args_json)
+      : ""
+    : prettyArgs(call);
+  return (
+    <SwitchReview
+      ledger={{
+        ...brokerCallApproveLedger({
+          server: call.connector_id,
+          host: call.endpoint_host,
+          tool: call.tool_name,
+          workspace: call.workspace_label,
+          expiresIn: formatDuration(now, call.expires_at) || "<1m",
+        }),
+        ...(complete ? {} : { blocked: "Loading the full arguments" }),
+      }}
+      onClose={onClose}
+      onConfirm={() => {
+        if (complete) onConfirm();
+      }}
+    >
+      <pre
+        className="mx-5 max-h-80 overflow-auto rounded-md border border-sol-border bg-sol-bg px-3 py-2 font-mono text-[12px] text-sol-text-muted"
+        data-broker-review-args
+      >
+        {args}
+      </pre>
+    </SwitchReview>
+  );
 }
 
 function ApprovalRow({
@@ -58,8 +115,15 @@ function ApprovalRow({
     <li className="space-y-2 px-4 py-3" data-broker-approval={row._id}>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <div className="truncate font-mono text-[13px] text-sol-text">
-            {row.connector_id} · {row.tool_name}
+          <div className="flex items-center gap-2">
+            <span className="truncate font-mono text-[13px] text-sol-text">
+              {row.connector_id} · {row.tool_name}
+            </span>
+            {row.args_truncated && (
+              <SettingsBadge tone="yellow" data-broker-args-truncated>
+                partial
+              </SettingsBadge>
+            )}
           </div>
           <div className="truncate text-[12px] text-sol-text-dim">
             {row.endpoint_host} · {row.workspace_label} ·{" "}
@@ -304,24 +368,15 @@ export function McpBrokerSection() {
       </SettingsSection>
 
       {review?.kind === "approve" && (
-        <SwitchReview
-          ledger={brokerCallApproveLedger({
-            server: review.call.connector_id,
-            host: review.call.endpoint_host,
-            tool: review.call.tool_name,
-            workspace: review.call.workspace_label,
-            expiresIn: formatDuration(now, review.call.expires_at) || "<1m",
-          })}
+        <ApproveReview
+          call={review.call}
+          now={now}
           onClose={() => setReview(null)}
           onConfirm={() => {
             decide(review.call._id, "approve", review.call.call_digest);
             setReview(null);
           }}
-        >
-          <pre className="mx-5 max-h-56 overflow-auto rounded-md border border-sol-border bg-sol-bg px-3 py-2 font-mono text-[12px] text-sol-text-muted">
-            {prettyArgs(review.call)}
-          </pre>
-        </SwitchReview>
+        />
       )}
       {review?.kind === "activate" && (
         <SwitchReview

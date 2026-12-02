@@ -72,8 +72,17 @@ const RENEWABLE = new Set(["capability_expired", "capability_revoked"]);
 export function createBrokerClient(options: BrokerClientOptions) {
   const now = options.now ?? Date.now;
   let held: { capability: string; expiresAt: number } | null = null;
+  let minting: Promise<string> | null = null;
 
-  async function mint(): Promise<string> {
+  function mint(): Promise<string> {
+    if (!minting)
+      minting = mintOnce().finally(() => {
+        minting = null;
+      });
+    return minting;
+  }
+
+  async function mintOnce(): Promise<string> {
     const answer = (await options.post(
       `${BROKER_ROUTE_PREFIX}/capability`,
       {
@@ -117,10 +126,10 @@ export function createBrokerClient(options: BrokerClientOptions) {
         !RENEWABLE.has(error.code ?? "")
       )
         throw error;
-      held = null;
+      if (held?.capability === first) held = null;
       return (await options.post(
         `${BROKER_ROUTE_PREFIX}/${route}`,
-        { ...body, capability: await mint() },
+        { ...body, capability: await capability() },
         { withApiToken: false },
       )) as T;
     }

@@ -21,6 +21,7 @@ import {
   type BrokerCallEvent,
 } from "@codecast/connectors/mcp-broker-state";
 import { MAX_BROKER_RESULT_BYTES } from "@codecast/connectors/mcp-broker-upstream";
+import { brokerCredentialPinRefusal } from "@codecast/connectors/mcp-broker-credential-pin";
 import { internalMutation, mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -32,6 +33,8 @@ import { recordAuthorityEvent } from "./lib/authorityEvents";
 const MAX_ARGS_JSON_BYTES = 64 * 1024;
 const MAX_NOTE_LENGTH = 2_000;
 const EXPIRE_BATCH = 200;
+const SETTLE_BATCH = 500;
+export const BROKER_FORWARD_LEASE_MS = 2 * 60 * 1000;
 const OPEN_CALL_STATES = [
   "received",
   "policy_checked",
@@ -100,7 +103,7 @@ async function settleOpenCalls(
       .withIndex("by_connection_state", (q: any) =>
         q.eq("connection_id", connectionId).eq("state", state),
       )
-      .collect();
+      .take(SETTLE_BATCH);
     for (const call of calls) {
       if (await applyCallEvent(ctx, call, { type: "connection_revoked" }, now))
         settled += 1;
@@ -132,7 +135,7 @@ async function requireInstallationInWorkspace(
   ctx: any,
   installationId: Id<"app_installations">,
   workspace: string,
-): Promise<void> {
+): Promise<Doc<"app_installations">> {
   const install = await ctx.db.get(installationId);
   if (!install) refuse("not_found", "Credential not found");
   if (install.pending_confirm_hash)
@@ -147,6 +150,7 @@ async function requireInstallationInWorkspace(
       : refuse("credential_unscoped", "Credential has no workspace");
   if (installWorkspace !== workspace)
     refuse("forbidden", "Credential belongs to another workspace");
+  return install;
 }
 
 export const configureConnection = mutation({
@@ -180,12 +184,19 @@ export async function configureConnectionFor(
   );
   if (endpointRefusal) refuse("endpoint_refused", endpointRefusal);
   const workspace = await workspaceFor(ctx, userId, args.team_id);
-  if (args.credential_installation_id)
-    await requireInstallationInWorkspace(
+  if (args.credential_installation_id) {
+    const install = await requireInstallationInWorkspace(
       ctx,
       args.credential_installation_id,
       workspace,
     );
+    const pinRefusal = brokerCredentialPinRefusal({
+      provider: install.provider,
+      config: (install.config ?? {}) as Record<string, string>,
+      endpointUrl: args.endpoint_url,
+    });
+    if (pinRefusal) refuse("endpoint_not_pinned", pinRefusal);
+  }
   const readAllowlist = normalizeReadAllowlist(args.read_allowlist);
   const now = Date.now();
   const existing: Doc<"mcp_broker_connections"> | null =
@@ -195,7 +206,7 @@ export async function configureConnectionFor(
         .withIndex("by_workspace_connector", (q: any) =>
           q.eq("workspace", workspace).eq("connector_id", args.connector_id),
         )
-        .collect()
+        .take(SETTLE_BATCH)
     ).find((row: Doc<"mcp_broker_connections">) => row.state !== "revoked") ??
     null;
   const from = existing?.state ?? INITIAL_BROKER_CONNECTION_STATE;
@@ -206,17 +217,21 @@ export async function configureConnectionFor(
     read_allowlist: readAllowlist,
     state: next.state,
     updated_at: now,
-    ...(args.credential_installation_id
-      ? { credential_installation_id: args.credential_installation_id }
-      : {}),
   };
+  const credential = args.credential_installation_id
+    ? { credential_installation_id: args.credential_installation_id }
+    : {};
   let connectionId: Id<"mcp_broker_connections">;
   if (existing) {
     connectionId = existing._id;
-    await ctx.db.patch(existing._id, fields);
+    await ctx.db.patch(existing._id, {
+      ...fields,
+      credential_installation_id: args.credential_installation_id,
+    });
   } else {
     connectionId = await ctx.db.insert("mcp_broker_connections", {
       ...fields,
+      ...credential,
       workspace,
       ...(args.team_id ? { team_id: args.team_id } : {}),
       user_id: userId,
@@ -345,6 +360,7 @@ export async function insertBrokerCall(
     argsJson: string;
     conversationId?: Id<"conversations">;
     capabilityId?: Id<"mcp_broker_capabilities">;
+    sessionKey?: string;
     workerPermissionMode: string;
   },
 ) {
@@ -385,6 +401,7 @@ export async function insertBrokerCall(
         ? { conversation_id: input.conversationId }
         : {}),
       ...(input.capabilityId ? { capability_id: input.capabilityId } : {}),
+      ...(input.sessionKey ? { session_key: input.sessionKey } : {}),
       requested_by: input.userId,
       tool_name: input.toolName,
       classification: admitted.classification,
@@ -551,6 +568,21 @@ export async function expireStaleCallsIn(ctx: any) {
         expired += 1;
     }
   }
+  const forwarding: Doc<"mcp_broker_calls">[] = await ctx.db
+    .query("mcp_broker_calls")
+    .withIndex("by_state_expires", (q: any) =>
+      q.eq("state", "forwarding").lte("expires_at", now),
+    )
+    .take(EXPIRE_BATCH);
+  for (const call of forwarding) {
+    if (call.updated_at > now - BROKER_FORWARD_LEASE_MS) continue;
+    if (
+      await applyCallEvent(ctx, call, { type: "forward_failed" }, now, {
+        error_message: "the forward did not finish in time",
+      })
+    )
+      expired += 1;
+  }
   return { expired };
 }
 
@@ -597,6 +629,7 @@ export const claimForward = internalMutation({
       return { ok: false as const, reason: "not_forwardable" };
     return {
       ok: true as const,
+      workspace: connection.workspace,
       endpoint_url: connection.endpoint_url,
       credential_installation_id: connection.credential_installation_id,
       tool_name: call.tool_name,
@@ -619,20 +652,22 @@ export const settleForward = internalMutation({
       ? scrubBrokerText(args.error_message, []).slice(0, MAX_NOTE_LENGTH)
       : undefined;
     const resultJson =
-      args.outcome === "ok" &&
-      args.result_json !== undefined &&
-      new TextEncoder().encode(args.result_json).length <=
-        MAX_BROKER_RESULT_BYTES
-        ? scrubBrokerText(args.result_json, [])
+      args.outcome === "ok"
+        ? scrubBrokerText(args.result_json ?? "null", [])
         : undefined;
+    const tooLarge =
+      resultJson !== undefined &&
+      new TextEncoder().encode(resultJson).length > MAX_BROKER_RESULT_BYTES;
+    const succeeded = args.outcome === "ok" && !tooLarge;
+    const errorMessage = tooLarge ? "upstream result is too large" : message;
     const ok = await applyCallEvent(
       ctx,
       call,
-      { type: args.outcome === "ok" ? "forward_succeeded" : "forward_failed" },
+      { type: succeeded ? "forward_succeeded" : "forward_failed" },
       Date.now(),
       {
-        ...(message ? { error_message: message } : {}),
-        ...(resultJson !== undefined ? { result_json: resultJson } : {}),
+        ...(errorMessage ? { error_message: errorMessage } : {}),
+        ...(succeeded ? { result_json: resultJson } : {}),
       },
     );
     return { ok };

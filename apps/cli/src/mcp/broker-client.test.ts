@@ -119,6 +119,42 @@ describe("broker client", () => {
   });
 });
 
+describe("concurrent startup", () => {
+  test("parallel first requests share one minted capability", async () => {
+    let mints = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((done) => (release = done));
+    const sent: Sent[] = [];
+    const post: BrokerPost = async (path, body, opts) => {
+      sent.push({
+        path,
+        body: structuredClone(body),
+        withApiToken: opts.withApiToken,
+      });
+      if (path.endsWith("/capability")) {
+        mints += 1;
+        await gate;
+        return { capability: CAP_A, expires_at: Date.now() + 3_600_000 };
+      }
+      return [];
+    };
+    const client = createBrokerClient({ post, sessionId: "s" });
+    const both = Promise.all([
+      client.connections(),
+      client.connections(),
+      client.tools("t"),
+    ]);
+    release();
+    await both;
+    expect(mints).toBe(1);
+    expect(
+      sent
+        .filter((s) => !s.withApiToken)
+        .every((s) => s.body.capability === CAP_A),
+    ).toBe(true);
+  });
+});
+
 describe("brokerPost", () => {
   test("puts the api token only on requests that ask for it and maps refusals to codes", async () => {
     const bodies: unknown[] = [];

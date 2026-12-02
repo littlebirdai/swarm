@@ -538,7 +538,7 @@ describe("brokered MCP calls on the server", () => {
       owner.mutation(api.mcpBroker.configureConnection, {
         team_id: ids.team,
         connector_id: "linear",
-        endpoint_url: ENDPOINT,
+        endpoint_url: "https://mcp.linear.app/mcp",
         read_allowlist: [],
         credential_installation_id: id,
       });

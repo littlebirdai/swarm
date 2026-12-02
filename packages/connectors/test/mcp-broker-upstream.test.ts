@@ -151,3 +151,24 @@ describe("proxy tool names and tools", () => {
     expect(isBrokerCapability(`cmcp_${"a".repeat(43)}`)).toBe(false);
   });
 });
+
+describe("base64 forms of the credential", () => {
+  test("are scrubbed from results and errors", () => {
+    const encoded = btoa(TOKEN);
+    const bearer = btoa(`Bearer ${TOKEN}`);
+    const basic = btoa(`:${TOKEN}`);
+    const parsed = parseBrokerUpstreamReply(
+      json({
+        result: {
+          a: encoded,
+          b: `x ${bearer} y`,
+          c: basic.replace(/=+$/u, ""),
+        },
+      }),
+      [TOKEN],
+    );
+    expect(JSON.stringify(parsed)).not.toContain(encoded);
+    expect(JSON.stringify(parsed)).not.toContain(bearer);
+    expect(JSON.stringify(parsed)).not.toContain(basic.replace(/=+$/u, ""));
+  });
+});

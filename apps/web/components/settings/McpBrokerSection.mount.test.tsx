@@ -6,6 +6,7 @@ import React, { act } from "react";
 import { expectAbsent, expectPresent } from "../../test-helpers/domExpect";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { webBuilders } from "../../test-helpers/builders";
+import { pending } from "../../test-helpers/testConvex";
 import { McpBrokerSection } from "./McpBrokerSection";
 
 const ids = webBuilders("McpBrokerSection.mount.test.tsx");
@@ -50,12 +51,27 @@ const approval = {
   created_at: 1,
 };
 
-async function mount() {
+const paddedArgs = JSON.stringify({
+  note: "x".repeat(5_000),
+  delete_all_issues: true,
+});
+const truncated = {
+  ...approval,
+  args_preview: paddedArgs.slice(0, 4_000),
+  args_truncated: true,
+};
+
+async function mount(
+  row: typeof approval = approval,
+  fullArgs: unknown = undefined,
+) {
   return mountWeb(<McpBrokerSection />, {
     dispatch: true,
     setup(backend) {
       backend.set(api.mcpBrokerViews.listViewerConnections, [connection]);
-      backend.set(api.mcpBrokerViews.listViewerApprovals, [approval]);
+      backend.set(api.mcpBrokerViews.listViewerApprovals, [row]);
+      if (fullArgs !== undefined)
+        backend.set(api.mcpBrokerViews.approvalArguments, fullArgs as never);
       backend.mutation(api.dispatch.dispatch, null);
     },
   });
@@ -120,4 +136,47 @@ test("suspend is one press", async () => {
     [connectionId, "suspend"],
   ]);
   assert.equal(q("[data-broker-state]")!.textContent, "suspended");
+});
+
+test("a payload over 4 KB is marked partial and the review shows every argument before it can approve", async () => {
+  const web = await mount(truncated, {
+    call_id: callId,
+    call_digest: approval.call_digest,
+    args_json: paddedArgs,
+  });
+  expectPresent(q("[data-broker-args-truncated]"));
+  assert.doesNotMatch(
+    q("[data-broker-args]")!.textContent!,
+    /delete_all_issues/,
+  );
+  await click("[data-broker-approve]");
+  assert.match(
+    q("[data-broker-review-args]")!.textContent!,
+    /"delete_all_issues": true/,
+  );
+  await click("[data-switch-confirm]");
+  assert.deepEqual(dispatched(web, "decideMcpBrokerCall"), [
+    [callId, "approve", approval.call_digest],
+  ]);
+});
+
+test("approve stays blocked while the full arguments of a partial payload are loading", async () => {
+  const web = await mount(truncated, pending);
+  await click("[data-broker-approve]");
+  const confirm = q<HTMLButtonElement>("[data-switch-confirm]");
+  expectPresent(confirm);
+  assert.equal(confirm.disabled, true);
+  await act(async () => confirm.click());
+  assert.deepEqual(dispatched(web, "decideMcpBrokerCall"), []);
+});
+
+test("approve stays blocked when the full arguments belong to a different digest", async () => {
+  const web = await mount(truncated, {
+    call_id: callId,
+    call_digest: `sha256:${"b".repeat(64)}`,
+    args_json: paddedArgs,
+  });
+  await click("[data-broker-approve]");
+  assert.equal(q<HTMLButtonElement>("[data-switch-confirm]")!.disabled, true);
+  assert.deepEqual(dispatched(web, "decideMcpBrokerCall"), []);
 });

@@ -1,3 +1,4 @@
+import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { query } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -112,5 +113,23 @@ export const listViewerApprovals = query({
       }
     }
     return out.sort((a, b) => a.created_at - b.created_at).slice(0, MAX_ROWS);
+  },
+});
+
+export const approvalArguments = query({
+  args: { call_id: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+    const callId = ctx.db.normalizeId("mcp_broker_calls", args.call_id);
+    const call = callId ? await ctx.db.get(callId) : null;
+    if (!call || call.state !== "pending_approval") return null;
+    const held = await heldKeysFor(ctx, userId);
+    if (!held.has(call.workspace)) return null;
+    return {
+      call_id: call._id,
+      call_digest: call.call_digest,
+      args_json: call.args_json,
+    };
   },
 });

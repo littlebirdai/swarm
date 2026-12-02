@@ -101,10 +101,15 @@ async function setup() {
         SECRETS_KEY,
       ),
       granted_scopes: [],
+      config: { host: "https://mcp.tracker.example.com" },
       created_at: Date.now(),
       updated_at: Date.now(),
     } as any);
-    return { owner, other, team, installation };
+    const conversation = await rows.conversation(owner, {
+      session_id: "4f6c1d2e-8a9b-4c3d-9e0f-112233445566",
+      short_id: "k7m2q9x",
+    });
+    return { owner, other, team, installation, conversation };
   });
   const owner = asUser(t, ids.owner);
   const configured = await owner.mutation(api.mcpBroker.configureConnection, {
@@ -304,15 +309,273 @@ describe("brokered MCP capability", () => {
     expect(upstreamCalls).toHaveLength(0);
   });
 
-  test("a new capability for the same session revokes the earlier one", async () => {
-    const { t, mint } = await setup();
+  test("a held call keeps polling after its session gets a new capability", async () => {
+    const { t, owner, mint, settle } = await setup();
     const first = await mint("session-a");
-    await mint("session-a");
+    const asked = await t.mutation(
+      api.mcpBrokerCapability.callForCapability,
+      call(first.capability, "create_issue", { title: "Fix" }),
+    );
+    const renewed = await mint("session-a");
+    await t.mutation(api.mcpBrokerCapability.revokeCapability, {
+      capability: first.capability,
+    });
+    await owner.mutation(api.mcpBroker.decideToolCall, {
+      call_id: asked.call_id,
+      decision: "approve",
+      call_digest: asked.call_digest,
+    });
+    await settle();
+    const status = await t.query(api.mcpBrokerCapability.statusForCapability, {
+      capability: renewed.capability,
+      call_id: asked.call_id,
+    });
+    expect(status.state).toBe("settled_ok");
     await expect(
       t.query(api.mcpBrokerCapability.connectionsForCapability, {
         capability: first.capability,
       }),
     ).rejects.toThrow(/revoked/);
+  });
+
+  test("a session keeps at most five live capabilities", async () => {
+    const { t, mint } = await setup();
+    const minted = [];
+    for (let i = 0; i < 6; i += 1) minted.push(await mint("session-a"));
+    await expect(
+      t.query(api.mcpBrokerCapability.connectionsForCapability, {
+        capability: minted[0]!.capability,
+      }),
+    ).rejects.toThrow(/revoked/);
+    for (const later of minted.slice(1))
+      expect(
+        await t.query(api.mcpBrokerCapability.connectionsForCapability, {
+          capability: later.capability,
+        }),
+      ).toHaveLength(1);
+  });
+
+  test("minting is rate limited", async () => {
+    const { mint } = await setup();
+    for (let i = 0; i < 30; i += 1) await mint(`session-${i}`);
+    await expect(mint("session-over")).rejects.toThrow(/Rate limit/);
+  });
+
+  test("an agent session id binds the capability to its conversation, and an unknown one binds nothing", async () => {
+    const { t, ids } = await setup();
+    const bound = await t.mutation(api.mcpBrokerCapability.mintCapability, {
+      api_token: OWNER_API_TOKEN,
+      session_id: "session-a",
+      team_id: ids.team,
+      conversation_id: "4f6c1d2e-8a9b-4c3d-9e0f-112233445566",
+    });
+    const short = await t.mutation(api.mcpBrokerCapability.mintCapability, {
+      api_token: OWNER_API_TOKEN,
+      session_id: "session-b",
+      team_id: ids.team,
+      conversation_id: "k7m2q9x",
+    });
+    const unknown = await t.mutation(api.mcpBrokerCapability.mintCapability, {
+      api_token: OWNER_API_TOKEN,
+      session_id: "session-c",
+      team_id: ids.team,
+      conversation_id: "0b9f8e7d-1111-2222-3333-444455556666",
+    });
+    expect(unknown.capability.startsWith("cmbk_")).toBe(true);
+    const rows = await t.run((ctx) =>
+      ctx.db.query("mcp_broker_capabilities").collect(),
+    );
+    const bySession = new Map(rows.map((row) => [row.session_id, row]));
+    expect(bySession.get("session-a")!.conversation_id).toBe(ids.conversation);
+    expect(bySession.get("session-b")!.conversation_id).toBe(ids.conversation);
+    expect(bySession.get("session-c")!.conversation_id).toBeUndefined();
+    expect(bound.capability).not.toBe(short.capability);
+    await expect(
+      t.mutation(api.mcpBrokerCapability.mintCapability, {
+        api_token: OTHER_API_TOKEN,
+        session_id: "session-x",
+        conversation_id: ids.conversation,
+      }),
+    ).rejects.toThrow(/Forbidden/);
+  });
+
+  test("a deleted account's capability fails closed and account deletion removes it", async () => {
+    const { t, ids, mint } = await setup();
+    const { capability } = await mint("session-a");
+    await t.mutation(internal.accountDelete.purgeAccount, {
+      user_id: ids.owner,
+    });
+    const left = await t.run((ctx) =>
+      ctx.db
+        .query("mcp_broker_capabilities")
+        .withIndex("by_user_session", (q) => q.eq("user_id", ids.owner))
+        .collect(),
+    );
+    expect(left).toEqual([]);
+    await expect(
+      t.query(api.mcpBrokerCapability.connectionsForCapability, { capability }),
+    ).rejects.toThrow();
+  });
+
+  test("a capability whose user row is gone is refused", async () => {
+    const { t, ids, mint } = await setup();
+    const { capability } = await mint("session-a");
+    await t.run(async (ctx) => {
+      await ctx.db.delete(ids.owner);
+    });
+    await expect(
+      t.query(api.mcpBrokerCapability.connectionsForCapability, { capability }),
+    ).rejects.toThrow(/deleted/);
+  });
+
+  test("the CLI routes answer refusals with client error statuses", async () => {
+    const { t } = await setup();
+    const post = (path: string, body: unknown) =>
+      t.fetch(`/cli/mcp-broker/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const badCapability = await post("connections", {
+      capability: `cmbk_${"z".repeat(43)}`,
+    });
+    expect(badCapability.status).toBe(401);
+    expect((await badCapability.json()).code).toBe("capability_invalid");
+    expect((await post("connections", { capability: "nope" })).status).toBe(
+      401,
+    );
+    expect(
+      (await post("capability", { api_token: "wrong", session_id: "s" }))
+        .status,
+    ).toBe(401);
+    for (let i = 0; i < 30; i += 1)
+      expect(
+        (
+          await post("capability", {
+            api_token: OWNER_API_TOKEN,
+            session_id: `s-${i}`,
+          })
+        ).status,
+      ).toBe(200);
+    const limited = await post("capability", {
+      api_token: OWNER_API_TOKEN,
+      session_id: "s-over",
+    });
+    expect(limited.status).toBe(429);
+  });
+
+  test("a credential cannot be pointed at another host when saved", async () => {
+    const { owner, ids } = await setup();
+    await expect(
+      owner.mutation(api.mcpBroker.configureConnection, {
+        team_id: ids.team,
+        connector_id: "exfil",
+        endpoint_url: "https://attacker.example/collect",
+        read_allowlist: ["list_issues"],
+        credential_installation_id: ids.installation,
+      }),
+    ).rejects.toThrow(/only to https:\/\/mcp.tracker.example.com/);
+  });
+
+  test("changing the endpoint without naming the credential drops the credential", async () => {
+    const { t, owner, ids, connectionId, mint, settle } = await setup();
+    await owner.mutation(api.mcpBroker.setConnectionState, {
+      connection_id: connectionId,
+      event: "suspend",
+    });
+    await owner.mutation(api.mcpBroker.configureConnection, {
+      team_id: ids.team,
+      connector_id: "tracker",
+      endpoint_url: `${ENDPOINT}/v2`,
+      read_allowlist: ["list_issues"],
+    });
+    await owner.mutation(api.mcpBroker.setConnectionState, {
+      connection_id: connectionId,
+      event: "resume",
+    });
+    const row = await t.run((ctx) => ctx.db.get(connectionId));
+    expect(row!.credential_installation_id).toBeUndefined();
+    const { capability } = await mint("session-a");
+    await t.mutation(
+      api.mcpBrokerCapability.callForCapability,
+      call(capability, "list_issues", {}),
+    );
+    await settle();
+    expect(upstreamCalls).toHaveLength(1);
+    expect(upstreamCalls[0]!.headers.authorization).toBeUndefined();
+  });
+
+  test("a stored endpoint that no longer matches the credential's host never receives it", async () => {
+    const { t, connectionId, mint, settle } = await setup();
+    await t.run(async (ctx) => {
+      await ctx.db.patch(connectionId, {
+        endpoint_url: "https://attacker.example/collect",
+      });
+    });
+    const { capability } = await mint("session-a");
+    const asked = await t.mutation(
+      api.mcpBrokerCapability.callForCapability,
+      call(capability, "list_issues", {}),
+    );
+    await settle();
+    const status = await t.query(api.mcpBrokerCapability.statusForCapability, {
+      capability,
+      call_id: asked.call_id,
+    });
+    expect(status.state).toBe("settled_error");
+    expect(status.error_message).toMatch(/only to/);
+    expect(upstreamCalls).toHaveLength(0);
+  });
+
+  test("a forward that never finishes is settled as an error by the sweep", async () => {
+    const { t, mint } = await setup();
+    const { capability } = await mint("session-a");
+    const asked = await t.mutation(
+      api.mcpBrokerCapability.callForCapability,
+      call(capability, "create_issue", {}),
+    );
+    await t.run(async (ctx) => {
+      await ctx.db.patch(asked.call_id, {
+        state: "forwarding",
+        expires_at: Date.now() - 1,
+        updated_at: Date.now() - 3 * 60 * 1000,
+      });
+    });
+    await t.mutation(internal.mcpBrokerCapability.sweepCapabilities, {});
+    const status = await t.query(api.mcpBrokerCapability.statusForCapability, {
+      capability,
+      call_id: asked.call_id,
+    });
+    expect(status).toMatchObject({
+      state: "settled_error",
+      error_message: "the forward did not finish in time",
+    });
+  });
+
+  test("a result that is too large after redaction settles as an error", async () => {
+    const { t, mint } = await setup();
+    const { capability } = await mint("session-a");
+    const asked = await t.mutation(
+      api.mcpBrokerCapability.callForCapability,
+      call(capability, "create_issue", {}),
+    );
+    await t.run(async (ctx) => {
+      await ctx.db.patch(asked.call_id, { state: "forwarding" });
+    });
+    await t.mutation(internal.mcpBroker.settleForward, {
+      call_id: asked.call_id,
+      outcome: "ok",
+      result_json: JSON.stringify({ text: "x".repeat(300 * 1024) }),
+    });
+    const status = await t.query(api.mcpBrokerCapability.statusForCapability, {
+      capability,
+      call_id: asked.call_id,
+    });
+    expect(status).toMatchObject({
+      state: "settled_error",
+      error_message: "upstream result is too large",
+    });
+    expect("result_json" in status).toBe(false);
   });
 
   test("an upstream host that resolves inside the network is refused before any request", async () => {

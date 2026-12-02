@@ -46,6 +46,7 @@ export const mcpBrokerTables = {
     connection_id: v.id("mcp_broker_connections"),
     conversation_id: v.optional(v.id("conversations")),
     capability_id: v.optional(v.id("mcp_broker_capabilities")),
+    session_key: v.optional(v.string()),
     requested_by: v.id("users"),
     tool_name: v.string(),
     classification: v.union(v.literal("read"), v.literal("write")),
@@ -83,5 +84,6 @@ export const mcpBrokerTables = {
     .index("by_token_hash", ["token_hash"])
     .index("by_workspace", ["workspace"])
     .index("by_user_session", ["user_id", "session_id"])
-    .index("by_expires", ["expires_at"]),
+    .index("by_expires", ["expires_at"])
+    .index("by_revoked", ["revoked_at"]),
 };

@@ -6,6 +6,8 @@ import {
 import type { BrokerCallStatus, BrokerClient } from "./broker-client.js";
 import {
   createBrokerProxy,
+  MAX_PROXY_FRAME_BYTES,
+  MAX_PROXY_IN_FLIGHT,
   serveBrokerProxyStdio,
 } from "./broker-proxy-server.js";
 
@@ -288,5 +290,83 @@ describe("brokered MCP proxy", () => {
       "2025-03-26",
     );
     expect(replies.find((r) => r.id === null).error.code).toBe(-32700);
+  });
+});
+
+describe("stdio framing limits", () => {
+  const collect = async (
+    proxy: ReturnType<typeof harness>["proxy"],
+    chunks: string[],
+  ) => {
+    const lines: string[] = [];
+    async function* input() {
+      for (const chunk of chunks) yield chunk;
+    }
+    await serveBrokerProxyStdio(proxy, {
+      input: input(),
+      write: (line) => lines.push(line),
+    });
+    return lines.map((line) => JSON.parse(line));
+  };
+
+  test("null, arrays and scalars are invalid requests, not crashes", async () => {
+    const { proxy } = harness();
+    const replies = await collect(proxy, [
+      'null\n[1,2]\n42\n"x"\n{"jsonrpc":"2.0","id":3,"method":"ping"}\n',
+    ]);
+    expect(replies.filter((r) => r.error?.code === -32600)).toHaveLength(4);
+    expect(replies.find((r) => r.id === 3).result).toEqual({});
+  });
+
+  test("an oversized frame is refused and the next frame still answers", async () => {
+    const { proxy } = harness();
+    const big = "x".repeat(MAX_PROXY_FRAME_BYTES + 10);
+    const replies = await collect(proxy, [
+      big.slice(0, 600_000),
+      big.slice(600_000),
+      '\n{"jsonrpc":"2.0","id":9,"method":"ping"}\n',
+    ]);
+    expect(replies[0].error).toEqual({
+      code: -32600,
+      message: "Frame too large",
+    });
+    expect(replies.find((r) => r.id === 9).result).toEqual({});
+  });
+
+  test("no more than the in-flight limit of calls run at once", async () => {
+    let running = 0;
+    let peak = 0;
+    const release: (() => void)[] = [];
+    const slow = {
+      handle: async (message: unknown) => {
+        running += 1;
+        peak = Math.max(peak, running);
+        await new Promise<void>((done) => release.push(done));
+        running -= 1;
+        return {
+          jsonrpc: "2.0" as const,
+          id: (message as { id: number }).id,
+          result: {},
+        };
+      },
+    };
+    const frames = Array.from(
+      { length: MAX_PROXY_IN_FLIGHT + 5 },
+      (_, i) => `{"jsonrpc":"2.0","id":${i},"method":"ping"}\n`,
+    ).join("");
+    const lines: string[] = [];
+    async function* input() {
+      yield frames;
+    }
+    const served = serveBrokerProxyStdio(slow, {
+      input: input(),
+      write: (line) => lines.push(line),
+    });
+    while (lines.length < MAX_PROXY_IN_FLIGHT + 5) {
+      await new Promise((done) => setTimeout(done, 1));
+      release.splice(0).forEach((done) => done());
+    }
+    await served;
+    expect(peak).toBe(MAX_PROXY_IN_FLIGHT);
   });
 });

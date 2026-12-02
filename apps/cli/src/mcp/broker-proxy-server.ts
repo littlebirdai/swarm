@@ -13,6 +13,8 @@ export const BROKER_PROXY_PROTOCOL_VERSION = "2025-06-18";
 const DEFAULT_POLL_MS = 1_000;
 const DEFAULT_MAX_WAIT_MS = 15 * 60 * 1000;
 const APPROVAL_LABEL = "[needs approval] ";
+export const MAX_PROXY_FRAME_BYTES = 1024 * 1024;
+export const MAX_PROXY_IN_FLIGHT = 8;
 
 type JsonRpcId = string | number | null;
 type JsonRpcRequest = {
@@ -148,11 +150,18 @@ export function createBrokerProxy(options: BrokerProxyOptions) {
     return settledResult(status);
   }
 
-  async function handle(
-    message: JsonRpcRequest,
-  ): Promise<JsonRpcResponse | null> {
-    const id = message.id ?? null;
-    const isNotification = message.id === undefined;
+  async function handle(raw: unknown): Promise<JsonRpcResponse | null> {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+      return {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "Invalid Request" },
+      };
+    const message = raw as JsonRpcRequest;
+    const rawId = message.id;
+    const id =
+      typeof rawId === "string" || typeof rawId === "number" ? rawId : null;
+    const isNotification = rawId === undefined;
     const ok = (result: unknown): JsonRpcResponse => ({
       jsonrpc: "2.0",
       id,
@@ -213,20 +222,27 @@ export async function serveBrokerProxyStdio(
 ): Promise<void> {
   const decoder = new TextDecoder();
   let buffer = "";
+  let dropping = false;
   const pending = new Set<Promise<void>>();
-  const answer = (raw: string) => {
-    let message: JsonRpcRequest;
+  const refuse = (code: number, message: string) =>
+    io.write(
+      `${JSON.stringify({ jsonrpc: "2.0", id: null, error: { code, message } })}\n`,
+    );
+  const answer = async (line: string) => {
+    let message: unknown;
     try {
-      message = JSON.parse(raw) as JsonRpcRequest;
+      message = JSON.parse(line);
     } catch {
-      io.write(
-        `${JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } })}\n`,
-      );
+      refuse(-32700, "Parse error");
       return;
     }
-    const task = proxy.handle(message).then((response) => {
-      if (response) io.write(`${JSON.stringify(response)}\n`);
-    });
+    while (pending.size >= MAX_PROXY_IN_FLIGHT) await Promise.race(pending);
+    const task = proxy.handle(message).then(
+      (response) => {
+        if (response) io.write(`${JSON.stringify(response)}\n`);
+      },
+      () => refuse(-32603, "Internal error"),
+    );
     pending.add(task);
     void task.finally(() => pending.delete(task));
   };
@@ -239,10 +255,18 @@ export async function serveBrokerProxyStdio(
     while (newline >= 0) {
       const line = buffer.slice(0, newline).trim();
       buffer = buffer.slice(newline + 1);
-      if (line) answer(line);
+      if (dropping) dropping = false;
+      else if (line.length > MAX_PROXY_FRAME_BYTES)
+        refuse(-32600, "Frame too large");
+      else if (line) await answer(line);
       newline = buffer.indexOf("\n");
     }
+    if (buffer.length > MAX_PROXY_FRAME_BYTES) {
+      if (!dropping) refuse(-32600, "Frame too large");
+      dropping = true;
+      buffer = "";
+    }
   }
-  if (buffer.trim()) answer(buffer.trim());
+  if (buffer.trim() && !dropping) await answer(buffer.trim());
   await Promise.all(pending);
 }

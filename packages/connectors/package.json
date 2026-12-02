@@ -20,7 +20,8 @@
     "./mcp-broker-state": "./src/mcp-broker-state.ts",
     "./mcp-broker-policy": "./src/mcp-broker-policy.ts",
     "./mcp-broker": "./src/mcp-broker.ts",
-    "./mcp-broker-upstream": "./src/mcp-broker-upstream.ts"
+    "./mcp-broker-upstream": "./src/mcp-broker-upstream.ts",
+    "./mcp-broker-credential-pin": "./src/mcp-broker-credential-pin.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
