@@ -81,7 +81,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   },
   "store/inbox-authority.ts:authoritativeFor": "window",
   "store/inbox-authority.ts:listeners": NO_REACT,
-  "store/inboxStore.ts:_heldOverlayFacts": "window",
+  "store/inbox/state/held-overlay-facts.ts:_heldOverlayFacts": "window",
   "store/inboxStore.ts:recentlyRequestedPendingMessages": "window",
   "store/inboxStore.ts:resolvedSessionPreparations": "window",
   "store/inboxStore.ts:recentThawTimer": "window",
@@ -94,34 +94,34 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   // The placement caches: each browser window keeps its own, and every key
   // checks that window's state refs, so they travel with the window and its
   // next turn may reuse them.
-  "store/inboxStore.ts:_membershipKey": "window",
-  "store/inboxStore.ts:_membershipVal": "window",
-  "store/inboxStore.ts:_visibleMemo": "window",
-  "store/inboxStore.ts:_pendingSendSigRef": "window",
-  "store/inboxStore.ts:_pendingSendSig": "window",
-  "store/inboxStore.ts:_placementDeadlineMemo": "window",
-  "store/inboxStore.ts:_placedMemo": "window",
+  "store/inbox/view/inbox-membership.ts:_membershipKey": "window",
+  "store/inbox/view/inbox-membership.ts:_membershipVal": "window",
+  "store/inbox/view/inbox-visible.ts:_visibleMemo": "window",
+  "store/inbox/state/wake-signatures.ts:_pendingSendSigRef": "window",
+  "store/inbox/state/wake-signatures.ts:_pendingSendSig": "window",
+  "store/inbox/view/placement-model.ts:_placementDeadlineMemo": "window",
+  "store/inbox/view/placement-model.ts:_placedMemo": "window",
   // The retired field locks' acknowledgement times: each window acknowledges its own writes.
   "store/inboxStore.ts:retiredAckTs": "window",
   // The dev parity check's throttle: one per window, as each browser window keeps its own.
-  "store/inboxStore.ts:_lastParityCheckAt": "window",
+  "store/inbox/view/placement-model.ts:_lastParityCheckAt": "window",
   "store/inboxStore.ts:_depChanges": {
     shared: "dev render census, read only from the console",
   },
   "lib/navRegistry.ts:BY_ID": CONSTANT,
   "lib/navRegistry.ts:BY_PATH": CONSTANT,
-  "store/inboxStore.ts:KEEP_VISIBLE_OVERLAYS": CONSTANT,
-  "store/inboxStore.ts:IN_FLIGHT_OVERLAYS": CONSTANT,
-  "store/inboxStore.ts:EMPTY_TEAM_INBOX_IDS": CONSTANT,
+  "store/inbox/view/inbox-membership.ts:KEEP_VISIBLE_OVERLAYS": CONSTANT,
+  "store/inbox/view/inbox-membership.ts:IN_FLIGHT_OVERLAYS": CONSTANT,
+  "store/inbox/view/inbox-membership.ts:EMPTY_TEAM_INBOX_IDS": CONSTANT,
   "store/inbox-overlay-facts.ts:SESSIONS_STRIP_FIELD_SET": CONSTANT,
   "store/inbox-overlay-facts.ts:INBOX_FACT_FIELD_SET": CONSTANT,
-  "store/inboxStore.ts:SYNC_ACTIVITY_FIELDS": CONSTANT,
-  "store/inboxStore.ts:EMPTY_PENDING_SEND_IDS": CONSTANT,
+  "store/inbox/state/held-overlay-facts.ts:SYNC_ACTIVITY_FIELDS": CONSTANT,
+  "store/inbox/state/pending-send.ts:EMPTY_PENDING_SEND_IDS": CONSTANT,
   "store/liveArtifactsSlice.ts:ROW_META": CONSTANT,
   "store/slices/client-state-slice.ts:PER_DEVICE_UI_KEYS": CONSTANT,
-  "store/inboxStore.ts:HELD_IN_NEW": CONSTANT,
-  "store/inboxStore.ts:QUIET_BUCKETS": CONSTANT,
-  "store/inboxStore.ts:SURFACED_PLAN_STATES": CONSTANT,
+  "store/inbox/view/place-inbox-rows.ts:HELD_IN_NEW": CONSTANT,
+  "store/inbox/view/inbox-grouping.ts:QUIET_BUCKETS": CONSTANT,
+  "store/inbox/view/inbox-grouping.ts:SURFACED_PLAN_STATES": CONSTANT,
 
   // the rest of store/
   "store/gestureBridge.ts:sourceToken": "window",
@@ -526,8 +526,6 @@ const INBOX_CONST_COLLECTIONS = [
   "_userMsgsProbed",
   "_idbHydrating",
   "deferredDeletedSessions",
-  "_placedMemo",
-  "_visibleMemo",
   "retiredAckTs",
 ] as const;
 
@@ -538,32 +536,17 @@ function inboxStoreSeam(b: InboxBindings): SlotSeam {
       const v = s[k] as Map<unknown, unknown> | Set<unknown>;
       out[k] = v instanceof Map ? new Map(v) : new Set(v);
     }
-    out._heldOverlayFacts = Object.fromEntries(
-      Object.entries(s._heldOverlayFacts).map(([scope, h]) => [
-        scope,
-        { ...h },
-      ]),
-    );
     return out as InboxSlots;
   };
   return {
     fresh: (): InboxSlots => ({
-      _heldOverlayFacts: {},
       recentlyRequestedPendingMessages: new Map(),
       resolvedSessionPreparations: new Map(),
       recentThawTimer: null,
       _userMsgsProbed: new Set(),
       _idbHydrating: new Map(),
       hydrationEpoch: 0,
-      _lastParityCheckAt: 0,
       deferredDeletedSessions: new Set(),
-      _membershipKey: null,
-      _membershipVal: null,
-      _visibleMemo: new Map(),
-      _pendingSendSigRef: undefined,
-      _pendingSendSig: "",
-      _placementDeadlineMemo: null,
-      _placedMemo: new Map(),
       retiredAckTs: new Map(),
     }),
     get: () => copy(b.get()),
@@ -597,6 +580,26 @@ const SEAMS: Record<string, () => SlotSeam> = {
       load<typeof import("../../inboxStore")>("../../inboxStore")
         .__inboxStoreWindowBindings,
     ),
+  "store/inbox/state/held-overlay-facts.ts": () =>
+    load<typeof import("../../inbox/state/held-overlay-facts")>(
+      "../../inbox/state/held-overlay-facts",
+    ).__heldOverlayFactsWindowSlots() as SlotSeam,
+  "store/inbox/state/wake-signatures.ts": () =>
+    load<typeof import("../../inbox/state/wake-signatures")>(
+      "../../inbox/state/wake-signatures",
+    ).__wakeSignaturesWindowSlots() as SlotSeam,
+  "store/inbox/view/inbox-membership.ts": () =>
+    load<typeof import("../../inbox/view/inbox-membership")>(
+      "../../inbox/view/inbox-membership",
+    ).__inboxMembershipWindowSlots() as SlotSeam,
+  "store/inbox/view/inbox-visible.ts": () =>
+    load<typeof import("../../inbox/view/inbox-visible")>(
+      "../../inbox/view/inbox-visible",
+    ).__inboxVisibleWindowSlots() as SlotSeam,
+  "store/inbox/view/placement-model.ts": () =>
+    load<typeof import("../../inbox/view/placement-model")>(
+      "../../inbox/view/placement-model",
+    ).__placementModelWindowSlots() as SlotSeam,
   "store/gestureBridge.ts": () =>
     load<typeof import("../../gestureBridge")>(
       "../../gestureBridge",

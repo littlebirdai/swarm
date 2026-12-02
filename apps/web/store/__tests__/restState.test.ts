@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { STATUS_TRUST_TTL_MS } from "@codecast/sessions/agentStatus";
-import { classifySession, type InboxSession } from "../inboxStore";
+import { type InboxSession } from "../inboxStore";
+import { classifySession } from "../inbox/utils/session-classify";
 import { orderSections, placeSections } from "./placeTestHarness";
 
 // The settled sections split by WHO ACTS NEXT: a blocked settle is Needs You,

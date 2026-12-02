@@ -1,6 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { labelMentionItems } from "../useMentionQuery";
-import type { BucketAssignmentItem, BucketItem } from "../../store/inboxStore";
+import type {
+  BucketAssignmentItem,
+  BucketItem,
+} from "../../store/slices/buckets-and-reads-slice";
 
 const bucket = (
   id: string,

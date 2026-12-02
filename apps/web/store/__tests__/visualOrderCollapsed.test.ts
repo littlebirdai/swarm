@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { computeVisualOrder, type InboxSession } from "../inboxStore";
+import { type InboxSession } from "../inboxStore";
+import { computeVisualOrder } from "../inbox/view/inbox-visual-order";
 import { orderSections } from "./placeTestHarness";
 
 // Regression: Ctrl+J/K walks computeVisualOrder()/visualOrderSessions(), which

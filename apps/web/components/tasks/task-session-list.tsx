@@ -24,7 +24,8 @@ import {
   THREAD_STATE_PIN_CLASS,
   THREAD_STATE_STATUS_META,
 } from "../../lib/threadState";
-import { getProjectName, useInboxStore } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import { LivePulseDot } from "../SessionActivityLine";
 import { modernPill } from "../ui/modernLook";
 

@@ -7,11 +7,8 @@
 // on, never the whole row or the whole map.
 
 import { memo, Suspense, useCallback, useMemo } from "react";
-import {
-  useTrackedStore,
-  useInboxStore,
-  getSessionRenderKey,
-} from "../../store/inboxStore";
+import { useTrackedStore, useInboxStore } from "../../store/inboxStore";
+import { getSessionRenderKey } from "../../store/inbox/utils/session-classify";
 import { animatedHideSession } from "../../store/undoActions";
 import { useMissingSessionLookup } from "../../hooks/useMissingSessionRow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";

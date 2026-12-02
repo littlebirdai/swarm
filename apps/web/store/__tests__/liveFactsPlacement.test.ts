@@ -4,13 +4,15 @@ import {
   inboxEpoch,
 } from "@codecast/inbox/inboxProjection";
 import { AGENT_IDLE_GRACE_MS } from "@codecast/sessions/agentStatus";
+import { type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
-  projectReplicaInbox,
   __resetInboxPlacementCacheForTests,
-  type InboxSession,
+} from "../inbox/view/place-inbox-rows";
+import {
+  projectReplicaInbox,
   type PlaceInboxState,
-} from "../inboxStore";
+} from "../inbox/view/placement-model";
 import { sessionLiveAt } from "../../lib/liveness";
 
 // The replica places a row from its replicated FACTS at its own clock

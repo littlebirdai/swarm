@@ -60,13 +60,10 @@ import {
   taskStatusKey,
   useTeamTaskStatusList,
 } from "../../lib/taskStatuses";
-import {
-  useInboxStore,
-  sortLabels,
-  convBucketMap,
-  isFavoriteInStore,
-  type InboxSession,
-} from "../../store/inboxStore";
+import { useInboxStore, type InboxSession } from "../../store/inboxStore";
+import { sortLabels } from "../../store/inbox/utils/manual-ordering";
+import { convBucketMap } from "../../store/inbox/state/bucket-lookup";
+import { isFavoriteInStore } from "../../store/inbox/view/inbox-favorites";
 import { type TaskItem } from "../../store/slices/tasks-slice";
 import { type DocItem } from "../../store/slices/docs-slice";
 import { setTaskParent, updateTasksAsOne } from "../../lib/taskActions";

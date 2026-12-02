@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   sessionStructuralSig,
   sessionsWakeSig,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/state/wake-signatures";
 import { type PlanRef } from "../slices/plans-projects-slice";
 
 // A plausible "live working" session: has messages, not idle, recent heartbeat.

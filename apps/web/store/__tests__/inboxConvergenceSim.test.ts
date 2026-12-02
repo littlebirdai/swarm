@@ -15,11 +15,8 @@ import {
   INBOX_PROJECTION_VERSION,
   inboxEpoch,
 } from "@codecast/inbox/inboxProjection";
-import {
-  useInboxStore,
-  projectReplicaInbox,
-  type InboxSession,
-} from "../inboxStore";
+import { useInboxStore, type InboxSession } from "../inboxStore";
+import { projectReplicaInbox } from "../inbox/view/placement-model";
 import {
   INBOX_HEAL_BUDGET,
   INBOX_COMPARE_TICK_MS,

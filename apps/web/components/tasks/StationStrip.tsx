@@ -4,11 +4,11 @@ import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Eye, GitBranch } from "lucide-react";
 import { shortDay } from "../../lib/line/runReport";
+import { useTrackedStore } from "../../store/inboxStore";
 import {
   classifySession,
   sessionWorkState,
-  useTrackedStore,
-} from "../../store/inboxStore";
+} from "../../store/inbox/utils/session-classify";
 import { type TaskItem } from "../../store/slices/tasks-slice";
 import { useTeamTaskStatusList, statusVisual } from "../../lib/taskStatuses";
 import { useRunWorkflow, useWorkflowRun } from "../../hooks/useSyncWorkflows";

@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import {
-  flatViewSessions,
-  useInboxStore,
-  type InboxSession,
-} from "../inboxStore";
+import { useInboxStore, type InboxSession } from "../inboxStore";
+import { flatViewSessions } from "../inbox/view/inbox-visual-order";
 
 // The "recent" view sorts by updated_at, which working sessions bump every
 // heartbeat. Without a freeze the list re-sorts under the cursor and Ctrl+J/K

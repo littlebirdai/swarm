@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
+import { type InboxSession } from "../inboxStore";
+import { flatViewSessions } from "../inbox/view/inbox-visual-order";
 import {
-  flatViewSessions,
   inboxNestParentOf,
   isModernFocused,
-  isSpawnedWorker,
   nestsWorkers,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/view/inbox-nesting";
+import { isSpawnedWorker } from "../inbox/utils/session-classify";
 import { placeSections } from "./placeTestHarness";
 
 // In Modern focused (nestsWorkers), sessions an agent spawned (`cast spawn`

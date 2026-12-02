@@ -81,8 +81,9 @@ const React = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { MemoryRouter } = await import("react-router");
 const act: <T>(cb: () => T | Promise<T>) => Promise<T> = (React as any).act;
-const { useInboxStore, __resetInboxPlacementCacheForTests } =
-  await import("../../store/inboxStore");
+const { useInboxStore } = await import("../../store/inboxStore");
+const { __resetInboxPlacementCacheForTests } =
+  await import("../../store/inbox/view/place-inbox-rows");
 const { SessionListPanel } = await import("../GlobalSessionPanel");
 
 const NOW = Date.now();

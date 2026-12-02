@@ -855,7 +855,8 @@ async function setupInboxHeartbeat(modern = false): Promise<Bench> {
   const { INBOX_FACT_FIELDS } = await import("@codecast/inbox/inboxFields");
   const { INBOX_PROJECTION_VERSION } =
     await import("@codecast/inbox/inboxProjection");
-  const { placeInboxRows } = await import("../store/inboxStore");
+  const { placeInboxRows } =
+    await import("../store/inbox/view/place-inbox-rows");
   const { show } = await inboxPanel(modern);
   await show();
   const target = host

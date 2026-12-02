@@ -19,10 +19,10 @@ import {
 } from "@codecast/org/sessionCharacter";
 import {
   SessionCreatePendingError,
-  defaultNewSessionPath,
   useInboxStore,
   useTrackedStore,
 } from "../../store/inboxStore";
+import { defaultNewSessionPath } from "../../store/inbox/utils/project-paths";
 import { withoutUndo } from "../../store/undoStack";
 import {
   getRoom,

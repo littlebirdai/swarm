@@ -16,16 +16,14 @@
 //     stub ids are never 32 chars), which would skip placement for every
 //     legacy fixture; rekeying lets those fixtures stand for REAL rows. Ids
 //     that are already Convex-shaped pass through untouched.
+import { isConvexId, type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
-  visualOrderSessions,
-  isConvexId,
   __resetInboxPlacementCacheForTests,
-  type InboxSession,
-  type InboxWalk,
-  type PlacedInbox,
-  type ProjectFilterTerm,
-} from "../inboxStore";
+} from "../inbox/view/place-inbox-rows";
+import { visualOrderSessions, type InboxWalk } from "../inbox/view/inbox-chips";
+import { type PlacedInbox } from "../inbox/view/placement-model";
+import { type ProjectFilterTerm } from "../inbox/utils/manual-ordering";
 
 export type PlaceHarnessOpts = {
   currentSessionId?: string | null;

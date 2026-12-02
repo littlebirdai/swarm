@@ -3,7 +3,8 @@
 // running now: the parent card's count of them, and the newest one, which the
 // count opens (the most recently active). The selected row always renders, so it is not counted. The rows stay the detail; the count keeps the work in sight.
 import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
-import { isAgentActive, type InboxSession } from "../store/inboxStore";
+import { type InboxSession } from "../store/inboxStore";
+import { isAgentActive } from "../store/inbox/utils/session-classify";
 
 const NONE = { hiddenRunningSubagents: 0, foldedSubagentId: null };
 

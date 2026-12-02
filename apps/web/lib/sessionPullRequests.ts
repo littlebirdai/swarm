@@ -5,7 +5,7 @@
 // subscribes to its own entry as a short digest, so a push that changes
 // nothing it draws wakes nothing.
 import { isConvexId } from "./entityLinks";
-import { isSessionHidden } from "../store/inboxStore";
+import { isSessionHidden } from "../store/inbox/utils/session-classify";
 import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
 import type { ExternalEventAccent } from "./externalEvents";
 import { SESSION_CARD_MAX_SESSIONS } from "@codecast/convex/convex/lib/prSessions";

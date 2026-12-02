@@ -30,15 +30,17 @@ import {
   useInboxStore,
   useTrackedStore,
   convHasPendingSend,
-  isUnsentConversation,
   resolveSessionAuthor,
-  showsBlockedBadge,
-  convBucketMap,
-  getProjectName,
-  railRowPlacement,
   type InboxSession,
   type SessionRoleSnapshot,
 } from "../../store/inboxStore";
+import {
+  isUnsentConversation,
+  showsBlockedBadge,
+} from "../../store/inbox/utils/session-classify";
+import { convBucketMap } from "../../store/inbox/state/bucket-lookup";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
+import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
 import { promptTitle } from "@codecast/hosted-assistant/assistant";
 import { useNowWhen } from "../../hooks/useCoarseNow";
 import { latestRestartRow, restartPending } from "../../lib/session-commands";

@@ -36,11 +36,8 @@ import {
   X,
 } from "lucide-react";
 import { NOT_CONFIRMED } from "@codecast/secrets/secrets";
-import {
-  getProjectName,
-  useInboxStore,
-  type InboxSession,
-} from "../../store/inboxStore";
+import { useInboxStore, type InboxSession } from "../../store/inboxStore";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import { useMinePlacement } from "../../hooks/useNeedsInputCount";
 import {
   useDecisionQueue,

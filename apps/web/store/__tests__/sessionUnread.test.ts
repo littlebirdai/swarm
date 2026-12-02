@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
   sessionReadMap,
   sessionUnreadMap,
   sessionUnreadWakeSig,
-  useInboxStore,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/state/session-reads";
 import {
   CLIENT_SYNC_REGISTRY,
   REPLICATION_CLASSIFICATION,

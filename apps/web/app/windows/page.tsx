@@ -3,14 +3,13 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { SessionWindow } from "@/components/SessionWindow";
 import { WindowTaskbar } from "@/components/WindowTaskbar";
 import { useWindowManager } from "@/store/windowManagerStore";
+import { useTrackedStore, type InboxSession } from "@/store/inboxStore";
+import { isSessionEffectivelyIdle } from "@/store/inbox/utils/session-classify";
 import {
-  useTrackedStore,
-  isSessionEffectivelyIdle,
   filterInboxScopeFromState,
-  sessionsWakeSig,
   teamInboxIdsOf,
-  type InboxSession,
-} from "@/store/inboxStore";
+} from "@/store/inbox/view/inbox-membership";
+import { sessionsWakeSig } from "@/store/inbox/state/wake-signatures";
 import { makeCollectionSig } from "@/store/wakeSig";
 import { cleanTitle } from "@/lib/conversationProcessor";
 import { Plus, MousePointerClick } from "lucide-react";

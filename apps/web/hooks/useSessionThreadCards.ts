@@ -1,10 +1,10 @@
 import { useMemo } from "react";
+import { useTrackedStore } from "../store/inboxStore";
+import { placeInboxRows } from "../store/inbox/view/place-inbox-rows";
 import {
-  placeInboxRows,
   pendingSendWakeSig,
   sessionsWakeSig,
-  useTrackedStore,
-} from "../store/inboxStore";
+} from "../store/inbox/state/wake-signatures";
 import { resolveShowOld } from "../store/slices/client-state-slice";
 import { sessionCards, type ThreadCardModel } from "../lib/threadCards";
 import { useCoarseNow } from "./useCoarseNow";

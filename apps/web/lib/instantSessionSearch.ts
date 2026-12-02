@@ -11,13 +11,9 @@ import { useDeferredValue, useMemo } from "react";
 import { normalizeQueryQuotes } from "@codecast/search/tokenize";
 import { parseSessionQuery } from "@codecast/search/sessionQuery";
 import type { WorkState } from "@codecast/sessions/workState";
-import {
-  useInboxStore,
-  filterInboxScopeFromState,
-  sessionPlacement,
-  isSub,
-  type InboxSession,
-} from "../store/inboxStore";
+import { useInboxStore, type InboxSession } from "../store/inboxStore";
+import { filterInboxScopeFromState } from "../store/inbox/view/inbox-membership";
+import { sessionPlacement, isSub } from "../store/inbox/utils/session-classify";
 import { makeCollectionSig } from "../store/wakeSig";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { promptTitle } from "@codecast/hosted-assistant/assistant";

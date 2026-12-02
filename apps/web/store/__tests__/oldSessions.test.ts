@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   computeInboxMembership,
   partitionWorkingSet,
   renderInboxEpoch,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/view/inbox-membership";
 import { inboxEpoch, INBOX_WINDOW_CAPS } from "@codecast/inbox/inboxProjection";
 
 // The "show old sessions" toggle over the REPLICA model (sync-convergence

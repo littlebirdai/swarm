@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useLocation } from "react-router";
-import { useInboxStore, isSessionHidden } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { isSessionHidden } from "../store/inbox/utils/session-classify";
 import {
   isInboxSessionView,
   resolveSessionSelectKind,

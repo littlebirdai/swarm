@@ -7,13 +7,12 @@ import {
   INBOX_PROJECTION_VERSION,
   inboxEpoch,
 } from "@codecast/inbox/inboxProjection";
+import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
-  useInboxStore,
   placeInboxRows,
-  projectReplicaInbox,
   __resetInboxPlacementCacheForTests,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/view/place-inbox-rows";
+import { projectReplicaInbox } from "../inbox/view/placement-model";
 import {
   evaluateInboxCompare,
   type InboxCompareState,

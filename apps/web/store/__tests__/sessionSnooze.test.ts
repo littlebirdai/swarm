@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import {
-  useInboxStore,
-  sessionsWakeSig,
-  type InboxSession,
-} from "../inboxStore";
+import { useInboxStore, type InboxSession } from "../inboxStore";
+import { sessionsWakeSig } from "../inbox/state/wake-signatures";
 import { placeSections } from "./placeTestHarness";
 import {
   SESSION_SNOOZE_CHOICES,

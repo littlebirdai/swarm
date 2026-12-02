@@ -6,7 +6,8 @@
 // never an applied change. The run is remembered per project in the client
 // UI state, so the page says a pass is reading until its proposal lands.
 import { toast } from "sonner";
-import { defaultNewSessionPath, useInboxStore } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { defaultNewSessionPath } from "../../store/inbox/utils/project-paths";
 import {
   resolveContextProjectPath,
   type ContextPathStoreSlice,

@@ -18,7 +18,8 @@ import {
   sessionActivityAt,
   shouldAcknowledge,
 } from "@codecast/sessions/sessionRead";
-import { sessionActivityFacts, useInboxStore } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { sessionActivityFacts } from "../store/inbox/state/session-reads";
 import { usePagePresence } from "./usePagePresence";
 import { useWatchEffect } from "./useWatchEffect";
 

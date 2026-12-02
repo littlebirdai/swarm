@@ -16,7 +16,8 @@ import {
   triggerEndWords,
   type TaskRow,
 } from "./triggerTasks";
-import { isSessionHardBlocked, type InboxSession } from "../store/inboxStore";
+import { type InboxSession } from "../store/inboxStore";
+import { isSessionHardBlocked } from "../store/inbox/utils/session-classify";
 import { orderSections } from "../store/__tests__/placeTestHarness";
 
 describe("taskDisplayTitle / cleanPromptSliceTitle", () => {

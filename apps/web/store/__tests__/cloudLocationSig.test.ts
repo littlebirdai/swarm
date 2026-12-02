@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   sessionStructuralSig,
   sessionsWakeSig,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/state/wake-signatures";
 
 const base: InboxSession = {
   _id: "cloud-row",

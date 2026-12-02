@@ -52,11 +52,8 @@ import {
   type ReplicationHost,
   type ReplicationUpdate,
 } from "@platform/engine";
-import {
-  useInboxStore,
-  hasSyncRegistryEntry,
-  SESSIONS_PRESERVE_FIELDS,
-} from "./inboxStore";
+import { useInboxStore, hasSyncRegistryEntry } from "./inboxStore";
+import { SESSIONS_PRESERVE_FIELDS } from "./inbox/state/held-overlay-facts";
 import { INBOX_FACT_FIELDS } from "@codecast/inbox/inboxFields";
 import {
   replicationChannelName,

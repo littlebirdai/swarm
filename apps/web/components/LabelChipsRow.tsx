@@ -18,13 +18,17 @@ import {
 import {
   useInboxStore,
   useTrackedStore,
+  isConvexId,
+} from "../store/inboxStore";
+import { type BucketItem } from "../store/slices/buckets-and-reads-slice";
+import {
   sortLabels,
   computeReorderUpdates,
-  isConvexId,
+} from "../store/inbox/utils/manual-ordering";
+import {
   chipBucketFilters,
   chipProjectFilters,
-  type BucketItem,
-} from "../store/inboxStore";
+} from "../store/inbox/view/inbox-chips";
 import { clickBucketChip, clickProjectChip } from "../store/chipFilterClicks";
 import {
   projectAxisLabel,

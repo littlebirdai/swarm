@@ -2,14 +2,16 @@ import "./fixtures/signedInPrincipal";
 import { beforeEach, describe, expect, it } from "bun:test";
 import {
   isSessionDismissed,
-  isSessionHardBlocked,
-  isSessionHidden,
   isSessionKilled,
-  isSessionEffectivelyIdle,
-  classifySession,
   useInboxStore,
   type InboxSession,
 } from "../inboxStore";
+import {
+  isSessionHardBlocked,
+  isSessionHidden,
+  isSessionEffectivelyIdle,
+  classifySession,
+} from "../inbox/utils/session-classify";
 
 // inbox_killed_at is the authoritative "this session is retired" marker, and the
 // server's classifyWorkState (convex/inboxFilters.ts) gives it precedence over

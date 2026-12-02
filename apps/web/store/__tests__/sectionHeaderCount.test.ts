@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { sectionHeaderCount, type InboxSession } from "../inboxStore";
+import { type InboxSession } from "../inboxStore";
+import { sectionHeaderCount } from "../inbox/view/placement-model";
 
 // The header number must describe the section under it. `placed.counts` counts
 // every row PLACED in a bucket — flat cards plus members nested under a

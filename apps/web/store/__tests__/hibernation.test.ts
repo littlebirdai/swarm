@@ -1,9 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
-import {
-  useInboxStore,
-  classifySession,
-  sessionStructuralSig,
-} from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
+import { classifySession } from "../inbox/utils/session-classify";
+import { sessionStructuralSig } from "../inbox/state/wake-signatures";
 import {
   fleetBucket,
   hibernationCandidate,

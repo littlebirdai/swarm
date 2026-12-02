@@ -1,11 +1,11 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 import {
   useInboxStore,
-  isSessionHidden,
   sessionRowFromSummary,
   sessionRowFromConversation,
   type ForkChild,
 } from "../inboxStore";
+import { isSessionHidden } from "../inbox/utils/session-classify";
 import { placeSections } from "./placeTestHarness";
 
 // Regression coverage for ct-42666 — "forks flash in the inbox on reload".

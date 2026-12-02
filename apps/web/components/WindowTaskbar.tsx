@@ -4,11 +4,8 @@ import {
   TASKBAR_HEIGHT_PX,
   type ArrangeMode,
 } from "../store/windowManagerStore";
-import {
-  useTrackedStore,
-  useInboxStore,
-  isSessionEffectivelyIdle,
-} from "../store/inboxStore";
+import { useTrackedStore, useInboxStore } from "../store/inboxStore";
+import { isSessionEffectivelyIdle } from "../store/inbox/utils/session-classify";
 import { sessionCardTitle } from "../lib/sessionCard";
 import { LayoutGrid, Layers, Columns, Rows, X, Plus } from "lucide-react";
 

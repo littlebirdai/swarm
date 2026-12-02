@@ -117,15 +117,14 @@ import {
   freshHomeLaunchPending,
   settleFreshHomeLaunch,
 } from "../store/viewNav";
+import { useInboxStore, useTrackedStore } from "../store/inboxStore";
 import {
-  useInboxStore,
-  useTrackedStore,
   bucketProjectPath,
-  ownCheckoutPath,
   projectAxisKeys,
   projectOfFromState,
-  isModernFocused,
-} from "../store/inboxStore";
+} from "../store/inbox/view/inbox-chips";
+import { ownCheckoutPath } from "../store/inbox/utils/project-paths";
+import { isModernFocused } from "../store/inbox/view/inbox-nesting";
 import {
   resolveSimpleView,
   resolveInboxCompact,

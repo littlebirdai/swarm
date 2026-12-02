@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { type InboxSession } from "../../store/inboxStore";
 import {
   placedRailPlacement,
-  placeInboxRows,
-  railRowPlacement,
-  type InboxSession,
   type PlacedInbox,
-} from "../../store/inboxStore";
+} from "../../store/inbox/view/placement-model";
+import { placeInboxRows } from "../../store/inbox/view/place-inbox-rows";
+import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
 import { fleetBandFor, type FleetBand } from "../../components/fleetBands";
 import {
   bandOfStatus,

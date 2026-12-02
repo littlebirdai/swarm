@@ -3,7 +3,7 @@ import {
   type PlanGroup,
   type PlanTier,
   type RestingPlan,
-} from "../../store/inboxStore";
+} from "../../store/inbox/view/inbox-grouping";
 import { PLAN_STATE_STATUS, SESSION_STATUS } from "../../lib/sessionStatus";
 import { compactAge } from "../../lib/threadState";
 import { ChevronDown } from "lucide-react";

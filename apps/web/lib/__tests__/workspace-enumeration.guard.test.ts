@@ -40,6 +40,10 @@ const ALLOWED = new Map<string, string>([
   ["hooks/useWorkspaceCollection.ts", "the sanctioned reader itself"],
   ["lib/workspaceScope.ts", "the predicate itself"],
   ["store/inboxStore.ts", "the store defines the collections"],
+  [
+    "store/inbox/view/inbox-grouping.ts",
+    "groupSessionsByPlan groups the plan rows its caller hands in",
+  ],
   ["store/chatSlice.ts", "chat rows, scoped by its own channel rules"],
   [
     "lib/liveEntities.ts",
@@ -233,7 +237,12 @@ const SLOT_ALLOWED = new Map<string, string>([
   ],
   [
     "store/inboxStore.ts",
-    "the store: slot types, initial values, sync opts, teamInboxIdsOf itself, and writes",
+    "the store: slot types, initial values, sync opts and writes",
+  ],
+  ["store/inbox/view/inbox-membership.ts", "teamInboxIdsOf itself"],
+  [
+    "store/inbox/view/inbox-visual-order.ts",
+    "visualOrderViewSig keys on the team inbox size",
   ],
   [
     "store/slices/teams-slice.ts",

@@ -1,4 +1,5 @@
-import type { BucketItem, InboxSession } from "../inboxStore";
+import type { InboxSession } from "../inboxStore";
+import type { BucketItem } from "../slices/buckets-and-reads-slice";
 
 export const session = (
   id: string,

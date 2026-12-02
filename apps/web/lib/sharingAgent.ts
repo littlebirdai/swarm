@@ -2,7 +2,8 @@
 // syncs to codecast and what each team sees, using `cast sharing`. The
 // onboarding strip and the Sync & Privacy page both start it through here.
 import { toast } from "sonner";
-import { useInboxStore, defaultNewSessionPath } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { defaultNewSessionPath } from "../store/inbox/utils/project-paths";
 import { spawnSessionWithPrompt } from "./spawnSession";
 import { openConversationBeside } from "../hooks/useOpenLinkedSession";
 

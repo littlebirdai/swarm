@@ -21,7 +21,7 @@ import {
   classifySession,
   isSessionHardBlocked,
   isSessionHidden,
-} from "../store/inboxStore";
+} from "../store/inbox/utils/session-classify";
 import { isMachineDeliveredMessage } from "./sessionMessage";
 import { readableTimes } from "./triggerCadence";
 import type { WallCadence } from "@platform/assistant/cadence";

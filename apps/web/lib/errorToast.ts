@@ -1,10 +1,10 @@
 import { toast } from "sonner";
 import { copyToClipboard } from "./utils";
+import { useInboxStore } from "../store/inboxStore";
 import {
-  useInboxStore,
   defaultNewSessionPath,
   findProjectPathByName,
-} from "../store/inboxStore";
+} from "../store/inbox/utils/project-paths";
 import { spawnSessionWithPrompt } from "./spawnSession";
 
 // The one error toast. Every surface that reports a caught error to the user

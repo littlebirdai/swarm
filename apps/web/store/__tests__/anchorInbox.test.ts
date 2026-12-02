@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { isSessionHardBlocked, type InboxSession } from "../inboxStore";
+import { type InboxSession } from "../inboxStore";
+import { isSessionHardBlocked } from "../inbox/utils/session-classify";
 import { placeSections } from "./placeTestHarness";
 
 // Guards the Anchor v2 inbox rule (and the round-1 regression it fixed): an

@@ -1,13 +1,12 @@
 import { describe, expect, it } from "bun:test";
+import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
   chipFilterOpts,
   chipMatchesSession,
   computeChipCounts,
-  groupSessionsByMachine,
-  resolveComposeProjectPath,
-  useInboxStore,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/view/inbox-chips";
+import { groupSessionsByMachine } from "../inbox/view/inbox-grouping";
+import { resolveComposeProjectPath } from "../inbox/utils/project-paths";
 import { inboxViewModes } from "../inboxViewModes";
 import {
   machineChipKey,

@@ -41,7 +41,8 @@ import {
   isInboxRowField,
 } from "@codecast/inbox/inboxFields";
 import { snapshotEntries } from "@platform/engine";
-import { placeInboxRows, useInboxStore } from "../../inboxStore";
+import { useInboxStore } from "../../inboxStore";
+import { placeInboxRows } from "../../inbox/view/place-inbox-rows";
 import { HIDDEN_OVERRIDE_SETTLE_MS } from "../../inboxOverlays";
 import {
   REPLICATED_STORE_KEYS,

@@ -2,14 +2,12 @@ import { useRef, useCallback, useState } from "react";
 import { useMutation, useConvex, type ConvexReactClient } from "convex/react";
 import { captureError } from "../lib/analytics";
 import { api } from "@codecast/convex/convex/_generated/api";
+import { useInboxStore, InboxSession, isConvexId } from "../store/inboxStore";
 import {
-  useInboxStore,
-  InboxSession,
   classifySession,
   claimsViewer,
   isSub,
-  isConvexId,
-} from "../store/inboxStore";
+} from "../store/inbox/utils/session-classify";
 import { agentStatusAt } from "../lib/liveness";
 import { WORKING_SET_RECENCY_MS } from "@codecast/inbox/inboxProjection";
 import { startWarmLoop } from "./inbox-warm";

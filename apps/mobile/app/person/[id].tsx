@@ -22,9 +22,9 @@ import {
   useInboxStore,
   useTrackedStore,
   sessionsWithPendingSend,
-  pendingSendWakeSig,
-  teamInboxIdsOf,
 } from "@codecast/web/store/inboxStore";
+import { pendingSendWakeSig } from "@codecast/web/store/inbox/state/wake-signatures";
+import { teamInboxIdsOf } from "@codecast/web/store/inbox/view/inbox-membership";
 import { type TaskItem } from "@codecast/web/store/slices/tasks-slice";
 import {
   fleetBandFor,

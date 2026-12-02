@@ -9,11 +9,11 @@ import { projectColor } from "@/components/sessionFormat";
 import { useInboxPlacement } from "@/hooks/useInboxPlacement";
 import {
   useInboxStore,
-  computeChipCounts,
-  convBucketMap,
-  sortLabels,
   type InboxViewMode,
 } from "@codecast/web/store/inboxStore";
+import { computeChipCounts } from "@codecast/web/store/inbox/view/inbox-chips";
+import { convBucketMap } from "@codecast/web/store/inbox/state/bucket-lookup";
+import { sortLabels } from "@codecast/web/store/inbox/utils/manual-ordering";
 import { resolveInboxViewMode } from "@codecast/web/store/slices/client-state-slice";
 
 // The lens names as a segment says them. The two everyday lenses are always

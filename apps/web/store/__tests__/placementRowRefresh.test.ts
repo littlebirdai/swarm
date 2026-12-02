@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
   __resetInboxPlacementCacheForTests,
-  type InboxSession,
+} from "../inbox/view/place-inbox-rows";
+import {
   type PlaceInboxState,
   type PlacedInbox,
-} from "../inboxStore";
+} from "../inbox/view/placement-model";
 
 // A heartbeat changes only fields the placement key leaves out, so the cached
 // placement is reused and only the row objects are swapped for the fresh ones.

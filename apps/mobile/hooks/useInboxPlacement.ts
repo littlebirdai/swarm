@@ -1,11 +1,11 @@
 import { useMemo } from "react";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { placeInboxRows } from "@codecast/web/store/inbox/view/place-inbox-rows";
 import {
-  useInboxStore,
-  placeInboxRows,
   sessionsWakeSig,
   pendingSendWakeSig,
-  teamInboxIdsOf,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/web/store/inbox/state/wake-signatures";
+import { teamInboxIdsOf } from "@codecast/web/store/inbox/view/inbox-membership";
 import { resolveShowOld } from "@codecast/web/store/slices/client-state-slice";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
 

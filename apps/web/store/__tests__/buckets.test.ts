@@ -3,19 +3,22 @@ import { hydrateMergeValue } from "../inbox-hydration";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { create as mutativeCreate } from "mutative";
 import { groupPatchesByTable } from "../mutativeMiddleware";
+import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
-  chipMatchesSession,
-  computeManualSortKey,
-  computeReorderUpdates,
-  convBucketMap,
-  groupSessionsForLabelView,
-  groupSessionsByPlan,
-  sortLabels,
-  useInboxStore,
   type BucketAssignmentItem,
   type BucketItem,
-  type InboxSession,
-} from "../inboxStore";
+} from "../slices/buckets-and-reads-slice";
+import { chipMatchesSession } from "../inbox/view/inbox-chips";
+import {
+  computeManualSortKey,
+  computeReorderUpdates,
+  sortLabels,
+} from "../inbox/utils/manual-ordering";
+import { convBucketMap } from "../inbox/state/bucket-lookup";
+import {
+  groupSessionsForLabelView,
+  groupSessionsByPlan,
+} from "../inbox/view/inbox-grouping";
 import { orderSections } from "./placeTestHarness";
 import { bucket, convexId, session } from "./bucketFixtures";
 

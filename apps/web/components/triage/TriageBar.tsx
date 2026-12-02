@@ -11,11 +11,8 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { hasCollectionRows } from "../../lib/hasCollectionRows";
-import {
-  useInboxStore,
-  useTrackedStore,
-  isModernFocused,
-} from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
+import { isModernFocused } from "../../store/inbox/view/inbox-nesting";
 import { startTour } from "../../tours/engine";
 import { isInboxSessionView } from "../../lib/inboxRouting";
 import { focusedActionSessionId } from "../../shortcuts/actions";

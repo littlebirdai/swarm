@@ -26,7 +26,8 @@ import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 // Reuse the inbox's canonical state predicates so /sessions and /inbox never
 // disagree about what "needs input" / "idle" means.
-import { classifySession, type InboxSession } from "../../store/inboxStore";
+import { type InboxSession } from "../../store/inboxStore";
+import { classifySession } from "../../store/inbox/utils/session-classify";
 import { deriveTriageFlags } from "./triageFlags";
 import {
   ACTIVE_AGENT_STATUSES,
@@ -38,7 +39,7 @@ import { Button } from "../../components/ui/button";
 import { useIsModernStyle } from "../../hooks/useVisualStyle";
 import { ModernSessionsRow } from "./ModernSessionRow";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
-import { sessionStructuralSig } from "../../store/inboxStore";
+import { sessionStructuralSig } from "../../store/inbox/state/wake-signatures";
 import {
   modernButton,
   modernField,

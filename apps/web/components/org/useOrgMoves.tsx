@@ -16,11 +16,8 @@ import { toast } from "sonner";
 import { ArrowRightLeft, ArrowUpToLine, Search } from "lucide-react";
 import { useMountEffect } from "../../hooks/useMountEffect";
 import { useEventListener } from "../../hooks/useEventListener";
-import {
-  sessionWorkState,
-  useInboxStore,
-  type InboxSession,
-} from "../../store/inboxStore";
+import { useInboxStore, type InboxSession } from "../../store/inboxStore";
+import { sessionWorkState } from "../../store/inbox/utils/session-classify";
 import {
   orgPersonReparentMakesCycle,
   orgRoleReparentMakesCycle,

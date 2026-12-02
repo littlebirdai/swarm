@@ -57,13 +57,12 @@ import { ShortcutTooltip } from "./KeyboardShortcutsHelp";
 import { StatusDot } from "./StatusDot";
 import { ORG_STATE_META } from "./org/orgMeta";
 import { useCoarseNow, useNowWhen } from "../hooks/useCoarseNow";
+import { useInboxStore, type InboxSession } from "../store/inboxStore";
 import {
-  useInboxStore,
   classifySession,
   isSessionHidden,
-  getProjectName,
-  type InboxSession,
-} from "../store/inboxStore";
+} from "../store/inbox/utils/session-classify";
+import { getProjectName } from "../store/inbox/utils/project-paths";
 import { threadStateView } from "../lib/threadState";
 import { sessionCardTitle } from "../lib/sessionCard";
 import { getLabelColor } from "../lib/labelColors";

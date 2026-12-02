@@ -48,9 +48,9 @@ import { SegmentedToggle } from "../../components/SegmentedToggle";
 import {
   useInboxStore,
   useTrackedStore,
-  filterInboxScopeFromState,
   type TriggerEdit,
 } from "../../store/inboxStore";
+import { filterInboxScopeFromState } from "../../store/inbox/view/inbox-membership";
 import { runValuesOf, triggerFormFields } from "./triggerFormFields";
 import { gestureToast } from "../../store/undoStack";
 import { isTriggerEditable } from "../../lib/triggerEditable";

@@ -2,12 +2,12 @@ import { describe, expect, it } from "bun:test";
 import { classifyWorkState } from "@codecast/inbox/inboxProjection";
 import { type WorkState } from "@codecast/sessions/workState";
 import { agentStatusAt } from "../../lib/liveness";
+import { type InboxSession } from "../inboxStore";
 import {
   classifySession,
   isSessionEffectivelyIdle,
   verdictOfWorkState,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/utils/session-classify";
 
 const sess = (extra: Partial<InboxSession> = {}): InboxSession => ({
   _id: "c1",

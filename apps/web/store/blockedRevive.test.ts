@@ -1,9 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import {
-  freshReviveRequestIds,
-  showsBlockedBadge,
-  BLOCKED_REVIVE_TTL_MS,
-} from "./inboxStore";
+import { freshReviveRequestIds, BLOCKED_REVIVE_TTL_MS } from "./inboxStore";
+import { showsBlockedBadge } from "./inbox/utils/session-classify";
 import { placeSections } from "./__tests__/placeTestHarness";
 
 // Regression: the blocked-sessions banner's continue/switch actions must render
