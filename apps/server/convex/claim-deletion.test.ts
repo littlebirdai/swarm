@@ -256,15 +256,16 @@ test("the lease sweep drops a lapsed trigger lease whose trigger is gone", async
   expect(await w.claims("trigger")).toEqual([]);
 });
 
-test("the lease sweep prunes released trigger leases and long lapsed command leases", async () => {
+test("the lease sweep retains released trigger leases and prunes long lapsed command leases", async () => {
   const w = await daemonClaimWorld("prune-daemon-claims");
   await w.t.run(({ db }) => endTriggerLease(db, w.trigger));
   await w.t.mutation(internal.agentTasks.reclaimStaleTasks, {});
   await w.t.finishAllScheduledFunctions(() => jest.runAllTimers());
-  expect(await w.claims("trigger")).toEqual([]);
+  expect(await w.claims("trigger")).toHaveLength(1);
   expect(await w.claims("command")).toHaveLength(1);
   jest.setSystemTime(Date.now() + COMMAND_CLAIM_RETENTION_MS + 3 * 60_000);
   await w.t.mutation(internal.agentTasks.reclaimStaleTasks, {});
   await w.t.finishAllScheduledFunctions(() => jest.runAllTimers());
+  expect(await w.claims("trigger")).toHaveLength(1);
   expect(await w.claims("command")).toEqual([]);
 });

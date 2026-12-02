@@ -6,7 +6,7 @@ import {
   heldTriggerLease,
   isUnansweredTriggerClaim,
   lapsedTriggerClaims,
-  pruneDaemonClaims,
+  pruneDaemonLeaseBatch,
   renewTriggerLease,
 } from "./lib/daemon-claims.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
@@ -1997,6 +1997,7 @@ export const renewLease = mutation({
     api_token: v.string(),
     task_id: v.id("agent_tasks"),
     daemon_id: v.string(),
+    token: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const auth = await verifyApiToken(ctx, args.api_token);
@@ -2010,7 +2011,7 @@ export const renewLease = mutation({
       ctx.db,
       task._id,
       args.daemon_id,
-      lease.token,
+      args.token ?? lease.token,
       Date.now(),
     );
     return renewed.status === "held";
@@ -4336,9 +4337,14 @@ export const matchTaskTriggers = internalMutation({
 });
 
 export const pruneDaemonLeases = internalMutation({
-  args: {},
-  handler: async (ctx): Promise<number> =>
-    pruneDaemonClaims(ctx.db, Date.now(), 64),
+  args: { token: v.optional(v.number()) },
+  handler: async (ctx, args): Promise<number> =>
+    pruneDaemonLeaseBatch(
+      ctx,
+      internal.agentTasks.pruneDaemonLeases,
+      args.token,
+      Date.now(),
+    ),
 });
 
 export const reclaimStaleTasks = internalMutation({
@@ -4352,11 +4358,9 @@ export const reclaimStaleTasks = internalMutation({
     if (token === null) return 0;
     const now = args.through ?? Date.now();
     if (!args.cursor)
-      await ctx.scheduler.runAfter(
-        0,
-        internal.agentTasks.pruneDaemonLeases,
-        {},
-      );
+      await ctx.scheduler.runAfter(0, internal.agentTasks.pruneDaemonLeases, {
+        token,
+      });
     const batch = await lapsedTriggerClaims(ctx.db, now).paginate({
       cursor: args.cursor ?? null,
       numItems: 16,

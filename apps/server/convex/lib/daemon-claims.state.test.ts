@@ -5,6 +5,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import {
   COMMAND_CLAIM_RETENTION_MS,
   COMMAND_LEASE_MS,
+  PRUNE_DAEMON_LEASES_BATCH,
   TRIGGER_LEASE_MS,
   claimCommand,
   commandClaimOf,
@@ -16,6 +17,7 @@ import {
   heldTriggerLease,
   isUnansweredTriggerClaim,
   pruneDaemonClaims,
+  pruneDaemonLeaseBatch,
   releaseCommandLease,
   releaseTriggerLease,
   renewTriggerLease,
@@ -221,6 +223,7 @@ test("a command holder keeps its token on retry and loses it to a takeover", asy
         (await db.get(w.broadcast)) as Doc<"daemon_commands">,
         "boot-a",
         first.token,
+        Date.now(),
       ),
     ),
   ).toEqual({ status: "free" });
@@ -237,17 +240,37 @@ test("an executed command is closed whatever its claims say", () => {
   ).toBe("already_executed");
 });
 
-test("pruning drops released trigger rows and long lapsed command rows, and tokens still rise", async () => {
+test("pruning retains trigger rows and respects command retention after release", async () => {
   const w = await setup();
   const first = await w.t.run(({ db }) =>
     grantTriggerLease(db, w.trigger, "daemon-a", Date.now()),
   );
   await w.t.run(({ db }) => endTriggerLease(db, w.trigger));
-  await claimOn(w, w.broadcast, "boot-a", MAC);
+  const releasedCmd = await claimOn(w, w.broadcast, "boot-a", MAC);
+  if (releasedCmd.status !== "held") throw new Error("expected grant");
+  await w.t.run(async ({ db }) =>
+    releaseCommandLease(
+      db,
+      (await db.get(w.broadcast)) as Doc<"daemon_commands">,
+      "boot-a",
+      releasedCmd.token,
+      Date.now(),
+    ),
+  );
+  expect(await w.t.run(({ db }) => pruneDaemonClaims(db, Date.now(), 10))).toBe(
+    0,
+  );
+  const sameMs = await w.t.run(({ db }) =>
+    grantTriggerLease(db, w.trigger, "daemon-b", Date.now()),
+  );
+  expect(sameMs.token).toBeGreaterThan(first.token);
+  const reClaimed = await claimOn(w, w.broadcast, "boot-b", MAC);
+  if (reClaimed.status !== "held") throw new Error("expected grant");
+  expect(reClaimed.token).toBeGreaterThan(releasedCmd.token);
   advance(COMMAND_LEASE_MS + COMMAND_CLAIM_RETENTION_MS + 1);
   await claimOn(w, w.workflow, "boot-a", MAC);
   expect(await w.t.run(({ db }) => pruneDaemonClaims(db, Date.now(), 10))).toBe(
-    2,
+    1,
   );
   expect(
     await w.t.run(async ({ db }) => ({
@@ -255,9 +278,83 @@ test("pruning drops released trigger rows and long lapsed command rows, and toke
       broadcast: await commandClaims(db, w.broadcast),
       workflow: await commandClaims(db, w.workflow),
     })),
-  ).toMatchObject({ trigger: null, broadcast: [], workflow: [{}] });
-  const next = await w.t.run(({ db }) =>
-    grantTriggerLease(db, w.trigger, "daemon-b", Date.now()),
+  ).toMatchObject({
+    trigger: { kind: "trigger" },
+    broadcast: [],
+    workflow: [{}],
+  });
+});
+
+test("empty-string deviceId fails closed and commandClaimOf prefers a post-expiry takeover", async () => {
+  const w = await setup();
+  const held = await claimOn(w, w.broadcast, "boot-a", MAC);
+  expect(held.status).toBe("held");
+  expect(await claimOn(w, w.broadcast, "boot-b", "")).toEqual({
+    status: "held_by_other",
+  });
+  advance(COMMAND_LEASE_MS + 1);
+  const deviceless = await claimOn(w, w.workflow, "boot-old", "");
+  expect(deviceless.status).toBe("held");
+  expect(await w.t.run(({ db }) => commandClaimOf(db, w.workflow))).toEqual({
+    claimedAt: start + COMMAND_LEASE_MS + 1,
+    device: undefined,
+  });
+  advance(2 * COMMAND_LEASE_MS + 2);
+  const takeover = await claimOn(w, w.broadcast, "boot-old", "");
+  expect(takeover.status).toBe("held");
+  advance(3 * COMMAND_LEASE_MS + 3);
+  const deviceClaim = await claimOn(w, w.broadcast, "boot-mac", MAC);
+  expect(deviceClaim.status).toBe("held");
+  expect(await w.t.run(({ db }) => commandClaimOf(db, w.broadcast))).toEqual({
+    claimedAt: start + 3 * COMMAND_LEASE_MS + 3,
+    device: MAC,
+  });
+});
+
+test("pruneDaemonLeaseBatch reschedules on a full batch and stops when superseded", async () => {
+  const w = await setup();
+  await w.t.run(async ({ db }) => {
+    for (let i = 0; i < PRUNE_DAEMON_LEASES_BATCH + 2; i++) {
+      await db.insert("claims", {
+        kind: "command",
+        command_id: w.broadcast,
+        scope: `device:d${i}`,
+        daemon: `boot-${i}`,
+        token: i + 1,
+        granted_at: start,
+        lease_until: start + COMMAND_LEASE_MS,
+      });
+    }
+  });
+  advance(COMMAND_LEASE_MS + COMMAND_CLAIM_RETENTION_MS + 1);
+  const scheduled: Array<unknown> = [];
+  const next = "internal:agentTasks:pruneDaemonLeases" as any;
+  const runBatch = (token: number) =>
+    w.t.run(({ db }) =>
+      pruneDaemonLeaseBatch(
+        {
+          db,
+          scheduler: {
+            runAfter: async (_ms: number, _fn: unknown, args: unknown) => {
+              scheduled.push(args);
+            },
+          } as any,
+        },
+        next,
+        token,
+        Date.now(),
+      ),
+    );
+  await w.t.run(({ db }) =>
+    db.insert("system_config", {
+      key: "cron_sweep:reclaim",
+      value: "7",
+      updated_at: Date.now(),
+    }),
   );
-  expect(next.token).toBeGreaterThan(first.token);
+  expect(await runBatch(7)).toBe(PRUNE_DAEMON_LEASES_BATCH);
+  expect(scheduled).toEqual([{ token: 7 }]);
+  expect(await runBatch(6)).toBe(0);
+  expect(await runBatch(7)).toBe(2);
+  expect(scheduled).toEqual([{ token: 7 }]);
 });

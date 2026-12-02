@@ -1,6 +1,11 @@
 import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
+import type {
+  DatabaseReader,
+  DatabaseWriter,
+  MutationCtx,
+} from "../_generated/server";
+import { isCurrentCronSweep } from "./cron-sweep.rules";
 
 export const TRIGGER_LEASE_MS = 5 * 60_000;
 export const COMMAND_LEASE_MS = 120_000;
@@ -44,8 +49,12 @@ function checkDaemonHolder(
   return daemonLease(row);
 }
 
-async function releaseDaemonRow(db: DatabaseWriter, row: Doc<"claims">) {
-  await db.patch(row._id, { daemon: undefined, lease_until: 0 });
+async function releaseDaemonRow(
+  db: DatabaseWriter,
+  row: Doc<"claims">,
+  leaseUntil = 0,
+) {
+  await db.patch(row._id, { daemon: undefined, lease_until: leaseUntil });
 }
 
 export function findTriggerClaim(
@@ -170,16 +179,16 @@ const UNKNOWN_DEVICE_SCOPE = "device";
 
 function commandScope(command: string, deviceId: string | undefined) {
   if (EXCLUSIVE_COMMANDS.has(command)) return GLOBAL_SCOPE;
-  return deviceId === undefined
+  return !deviceId
     ? UNKNOWN_DEVICE_SCOPE
     : `${UNKNOWN_DEVICE_SCOPE}:${deviceId}`;
 }
 
 export function commandClaimDevice(row: Pick<Doc<"claims">, "scope">) {
   const prefix = `${UNKNOWN_DEVICE_SCOPE}:`;
-  return row.scope?.startsWith(prefix)
-    ? row.scope.slice(prefix.length)
-    : undefined;
+  if (!row.scope?.startsWith(prefix)) return undefined;
+  const device = row.scope.slice(prefix.length);
+  return device || undefined;
 }
 
 function commandLeaseMs(command: string) {
@@ -287,6 +296,7 @@ export async function releaseCommandLease(
   command: ClaimableCommand,
   bootId: string,
   token: number,
+  now: number,
 ): Promise<{ status: "cleared"; token: number } | DaemonRefusal> {
   if (command.executed_at !== undefined) return { status: "free" };
   const claims = await commandClaims(db, command._id);
@@ -294,7 +304,7 @@ export async function releaseCommandLease(
   const held = checkDaemonHolder(row, bootId, token);
   if (held.status !== "held") return held;
   if (!row) return { status: "free" };
-  await releaseDaemonRow(db, row);
+  await releaseDaemonRow(db, row, Math.min(row.lease_until, now));
   return { status: "cleared", token: row.token };
 }
 
@@ -302,13 +312,24 @@ export async function commandClaimOf(
   db: DatabaseReader,
   command: Id<"daemon_commands">,
 ): Promise<{ claimedAt: number; device?: string } | null> {
-  let first: { claimedAt: number; device?: string } | null = null;
-  for (const row of await commandClaims(db, command)) {
-    if (row.daemon === undefined || row.granted_at === undefined) continue;
-    if (first && first.claimedAt <= row.granted_at) continue;
-    first = { claimedAt: row.granted_at, device: commandClaimDevice(row) };
+  const active = (await commandClaims(db, command)).filter(
+    (row) => row.daemon !== undefined && row.granted_at !== undefined,
+  );
+  if (active.length === 0) return null;
+  let latestGrant = active[0]!.granted_at!;
+  for (const row of active) {
+    if (row.granted_at! > latestGrant) latestGrant = row.granted_at!;
   }
-  return first;
+  const current = active.filter((row) => row.lease_until > latestGrant);
+  const pool = current.length > 0 ? current : active;
+  let first = pool[0]!;
+  for (const row of pool) {
+    if (row.granted_at! < first.granted_at!) first = row;
+  }
+  return {
+    claimedAt: first.granted_at!,
+    device: commandClaimDevice(first),
+  };
 }
 
 export async function deleteCommandClaims(
@@ -320,17 +341,27 @@ export async function deleteCommandClaims(
 
 export const COMMAND_CLAIM_RETENTION_MS = 24 * 3_600_000;
 
+export async function filterVisiblePendingCommands<T extends ClaimableCommand>(
+  db: DatabaseReader,
+  commands: ReadonlyArray<T>,
+  claimer: { bootId?: string; deviceId?: string },
+  now: number,
+): Promise<T[]> {
+  if (claimer.bootId === undefined) return [...commands];
+  const active = { bootId: claimer.bootId, deviceId: claimer.deviceId };
+  const allClaims = await Promise.all(
+    commands.map((command) => commandClaims(db, command._id)),
+  );
+  return commands.filter((command, index) =>
+    commandVisibleToClaimer(command, allClaims[index]!, active, now),
+  );
+}
+
 export async function pruneDaemonClaims(
   db: DatabaseWriter,
   now: number,
   limit: number,
 ): Promise<number> {
-  const released = await db
-    .query("claims")
-    .withIndex("by_kind_lease_until", (q) =>
-      q.eq("kind", "trigger").eq("lease_until", 0),
-    )
-    .take(limit);
   const lapsed = await db
     .query("claims")
     .withIndex("by_kind_lease_until", (q) =>
@@ -338,7 +369,31 @@ export async function pruneDaemonClaims(
         .eq("kind", "command")
         .lt("lease_until", now - COMMAND_CLAIM_RETENTION_MS),
     )
-    .take(limit - released.length);
-  for (const row of [...released, ...lapsed]) await db.delete(row._id);
-  return released.length + lapsed.length;
+    .take(limit);
+  for (const row of lapsed) await db.delete(row._id);
+  return lapsed.length;
+}
+
+export const PRUNE_DAEMON_LEASES_BATCH = 64;
+
+export async function pruneDaemonLeaseBatch(
+  ctx: Pick<MutationCtx, "db" | "scheduler">,
+  next: Parameters<MutationCtx["scheduler"]["runAfter"]>[1],
+  token: number | undefined,
+  now: number,
+): Promise<number> {
+  if (
+    token !== undefined &&
+    !(await isCurrentCronSweep(ctx.db, "reclaim", token))
+  )
+    return 0;
+  const deleted = await pruneDaemonClaims(
+    ctx.db,
+    now,
+    PRUNE_DAEMON_LEASES_BATCH,
+  );
+  if (deleted === PRUNE_DAEMON_LEASES_BATCH) {
+    await ctx.scheduler.runAfter(0, next, token !== undefined ? { token } : {});
+  }
+  return deleted;
 }

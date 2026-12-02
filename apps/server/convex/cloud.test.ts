@@ -1410,40 +1410,40 @@ describe("requestBrowserSync / commandOutcome — a cloud session asks its lapto
   test("commandOutcome returns the owner's row, null for another user or another command", async () => {
     const db = fixture();
     const { command_id } = await ask(db);
-    const before = await (commandOutcome as any)._handler(ctx(db), {
-      command_id,
-    });
-    expect(before).toEqual({
+    const read = (uid = user, id = command_id) =>
+      (commandOutcome as any)._handler(ctx(db, uid), { command_id: id });
+    const base = {
       executed_at: null,
       result: null,
       error: null,
       claimed_device: null,
       target_device_id: "mac",
+    };
+    expect(await read()).toEqual(base);
+    await db.insert("claims", {
+      kind: "command",
+      command_id,
+      scope: "device:mac",
+      daemon: "boot-1",
+      token: 1,
+      granted_at: 2,
+      lease_until: 120_002,
     });
-    await db.patch(command_id, {
+    const payload = '{"ok":true,"injected":3,"host":"github.com"}';
+    await db.patch(command_id, { executed_at: 5, result: payload });
+    expect(await read()).toEqual({
+      ...base,
       executed_at: 5,
-      result: '{"ok":true,"injected":3,"host":"github.com"}',
+      result: payload,
+      claimed_device: "mac",
     });
-    expect(
-      await (commandOutcome as any)._handler(ctx(db), { command_id }),
-    ).toEqual({
-      executed_at: 5,
-      result: '{"ok":true,"injected":3,"host":"github.com"}',
-      error: null,
-      claimed_device: null,
-      target_device_id: "mac",
-    });
-    expect(
-      await (commandOutcome as any)._handler(ctx(db, other), { command_id }),
-    ).toBeNull();
+    expect(await read(other)).toBeNull();
     const spawnId = await db.insert("daemon_commands", {
       user_id: user,
       command: "cloud_spawn",
       args: "{}",
       created_at: 1,
     });
-    expect(
-      await (commandOutcome as any)._handler(ctx(db), { command_id: spawnId }),
-    ).toBeNull();
+    expect(await read(user, spawnId)).toBeNull();
   });
 });

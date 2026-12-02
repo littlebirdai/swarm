@@ -98,9 +98,8 @@ import {
 } from "./lib/daemonCommandClaim";
 import {
   claimCommand,
-  commandClaims,
-  commandVisibleToClaimer,
   commandClaimOf,
+  filterVisiblePendingCommands,
   heldCommandLease,
   releaseCommandLease,
 } from "./lib/daemon-claims.state";
@@ -1135,6 +1134,7 @@ export const claimDaemonCommand = mutation({
     // claimed but never executed on the way out, so a restart does not strand
     // a resume or a kill for the whole grace window.
     release: v.optional(v.boolean()),
+    token: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const auth = await verifyApiToken(ctx, args.api_token, false);
@@ -1156,7 +1156,13 @@ export const claimDaemonCommand = mutation({
       const held = await heldCommandLease(ctx.db, command, args.boot_id);
       const released =
         held &&
-        (await releaseCommandLease(ctx.db, command, args.boot_id, held.token));
+        (await releaseCommandLease(
+          ctx.db,
+          command,
+          args.boot_id,
+          args.token ?? held.token,
+          now,
+        ));
       if (released?.status !== "cleared") {
         return { claimed: false, released: false, reason: "not_holder" };
       }
@@ -4449,18 +4455,8 @@ export const getMyPendingCommands = query({
             .first();
     const reserved = !!self && isReservedDevice(self);
 
-    const live = commands.filter(
-      (c) => now - c._creationTime < daemonCommandTtlMs(c.command),
-    );
-    const claimsByCommand = new Map(
-      await Promise.all(
-        live.map(
-          async (c) => [c._id, await commandClaims(ctx.db, c._id)] as const,
-        ),
-      ),
-    );
-    const bootId = args.boot_id;
-    return live
+    const targeted = commands
+      .filter((c) => now - c._creationTime < daemonCommandTtlMs(c.command))
       .filter(
         (c) =>
           // Rollout-safe: a daemon that doesn't identify itself sees everything.
@@ -4475,22 +4471,18 @@ export const getMyPendingCommands = query({
             c.target_device_id === undefined &&
             WORK_STARTING_DAEMON_COMMANDS.has(c.command)
           ),
-      )
-      .filter(
-        (c) =>
-          bootId === undefined ||
-          commandVisibleToClaimer(
-            c,
-            claimsByCommand.get(c._id) ?? [],
-            { bootId, deviceId: args.device_id },
-            now,
-          ),
-      )
-      .map((c) => ({
-        id: c._id,
-        command: c.command,
-        args: c.args,
-      }));
+      );
+    const visible = await filterVisiblePendingCommands(
+      ctx.db,
+      targeted,
+      { bootId: args.boot_id, deviceId: args.device_id },
+      now,
+    );
+    return visible.map((c) => ({
+      id: c._id,
+      command: c.command,
+      args: c.args,
+    }));
   },
 });
 
