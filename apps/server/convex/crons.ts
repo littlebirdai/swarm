@@ -237,14 +237,16 @@ for (const [name, handler] of [
 ] as const)
   crons.interval(`prune stale remote ${name}`, { hours: 6 }, handler);
 
-for (const [name, handler] of [
-  ["prune expired team terminal viewers", internal.terminalWatch.pruneExpired],
-  [
-    "prune expired relay viewer grants",
-    internal.relayGrants.pruneExpiredViewerGrants,
-  ],
-] as const)
-  crons.interval(name, { minutes: 5 }, handler);
+crons.interval(
+  "prune expired team terminal viewers",
+  { minutes: 5 },
+  internal.terminalWatch.pruneExpired,
+);
+crons.interval(
+  "prune expired relay viewer grants",
+  { hours: 1 },
+  internal.relayGrants.pruneExpiredViewerGrants,
+);
 
 crons.interval(
   "refresh plan timestamps from session insights",
