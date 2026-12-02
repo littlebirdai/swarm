@@ -103,7 +103,7 @@ describe("daemon boot order", () => {
     const attach = sliceBetween(
       src,
       "const syncService = new SyncService(",
-      "const transcriptUplink = startDaemonTranscriptUplink(syncService",
+      "const transcriptUplink = startTranscriptUplink(syncService",
       mainAt,
     );
     expect(
@@ -111,7 +111,7 @@ describe("daemon boot order", () => {
       "main() awaits between building syncService and attaching the uplink",
     ).toEqual([]);
     const attachAt = src.indexOf(
-      "const transcriptUplink = startDaemonTranscriptUplink(syncService",
+      "const transcriptUplink = startTranscriptUplink(syncService",
       mainAt,
     );
     for (const upload of [

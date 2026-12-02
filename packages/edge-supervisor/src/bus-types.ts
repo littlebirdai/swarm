@@ -10,6 +10,8 @@ import type {
   PermitsNextResponse,
   TakeoverAckRequest,
   TakeoverAckResponse,
+  TranscriptAppendResult,
+  TranscriptAppendWrite,
 } from "@codecast/edge-contract";
 
 export type DeliveryReceipt = {
@@ -61,6 +63,17 @@ export type ProviderRecoverOutcome =
       readonly retry_after_ms?: number;
     }
   | { readonly status: "busy"; readonly retry_after_ms: number };
+
+export type TranscriptUplinkSubmission =
+  | TranscriptAppendResult
+  | { readonly status: "legacy" };
+
+export type TranscriptUplinkFailure = {
+  readonly ok: false;
+  readonly message: string;
+  readonly startup_read_failure?: boolean;
+  readonly spool_path?: string;
+};
 
 export type EdgeBusResult<T> =
   | { readonly ok: true; readonly response: T }
@@ -229,6 +242,27 @@ export type BusMessage =
       readonly kind: "ingest.transcript.stop";
       readonly key?: string;
     }
+  | {
+      readonly kind: "ingest.uplink.submit";
+      readonly request_id: string;
+      readonly write: TranscriptAppendWrite;
+    }
+  | ({
+      readonly kind: "ingest.uplink.submit.result";
+      readonly request_id: string;
+    } & (
+      | { readonly ok: true; readonly submission: TranscriptUplinkSubmission }
+      | TranscriptUplinkFailure
+    ))
+  | {
+      readonly kind: "ingest.uplink.replay";
+      readonly request_id: string;
+      readonly conversation_id: string;
+    }
+  | ({
+      readonly kind: "ingest.uplink.replay.result";
+      readonly request_id: string;
+    } & ({ readonly ok: true } | TranscriptUplinkFailure))
   | {
       readonly kind: "session.process.register";
       readonly session_id: string;

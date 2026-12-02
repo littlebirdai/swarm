@@ -6,6 +6,7 @@ import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import { SupervisorBus } from "../src/effect";
 import { sessionProcessServiceLayer } from "../src/service-layer";
+import { withSharedBus } from "./with-shared-bus";
 import {
   createSessionProcessService,
   type CachedSessionProcess,
@@ -369,9 +370,9 @@ describe("session teardown ownership and isolation", () => {
           harness.resumeSessionCache.set(parentSid, "cc-claude-parentconv00");
           harness.resumeSessionCache.set(otherSid, "cc-claude-otherconv000");
 
-          const service = await createSessionProcessService({
-            host: harness.host,
-          });
+          const service = await withSharedBus((bus) =>
+            createSessionProcessService({ bus, host: harness.host }),
+          );
           try {
             const outcome =
               await service.killConversationBackends("conv_childconv000");
@@ -487,9 +488,9 @@ describe("session teardown ownership and isolation", () => {
             "cc-claude-bystander-cached",
           );
 
-          const service = await createSessionProcessService({
-            host: harness.host,
-          });
+          const service = await withSharedBus((bus) =>
+            createSessionProcessService({ bus, host: harness.host }),
+          );
           try {
             const outcome =
               await service.killConversationBackends("conv_ownerconv000");
@@ -576,9 +577,9 @@ describe("session teardown ownership and isolation", () => {
           });
           harness.resumeSessionCache.set(unknownSid, "cc-codex-parent");
 
-          const service = await createSessionProcessService({
-            host: harness.host,
-          });
+          const service = await withSharedBus((bus) =>
+            createSessionProcessService({ bus, host: harness.host }),
+          );
           try {
             const killOutcome =
               await service.killConversationBackends("conv_unknown0000");
@@ -638,7 +639,10 @@ describe("session teardown ownership and isolation", () => {
           });
           harness.resumeSessionCache.set(borrowedSid, "cc-codex-parent00");
 
-          const layer = sessionProcessServiceLayer({ host: harness.host });
+          const layer = sessionProcessServiceLayer(
+            { host: harness.host },
+            SupervisorBus.layer,
+          );
           yield* Effect.gen(function* () {
             const bus = yield* SupervisorBus;
             const teardownRes = yield* bus.request(

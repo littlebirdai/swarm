@@ -16,6 +16,15 @@ export type SyncTranscriptUplink = {
   waitForReplay(conversationId: string): Promise<void>;
 };
 
+export interface TranscriptUplinkRoute extends SyncTranscriptUplink {
+  close(): Promise<void>;
+}
+
+export type TranscriptUplinkHandle = {
+  readonly opening: Promise<TranscriptUplinkClientLike>;
+  close(): Promise<void>;
+};
+
 export interface TranscriptUplinkClientLike extends SyncTranscriptUplink {
   start(): Promise<void>;
   close(): Promise<void>;
@@ -59,6 +68,9 @@ export type TranscriptUplinkStartOptions = {
   } | null;
   logError: (message: string, error: Error) => void;
   openUplink: TranscriptUplinkOpener;
+  openRoute: (
+    opening: Promise<TranscriptUplinkClientLike>,
+  ) => Promise<TranscriptUplinkRoute>;
 };
 
 export type TranscriptRetrySource = {

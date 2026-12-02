@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
 import {
   createTranscriptUplink,
   type TranscriptUplinkClient,
@@ -16,7 +16,32 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withTranscriptDeadline } from "./workers/ingestDeadline";
 import { SyncService } from "./syncService";
-import { attachTranscriptUplink } from "@codecast/transcript-ingest/write";
+import { openSupervisorBus } from "@codecast/edge-supervisor";
+import { openTranscriptUplinkRoute } from "@codecast/transcript-ingest";
+import {
+  attachTranscriptUplink,
+  type TranscriptUplinkClientLike,
+} from "@codecast/transcript-ingest/write";
+
+const buses: Array<Promise<{ dispose(): Promise<void> }>> = [];
+afterAll(async () => {
+  for (const bus of buses) await (await bus).dispose();
+});
+
+function attach(
+  sync: SyncService,
+  opening: Promise<TranscriptUplinkClientLike>,
+  report: (error: Error) => void,
+) {
+  const bus = openSupervisorBus();
+  buses.push(bus);
+  return attachTranscriptUplink(
+    sync,
+    opening,
+    report,
+    bus.then((handle) => openTranscriptUplinkRoute(handle, opening)),
+  );
+}
 
 const input = {
   conversationId: "conversation",
@@ -138,7 +163,7 @@ async function localUplink(
     bearer: () => "pilot-token",
     fallback: (write) => sync.replayTranscriptWrite(write, "pilot-token"),
   });
-  attachTranscriptUplink(sync, Promise.resolve(uplink), () => {});
+  attach(sync, Promise.resolve(uplink), () => {});
   return {
     uplink,
     async dispose() {
@@ -396,7 +421,7 @@ test("an unreadable spool stays intact while startup detaches uplink and resumes
     },
   });
   try {
-    attachTranscriptUplink(sync, Promise.resolve(uplink), reported.resolve);
+    attach(sync, Promise.resolve(uplink), reported.resolve);
     const write = sync.addMessages(input);
     const error = await reported.promise;
     expect(error.message).toContain(spoolPath);
@@ -465,7 +490,7 @@ test("a reported post-discovery startup failure never detaches the replay gate",
   const reported = Promise.withResolvers<Error>();
   const binding = spyOn(sync, "setTranscriptUplink");
   try {
-    attachTranscriptUplink(
+    attach(
       sync,
       Promise.resolve({
         async start() {
@@ -482,7 +507,7 @@ test("a reported post-discovery startup failure never detaches the replay gate",
       reported.resolve,
     );
     expect(await reported.promise).toBe(failure);
-    await expect(sync.addMessages(input)).rejects.toBe(failure);
+    await expect(sync.addMessages(input)).rejects.toThrow(failure.message);
     expect(binding).toHaveBeenCalledTimes(1);
     expect(legacy).toEqual([]);
   } finally {
@@ -534,7 +559,7 @@ test.each(["receipt", "clear"] as const)(
       fallback: (write) => sync.replayTranscriptWrite(write, "pilot-token"),
     });
     try {
-      attachTranscriptUplink(sync, Promise.resolve(uplink), reported.resolve);
+      attach(sync, Promise.resolve(uplink), reported.resolve);
       const error = await reported.promise;
       expect(error.message).toContain(
         mode === "clear" ? "EACCES" : "Invalid transcript batch receipt",

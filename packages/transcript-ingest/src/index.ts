@@ -1,3 +1,7 @@
+import {
+  sharedBusLayer,
+  type SupervisorBusHandle,
+} from "@codecast/edge-supervisor/effect";
 import { makeFacade } from "@codecast/effect-kit/effect";
 import { TranscriptIngest } from "./effect";
 import { transcriptIngestServiceLayer } from "./service-layer";
@@ -36,7 +40,9 @@ export type {
   TranscriptRetrySource,
   TranscriptSubmission,
   TranscriptUplinkClientLike,
+  TranscriptUplinkHandle,
   TranscriptUplinkOpener,
+  TranscriptUplinkRoute,
   TranscriptUplinkStartOptions,
   TranscriptUplinkSyncTarget,
   TranscriptWatcherHandoffHost,
@@ -45,16 +51,20 @@ export {
   attachTranscriptUplink,
   isStartupReadFailure,
   replayTranscriptWrite,
-  startDaemonTranscriptUplink,
+  startTranscriptUplink,
   tryTranscriptUplink,
   withoutDeliveryIds,
 } from "./write";
+export { openTranscriptUplinkRoute } from "./uplink-route";
 
 export async function createTranscriptIngestService(
-  options: TranscriptIngestOptions = {},
+  options: TranscriptIngestOptions & { readonly bus: SupervisorBusHandle },
   signal?: AbortSignal,
 ): Promise<TranscriptIngestFacade> {
-  const facade = makeFacade(transcriptIngestServiceLayer(options));
+  const { bus, ...serviceOptions } = options;
+  const facade = makeFacade(
+    transcriptIngestServiceLayer(serviceOptions, sharedBusLayer(bus)),
+  );
   let service: TranscriptIngest["Service"];
   try {
     service = await facade.run(TranscriptIngest, signal);

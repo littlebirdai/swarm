@@ -1,4 +1,4 @@
-import { startMachine } from "@codecast/edge-supervisor";
+import { openSupervisorBus, startMachine } from "@codecast/edge-supervisor";
 import {
   edgeSupervisorForTests,
   heartbeatFlushHostForTests,
@@ -7,7 +7,9 @@ import {
 export async function startTestHeartbeatSupervisor(): Promise<
   () => Promise<void>
 > {
+  const bus = await openSupervisorBus();
   const machine = await startMachine({
+    bus,
     log: () => {},
     exit: () => {},
     heartbeatFlush: heartbeatFlushHostForTests(),
@@ -16,6 +18,7 @@ export async function startTestHeartbeatSupervisor(): Promise<
   return async () => {
     await edgeSupervisorForTests.close();
     edgeSupervisorForTests.setMachineForTests(undefined);
+    await bus.dispose();
   };
 }
 

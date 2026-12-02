@@ -5,8 +5,12 @@ import { buildBootGraph, staticImportSpecifiers } from "./bench/bootGraph.js";
 test("the supervisor is absent from the CLI startup graph and loads once after the hook server starts", async () => {
   const daemonPath = new URL("./daemon.ts", import.meta.url);
   const daemon = await Bun.file(daemonPath).text();
+  const opener = await Bun.file(
+    new URL("./supervisor-bus.ts", import.meta.url),
+  ).text();
   const load = 'import("@codecast/edge-supervisor").then(';
-  expect(daemon.split(load)).toHaveLength(2);
+  expect(daemon.split(load)).toHaveLength(1);
+  expect(opener.split(load)).toHaveLength(2);
   const beat = daemon.slice(
     daemon.indexOf("async function sendHeartbeat("),
     daemon.indexOf(
@@ -15,8 +19,14 @@ test("the supervisor is absent from the CLI startup graph and loads once after t
     ),
   );
   expect(beat).toContain("heartbeatSupervisor.connect({");
-  expect(daemon.indexOf(load)).toBeGreaterThan(
-    daemon.indexOf("hookServer = startHookServer("),
+  const main = daemon.slice(daemon.indexOf("async function main("));
+  const firstOpen = Math.min(
+    ...["sharedSupervisorBus(", "loadSupervisor("]
+      .map((call) => main.indexOf(call))
+      .filter((at) => at >= 0),
+  );
+  expect(firstOpen).toBeGreaterThan(
+    main.indexOf("hookServer = startHookServer("),
   );
   expect(
     staticImportSpecifiers(daemon).filter((specifier) =>

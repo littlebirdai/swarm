@@ -706,7 +706,12 @@ import {
   startSessionProcessLifecycle,
 } from "./session-process-lifecycle.js";
 import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
-import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
+import { startTranscriptUplink } from "@codecast/transcript-ingest/write";
+import {
+  closeSharedSupervisorBus,
+  loadSupervisor,
+  sharedSupervisorBus,
+} from "./supervisor-bus.js";
 import { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
 import type { DaemonBootParts } from "./daemon-boot-parts.js";
 import { createBootStop } from "./daemon-boot-stop.js";
@@ -2383,7 +2388,9 @@ const sessionProcessLifecycle = startSessionProcessLifecycle({
   load: (host) =>
     import("@codecast/session-process").then(
       ({ createSessionProcessService }) =>
-        createSessionProcessService({ host }),
+        sharedSupervisorBus().then((bus) =>
+          createSessionProcessService({ bus, host }),
+        ),
     ),
   log,
   logError,
@@ -31547,7 +31554,7 @@ async function main(): Promise<void> {
     observePaneInput,
   );
   syncService.setDeliveryEchoes(deliveryEchoLedger());
-  const transcriptUplink = startDaemonTranscriptUplink(syncService, {
+  const transcriptUplink = startTranscriptUplink(syncService, {
     convexUrl,
     account: config.user_id,
     readConfig,
@@ -31555,6 +31562,11 @@ async function main(): Promise<void> {
     openUplink: (syncTarget, opts) =>
       import("./daemon-transcript-uplink.js").then(({ openTranscriptUplink }) =>
         openTranscriptUplink(syncTarget, opts),
+      ),
+    openRoute: (opening) =>
+      import("@codecast/transcript-ingest").then(
+        async ({ openTranscriptUplinkRoute }) =>
+          openTranscriptUplinkRoute(await sharedSupervisorBus(), opening),
       ),
   });
   const boot: DaemonBootParts = {};
@@ -31603,7 +31615,7 @@ async function main(): Promise<void> {
     saveDaemonState({ connected: false });
 
     await boot.fencedRuntime?.stop();
-    await (await transcriptUplink?.catch(() => undefined))?.close();
+    await transcriptUplink?.close();
 
     if (commandUnsubscribe) {
       commandUnsubscribe();
@@ -31671,6 +31683,7 @@ async function main(): Promise<void> {
 
     await sessionProcessLifecycle.stop();
     await boot.ingestLifecycle?.stop();
+    await closeSharedSupervisorBus();
     transcriptRetryOwners.stop();
     subagentFinish.stop();
     await bootStop.settled();
@@ -31747,8 +31760,9 @@ async function main(): Promise<void> {
   // depends on later (potentially slow) init steps.
   void heartbeatSupervisor.start(
     (exit) =>
-      import("@codecast/edge-supervisor").then((m) =>
-        m.startMachine({
+      loadSupervisor().then(({ edge, bus }) =>
+        edge.startMachine({
+          bus,
           log,
           exit,
           heartbeatFlush: createHeartbeatFlushHost(),
@@ -31761,7 +31775,9 @@ async function main(): Promise<void> {
     load: (host) =>
       import("@codecast/transcript-ingest").then(
         ({ createTranscriptIngestService }) =>
-          createTranscriptIngestService({ host }),
+          sharedSupervisorBus().then((bus) =>
+            createTranscriptIngestService({ bus, host }),
+          ),
       ),
     drainLegacy: () => transcriptRetryOwners.drain(),
     heartbeat: () => sendHeartbeat(),

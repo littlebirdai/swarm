@@ -1,4 +1,8 @@
 import * as Effect from "effect/Effect";
+import {
+  sharedBusLayer,
+  type SupervisorBusHandle,
+} from "@codecast/edge-supervisor/effect";
 import { makeFacade } from "@codecast/effect-kit/effect";
 import { SessionProcess } from "./effect";
 import { sessionProcessServiceLayer } from "./service-layer";
@@ -45,10 +49,13 @@ export type {
 export { derivedPaneNamesFromAgentIds } from "./teardown";
 
 export async function createSessionProcessService(
-  options: SessionProcessOptions = {},
+  options: SessionProcessOptions & { readonly bus: SupervisorBusHandle },
   signal?: AbortSignal,
 ): Promise<SessionProcessFacade> {
-  const facade = makeFacade(sessionProcessServiceLayer(options));
+  const { bus, ...serviceOptions } = options;
+  const facade = makeFacade(
+    sessionProcessServiceLayer(serviceOptions, sharedBusLayer(bus)),
+  );
   let service: SessionProcess["Service"];
   try {
     service = await facade.run(SessionProcess, signal);

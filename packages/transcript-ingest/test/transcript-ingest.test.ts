@@ -4,6 +4,7 @@ import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import { TranscriptIngest, SupervisorBus } from "../src/effect";
 import { transcriptIngestServiceLayer } from "../src/service-layer";
+import { withSharedBus } from "./with-shared-bus";
 import {
   createTranscriptIngestService,
   replayTranscriptWrite,
@@ -132,7 +133,10 @@ function createTestHost(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
 it.effect("routes enqueue and drain commands across SupervisorBus", () =>
   Effect.gen(function* () {
     const ctx = createTestHost();
-    const layer = transcriptIngestServiceLayer({ host: ctx.host });
+    const layer = transcriptIngestServiceLayer(
+      { host: ctx.host },
+      SupervisorBus.layer,
+    );
 
     yield* Effect.gen(function* () {
       const bus = yield* SupervisorBus;
@@ -165,7 +169,9 @@ test("Promise facade handles Claude canonical dedup, dir watchers, and replay fa
   const ctx = createTestHost({
     directoryExists: () => exists,
   });
-  const service = await createTranscriptIngestService({ host: ctx.host });
+  const service = await withSharedBus((bus) =>
+    createTranscriptIngestService({ bus, host: ctx.host }),
+  );
   try {
     service.handleClaudeSessionEvent({
       sessionId: "ses-dedup",
@@ -253,7 +259,10 @@ it.effect("suspends enqueue handling until drain/stop fibers clean up", () =>
         resolveDone();
       },
     });
-    const layer = transcriptIngestServiceLayer({ host: ctx.host });
+    const layer = transcriptIngestServiceLayer(
+      { host: ctx.host },
+      SupervisorBus.layer,
+    );
     yield* Effect.gen(function* () {
       const ingest = yield* TranscriptIngest;
       yield* ingest.enqueue({
@@ -294,10 +303,13 @@ test("a hung Cursor workspace lookup does not stall stop or later bus commands",
   const ctx = createTestHost({
     findWorkspacePathForCursorConversation: () => new Promise(() => {}),
   });
-  const service = await createTranscriptIngestService({
-    host: ctx.host,
-    cursorEventLimits: { maxConcurrent: 1 },
-  });
+  const service = await withSharedBus((bus) =>
+    createTranscriptIngestService({
+      bus,
+      host: ctx.host,
+      cursorEventLimits: { maxConcurrent: 1 },
+    }),
+  );
   try {
     service.scheduleClaudeTranscript("/repo/stop.jsonl", "ses-stop", "/repo");
     for (const name of ["a", "b"]) await service.enqueue(cursorEnqueue(name));
@@ -330,10 +342,13 @@ test("a Cursor burst larger than the pool processes every file once", async () =
       return "/repo";
     },
   });
-  const service = await createTranscriptIngestService({
-    host: ctx.host,
-    cursorEventLimits: { maxConcurrent: 2 },
-  });
+  const service = await withSharedBus((bus) =>
+    createTranscriptIngestService({
+      bus,
+      host: ctx.host,
+      cursorEventLimits: { maxConcurrent: 2 },
+    }),
+  );
   const names = Array.from({ length: 12 }, (_, index) => `f${index}`);
   try {
     for (const name of names) await service.enqueue(cursorEnqueue(name));
@@ -362,10 +377,13 @@ test("a Cursor event that times out runs again when a slot frees", async () => {
       return calls === 1 ? new Promise(() => {}) : Promise.resolve("/repo");
     },
   });
-  const service = await createTranscriptIngestService({
-    host: ctx.host,
-    cursorEventLimits: { maxConcurrent: 1, handlerTimeoutMs: 20 },
-  });
+  const service = await withSharedBus((bus) =>
+    createTranscriptIngestService({
+      bus,
+      host: ctx.host,
+      cursorEventLimits: { maxConcurrent: 1, handlerTimeoutMs: 20 },
+    }),
+  );
   try {
     await service.enqueue(cursorEnqueue("slow"));
     await waitFor(
