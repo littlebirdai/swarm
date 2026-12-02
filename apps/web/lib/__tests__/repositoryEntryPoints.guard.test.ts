@@ -29,15 +29,15 @@ test("session branch opens the internal browser and object pages expose related 
   expect(read("components/conversation-view.tsx")).not.toContain(
     "window.open(`https://github.com/${match[1]}/tree/",
   );
-  expect(read("components/conversation-view.tsx")).toContain(
-    "const codeRouter = useRouter();",
+  const palette = read(
+    "components/conversation/use-conversation-palette-commands.ts",
   );
-  expect(read("components/conversation-view.tsx")).toMatch(
-    /codeRouter\.push\(\s*repoTreeHref\(/,
+  expect(palette).not.toContain(
+    "window.open(`https://github.com/${match[1]}/tree/",
   );
-  expect(read("components/conversation-view.tsx")).toMatch(
-    /codeRouter\.push\(\s*repoCommitsHref\(/,
-  );
+  expect(palette).toContain("const codeRouter = useRouter();");
+  expect(palette).toMatch(/codeRouter\.push\(\s*repoTreeHref\(/);
+  expect(palette).toMatch(/codeRouter\.push\(\s*repoCommitsHref\(/);
 });
 
 test("main and nested session projections carry the repository origin", () => {
