@@ -28,3 +28,21 @@ export function readScopeHeads(
   );
   return { authState: "authenticated", heads };
 }
+
+export type InlineScopeRange = NonNullable<
+  NonNullable<Extract<HeadsReply, { a: 1 }>["e"]>[number]
+>;
+
+export function readInlineRanges(
+  scopes: readonly string[],
+  reply: HeadsReply | null | undefined,
+): Map<string, InlineScopeRange> {
+  const ranges = new Map<string, InlineScopeRange>();
+  if (!reply || reply.a !== 1 || !("e" in reply) || !Array.isArray(reply.e))
+    return ranges;
+  if (reply.e.length !== scopes.length) return ranges;
+  reply.e.forEach((range, i) => {
+    if (range) ranges.set(scopes[i], range);
+  });
+  return ranges;
+}

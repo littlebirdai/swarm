@@ -19,8 +19,6 @@ test("measures each step and computes total percentiles per sample", async () =>
           now += drain;
           start("getHeads");
           now += 2;
-          start("getRange");
-          now += 3;
           start("apply");
           now += 4;
         },
@@ -33,13 +31,12 @@ test("measures each step and computes total percentiles per sample", async () =>
     save: { p50: 1, p95: 100 },
     drainAndHeadBump: { p50: 1, p95: 100 },
     getHeads: { p50: 2, p95: 2 },
-    getRange: { p50: 3, p95: 3 },
     apply: { p50: 4, p95: 4 },
-    total: { p50: 110, p95: 110 },
+    total: { p50: 107, p95: 107 },
   });
 });
 
-test("names the active step when getRange stalls", async () => {
+test("names the active step when getHeads stalls", async () => {
   const deadlines = new Map<() => void, number>();
   let now = 0;
   const timer = {
@@ -55,9 +52,8 @@ test("names the active step when getRange stalls", async () => {
     async (start) => {
       start("save");
       start("drainAndHeadBump");
-      start("getHeads");
       now = 25;
-      start("getRange");
+      start("getHeads");
       await new Promise(() => {});
     },
     50,
@@ -68,7 +64,7 @@ test("names the active step when getRange stalls", async () => {
     if (deadline <= now) callback();
   }
   await expect(result).rejects.toThrow(
-    "Sync probe stalled at getRange after 50 ms",
+    "Sync probe stalled at getHeads after 50 ms",
   );
   expect(deadlines.size).toBe(0);
 });
@@ -109,14 +105,13 @@ test("aborts a pending delivery wait when the drain stalls", async () => {
   );
 });
 
-test("keeps the first apply boundary when later range pages arrive", async () => {
+test("keeps the first apply boundary when later apply marks arrive", async () => {
   let now = 0;
   const sample = await timeSyncProbe(
     async (start) => {
       start("save");
       start("drainAndHeadBump");
       start("getHeads");
-      start("getRange");
       now = 5;
       start("apply");
       now = 10;
@@ -126,7 +121,7 @@ test("keeps the first apply boundary when later range pages arrive", async () =>
     50,
     { now: () => now, after: () => () => {} },
   );
-  expect(sample.getRange).toBe(5);
+  expect(sample.getHeads).toBe(5);
   expect(sample.apply).toBe(10);
 });
 

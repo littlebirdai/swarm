@@ -106,7 +106,6 @@ export async function runLocalProbe(samples: number, timeoutMs: number) {
         start("drainAndHeadBump");
         const position = await waitForDelivery(sample + 2, signal);
         start("getHeads");
-        let rangeStarted = false;
         await catchUp(
           {
             query: async (
@@ -115,10 +114,6 @@ export async function runLocalProbe(samples: number, timeoutMs: number) {
             ) => {
               signal.throwIfAborted();
               const name = getFunctionName(reference);
-              if (name === "syncLog:getRange" && !rangeStarted) {
-                start("getRange");
-                rangeStarted = true;
-              }
               const response = await owner.query(reference, args);
               signal.throwIfAborted();
               queryReads.push({ name, response });
@@ -133,8 +128,8 @@ export async function runLocalProbe(samples: number, timeoutMs: number) {
                   throw new Error(
                     "Probe delivery did not advance the personal head",
                   );
+                start("apply");
               }
-              if (name === "syncLog:getRange") start("apply");
               return response;
             },
           },

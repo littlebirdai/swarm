@@ -188,6 +188,13 @@ Lifecycle rows (`scope`, `member`) carry no cargo and never coalesce.
   `{ position, floor }` each. Tiny payload; the live wake signal. With the churn exemption it
   re-runs on semantic transitions only. The applier additionally debounces bursts (positions
   are cumulative, nothing is lost).
+- `getHeads { scopes, from }` — the catch-up read sends the client cursor for each scope. For
+  a scope whose head is at most 8 positions past the cursor, the reply also carries `e`: the
+  log entries past the cursor, read by `readInlineRange` through the same `readRangePage`
+  that `getRange` uses, so the floor check and the per-caller projection (cargo E4) are the
+  same code. The reply carries no entries for a scope when the gap is wider, the cursor is
+  under the floor, or the entries are larger than 4 KB. The client then reads `getRange` as
+  before. A small edit settles in one `getHeads` read.
 - `getRange { scope_key, from, limit, cargo? }` — membership checked, ascending page of
   actions past `from` (bounded by rows and bytes), projected per caller (cargo E4),
   `hasMore`/`nextFrom`, `resync: true` when `from < floor` (retention passed the cursor), and

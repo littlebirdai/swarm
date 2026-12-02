@@ -4,17 +4,28 @@ import { query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { heldKeysFor } from "./lib/accessKeys";
 import { canReadSyncScope, resolveHeadsScopes } from "./lib/interestScopes";
-import { readRangePage } from "./lib/sync-range.reads";
+import {
+  readInlineRange,
+  readRangePage,
+  type InlineRange,
+} from "./lib/sync-range.reads";
 import { readScopeSettle } from "./lib/scope-settle.reads";
 import { readScopeSnapshot } from "./lib/scope-snapshot.reads";
 import { SNAPSHOT_PROTOCOL } from "./lib/scope-protocol.rules";
 
 export const getHeads = query({
-  args: { scopes: v.array(v.string()) },
+  args: {
+    scopes: v.array(v.string()),
+    from: v.optional(v.array(v.union(v.number(), v.null()))),
+  },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return { a: 0 as const, v: SNAPSHOT_PROTOCOL, h: [] };
-    const { scopes } = await resolveHeadsScopes(ctx, userId, args.scopes);
+    const { scopes, heldKeys } = await resolveHeadsScopes(
+      ctx,
+      userId,
+      args.scopes,
+    );
     const heads = new Map<string, ReturnType<typeof headFor>>();
     const h = await Promise.all(
       scopes.map(async (scope): Promise<[number, number] | null> => {
@@ -28,7 +39,25 @@ export const getHeads = query({
         return [head?.position ?? 0, head?.floor ?? 0];
       }),
     );
-    return { a: 1 as const, v: SNAPSHOT_PROTOCOL, h };
+    const from = args.from;
+    if (!from || from.length !== scopes.length)
+      return { a: 1 as const, v: SNAPSHOT_PROTOCOL, h };
+    const viewer = { userId: String(userId), heldKeys };
+    const e = await Promise.all(
+      scopes.map(async (scope, i): Promise<InlineRange | null> => {
+        const cursor = from[i];
+        const head = h[i];
+        if (scope === null || cursor === null || !head) return null;
+        return readInlineRange(
+          ctx.db,
+          scope,
+          cursor,
+          { position: head[0], floor: head[1] },
+          viewer,
+        );
+      }),
+    );
+    return { a: 1 as const, v: SNAPSHOT_PROTOCOL, h, e };
   },
 });
 

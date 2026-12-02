@@ -572,3 +572,145 @@ test("grace expires on a visible window after 60 s and handles follower views", 
   });
   expect(useInboxStore.getState().tasks[tFollowerOpen]).toBeUndefined();
 });
+
+function inlineTask(id: string, title: string) {
+  return {
+    _id: id as Id<"tasks">,
+    _creationTime: 1,
+    created_at: 1,
+    updated_at: 1,
+    user_id: "viewer" as Id<"users">,
+    status: "open",
+    source: "human",
+    task_type: "task",
+    priority: "medium",
+    short_id: "ct-77",
+    title,
+    workspace: "user:viewer",
+  };
+}
+
+async function mountInlineScope(
+  task: string,
+  heads: (args: { scopes: string[]; from?: (number | null)[] }) => any,
+  range: (args: { scope_key: string; from: number }) => any,
+) {
+  const mounted = await mountWeb(<span />, {
+    setup(backend, state) {
+      useInboxStore.setState({
+        syncRole: "host",
+        clientStateInitialized: true,
+        scopeSubscriptions: initialScopeSubscriptionState(),
+      });
+      state.syncTable("currentUser", { _id: "viewer" });
+      state.syncTable(
+        "tasks",
+        [inlineTask(task, "Before")] as any,
+        {
+          isDelta: true,
+        } as any,
+      );
+      setScopeCursor(state, "user:viewer", 1);
+      backend.set(api.syncLog.getHeads, heads as any);
+      backend.set(api.syncLog.getRange, range as any);
+    },
+  });
+  await act(async () => {
+    await catchUp(mounted.backend.client as any, undefined, {
+      scopes: ["user:viewer"],
+    });
+  });
+  await flushMicrotasks();
+  const calls = (fn: any) =>
+    mounted.backend.queryRequests.filter(
+      ({ name }) => name === getFunctionName(fn),
+    );
+  return {
+    headCalls: calls(api.syncLog.getHeads),
+    rangeCalls: calls(api.syncLog.getRange),
+  };
+}
+
+const titleUpsert = (id: string, position: number, title: string) => ({
+  position,
+  entity_type: "tasks",
+  entity_id: id,
+  op: "upsert" as const,
+  patch: { title },
+});
+
+test("a small edit carried inline by getHeads settles with zero getRange calls", async () => {
+  const task = cid("inline-one");
+  const { headCalls, rangeCalls } = await mountInlineScope(
+    task,
+    ({ scopes, from }) => ({
+      a: 1 as const,
+      v: 1,
+      h: scopes.map((): [number, number] => [2, 0]),
+      e: scopes.map((_, i) =>
+        from?.[i] === 1
+          ? { from: 1, nextFrom: 2, actions: [titleUpsert(task, 2, "Inline")] }
+          : null,
+      ),
+    }),
+    () => {
+      throw new Error("getRange must not be called");
+    },
+  );
+  expect(headCalls.map(({ args }) => (args as any).from)).toEqual([[1]]);
+  expect(rangeCalls).toHaveLength(0);
+  expect(useInboxStore.getState().tasks[task]?.title).toBe("Inline");
+  expect(
+    useInboxStore.getState().scopeRecords.cursors["user:viewer"]?.position,
+  ).toBe(2);
+});
+
+test("a gap getHeads does not carry falls back to getRange and drops no entry", async () => {
+  const task = cid("inline-gap");
+  const { rangeCalls } = await mountInlineScope(
+    task,
+    ({ scopes }) => ({
+      a: 1 as const,
+      v: 1,
+      h: scopes.map((): [number, number] => [3, 0]),
+      e: scopes.map(() => null),
+    }),
+    ({ from }) => ({
+      actions:
+        from === 1
+          ? [titleUpsert(task, 2, "First"), titleUpsert(task, 3, "Second")]
+          : [],
+      nextFrom: 3,
+      hasMore: false,
+    }),
+  );
+  expect(rangeCalls.map(({ args }) => (args as any).from)).toEqual([1]);
+  expect(useInboxStore.getState().tasks[task]?.title).toBe("Second");
+  expect(
+    useInboxStore.getState().scopeRecords.cursors["user:viewer"]?.position,
+  ).toBe(3);
+});
+
+test("an inline range that starts at another cursor is ignored for getRange", async () => {
+  const task = cid("inline-stale");
+  const { rangeCalls } = await mountInlineScope(
+    task,
+    ({ scopes }) => ({
+      a: 1 as const,
+      v: 1,
+      h: scopes.map((): [number, number] => [2, 0]),
+      e: scopes.map(() => ({
+        from: 0,
+        nextFrom: 2,
+        actions: [titleUpsert(task, 2, "Stale")],
+      })),
+    }),
+    () => ({
+      actions: [titleUpsert(task, 2, "Ranged")],
+      nextFrom: 2,
+      hasMore: false,
+    }),
+  );
+  expect(rangeCalls).toHaveLength(1);
+  expect(useInboxStore.getState().tasks[task]?.title).toBe("Ranged");
+});

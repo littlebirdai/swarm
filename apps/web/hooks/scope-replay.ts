@@ -30,6 +30,7 @@ import {
   ScopeUnauthenticated,
 } from "./scope-replay-composition";
 import { queryReplay } from "./sync-feed-rows";
+import type { InlineScopeRange } from "./sync-heads";
 
 type SnapshotReply = FunctionReturnType<typeof api.syncLog.scopeSnapshot>;
 type SettleReply = FunctionReturnType<typeof api.syncLog.scopeSettle>;
@@ -90,6 +91,7 @@ export function createScopeReplay(
   >();
   const pages = new Map<string, AttemptRows>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const offered = new Map<string, InlineScopeRange>();
 
   function attemptRows(scope: string, id: string): AttemptRows {
     const existing = pages.get(scope);
@@ -313,18 +315,27 @@ export function createScopeReplay(
     buffered.delete(scope);
     const requestStartSeq = ports.freshness.sequence();
     const identity = { scope_key: scope, attempt, v: entry.v };
+    const inline = offered.get(scope);
+    offered.delete(scope);
     if (request.kind === "range") {
-      const reply = (await queryReplay(
-        convex,
-        api.syncLog.getRange,
-        {
-          scope_key: scope,
-          from: request.from,
-          limit: 500,
-          cargo: true,
-        },
-        active,
-      )) as AuthorizedRange | { status: "unauthenticated" };
+      const reply: AuthorizedRange | { status: "unauthenticated" } =
+        inline?.from === request.from
+          ? {
+              actions: inline.actions,
+              nextFrom: inline.nextFrom,
+              hasMore: false,
+            }
+          : ((await queryReplay(
+              convex,
+              api.syncLog.getRange,
+              {
+                scope_key: scope,
+                from: request.from,
+                limit: 500,
+                cargo: true,
+              },
+              active,
+            )) as AuthorizedRange | { status: "unauthenticated" });
       if (!current(scope, attempt, request, active)) return;
       if ("status" in reply && reply.status === "unauthenticated")
         throw new ScopeUnauthenticated();
@@ -568,6 +579,7 @@ export function createScopeReplay(
       timers.clear();
       buffered.clear();
       pages.clear();
+      offered.clear();
     },
     { once: true },
   );
@@ -577,5 +589,9 @@ export function createScopeReplay(
     while (running.has(scope)) await running.get(scope)?.done;
   }
 
-  return { wake, drain };
+  function offer(scope: string, range: InlineScopeRange) {
+    offered.set(scope, range);
+  }
+
+  return { wake, drain, offer };
 }

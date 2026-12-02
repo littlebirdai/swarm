@@ -35,7 +35,9 @@ import {
 import { batchGet, queryReplay, type Collection } from "./sync-feed-rows";
 import {
   MAX_SYNC_HEAD_SCOPES,
+  readInlineRanges,
   readScopeHeads,
+  type InlineScopeRange,
   type ScopeHead,
 } from "./sync-heads";
 import { createScopeReplay } from "./scope-replay";
@@ -403,7 +405,12 @@ function replaySession(convex: object, signal: AbortSignal) {
   return session;
 }
 
-async function acceptHead(session: ReplaySession, head: ScopeHead, v: number) {
+async function acceptHead(
+  session: ReplaySession,
+  head: ScopeHead,
+  v: number,
+  inline?: InlineScopeRange,
+) {
   if (!session.current()) return;
   session.replica.transition(head.scope_key, {
     type: "SUBSCRIBE",
@@ -419,6 +426,7 @@ async function acceptHead(session: ReplaySession, head: ScopeHead, v: number) {
     session.replica.entry(head.scope_key).state === "refilling"
   )
     tallyApply(0, 0, 1);
+  if (inline) session.replay.offer(head.scope_key, inline);
   await session.replay.drain(head.scope_key);
 }
 
@@ -459,18 +467,24 @@ export async function catchUp(
         now: Date.now(),
         teamId: teamOfScope(scope),
       });
+    const from = scopes.map((scope) => session.replica.cursor(scope));
     const reply = await withReplayTimeout(account, (signal) =>
-      queryReplay(convex, api.syncLog.getHeads, { scopes }, signal),
+      queryReplay(convex, api.syncLog.getHeads, { scopes, from }, signal),
     );
     if (!session.current()) return;
     const { authState, heads } = readScopeHeads(scopes, reply);
+    const inline = readInlineRanges(scopes, reply);
     session.authorize(authState === "authenticated");
     if (authState !== "authenticated") continue;
     const missing = new Set(scopes);
     for (const head of heads) missing.delete(head.scope_key);
     for (const scope of missing)
       await session.replica.remove(scope, "MISSING_IN_SWEEP");
-    await Promise.all(heads.map((head) => acceptHead(session, head, reply.v)));
+    await Promise.all(
+      heads.map((head) =>
+        acceptHead(session, head, reply.v, inline.get(head.scope_key)),
+      ),
+    );
   }
 }
 

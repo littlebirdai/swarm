@@ -114,6 +114,10 @@ stamp can outlive a scope move or a delete tombstone; review). `getRange` projec
 per caller: owner, grant, or held key → the row with cargo; a row with no stamp → no cargo
 (fail closed); otherwise → a bare `delete`. Cargo rides only when the caller opts in
 (`cargo: true`), so deployed bundles keep thin rows.
+The entries that `getHeads` carries past a client cursor (`readInlineRange`) come from
+`readRangePage` with the same viewer, so they get this projection without a second
+implementation. The access matrix test compares them to `getRange` for every identity and
+scope.
 
 **One predicate.** `accessStampFor` / `accessStampFromDoc` and `authorizedFor` live in
 `lib/accessKeys.ts` (re-exported by `lib/access.ts`), and
