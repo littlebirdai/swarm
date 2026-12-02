@@ -12,6 +12,7 @@
   "files": [
     "components/settings/AuditScreen.mount.test.tsx",
     "components/settings/SsoSettingsPanel.mount.test.tsx",
+    "components/sso-sign-in.mount.test.tsx",
     "components/__tests__/single-card-triage.mount.test.tsx",
     "hooks/__tests__/access-request-state.mount.test.tsx",
     "hooks/__tests__/heartbeat-wake.mount.test.tsx",

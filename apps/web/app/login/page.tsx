@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "../../components/Logo";
 import { AppLoader } from "../../components/AppLoader";
 import { AuthProviderButtons } from "../../components/AuthProviderButtons";
+import { SsoSignIn } from "../../components/sso-sign-in";
 import { EmailVerificationForm } from "../../components/EmailVerificationForm";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useLocalAuth } from "../../lib/localAuth";
@@ -76,7 +77,7 @@ function LoginForm() {
             ) : reason === "session_expired" ? (
               "Your session expired. Please sign in again."
             ) : reason === "oauth" ? (
-              "GitHub sign-in didn't complete. Please try again."
+              "Sign-in didn't complete. If your team requires single sign-on, use Sign in with SSO."
             ) : (
               "Sign in to access your conversations"
             )}
@@ -85,6 +86,9 @@ function LoginForm() {
 
         <div className="bg-sol-bg-alt backdrop-blur-sm border border-sol-border rounded-xl p-8 shadow-xl">
           <AuthProviderButtons verb="in" redirectTo={redirectTo} />
+          <div className="mt-3">
+            <SsoSignIn redirectTo={redirectTo} initialEmail={loginHint} />
+          </div>
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
