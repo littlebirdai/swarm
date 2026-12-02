@@ -17,7 +17,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
 import { requireTeamMembership } from "./lib/access";
 import { computeWorkspaceKey, heldKeysFor } from "./lib/accessKeys";
-import { resolveConversationRef } from "./lib/conversationHelpers";
+import { findConversationByAnyRef } from "./conversationSessionLookup";
 import { expireStaleCallsIn, insertBrokerCall } from "./mcpBroker";
 import { checkRateLimit, RateLimitError } from "./rateLimit";
 
@@ -82,8 +82,10 @@ async function conversationForSession(
     if (conversation.user_id !== userId) refuse("forbidden", "Forbidden");
     return conversation._id;
   }
-  const found = await resolveConversationRef(ctx, ref, userId);
-  return found && found.user_id === userId ? found._id : undefined;
+  const found = await findConversationByAnyRef(ctx, ref, userId);
+  return found
+    ? (ctx.db.normalizeId("conversations", String(found._id)) ?? undefined)
+    : undefined;
 }
 
 async function requireCapability(

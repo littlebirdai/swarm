@@ -625,7 +625,11 @@ export const claimForward = internalMutation({
       await applyCallEvent(ctx, call, { type: "deny_policy" }, now);
       return { ok: false as const, reason: "digest_mismatch" };
     }
-    if (!(await applyCallEvent(ctx, call, { type: "forward_started" }, now)))
+    if (
+      !(await applyCallEvent(ctx, call, { type: "forward_started" }, now, {
+        expires_at: now + BROKER_FORWARD_LEASE_MS,
+      }))
+    )
       return { ok: false as const, reason: "not_forwardable" };
     return {
       ok: true as const,

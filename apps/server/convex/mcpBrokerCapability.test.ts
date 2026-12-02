@@ -389,6 +389,23 @@ describe("brokered MCP capability", () => {
     expect(bySession.get("session-a")!.conversation_id).toBe(ids.conversation);
     expect(bySession.get("session-b")!.conversation_id).toBe(ids.conversation);
     expect(bySession.get("session-c")!.conversation_id).toBeUndefined();
+    const foreignTableId = String(bySession.get("session-a")!._id);
+    const foreign = await t.mutation(api.mcpBrokerCapability.mintCapability, {
+      api_token: OWNER_API_TOKEN,
+      session_id: "session-foreign",
+      team_id: ids.team,
+      conversation_id: foreignTableId,
+    });
+    expect(foreign.capability.startsWith("cmbk_")).toBe(true);
+    const foreignRow = await t.run((ctx) =>
+      ctx.db
+        .query("mcp_broker_capabilities")
+        .withIndex("by_user_session", (q) =>
+          q.eq("user_id", ids.owner).eq("session_id", "session-foreign"),
+        )
+        .first(),
+    );
+    expect(foreignRow?.conversation_id).toBeUndefined();
     expect(bound.capability).not.toBe(short.capability);
     await expect(
       t.mutation(api.mcpBrokerCapability.mintCapability, {
@@ -527,18 +544,34 @@ describe("brokered MCP capability", () => {
     expect(upstreamCalls).toHaveLength(0);
   });
 
-  test("a forward that never finishes is settled as an error by the sweep", async () => {
+  test("a forward that never finishes is settled as an error by the sweep after its 2-minute lease", async () => {
     const { t, mint } = await setup();
     const { capability } = await mint("session-a");
     const asked = await t.mutation(
       api.mcpBrokerCapability.callForCapability,
-      call(capability, "create_issue", {}),
+      call(capability, "list_issues", {}),
     );
+    const claimed = await t.mutation(internal.mcpBroker.claimForward, {
+      call_id: asked.call_id,
+    });
+    expect(claimed.ok).toBe(true);
+    const leased = await t.run((ctx) => ctx.db.get(asked.call_id));
+    expect(leased?.state).toBe("forwarding");
+    expect(leased!.expires_at - leased!.updated_at).toBe(2 * 60 * 1000);
+    await t.mutation(internal.mcpBrokerCapability.sweepCapabilities, {});
+    expect(
+      (
+        await t.query(api.mcpBrokerCapability.statusForCapability, {
+          capability,
+          call_id: asked.call_id,
+        })
+      ).state,
+    ).toBe("forwarding");
+    const elapsed = 2 * 60 * 1000 + 1000;
     await t.run(async (ctx) => {
       await ctx.db.patch(asked.call_id, {
-        state: "forwarding",
-        expires_at: Date.now() - 1,
-        updated_at: Date.now() - 3 * 60 * 1000,
+        expires_at: leased!.expires_at - elapsed,
+        updated_at: leased!.updated_at - elapsed,
       });
     });
     await t.mutation(internal.mcpBrokerCapability.sweepCapabilities, {});
