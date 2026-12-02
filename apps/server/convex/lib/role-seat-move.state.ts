@@ -41,7 +41,7 @@ export async function moveFencedSeat(
     const { moveId, headId, sourceEpoch, resumeDriver } =
       await recordDeviceMove(
         ctx,
-        { ...move, forced_by: seat.user_id } as typeof move,
+        { ...move, forced_by: callerId } as typeof move,
         now,
       );
     await expireMoveSettlement(ctx, headId, sourceEpoch, now);

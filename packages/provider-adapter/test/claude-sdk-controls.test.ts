@@ -48,7 +48,7 @@ it.effect(
 );
 
 it.effect(
-  "owned Claude passes tool lists and only lowers the permission mode",
+  "owned Claude limits tools without --allowedTools and only lowers the permission mode",
   () =>
     Effect.promise(async () => {
       const planned = fixture();
@@ -58,7 +58,6 @@ it.effect(
           options: {
             permissionMode: "plan",
             tools: ["Read", "Grep"],
-            allowedTools: ["Read", "Grep"],
             disallowedTools: ["Edit", "Bash(git push:*)"],
           },
         }),
@@ -66,14 +65,20 @@ it.effect(
       const argv: string[] = planned.sessionEnv().argv;
       expect(argv).toContain("--permission-mode=plan");
       expect(argv).toContain("--tools=Read,Grep");
-      expect(argv.slice(argv.indexOf("--allowedTools"))).toEqual([
-        "--allowedTools",
-        "Read",
-        "Grep",
+      expect(argv.some((arg) => arg.startsWith("--allowedTools"))).toBe(false);
+      expect(argv.slice(argv.indexOf("--disallowedTools"))).toEqual([
         "--disallowedTools",
         "Edit",
         "Bash(git push:*)",
       ]);
+
+      const autoApprove = fixture();
+      expect(
+        await autoApprove.client.start({
+          ...autoApprove.spec,
+          options: { allowedTools: ["Read"] },
+        }),
+      ).toMatchObject({ status: "refused", code: "invalid-options" });
 
       const bypass = fixture();
       requireOpened(

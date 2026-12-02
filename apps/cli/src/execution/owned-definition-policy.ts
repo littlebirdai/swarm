@@ -13,6 +13,7 @@ import type { EnsureBindingRequest } from "./types.js";
 
 export type DefinitionSupport = {
   readonly tools: boolean;
+  readonly scopedTools: boolean;
   readonly disallowedTools: boolean;
   readonly systemPrompt: boolean;
   readonly readOnly: boolean;
@@ -20,6 +21,7 @@ export type DefinitionSupport = {
 
 export const ACP_SUPPORT: DefinitionSupport = {
   tools: false,
+  scopedTools: false,
   disallowedTools: false,
   systemPrompt: false,
   readOnly: false,
@@ -27,7 +29,16 @@ export const ACP_SUPPORT: DefinitionSupport = {
 
 export const CODEX_SUPPORT: DefinitionSupport = {
   tools: false,
+  scopedTools: false,
   disallowedTools: false,
+  systemPrompt: true,
+  readOnly: true,
+};
+
+export const CLAUDE_SUPPORT: DefinitionSupport = {
+  tools: true,
+  scopedTools: false,
+  disallowedTools: true,
   systemPrompt: true,
   readOnly: true,
 };
@@ -41,6 +52,11 @@ function unsupportedFields(
   if (!definition) return [];
   return [
     ...(definition.tools?.length && !support.tools ? ["tool allowlist"] : []),
+    ...(support.tools &&
+    !support.scopedTools &&
+    definition.tools?.some((rule) => rule.includes("("))
+      ? ["scoped tool allowlist rules"]
+      : []),
     ...(definition.disallowedTools?.length && !support.disallowedTools
       ? ["tool denylist"]
       : []),
@@ -146,9 +162,7 @@ export function claudeDefinitionOptions(
   ]);
   return {
     ...(readOnly ? { permissionMode: "plan" } : {}),
-    ...(tools
-      ? { tools: unique(tools.map(toolName)), allowedTools: unique(tools) }
-      : {}),
+    ...(tools ? { tools: unique(tools.map(toolName)) } : {}),
     ...(disallowed.length ? { disallowedTools: disallowed } : {}),
     ...definitionPrompts(definition),
   };

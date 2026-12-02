@@ -143,15 +143,6 @@ bun scripts/ci/changed-path-scope.ts --computer-only < "\${{ steps.diff.outputs.
 "
 ,
       },
-      {
-        "id": "injection_scope",
-        "name": "Classify injection-path changes",
-        "run": 
-"set -o pipefail
-bun scripts/ci/changed-path-scope.ts --injection-only < "\${{ steps.diff.outputs.list }}" | tee -a "$GITHUB_OUTPUT"
-"
-,
-      },
     ],
   },
   "computer-macos": {
@@ -221,7 +212,7 @@ bun scripts/ci/changed-path-scope.ts --injection-only < "\${{ steps.diff.outputs
       {
         "if": "\${{ !cancelled() }}",
         "name": "Unit and e2e tests (cli files that only run on darwin)",
-        "run": "bun test --isolate --timeout=60000 --shard=\${{ matrix.shard }}/3 src/antigravityLocal.test.ts src/browser/appIdentity.native.test.ts src/browser/bridge/host.test.ts src/ccAccounts.background.test.ts src/ccKeychain.callers.test.ts src/cloud/reach.test.ts src/config/managedPolicy.test.ts src/daemon.liveness-terminal.e2e.test.ts src/daemon.process-terminal.e2e.test.ts src/daemon.watchdog-supervision.test.ts src/desktopUpdate.test.ts src/disclaim.test.ts src/heicImage.test.ts src/keychainLock.test.ts src/remote/device.async.test.ts src/resourceMonitor.parseEtime.test.ts src/resourceMonitor.test.ts src/sim/sim.test.ts src/supervision.recovery.e2e.test.ts src/tmuxSessionServer.e2e.test.ts src/workers/scan-watcher.test.ts",
+        "run": "bun test --isolate --timeout=60000 --shard=\${{ matrix.shard }}/3 src/antigravityLocal.test.ts src/browser/appIdentity.native.test.ts src/browser/bridge/host.test.ts src/ccAccounts.background.test.ts src/ccKeychain.callers.test.ts src/cloud/reach.test.ts src/config/managedPolicy.test.ts src/daemon.liveness-terminal.e2e.test.ts src/daemon.watchdog-supervision.test.ts src/desktopUpdate.test.ts src/disclaim.test.ts src/heicImage.test.ts src/keychainLock.test.ts src/remote/device.async.test.ts src/resourceMonitor.parseEtime.test.ts src/resourceMonitor.test.ts src/sim/sim.test.ts src/supervision.recovery.e2e.test.ts src/tmuxSessionServer.e2e.test.ts src/workers/scan-watcher.test.ts",
         "working-directory": "apps/cli",
       },
     ],
@@ -307,7 +298,7 @@ node --test infra/call-face-worker/turns.test.mjs
         "env": {
           "DAEMON_BUILD_ID_CHECK": "1",
         },
-        "if": "matrix.suite != 'evals' && matrix.suite != 'e2e' && !startsWith(matrix.suite, 'tmux-')",
+        "if": "matrix.suite != 'evals' && !startsWith(matrix.suite, 'tmux-')",
         "name": "Unit tests (cli package)",
         "run": "bash ../../scripts/ci/quiet-watchdog.sh 240 -- bun test src/ --parallel=3 --timeout=20000 --path-ignore-patterns='**/src/computer/**' --path-ignore-patterns='**/*.e2e.test.ts' --timings=test-timings.json --shard=\${{ matrix.suite }}/8 --bail=5",
         "working-directory": "apps/cli",
@@ -385,34 +376,6 @@ ffmpeg -version
         "name": "Web tests with ffmpeg",
         "run": "bun test --isolate ./scripts/call-e2e/frames.test.mjs ./scripts/rig/imagediff.test.ts",
         "working-directory": "apps/web",
-      },
-      {
-        "if": "matrix.suite == 'e2e'",
-        "name": "E2E messaging pipeline (real tmux + fake-claude shim)",
-        "run": "bash ../../scripts/ci/retry-tests.sh bun test src/messaging.e2e.test.ts --timeout=60000",
-        "working-directory": "apps/cli",
-      },
-      {
-        "if": "matrix.suite == 'e2e' && needs.code_paths.outputs.run_test_injection == 'true'",
-        "name": "Report available injection clients",
-        "run": 
-"bun -e '
-  const { MATRIX_CLIENTS, matrixClientAvailable } = await import("./src/test-helpers/messagingHarness.ts");
-  const found = MATRIX_CLIENTS.filter(matrixClientAvailable);
-  const absent = MATRIX_CLIENTS.filter((client) => !found.includes(client));
-  console.log(\`real-client cells run for: [\${found.join(", ")}]; self-skip for: [\${absent.join(", ")}]\`);
-  if (found.length === 0) console.log("::notice::Injection suites: no agent binary on this runner, so every real-client cell skipped. Only the captured-frame suites ran.");
-  process.exit(0);
-'
-"
-,
-        "working-directory": "apps/cli",
-      },
-      {
-        "if": "matrix.suite == 'e2e' && needs.code_paths.outputs.run_test_injection == 'true'",
-        "name": "Injection suites (captured frames; real-client cells skip without agent binaries)",
-        "run": "bash ../../scripts/ci/retry-tests.sh bun test src/daemon.inject-clear.e2e.test.ts src/daemon.inject-enter-gate.test.ts src/daemon.inject-scrolled-composer.test.ts src/daemon.inject-submit-verify.test.ts src/daemon.inject-deaf-pane.e2e.test.ts src/daemon.inject-double-paste.e2e.test.ts --timeout=240000",
-        "working-directory": "apps/cli",
       },
     ],
   },

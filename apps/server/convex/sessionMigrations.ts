@@ -1,9 +1,6 @@
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { ownerMove } from "./lib/edge/device-move-entry.state";
-import {
-  WATCH_ONLY_ADOPT_FIRST,
-  requireOwnedSessionControl,
-} from "./lib/watch-adopt.state";
+import { WATCH_ONLY_ADOPT_FIRST } from "./lib/watch-adopt.state";
 import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
 /**
  * Bulk session migration: move MANY sessions between a local machine and a
@@ -81,7 +78,6 @@ import {
   type PlanConversation,
   planMigration,
   summarizeBatch,
-  STALE_MIGRATION_MS,
   isStaleMigration,
   DEFAULT_WAIT_FOR_IDLE_MS,
   MAX_WAIT_FOR_IDLE_MS,
@@ -1016,7 +1012,6 @@ export async function performEnqueueQuiesce(
   ctx: { db: any },
   userId: Id<"users">,
   args: { migration_id: Id<"session_migrations">; mode: "idle" | "force" },
-  now = Date.now(),
 ): Promise<{ command_id: string | null; target_device_id: string | null }> {
   const row = await ctx.db.get(args.migration_id);
   if (!row || row.user_id.toString() !== userId.toString())
@@ -1029,34 +1024,7 @@ export async function performEnqueueQuiesce(
   const conv = await ctx.db.get(row.conversation_id);
   if (!conv) throw new Error("the session no longer exists");
   fencedMoveRefusal(conv, "throw");
-  requireOwnedSessionControl(conv);
-  // An unowned row moving to the cloud can only be running on the executor
-  // (it holds the transcript); a move back always has a remote owner.
-  const target: string | undefined =
-    conv.owner_device_id ??
-    (row.direction === "to_cloud" ? row.executor_device_id : undefined);
-  if (!target) return { command_id: null, target_device_id: null };
-  const id = await ctx.db.insert("daemon_commands", {
-    user_id: userId,
-    command: "quiesce_session" as const,
-    args: JSON.stringify({
-      conversation_id: conv._id,
-      session_id: conv.session_id,
-      mode: args.mode,
-      migration_id: row._id,
-    }),
-    created_at: now,
-    target_device_id: target,
-  });
-  await ctx.db.patch(row._id, {
-    status: "quiescing" as const,
-    stage:
-      args.mode === "force"
-        ? "interrupting the turn and stopping the agent"
-        : "stopping the agent",
-    updated_at: now,
-  });
-  return { command_id: id.toString(), target_device_id: target };
+  throw new Error(WATCH_ONLY_ADOPT_FIRST);
 }
 export const enqueueQuiesce = mutation({
   args: {

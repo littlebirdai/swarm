@@ -12031,7 +12031,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/sessionMigrations.ts": {
-    "swarm/no-comments": 54
+    "swarm/no-comments": 52
   },
   "apps/server/convex/sessionOwners.ts": {
     "swarm/no-comments": 55
@@ -30077,13 +30077,13 @@
     "swarm/no-comments": 46
   },
   "scripts/ci/changed-path-scope.test.ts": {
-    "swarm/no-comments": 22
+    "swarm/no-comments": 20
   },
   "scripts/ci/changed-path-scope.ts": {
-    "swarm/no-comments": 78
+    "swarm/no-comments": 76
   },
   "scripts/ci/ci-workflow.contract.test.ts": {
-    "swarm/no-comments": 40
+    "swarm/no-comments": 36
   },
   "scripts/ci/cut-cli-release.contract.test.ts": {
     "swarm/no-comments": 22

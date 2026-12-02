@@ -105,7 +105,7 @@ function codex() {
 
 test("a read-only Claude definition runs in plan mode with its tool lists and prompt", async () => {
   const definition: DefinitionPolicy = {
-    tools: ["Read", "Bash(git log:*)"],
+    tools: ["Read", "Bash"],
     disallowedTools: ["WebFetch"],
     systemPrompt: "You review code.",
     promptMode: "replace",
@@ -119,7 +119,6 @@ test("a read-only Claude definition runs in plan mode with its tool lists and pr
   expect(options).toMatchObject({
     permissionMode: "plan",
     tools: ["Read", "Bash"],
-    allowedTools: ["Read", "Bash(git log:*)"],
     systemPrompt: "You review code.",
     appendSystemPrompt: SAFE_MODE_MANDATE,
   });
@@ -132,6 +131,32 @@ test("a read-only Claude definition runs in plan mode with its tool lists and pr
       "ExitPlanMode",
       "Bash(git push:*)",
     ]),
+  );
+});
+
+test("Claude never auto-approves through --allowedTools and refuses scoped allowlist rules", async () => {
+  const start = request("claude", "sdk", { tools: ["Read", "Bash"] });
+  const binding = readyFrom(await claude().start(start, refuseOpen), "claude");
+  const options = (await claude().reopen(binding, start)).options as Record<
+    string,
+    unknown
+  >;
+  expect(options.tools).toEqual(["Read", "Bash"]);
+  expect(options).not.toHaveProperty("allowedTools");
+
+  const scoped = request("claude", "sdk", {
+    tools: ["Read", "Bash(git log:*)"],
+  });
+  const refused = await claude().start(scoped, refuseOpen);
+  expect(refused.result).toMatchObject({
+    state: "failed-before-effect",
+    failure: {
+      code: "OWNED_CLAUDE_RESTRICTION_UNSUPPORTED",
+      details: { unsupported: "scoped tool allowlist rules" },
+    },
+  });
+  await expect(claude().reopen(binding, scoped)).rejects.toThrow(
+    "OWNED_CLAUDE_RESTRICTION_UNSUPPORTED",
   );
 });
 

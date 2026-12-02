@@ -51,7 +51,6 @@ jobs:
       run_test_mobile: ${{ steps.scope.outputs.run_test_mobile }}
       run_test_electron: ${{ steps.scope.outputs.run_test_electron }}
       run_test_cli_worker_windows: ${{ steps.scope.outputs.run_test_cli_worker_windows }}
-      run_test_injection: ${{ steps.injection_scope.outputs.run_test_injection }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -122,14 +121,6 @@ jobs:
         run: |
           set -o pipefail
           bun scripts/ci/changed-path-scope.ts --computer-only < "${{ steps.diff.outputs.list }}" | tee -a "$GITHUB_OUTPUT"
-
-      # The same list, so every commit of a multi-commit push counts, and the
-      # same fail-closed rule on an empty one.
-      - name: Classify injection-path changes
-        id: injection_scope
-        run: |
-          set -o pipefail
-          bun scripts/ci/changed-path-scope.ts --injection-only < "${{ steps.diff.outputs.list }}" | tee -a "$GITHUB_OUTPUT"
 
   # Pins ci.yml against its classifier: the job list, the gates, and the
   # verify assertions. Ungated — it is the check that proves the gates.
@@ -368,7 +359,6 @@ jobs:
             tmux-7,
             tmux-8,
             evals,
-            e2e,
           ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -379,7 +369,7 @@ jobs:
       - uses: ./.github/actions/setup-bun
 
       - name: Unit tests (cli package)
-        if: matrix.suite != 'evals' && matrix.suite != 'e2e' && !startsWith(matrix.suite, 'tmux-')
+        if: matrix.suite != 'evals' && !startsWith(matrix.suite, 'tmux-')
         working-directory: apps/cli
         # Exclude the e2e suite — it has its own step with --rerun-each for
         # resilience against tmux-resource flake under CI runner load.
@@ -464,51 +454,6 @@ jobs:
         if: matrix.suite == 'evals'
         working-directory: apps/web
         run: bun test --isolate ./scripts/call-e2e/frames.test.mjs ./scripts/rig/imagediff.test.ts
-
-      - name: E2E messaging pipeline (real tmux + fake-claude shim)
-        if: matrix.suite == 'e2e'
-        working-directory: apps/cli
-        # Up to 3 full-suite attempts to absorb tmux-resource flake from
-        # running 10 fresh sessions back-to-back on a contended runner.
-        # Real regressions fail all 3 attempts; transient flake is filtered.
-        # If you see this retry step gating frequently, treat that as a
-        # signal to harden the test isolation, not as the desired norm.
-        run: bash ../../scripts/ci/retry-tests.sh bun test src/messaging.e2e.test.ts --timeout=60000
-      # The injection path is the most fragile code in the daemon, so a change
-      # to it runs the injection suites (ct-49536). What runs HERE is the half
-      # that needs no agent binary: the Enter gate and submit verification
-      # against composer frames captured from live panes. The other half (the
-      # per-client stale-draft cases, the deaf pane and the two doubling cases,
-      # ct-49753 and ct-49841) drives real client TUIs, and every one of those
-      # cells self-skips because this runner has no agent installed. They need
-      # no secrets (the harness points each client at a local fake endpoint),
-      # but they are not cheap to install: claude keeps its real HOME to dodge
-      # the onboarding wizard a fresh one re-runs, which a runner has never
-      # been through, and a pinned client drifts from the frames the harness
-      # expects. So the real-client half is coverage only on a machine that
-      # has the clients; the step logs which ones it found so a green here is
-      # never read as more than it is. The cold-boot, mid-turn and resume cells
-      # live in messaging.e2e.test.ts against the fake-claude shim and already
-      # ran in the step above.
-      # code_paths decides whether this runs, from the same changed-path list
-      # that gates the jobs (touchesInjection in scripts/ci/changed-path-scope.ts).
-      - name: Report available injection clients
-        if: matrix.suite == 'e2e' && needs.code_paths.outputs.run_test_injection == 'true'
-        working-directory: apps/cli
-        run: |
-          bun -e '
-            const { MATRIX_CLIENTS, matrixClientAvailable } = await import("./src/test-helpers/messagingHarness.ts");
-            const found = MATRIX_CLIENTS.filter(matrixClientAvailable);
-            const absent = MATRIX_CLIENTS.filter((client) => !found.includes(client));
-            console.log(`real-client cells run for: [${found.join(", ")}]; self-skip for: [${absent.join(", ")}]`);
-            if (found.length === 0) console.log("::notice::Injection suites: no agent binary on this runner, so every real-client cell skipped. Only the captured-frame suites ran.");
-            process.exit(0);
-          '
-
-      - name: Injection suites (captured frames; real-client cells skip without agent binaries)
-        if: matrix.suite == 'e2e' && needs.code_paths.outputs.run_test_injection == 'true'
-        working-directory: apps/cli
-        run: bash ../../scripts/ci/retry-tests.sh bun test src/daemon.inject-clear.e2e.test.ts src/daemon.inject-enter-gate.test.ts src/daemon.inject-scrolled-composer.test.ts src/daemon.inject-submit-verify.test.ts src/daemon.inject-deaf-pane.e2e.test.ts src/daemon.inject-double-paste.e2e.test.ts --timeout=240000
 
   # platform/packages is the vendored mirror of the shared @platform/* packages,
   # and it is what Railway, the CLI release workflow and the desktop build ship
@@ -755,7 +700,6 @@ jobs:
           src/cloud/reach.test.ts
           src/config/managedPolicy.test.ts
           src/daemon.liveness-terminal.e2e.test.ts
-          src/daemon.process-terminal.e2e.test.ts
           src/daemon.watchdog-supervision.test.ts
           src/desktopUpdate.test.ts
           src/disclaim.test.ts

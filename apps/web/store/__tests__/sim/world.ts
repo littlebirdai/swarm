@@ -92,6 +92,7 @@ export interface SessionOptions {
   agentStatus?: AgentStatus;
   /** Any other conversation fields (message_count: 0, inbox_pinned_at, ...). */
   row?: Record<string, unknown>;
+  baton?: boolean;
 }
 
 export interface WorkItemOptions {
@@ -537,7 +538,15 @@ export class SimWorld implements SimWindowWorld {
           conversation_execution_heads: tables.conversation_execution_heads,
           execution_bindings: tables.execution_bindings,
         },
-        { ownerDeviceId: device, daemonBootId: `${device}-boot` },
+        {
+          ownerDeviceId: device,
+          daemonBootId: `${device}-boot`,
+          baton: this.sessions.some(
+            ({ user, name, opts }) =>
+              opts.baton === true &&
+              convexIdFor(`session:${user}/${name}`) === conversation._id,
+          ),
+        },
       );
     }
     this._backend = makeSimBackend({

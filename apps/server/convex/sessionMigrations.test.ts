@@ -297,8 +297,6 @@ describe("planMigration", () => {
   });
 });
 
-describe("a row planned onto an offline machine runs when it comes back", () => {});
-
 describe("performCreateBatch", () => {
   test("nothing movable → no batch, no command", async () => {
     const db = fixtures();
@@ -410,16 +408,6 @@ describe("selectors — the agent's 'move everything labeled x'", () => {
     expect(matchesProject(undefined, "x")).toBe(false);
   });
 });
-
-describe("beginSession — the fence", () => {});
-
-describe("quiesce target", () => {});
-
-describe("finishSession — the flip", () => {});
-
-describe("failSession / cancel / retry", () => {});
-
-describe("runHere", () => {});
 
 describe("reaper", () => {
   test("isStaleMigration ignores queued and terminal rows", () => {

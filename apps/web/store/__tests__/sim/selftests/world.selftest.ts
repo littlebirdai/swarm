@@ -16,7 +16,7 @@ function threeUsersTwoTeams(seed = 1): SimWorld {
   w.team("acme", { features: { chat: true, org: true } }).team("beta");
   w.user("ada", ["acme", "beta"]).user("bo", ["acme"]).user("cy", ["beta"]);
   w.session("ada", "s", { agentStatus: "working" });
-  w.session("ada", "p", { private: true });
+  w.session("ada", "p", { private: true, baton: true });
   w.session("bo", "s", { agentStatus: "idle" });
   w.task("acme/t1", { owner: "ada", session: "ada/p" });
   w.task("acme/t2", { owner: "ada", session: "ada/s" });
@@ -147,7 +147,7 @@ describe("world", () => {
           ["executionBindings:claimNextDelivery"],
         ],
         [() => daemon.ack("ada/s"), ["messages:addMessages"]],
-        [() => daemon.resume("ada/s"), ["users:resumeSession"]],
+        [() => daemon.resume("ada/p"), ["users:resumeSession"]],
         [() => daemon.claimTask(), ["agentTasks:getDueTasks"]],
         [
           () => actors.agent("ada/s").says("acme/general", "hello", ["bo"]),

@@ -20,7 +20,12 @@ import {
   type ClaudeCheckpoint,
 } from "./claude-owned-checkpoints.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
-import { claudeDefinitionOptions } from "./owned-definition-policy.js";
+import {
+  assertDefinitionEnforceable,
+  CLAUDE_SUPPORT,
+  claudeDefinitionOptions,
+  refusedStart,
+} from "./owned-definition-policy.js";
 
 const sessionIdPattern =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
@@ -233,6 +238,8 @@ export function claudeOwnedProfile(
       });
     },
     async start(request) {
+      const refused = refusedStart("claude", request, CLAUDE_SUPPORT);
+      if (refused) return refused;
       const sessionId = randomUUID();
       const permissionMode =
         request.configuration.definition?.mode === "propose"
@@ -302,6 +309,7 @@ export function claudeOwnedProfile(
     binding: ReadyBinding,
     request: Parameters<OwnedRuntimeProfile["reopen"]>[1],
   ) {
+    assertDefinitionEnforceable("claude", request, CLAUDE_SUPPORT);
     const { conversationId, epoch } = binding;
     const { permissionMode, ...handle } = claudeCheckpointOf(binding);
     if (

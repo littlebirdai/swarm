@@ -87,6 +87,8 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     spec,
     settings.ephemeral ? undefined : options.receiptJournal,
   );
+  const approvalPolicy =
+    settings.approvalPolicy === "never" ? "never" : "untrusted";
   const hook = options.codexApprovalHookCommand;
   const command = options.command ?? dialect.command;
   const transport = yield* ownProviderProcess(
@@ -567,7 +569,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       const effectiveSettings = {
         ...settings,
         sandbox: "read-only",
-        approvalPolicy: "untrusted",
+        approvalPolicy,
         approvalsReviewer: "user",
         config: { ...settings.config, web_search: "disabled" },
       };
@@ -646,7 +648,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
         ? { ...params, expectedTurnId: turn }
         : {
             ...params,
-            approvalPolicy: "untrusted",
+            approvalPolicy,
             approvalsReviewer: "user",
             sandboxPolicy: { type: "readOnly", networkAccess: false },
           },

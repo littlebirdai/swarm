@@ -290,6 +290,27 @@ test("a host quiet past the threshold with a queued wake moves to the cloud host
   expect(await notices(w.t, w.seed.ashot)).toHaveLength(0);
 });
 
+test("a seat the move refuses stays put, records the stuck failover and tells the owner once", async () => {
+  const w = await world({ macQuietMs: ROLE_FAILOVER_QUIET_MS + MIN });
+  await w.t.run((ctx: any) =>
+    ctx.db.patch(w.conv, { execution_protocol_state: undefined }),
+  );
+  const out = await sweep(w.t, w.now);
+  expect(out.outcomes).toEqual([
+    expect.objectContaining({ reason: "offline", moved: false }),
+  ]);
+  const role: any = await w.t.run((ctx: any) => ctx.db.get(w.roleId));
+  expect(role.failover).toMatchObject({
+    reason: "offline",
+    from: { device_id: "jason-mac" },
+  });
+  expect(role.failover.to).toBeUndefined();
+  expect((await headOf(w.t, w.conv)).device_move).toBeUndefined();
+  expect(await notices(w.t, w.seed.ashot)).toHaveLength(1);
+  await sweep(w.t, w.now + 5 * MIN);
+  expect(await notices(w.t, w.seed.ashot)).toHaveLength(1);
+});
+
 test("a host that recovers within the threshold does not move", async () => {
   const w = await world({ macQuietMs: ROLE_FAILOVER_QUIET_MS - 2 * MIN });
   expect((await sweep(w.t, w.now)).outcomes).toEqual([]);

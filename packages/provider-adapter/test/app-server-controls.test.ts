@@ -394,3 +394,46 @@ it.effect(
       }
     }),
 );
+
+for (const [requested, expected] of [
+  ["never", "never"],
+  ["on-request", "untrusted"],
+  ["on-failure", "untrusted"],
+] as const) {
+  it.effect(
+    `a requested ${requested} approval policy reaches the wire as ${expected} in a read-only sandbox`,
+    () =>
+      Effect.gen(function* () {
+        const fake = fixture();
+        const adapter = yield* ProviderAdapter.pipe(
+          Effect.provide(providerAdapterLayer(fake.options)),
+        );
+        const { session } = requireOpened(
+          yield* adapter.own({
+            ...fake.spec,
+            options: { sandbox: "workspace-write", approvalPolicy: requested },
+          }),
+        );
+        try {
+          const startMessage = JSON.parse(
+            readFileSync(join(fake.directory, "thread-request"), "utf8"),
+          );
+          expect(startMessage.params).toMatchObject({
+            sandbox: "read-only",
+            approvalPolicy: expected,
+          });
+          const sending = yield* Effect.forkChild(session.steer(steer));
+          yield* Effect.promise(() =>
+            fake.waitObserved((items) => items.length === 1),
+          );
+          expect(fake.observed()[0]?.message.params).toMatchObject({
+            approvalPolicy: expected,
+            sandboxPolicy: { type: "readOnly", networkAccess: false },
+          });
+          yield* Fiber.interrupt(sending);
+        } finally {
+          yield* session.close;
+        }
+      }),
+  );
+}

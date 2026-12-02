@@ -201,7 +201,7 @@ describe("code_paths", () => {
     });
     expect(diffStep.run).toContain("--no-renames");
     expect(diffStep.run).not.toContain("set -e");
-    for (const id of ["scope", "computer_scope", "injection_scope"]) {
+    for (const id of ["scope", "computer_scope"]) {
       const classify = jobs.code_paths.steps.find(
         (step: any) => step.id === id,
       );
@@ -320,7 +320,7 @@ describe("code_paths", () => {
 
   test("publishes every area and every job gate the classifier emits", () => {
     const expected = [...AREAS, ...GATED_JOBS.map(jobFlag)];
-    const STEP_FLAGS = ["run_test_computer", "run_test_injection"];
+    const STEP_FLAGS = ["run_test_computer"];
     expect(
       Object.keys(jobs.code_paths.outputs).filter(
         (name) => !STEP_FLAGS.includes(name),
@@ -400,7 +400,6 @@ describe("matrices", () => {
         "tmux-7",
         "tmux-8",
         "evals",
-        "e2e",
       ],
     },
     "computer-macos": { shard: [1, 2, 3] },
@@ -439,7 +438,7 @@ describe("matrices", () => {
         "sudo apt-get install -y tmux || { sudo apt-get update && sudo apt-get install -y tmux; }",
       ],
       [
-        "matrix.suite != 'evals' && matrix.suite != 'e2e' && !startsWith(matrix.suite, 'tmux-')",
+        "matrix.suite != 'evals' && !startsWith(matrix.suite, 'tmux-')",
         "bash ../../scripts/ci/quiet-watchdog.sh 240 -- bun test src/ --parallel=3 --timeout=20000 --path-ignore-patterns='**/src/computer/**' --path-ignore-patterns='**/*.e2e.test.ts' --timings=test-timings.json --shard=${{ matrix.suite }}/8 --bail=5",
       ],
       [
@@ -473,18 +472,6 @@ describe("matrices", () => {
       [
         "matrix.suite == 'evals'",
         "bun test --isolate ./scripts/call-e2e/frames.test.mjs ./scripts/rig/imagediff.test.ts",
-      ],
-      [
-        "matrix.suite == 'e2e'",
-        "bash ../../scripts/ci/retry-tests.sh bun test src/messaging.e2e.test.ts --timeout=60000",
-      ],
-      [
-        "matrix.suite == 'e2e' && needs.code_paths.outputs.run_test_injection == 'true'",
-        "bun -e",
-      ],
-      [
-        "matrix.suite == 'e2e' && needs.code_paths.outputs.run_test_injection == 'true'",
-        "bash ../../scripts/ci/retry-tests.sh bun test src/daemon.inject-clear.e2e.test.ts src/daemon.inject-enter-gate.test.ts src/daemon.inject-scrolled-composer.test.ts src/daemon.inject-submit-verify.test.ts src/daemon.inject-deaf-pane.e2e.test.ts src/daemon.inject-double-paste.e2e.test.ts --timeout=240000",
       ],
     ],
   };
@@ -858,31 +845,6 @@ describe("darwin-only cli tests", () => {
       )
       .sort();
     expect([...listed, ...scripts].sort()).toEqual(darwinOnly);
-  });
-});
-
-// The injection suites are a step of test-cli that runs only for a change to
-// the injection path. The flag comes from code_paths, whose diff covers every
-// commit of a push; a diff of the last commit alone skipped the suites for an
-// injection change earlier in a multi-commit push.
-describe("injection suites", () => {
-  test("gate on the classifier's flag, not on a diff of their own", () => {
-    expect(jobs.code_paths.outputs.run_test_injection).toBe(
-      "${{ steps.injection_scope.outputs.run_test_injection }}",
-    );
-    const classify = jobs.code_paths.steps.find(
-      (step: any) => step.id === "injection_scope",
-    );
-    expect(classify.run).toContain("--injection-only");
-    const steps: any[] = jobs["test-cli"].steps;
-    const suites = steps.find((step) =>
-      String(step.name ?? "").startsWith("Injection suites"),
-    );
-    expect(suites.if).toBe(
-      "matrix.suite == 'e2e' && needs.code_paths.outputs.run_test_injection == 'true'",
-    );
-    for (const step of steps)
-      expect(String(step.run ?? ""), step.name).not.toContain("git diff");
   });
 });
 

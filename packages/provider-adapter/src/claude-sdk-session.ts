@@ -139,9 +139,6 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         ...(settings.tools?.length
           ? [`--tools=${settings.tools.join(",")}`]
           : []),
-        ...(settings.allowedTools?.length
-          ? ["--allowedTools", ...settings.allowedTools]
-          : []),
         ...(settings.disallowedTools?.length
           ? ["--disallowedTools", ...settings.disallowedTools]
           : []),
