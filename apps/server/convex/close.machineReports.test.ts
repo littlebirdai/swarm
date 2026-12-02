@@ -15,7 +15,7 @@ import { api, internal } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 import { hashToken } from "./apiTokens";
 import { routeUpWaitingSession } from "./agentTasks";
-import { enqueuePendingMessage, notifyStuckSend } from "./pendingMessages";
+import { enqueuePendingMessage } from "./pendingMessages";
 import { planPaneRefusal } from "./lib/paneRefusal";
 import { tellSession } from "./lib/sessionTell";
 
@@ -296,24 +296,6 @@ describe("a stopped report after a close", () => {
 });
 
 describe("other machine readers", () => {
-  test("a stuck send does not revive the closed session that sent it", async () => {
-    const s = await setup({ worker: true, leadClosed: true });
-    await s.t.run(async (ctx) => {
-      const id = await ctx.db.insert("pending_messages", {
-        conversation_id: s.ids.worker,
-        from_user_id: s.ids.user,
-        from_conversation_id: s.ids.lead,
-        content: "hi",
-        status: "pending",
-        created_at: Date.now(),
-        retry_count: 0,
-      } as any);
-      await notifyStuckSend(ctx, await ctx.db.get(id), "refused");
-    });
-    expect(await s.toConv(s.ids.lead)).toEqual([]);
-    expect((await s.row(s.ids.lead)).inbox_dismissed_at).toBeGreaterThan(0);
-  });
-
   test("a reparent notice to a closed session is held for its next turn, not a wake", async () => {
     const s = await setup({ leadClosed: true });
     const said = await s.t.run(async (ctx) =>

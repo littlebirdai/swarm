@@ -8890,7 +8890,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/daemonCommandUtils.ts": {
-    "swarm/no-comments": 45
+    "swarm/no-comments": 40
   },
   "apps/server/convex/daemonLogs.ts": {
     "swarm/no-comments": 69
@@ -11404,7 +11404,7 @@
     "swarm/no-comments": 3
   },
   "apps/server/convex/pending-messages.test.ts": {
-    "swarm/no-comments": 55
+    "swarm/no-comments": 40
   },
   "apps/server/convex/pendingMessageWrites.ts": {
     "swarm/no-comments": 11
@@ -11436,14 +11436,11 @@
   "apps/server/convex/pendingMessages.stashWake.test.ts": {
     "swarm/no-comments": 16
   },
-  "apps/server/convex/pendingMessages.sweep.test.ts": {
-    "swarm/no-comments": 8
-  },
   "apps/server/convex/pendingMessages.teamSend.test.ts": {
-    "swarm/no-comments": 29
+    "swarm/no-comments": 27
   },
   "apps/server/convex/pendingMessages.ts": {
-    "swarm/no-comments": 441
+    "swarm/no-comments": 331
   },
   "apps/server/convex/permissionRules.test.ts": {
     "swarm/no-comments": 1

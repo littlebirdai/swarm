@@ -210,10 +210,6 @@ export async function allocateFencedDeliveryMetadata(
   };
 }
 
-export function isFencedPendingMessage(message: any): boolean {
-  return message?.delivery_protocol_version !== undefined;
-}
-
 export async function initializeFencedExecutionInDb(
   ctx: DbCtx,
   userId: Id<"users">,
@@ -293,9 +289,7 @@ export async function initializeFencedExecutionInDb(
   );
   await seedEventRun(ctx, binding, conversation, 1, args.now);
   const queued = existingMessages.filter(
-    (message: any) =>
-      (message.status === "pending" || message.status === "held") &&
-      !isFencedPendingMessage(message),
+    (message: any) => message.status === "pending" || message.status === "held",
   );
   if (queued.length > 0)
     await fenceLegacyRows(

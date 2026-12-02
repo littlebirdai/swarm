@@ -158,7 +158,6 @@ import {
   tellRole,
   performSessionSend,
 } from "./pendingMessages";
-import { isFencedPendingMessage } from "./executionBindings";
 import { byQueueOrder, queueOrder } from "./lib/sessionQueue";
 import { standingReportsToFields } from "./lib/standingSeat";
 import { stampSeatOwners } from "./sessionOwners";
@@ -1324,7 +1323,7 @@ async function performRetireRoleCore(
       )
       .collect();
     for (const p of held) {
-      if (!keepStanding && isFencedPendingMessage(p)) continue;
+      if (!keepStanding && p.conversation_sequence !== undefined) continue;
       await writePendingStatus(ctx, p._id, {
         status: keepStanding ? "pending" : "cancelled",
       });
@@ -3569,7 +3568,9 @@ export async function performRestartRole(
   // A message on the fenced delivery path holds a place in the old session's
   // own sequence, so it cannot move to another session.
   const fenced = conv.message_count
-    ? (await queuedTurnsOf(ctx, conv._id)).filter(isFencedPendingMessage).length
+    ? (await queuedTurnsOf(ctx, conv._id)).filter(
+        (m: any) => m.conversation_sequence !== undefined,
+      ).length
     : 0;
   if (fenced)
     throw new Error(

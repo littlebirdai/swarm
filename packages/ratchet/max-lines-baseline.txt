@@ -370,9 +370,9 @@ apps/server/convex/originator.test.ts 1400
 apps/server/convex/pageData.ts 950
 apps/server/convex/pageState.ts 950
 apps/server/convex/passkeys.test.ts 1050
-apps/server/convex/pending-messages.test.ts 1100
-apps/server/convex/pendingMessages.teamSend.test.ts 1250
-apps/server/convex/pendingMessages.ts 3550
+apps/server/convex/pending-messages.test.ts 950
+apps/server/convex/pendingMessages.teamSend.test.ts 1050
+apps/server/convex/pendingMessages.ts 2750
 apps/server/convex/plans.ts 2250
 apps/server/convex/prCli.ts 1250
 apps/server/convex/prShepherd.ts 1000

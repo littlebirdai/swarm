@@ -320,298 +320,47 @@ test("a failed activity day is retried without repeating that user's successful 
   ).toEqual([NOW - 2 * day, NOW - day]);
 });
 
-test("a backlog larger than a cron run is drained after resuming its checkpoint", async () => {
+test("a backlog larger than a cron run resumes from its checkpoint and wakes the hosted turn once per run", async () => {
   const t = serverTest({});
   const now = Date.now();
   const firstRun = STUCK_MESSAGES_PER_PAGE * STUCK_MESSAGE_PAGES_PER_RUN;
-  const { ids, session } = await t.run(async ({ db }) => {
+  const conversation = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "pending-cron-checkpoint");
     const owner = await rows.user();
-    const conversation = await rows.conversation(owner);
-    const session = await db.insert("managed_sessions", {
-      conversation_id: conversation,
-      user_id: owner,
-      session_id: "checkpoint-daemon",
-      pid: 1,
-      started_at: now,
-      last_heartbeat: now,
-      agent_status: "idle",
+    const conversation = await rows.conversation(owner, {
+      agent_type: "codecast",
     });
-    const ids = [];
     for (let i = 0; i < firstRun + 3; i++)
-      ids.push(
-        await db.insert("pending_messages", {
-          conversation_id: conversation,
-          from_user_id: owner,
-          status: "failed",
-          created_at: now - 40 * 60_000 + i,
-          content: "Retry",
-          retry_count: 6,
-        }),
-      );
-    return { ids, session };
+      await db.insert("pending_messages", {
+        conversation_id: conversation,
+        from_user_id: owner,
+        status: "pending",
+        created_at: now - 40 * 60_000 + i,
+        content: "Waiting for a turn",
+        retry_count: 0,
+      });
+    return conversation;
   });
+  const wakes = async () =>
+    (await scheduledJobs(t, internal.assistant.entry.wake)).map(
+      (job) => job.args[0].conversation_id,
+    );
   try {
     await t.action(internal.pendingMessages.retryStuckMessages, {});
-    await t.run(async ({ db }) => {
-      expect(await db.get(ids[firstRun - 1])).toMatchObject({
-        status: "pending",
-      });
-      expect(await db.get(ids[firstRun])).toMatchObject({ status: "failed" });
-      expect(
-        await db.query("pending_message_sweep_state").first(),
-      ).toMatchObject({
-        cursor: { through: now, createdAt: now - 40 * 60_000 + firstRun - 1 },
-      });
+    expect(await wakes()).toEqual([conversation]);
+    expect(
+      await t.run(({ db }) => db.query("pending_message_sweep_state").first()),
+    ).toMatchObject({
+      cursor: { through: now, createdAt: now - 40 * 60_000 + firstRun - 1 },
     });
     jest.setSystemTime(now + 60_000);
-    await t.run(({ db }) => db.patch(session, { last_heartbeat: Date.now() }));
     await t.action(internal.pendingMessages.retryStuckMessages, {});
-    await t.run(async ({ db }) => {
-      const remaining = await db
-        .query("pending_messages")
-        .withIndex("by_status", (q) => q.eq("status", "failed"))
-        .take(1);
-      expect(remaining).toEqual([]);
-      expect(
-        await db.query("pending_message_sweep_state").first(),
-      ).toMatchObject({ cursor: null });
-    });
+    expect(await wakes()).toEqual([conversation, conversation]);
+    expect(
+      await t.run(({ db }) => db.query("pending_message_sweep_state").first()),
+    ).toMatchObject({ cursor: null });
   } finally {
     jest.setSystemTime(now);
-  }
-});
-
-test("a bounded apply reaches the ready session past multiple busy pages", async () => {
-  const flag = "BOUNDED_PENDING_MESSAGE_SESSIONS";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
-  const now = Date.now();
-  const t = serverTest({ documentsRead: 68 });
-  try {
-    const message = await t.run(async ({ db }) => {
-      const rows = fixtureRows(db, "pending-apply-pages");
-      const owner = await rows.user();
-      const conversation = await rows.conversation(owner);
-      for (let i = 0; i < 75; i++)
-        await db.insert("managed_sessions", {
-          conversation_id: conversation,
-          user_id: owner,
-          session_id: `managed-${i}`,
-          pid: i + 1,
-          started_at: now - 10 * 60_000,
-          last_heartbeat: now - 1000 + i,
-          agent_status: i === 74 ? "idle" : "working",
-        });
-      return db.insert("pending_messages", {
-        conversation_id: conversation,
-        from_user_id: owner,
-        status: "failed",
-        created_at: now - 40 * 60_000,
-        content: "Retry",
-        retry_count: 6,
-      });
-    });
-    const apply = internal.pendingMessages.applyStuckMessages;
-    await t.mutation(apply, {
-      ids: [message],
-      now,
-      deadRevivesRemaining: 1,
-      allowHostedWake: true,
-    });
-    expect(await t.run(({ db }) => db.get(message))).toMatchObject({
-      status: "failed",
-    });
-    expect(
-      (await scheduledJobs(t, internal.cronSweep.continuePending))[0]?.args[0]
-        .page,
-    ).toMatchObject({
-      runToken: 1,
-      sessionCursor: expect.any(String),
-    });
-    await t.finishAllScheduledFunctions(() => jest.runAllTimers());
-    expect(await t.run(({ db }) => db.get(message))).toMatchObject({
-      status: "pending",
-      retry_count: 0,
-    });
-  } finally {
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
-  }
-});
-
-test.each([true, false] as const)(
-  "a pending apply carries real liveness across stale pages (side heartbeat %s)",
-  async (beat) => {
-    const bounded = "BOUNDED_PENDING_MESSAGE_SESSIONS";
-    const priorBounded = process.env[bounded];
-    process.env[bounded] = "1";
-    const now = Date.now();
-    const t = serverTest({ documentsRead: 68 });
-    try {
-      const old = now - 40 * 60_000;
-      const message = await t.run(async ({ db }) => {
-        const rows = fixtureRows(db, "pending-apply-live-lease");
-        const owner = await rows.user();
-        const conversation = await rows.conversation(owner);
-        for (let i = 0; i < 68; i++) {
-          const id = await db.insert("managed_sessions", {
-            conversation_id: conversation,
-            user_id: owner,
-            session_id: `managed-lease-${i}`,
-            pid: i + 1,
-            started_at: old,
-            last_heartbeat: old,
-            liveness_lease: { end: old, expired: false },
-            agent_status: "working",
-          });
-          if (beat && i === 0)
-            await db.insert("session_heartbeats", {
-              managed_session_id: id,
-              user_id: owner,
-              heartbeat_at: now,
-            });
-        }
-        return db.insert("pending_messages", {
-          conversation_id: conversation,
-          from_user_id: owner,
-          status: "injected",
-          created_at: old,
-          paste_verified_at: old,
-          content: "Sent and waiting for its echo",
-          retry_count: 0,
-        });
-      });
-      const plan = await t.query(internal.pendingMessages.planStuckMessages, {
-        now,
-      });
-      expect(plan.groups[0]?.ids).toEqual([message]);
-      const apply = internal.pendingMessages.applyStuckMessages;
-      await t.mutation(apply, {
-        ids: [message],
-        now,
-        deadRevivesRemaining: 1,
-        allowHostedWake: true,
-      });
-      await t.finishAllScheduledFunctions(() => jest.runAllTimers());
-      expect(await t.run(({ db }) => db.get(message))).toMatchObject({
-        status: beat ? "injected" : "failed",
-      });
-    } finally {
-      if (priorBounded === undefined) delete process.env[bounded];
-      else process.env[bounded] = priorBounded;
-    }
-  },
-);
-
-test("paged applies share the run's revive budget and retain the deferred message", async () => {
-  const flag = "BOUNDED_PENDING_MESSAGE_SESSIONS";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
-  const t = serverTest({ documentsRead: 138 });
-  try {
-    const ids = await t.run(async ({ db }) => {
-      const fixture = fixtureRows(db, "pending-revive-budget");
-      const owner = await fixture.user();
-      const ids = [];
-      for (let group = 0; group < 4; group++) {
-        const conversation = await fixture.conversation(owner);
-        for (let i = 0; i < 65; i++)
-          await fixture.session(owner, {
-            conversation_id: conversation,
-            last_heartbeat: NOW - 60 * 60_000,
-            liveness_lease: { end: NOW - 60 * 60_000, expired: false },
-          });
-        ids.push(
-          await db.insert("pending_messages", {
-            conversation_id: conversation,
-            from_user_id: owner,
-            status: "failed",
-            created_at: NOW - 40 * 60_000 + group,
-            content: "retry",
-            retry_count: 6,
-          }),
-        );
-      }
-      return ids;
-    });
-    await t.action(internal.pendingMessages.retryStuckMessages, {});
-    await t.finishAllScheduledFunctions(() => jest.runAllTimers());
-    const messages = await t.run(async ({ db }) =>
-      Promise.all(ids.map((id) => db.get(id))),
-    );
-    expect(
-      messages.filter((row) => row?.dead_session_revived_at !== undefined),
-    ).toHaveLength(3);
-    const heldRows = await t.run(({ db }) =>
-      db.query("pending_message_sweep_retries").collect(),
-    );
-    expect(heldRows).toHaveLength(1);
-    const [held] = heldRows;
-    expect(held).toMatchObject({ reason: "dead_revive_limit" });
-    expect(
-      messages.find((message) => message?._id === held.message_id)?.status,
-    ).toBe("failed");
-  } finally {
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
-  }
-});
-
-test("a failed pending page is recorded and a superseded chain leaves retry work alone", async () => {
-  const flag = "BOUNDED_PENDING_MESSAGE_SESSIONS";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
-  const t = serverTest({});
-  try {
-    const message = await t.run(async ({ db }) => {
-      const fixture = fixtureRows(db, "pending-continuation-failure");
-      const owner = await fixture.user();
-      const conversation = await fixture.conversation(owner);
-      for (let i = 0; i < 35; i++)
-        await fixture.session(owner, {
-          conversation_id: conversation,
-          last_heartbeat: NOW - 60 * 60_000,
-        });
-      return db.insert("pending_messages", {
-        conversation_id: conversation,
-        from_user_id: owner,
-        status: "failed",
-        created_at: NOW - 40 * 60_000,
-        content: "retry",
-        retry_count: 6,
-      });
-    });
-    await t.mutation(internal.pendingMessages.applyStuckMessages, {
-      ids: [message],
-      now: NOW,
-      deadRevivesRemaining: 1,
-      allowHostedWake: true,
-    });
-    const [next] = await scheduledJobs(t, internal.cronSweep.continuePending);
-    const retry = () =>
-      t.run(({ db }) => db.query("pending_message_sweep_retries").first());
-    expect(await retry()).toMatchObject({ reason: "scan_pending" });
-    await t.action(internal.cronSweep.continuePending, {
-      page: { ...next.args[0].page, sessionCursor: "invalid JSON cursor" },
-    });
-    expect(await retry()).toMatchObject({ reason: "apply_failed" });
-    await t.mutation(internal.cronSweep.beginPending, {});
-    await t.action(internal.cronSweep.continuePending, next.args[0]);
-    expect(await retry()).toMatchObject({ reason: "apply_failed" });
-    expect(await t.run(({ db }) => db.get(message))).toMatchObject({
-      status: "failed",
-    });
-    jest.setSystemTime(NOW + 60_000);
-    await t.action(internal.pendingMessages.retryStuckMessages, {});
-    await t.finishAllScheduledFunctions(() => jest.runAllTimers());
-    expect(await retry()).toBeNull();
-    expect(await t.run(({ db }) => db.get(message))).toMatchObject({
-      status: "pending",
-    });
-  } finally {
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
   }
 });
 

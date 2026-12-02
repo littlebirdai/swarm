@@ -1,18 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import {
-  collectOldLegacyPendingMessages,
+  collectOldPendingMessages,
   isControlMessage,
+  isStaleHostedInput,
   markPendingDelivered,
-  planStuckMessageHeal,
-  resetConversationPendingMessages,
   cancelQueuedMessagesOnKill,
   continueKillCancellation,
 } from "./pendingMessages";
 import { makeFakeDb } from "./testDb";
 
-describe("collectOldLegacyPendingMessages", () => {
-  test("reads only by_status and excludes recent and fenced rows", async () => {
+describe("collectOldPendingMessages", () => {
+  test("reads only by_status and excludes recent rows and rows mid delivery", async () => {
     const cutoff = 1_000;
     const rowsByStatus: Record<string, any[]> = {
       pending: [
@@ -22,10 +21,10 @@ describe("collectOldLegacyPendingMessages", () => {
       injected: [{ _id: "old-injected", status: "injected", created_at: 200 }],
       failed: [
         {
-          _id: "fenced-failed",
-          status: "failed",
+          _id: "mid-delivery",
+          status: "pending",
           created_at: 300,
-          delivery_protocol_version: 2,
+          delivery_status: "delivery-started",
         },
       ],
       undeliverable: [],
@@ -63,7 +62,7 @@ describe("collectOldLegacyPendingMessages", () => {
       },
     };
 
-    const matches = await collectOldLegacyPendingMessages(ctx as any, cutoff);
+    const matches = await collectOldPendingMessages(ctx as any, cutoff);
 
     expect(matches.map((row) => row._id)).toEqual([
       "old-pending",
@@ -347,164 +346,28 @@ const createCollectCtx = (messages: Array<Record<string, any>>) => {
   return { ctx, patches };
 };
 
-// Regression: a message that never reached a dead session is left as injected/failed/
-// undeliverable. resumeSession/restartSession call this on reconnect so those stranded
-// messages get redelivered instead of staying stuck and forcing a manual resend.
-describe("resetConversationPendingMessages", () => {
-  test("re-pends stranded injected/failed/undeliverable messages, leaving pending/delivered alone", async () => {
-    const messages = [
-      {
-        _id: "m_injected",
-        status: "injected",
-        retry_count: 3,
-        delivered_at: 123,
-      },
-      { _id: "m_failed", status: "failed", retry_count: 5 },
-      { _id: "m_undeliverable", status: "undeliverable", retry_count: 12 },
-      { _id: "m_pending", status: "pending", retry_count: 0 },
-      {
-        _id: "m_delivered",
-        status: "delivered",
-        retry_count: 1,
-        delivered_at: 456,
-      },
-      { _id: "m_cancelled", status: "cancelled", retry_count: 1 },
-    ];
-    const { ctx, patches } = createCollectCtx(messages);
-
-    const count = await resetConversationPendingMessages(
-      ctx as any,
-      "c1" as any,
-    );
-    expect(count).toBe(3);
-
-    for (const id of ["m_injected", "m_failed", "m_undeliverable"]) {
-      const p = patches.find((x) => x.id === id);
-      expect(p?.patch.status).toBe("pending");
-      expect(p?.patch.retry_count).toBe(0);
-      expect("delivered_at" in (p?.patch ?? {})).toBe(true);
-      expect(p?.patch.delivered_at).toBeUndefined();
-    }
-    // Already-pending and terminal-delivered rows must not be touched.
-    expect(patches.find((x) => x.id === "m_pending")).toBeUndefined();
-    expect(patches.find((x) => x.id === "m_delivered")).toBeUndefined();
-    expect(patches.find((x) => x.id === "m_cancelled")).toBeUndefined();
-    // Conversation is re-flagged as having pending work so the inbox/daemon notice it.
-    expect(patches.find((x) => x.id === "c1")?.patch).toEqual({
-      has_pending_messages: true,
-    });
-  });
-
-  test("no-op when nothing is stranded (does not re-flag the conversation)", async () => {
-    const messages = [
-      { _id: "m_pending", status: "pending", retry_count: 0 },
-      { _id: "m_delivered", status: "delivered", retry_count: 1 },
-    ];
-    const { ctx, patches } = createCollectCtx(messages);
-
-    const count = await resetConversationPendingMessages(
-      ctx as any,
-      "c1" as any,
-    );
-    expect(count).toBe(0);
-    expect(patches).toHaveLength(0);
-  });
-});
-
-// The cron healer's decision logic. Core invariant under test: it never abandons a message
-// (undeliverable is non-terminal, and there is no age ceiling) and never consumes the
-// real-attempt budget for waiting time.
-describe("planStuckMessageHeal", () => {
+describe("isStaleHostedInput", () => {
   const now = 1_000_000_000_000;
-  const recent = (status: string, content = "hi", ageMs = 5 * 60_000) =>
-    planStuckMessageHeal({ status, content, created_at: now - ageMs }, now);
+  const stale = (status: string, content = "hi", ageMs = 5 * 60_000) =>
+    isStaleHostedInput({ status, content, created_at: now - ageMs }, now);
 
-  test("revives undeliverable — it is NOT a dead-end", () => {
-    expect(recent("undeliverable").kind).toBe("repend");
+  test("a pending row past the wake grace is stale", () => {
+    expect(stale("pending")).toBe(true);
   });
 
-  test("revives failed (transient sync failure)", () => {
-    expect(recent("failed").kind).toBe("repend");
+  test("a fresh pending row waits for the wake that queued it", () => {
+    expect(stale("pending", "hi", 30_000)).toBe(false);
   });
 
-  test("re-pends an injected message once the ack grace has elapsed (session likely died)", () => {
-    expect(recent("injected", "real text", 3 * 60_000).kind).toBe("repend");
+  test("a held or settled row is never stale", () => {
+    expect(stale("held")).toBe(false);
+    expect(stale("delivered")).toBe(false);
   });
 
-  test("a submitted message that never echoed fails visibly instead of being typed again", () => {
+  test("a poll keystroke answer is never stale", () => {
     expect(
-      planStuckMessageHeal(
-        {
-          status: "injected",
-          content: "continue",
-          created_at: now - 3 * 60_000,
-          paste_verified_at: now - 170_000,
-        },
-        now,
-      ).kind,
-    ).toBe("fail_unconfirmed");
-    // A send that waited in the queue is timed from its paste, not its creation.
-    expect(
-      planStuckMessageHeal(
-        {
-          status: "injected",
-          content: "continue",
-          created_at: now - 60 * 60_000,
-          paste_verified_at: now - 30_000,
-        },
-        now,
-      ).kind,
-    ).toBe("skip");
-    // Failed that way, only a person's retry moves it again.
-    expect(
-      planStuckMessageHeal(
-        {
-          status: "failed",
-          content: "continue",
-          created_at: now - 3 * 60_000,
-          delivery_disposition_reason: "unconfirmed",
-        },
-        now,
-      ).kind,
-    ).toBe("skip");
-  });
-
-  test("leaves a freshly-injected message alone so the JSONL ack can land", () => {
-    expect(recent("injected", "real text", 30_000).kind).toBe("skip");
-  });
-
-  test("acks a stale injected control message instead of re-injecting keystrokes", () => {
-    const control =
-      '{"__cc_poll":true,"keys":["2"],"display":"Commit everything together"}';
-    expect(recent("injected", control, 3 * 60_000).kind).toBe(
-      "deliver_control",
-    );
-  });
-
-  test("leaves a fresh pending message to the daemon's live subscription", () => {
-    // Within the in-flight grace the daemon owns delivery — the cron must not race it
-    // (and must never bump retry_count for waiting time, the original pending bug).
-    expect(recent("pending", "real text", 30_000).kind).toBe("skip");
-  });
-
-  test("revives an abandoned pending message — a dropped status-write left it with no backstop", () => {
-    // Past the grace, a still-pending row provably never landed (a handed-over message is
-    // "injected", and a submitted one fails as unconfirmed), so reviving it can't duplicate delivery.
-    expect(recent("pending", "real text", 3 * 60_000).kind).toBe("repend");
-  });
-
-  test("does NOT revive a pending poll-keystroke control message (re-pending could double-select)", () => {
-    const control =
-      '{"__cc_poll":true,"keys":["2"],"display":"Commit everything together"}';
-    expect(recent("pending", control, 3 * 60_000).kind).toBe("skip");
-  });
-
-  test("revives stranded messages regardless of age — a message must always reach delivery", () => {
-    const old = 9 * 60 * 60_000; // 9h, well past the former 1h heal window
-    expect(recent("undeliverable", "hi", old).kind).toBe("repend");
-    expect(recent("failed", "hi", old).kind).toBe("repend");
-    expect(recent("injected", "real text", old).kind).toBe("repend");
-    expect(recent("pending", "real text", old).kind).toBe("repend");
+      stale("pending", JSON.stringify({ __cc_poll: true, keys: ["1"] })),
+    ).toBe(false);
   });
 });
 

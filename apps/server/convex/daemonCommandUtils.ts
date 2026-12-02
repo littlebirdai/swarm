@@ -21,11 +21,7 @@ import {
   ACTIVE_AGENT_STATUSES,
   MID_TURN_AGENT_STATUSES,
 } from "@codecast/sessions/agentStatus";
-import {
-  enqueuePendingMessage,
-  releaseQueuedForUser,
-  resetConversationPendingMessages,
-} from "./pendingMessages";
+import { enqueuePendingMessage, releaseQueuedForUser } from "./pendingMessages";
 import { parkOnCloudHost } from "./cloudPlacement";
 
 /**
@@ -530,13 +526,6 @@ export async function resumeConversationSession(
     conversation,
   );
   if (fenced) return { deduplicated: true };
-
-  // Re-queue any stranded messages so the resume actually delivers them. A message that
-  // failed to reach a dead session sits as injected/failed/undeliverable; without this it
-  // stays stuck and the user has to manually resend. restartSession already does this — the
-  // missing call here was the asymmetry that left "Force resume" doing nothing visible.
-  // Runs on the dedup path too: the queued resume still needs its messages back.
-  await resetConversationPendingMessages(ctx, conversationId);
   return deduplicated ? { deduplicated: true } : { command_id: command_id! };
 }
 
