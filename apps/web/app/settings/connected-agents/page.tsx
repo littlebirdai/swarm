@@ -26,6 +26,7 @@ import {
 } from "../../../components/settings/ui";
 import { SwitchReview } from "../../../components/consequential/ConsequentialSwitch";
 import { castTokenRevokeLedger } from "../../../components/consequential/ledgers";
+import { McpBrokerSection } from "../../../components/settings/McpBrokerSection";
 
 /** The address agents connect to: this origin when it is a web origin (codecast.sh in prod), else codecast.sh. */
 function mcpAddress(): string {
@@ -186,6 +187,7 @@ export default function ConnectedAgentsPage() {
           </ul>
         )}
       </SettingsSection>
+      <McpBrokerSection />
       {revoking && (
         <SwitchReview
           ledger={castTokenRevokeLedger({

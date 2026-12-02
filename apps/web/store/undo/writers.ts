@@ -407,6 +407,10 @@ export const LOCAL_ONLY_UNDO_KEYS: Record<string, string> = {
     "toggleBookmark's spec carries an inverse (the same toggle), which reaches the server as the toggle itself.",
   mcpConnections:
     "Written only by disconnectAgent, which revokes an outside agent's access (a delete); never undoable.",
+  mcpBrokerConnections:
+    "Written only by configureMcpBrokerConnection, a create, and setMcpBrokerConnectionState, which grants or ends an external server's access; never undoable.",
+  mcpBrokerApprovals:
+    "Written only by decideMcpBrokerCall, an answer the broker acts on at once; never undoable.",
   permissionRules:
     "Written only by addPermissionRule, a create, and removePermissionRule, a delete; never undoable.",
   sessionGoals:

@@ -533,6 +533,15 @@ export const NEVER_UNDO_POLICY: UndoPolicy = {
   cancelMeetingBot: never(
     "machine control: the bot leaves the meeting at once; sending a new bot is the way back",
   ),
+  decideMcpBrokerCall: never(
+    "machine control: the broker forwards or refuses the call at once",
+  ),
+  setMcpBrokerConnectionState: never(
+    "sharing: it grants or ends an external server's access for agents",
+  ),
+  configureMcpBrokerConnection: never(
+    "sharing: it adds an external server agents reach through the broker; revoking it is the way back",
+  ),
   disconnectAgent: never(
     "sharing: it ends an outside agent's access; connecting it again from the agent is the way back",
   ),

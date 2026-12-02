@@ -226,6 +226,8 @@ export const DATA_SCOPE = {
   callList: "viewer",
   meetingBots: "viewer",
   mcpConnections: "viewer",
+  mcpBrokerConnections: "viewer",
+  mcpBrokerApprovals: "viewer",
   meetingCalendarEvents: "viewer",
   meetingBotSettings: "viewer",
   callDetails: "entity",
