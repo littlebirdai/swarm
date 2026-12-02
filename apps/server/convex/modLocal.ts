@@ -7,6 +7,7 @@ import type { Id } from "./_generated/dataModel";
 import { applyGrantEvent, machineFacts } from "./extGrants";
 import { grantRowFor } from "./lib/extGrantRows";
 import {
+  failOpenLocalCalls,
   localGrantOf,
   localGrantRefusal,
   localGrantWorkspace,
@@ -436,16 +437,28 @@ export const cliSetLocalGrant = mutation({
     const state = row?.state ?? "uninstalled";
     if (args.action !== "grant") {
       const type = args.action;
-      return await applyGrantEvent(
+      const result = await applyGrantEvent(
         ctx,
         userId,
         workspace,
         mod.name,
         (actor, now) => ({ type, actor, now }),
       );
+      await failOpenLocalCalls(
+        ctx,
+        workspace,
+        mod.name,
+        localGrantRefusal(await localGrantOf(ctx, mod)) ??
+          "the extension grant changed",
+      );
+      return result;
     }
     const capabilities = args.capabilities ?? [];
-    const machine = await machineFacts(ctx, userId, args.machine_id);
+    const machine = await machineFacts(
+      ctx,
+      userId,
+      args.machine_id ?? row?.machine_id,
+    );
     if (state === "uninstalled" || state === "revoked")
       await applyGrantEvent(ctx, userId, workspace, mod.name, (actor, now) => ({
         type: "request_install",

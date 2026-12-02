@@ -387,6 +387,7 @@ export const byIds = query({
 });
 
 const SNAPSHOT_LIMIT = 100;
+const SNAPSHOT_SCAN = SNAPSHOT_LIMIT * 4;
 
 function snapshotScopeKey(workspace: string): string | null {
   const ws = parseWorkspaceKey(workspace);
@@ -403,7 +404,7 @@ function validSnapshotCursor(
     typeof c === "number" &&
     Number.isFinite(c) &&
     Array.isArray(s) &&
-    s.length <= SNAPSHOT_LIMIT &&
+    s.length <= SNAPSHOT_SCAN &&
     s.every((id) => typeof id === "string" && id.length <= 64)
   );
 }
@@ -451,7 +452,7 @@ export const scopeSnapshot = query({
         cursor.s.includes(row._id)
       )
         continue;
-      if (rows.length >= limit || scanned >= limit * 4)
+      if (rows.length >= limit || scanned >= SNAPSHOT_SCAN)
         return {
           rows,
           next,

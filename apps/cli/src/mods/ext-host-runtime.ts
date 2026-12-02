@@ -4,16 +4,17 @@ import {
   type HostCodecastCall,
   type HostGrant,
 } from "@codecast/ext-host";
-import { checkExtCapability } from "@codecast/mods/ext-grants";
 import { resolveCastInvocation } from "../castInvocation.js";
+import {
+  grantAllows,
+  hostGrantOf,
+  objectCreateBody,
+  objectUpdateBody,
+  runCommand,
+  type LocalGrant,
+} from "./ext-host-calls.js";
 import { localDeviceName, localHash } from "./local-identity.js";
-
-export type LocalGrant = {
-  state: string;
-  capabilities: string[];
-  machine_id?: string;
-  granted_by_machine_owner?: boolean;
-};
+import { createModLifecycle } from "./mod-lifecycle.js";
 
 type LocalMod = {
   id: string;
@@ -49,91 +50,6 @@ const CALL_POLL_MS = 10_000;
 const TICK_MS = 1_000;
 const LOG_FLUSH_MS = 3_000;
 const CALL_TIMEOUT_MS = 5 * 60_000;
-const RUN_OUTPUT_LIMIT = 1024 * 1024;
-const RUN_ENV_KEYS = [
-  "PATH",
-  "HOME",
-  "USER",
-  "SHELL",
-  "LANG",
-  "TMPDIR",
-  "CODECAST_DIR",
-];
-
-export function hostGrantOf(grant: LocalGrant): HostGrant {
-  return {
-    capabilities: [...grant.capabilities],
-    grantedByMachineOwner: grant.granted_by_machine_owner === true,
-    machineId: grant.machine_id ?? "",
-  };
-}
-
-export function grantAllows(
-  grant: HostGrant,
-  extensionId: string,
-  capability: string,
-  machineId: string,
-): { allowed: true } | { allowed: false; message: string } {
-  const decision = checkExtCapability(
-    {
-      phase: "granted",
-      capabilities: [...grant.capabilities],
-      workspace: "",
-      extensionId,
-      machineId: grant.machineId || undefined,
-    },
-    capability,
-    { machineId },
-  );
-  return decision.allowed
-    ? { allowed: true }
-    : { allowed: false, message: decision.message };
-}
-
-function runEnv(): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const key of RUN_ENV_KEYS) {
-    const value = process.env[key];
-    if (value !== undefined) env[key] = value;
-  }
-  return env;
-}
-
-async function runCommand(
-  argv: string[],
-  opts: { cwd?: unknown; timeoutMs?: unknown },
-  signal: AbortSignal,
-): Promise<{ code: number; stdout: string; stderr: string }> {
-  const proc = Bun.spawn(argv, {
-    cwd: typeof opts.cwd === "string" ? opts.cwd : undefined,
-    env: runEnv(),
-    stdout: "pipe",
-    stderr: "pipe",
-    stdin: "ignore",
-  });
-  const kill = () => proc.kill();
-  signal.addEventListener("abort", kill, { once: true });
-  const timer =
-    typeof opts.timeoutMs === "number" && opts.timeoutMs > 0
-      ? setTimeout(kill, opts.timeoutMs)
-      : null;
-  try {
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
-    return {
-      code,
-      stdout: stdout.slice(0, RUN_OUTPUT_LIMIT),
-      stderr: stderr.slice(0, RUN_OUTPUT_LIMIT),
-    };
-  } finally {
-    if (timer) clearTimeout(timer);
-    signal.removeEventListener("abort", kill);
-  }
-}
-
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -221,13 +137,15 @@ export function startLocalMods(deps: ExtHostRuntimeDeps): {
           device_name: device,
         });
         return null;
-      case "objects.create":
-        need(`write:${String(args.prefix)}`);
-        return post("/cli/objects/create", args);
+      case "objects.create": {
+        const body = objectCreateBody(args);
+        need(`write:${body.prefix}`);
+        return post("/cli/objects/create", body);
+      }
       case "objects.update": {
-        const shortId = String(args.short_id);
-        need(`write:${shortId.replace(/-\d+$/, "")}`);
-        await post("/cli/objects/update", args);
+        const update = objectUpdateBody(args);
+        need(`write:${update.prefix}`);
+        await post("/cli/objects/update", update.body);
         return null;
       }
       case "cast": {
@@ -257,32 +175,40 @@ export function startLocalMods(deps: ExtHostRuntimeDeps): {
     },
   });
 
-  const stopOne = (name: string, reason: string) => {
-    if (!running.has(name)) return;
+  const lifecycle = createModLifecycle(host);
+
+  const stopOne = (name: string, reason: string): Promise<void> => {
+    if (!running.has(name)) return Promise.resolve();
     running.delete(name);
-    host.uninstall(name).catch(() => {});
     deps.log(`[MODS] stopped ${name}: ${reason}`);
+    return lifecycle.stop(name);
   };
 
   const fail = (name: string, err: unknown, what: string) => {
     const text = errorText(err);
     queueLog(name, "error", `[local] ${what} on ${device}: ${text}`);
     report(name, "failed", text);
-    stopOne(name, what);
+    void stopOne(name, what);
   };
 
   const startOne = async (mod: LocalMod, key: string, grant: HostGrant) => {
     const entry: Running = { key, grant, ready: false, hooks: [] };
     running.set(mod.name, entry);
     try {
-      await host.install({ id: mod.name, source: mod.local_code, grant });
-      const started = await host.start(mod.name);
-      const answer = (await host.invoke(mod.name, "init", {
+      const started = await lifecycle.start({
         name: mod.name,
-        manifest: mod.manifest ?? null,
-        deviceName: device,
-      })) as { hooks?: { event?: unknown }[] } | undefined;
-      if (running.get(mod.name) !== entry) return;
+        source: mod.local_code,
+        grant,
+        init: {
+          name: mod.name,
+          manifest: mod.manifest ?? null,
+          deviceName: device,
+        },
+      });
+      if (!started || running.get(mod.name) !== entry) return;
+      const answer = started.answer as
+        | { hooks?: { event?: unknown }[] }
+        | undefined;
       entry.pid = started.pid;
       entry.hooks = (answer?.hooks ?? []).map((h) => String(h?.event));
       entry.ready = true;
@@ -327,7 +253,7 @@ export function startLocalMods(deps: ExtHostRuntimeDeps): {
       for (const [name, r] of running) {
         const next = want.get(name);
         if (!next) {
-          stopOne(
+          void stopOne(
             name,
             offHere.has(name)
               ? "turned off on this machine"
@@ -336,7 +262,7 @@ export function startLocalMods(deps: ExtHostRuntimeDeps): {
                 : "turned off",
           );
           if (!ungranted.has(name)) report(name, "off");
-        } else if (next.key !== r.key) stopOne(name, "a new version");
+        } else if (next.key !== r.key) void stopOne(name, "a new version");
       }
       for (const name of offHere) report(name, "off");
       for (const [name, state] of ungranted)
@@ -491,8 +417,12 @@ export function startLocalMods(deps: ExtHostRuntimeDeps): {
       clearInterval(callTimer);
       clearInterval(tickTimer);
       clearInterval(logTimer);
-      for (const name of [...running.keys()])
-        stopOne(name, "the daemon is stopping");
+      await Promise.all(
+        [...running.keys()].map((name) =>
+          stopOne(name, "the daemon is stopping"),
+        ),
+      );
+      await lifecycle.settled();
       flushLogs();
       await host.close();
     },

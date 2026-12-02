@@ -3,6 +3,7 @@ import { mutation, query } from "./functions";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
 import { ownMod, reachesMod, tokenUser } from "./modLocal";
+import { localGrantOf, localGrantRefusal } from "./lib/local-mod-grant";
 
 /**
  * Calls from a mod's UI into its local half ($.local.call), as a queue: the
@@ -30,6 +31,8 @@ export async function enqueueCall(
       "a local call reaches only your own mods and your team's shared ones",
     );
   if (!mod.local_code) throw new Error(`${mod.name} has no local half`);
+  const refusal = localGrantRefusal(await localGrantOf(ctx, mod));
+  if (refusal) throw new Error(`${mod.name}: ${refusal}`);
   const now = Date.now();
   const id = await ctx.db.insert("mod_calls", {
     mod_id: mod._id,

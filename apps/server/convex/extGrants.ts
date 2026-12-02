@@ -10,6 +10,7 @@ import {
 } from "@codecast/mods/ext-grants";
 import { validateExtCollections } from "@codecast/mods/ext-collections";
 import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
+import { failOpenLocalCalls } from "./lib/local-mod-grant";
 import type { Doc, Id } from "./_generated/dataModel";
 
 const EXTENSION_ID_RE = /^[a-z0-9][a-z0-9._-]{0,79}$/;
@@ -271,13 +272,20 @@ function simpleMove(type: "suspend" | "revoke" | "uninstall") {
     args: target,
     handler: async (ctx, args) => {
       const userId = await requireUser(ctx);
-      return applyGrantEvent(
+      const result = await applyGrantEvent(
         ctx,
         userId,
         args.workspace,
         args.extension_id,
         (actor, now) => ({ type, actor, now }),
       );
+      await failOpenLocalCalls(
+        ctx,
+        args.workspace,
+        args.extension_id,
+        `the extension grant is ${result.state}`,
+      );
+      return result;
     },
   });
 }

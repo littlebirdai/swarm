@@ -141,6 +141,31 @@ describe("the bounded scope snapshot", () => {
   });
 });
 
+test("a cursor that carries more tied rows than one page still reads its next page, and an oversized cursor is refused", async () => {
+  const { t, target, owner, teammate } = await seed();
+  const row = await asUser(t, owner).mutation(api.extRows.createRow, {
+    ...target,
+    collection: "cards",
+    title: "Later",
+    fields: {},
+  });
+  const created = await t.run(async (ctx) => ctx.db.get(row.id));
+  const tied = (n: number) =>
+    Array.from({ length: n }, (_, i) => `tied${String(i).padStart(4, "0")}`);
+  const page: any = await asUser(t, teammate).query(api.extRows.scopeSnapshot, {
+    workspace: target.workspace,
+    after: { c: created!._creationTime - 1, s: tied(150) },
+  });
+  expect(page.denied).toBeUndefined();
+  expect(page.rows.map((r: any) => String(r._id))).toEqual([String(row.id)]);
+  expect(
+    await asUser(t, teammate).query(api.extRows.scopeSnapshot, {
+      workspace: target.workspace,
+      after: { c: created!._creationTime - 1, s: tied(401) },
+    }),
+  ).toEqual({ rows: [], next: null, done: true, denied: true });
+});
+
 describe("revoking a grant blocks the extension at once", () => {
   test("a revoked or suspended grant fails the local half's pending calls, refuses its publishes, and refuses row writes", async () => {
     const { t, target, owner } = await seed();
@@ -216,11 +241,20 @@ describe("revoking a grant blocks the extension at once", () => {
       expect((await grant(action)).state).toBe(
         action === "suspend" ? "suspended" : "revoked",
       );
-      expect((await claim()).calls).toEqual([]);
       expect(await t.run(async (ctx) => ctx.db.get(call))).toMatchObject({
         status: "failed",
         error: `the extension grant is ${action === "suspend" ? "suspended" : "revoked"}`,
       });
+      expect((await claim()).calls).toEqual([]);
+      await expect(
+        asUser(t, owner).mutation(api.modCalls.webCall, {
+          mod_id: mod,
+          method: "refs",
+          args: null,
+        }),
+      ).rejects.toThrow(
+        `the extension grant is ${action === "suspend" ? "suspended" : "revoked"}`,
+      );
       expect(await publish()).toEqual({
         error: `the extension grant is ${action === "suspend" ? "suspended" : "revoked"}`,
       });
@@ -235,5 +269,66 @@ describe("revoking a grant blocks the extension at once", () => {
         fields: {},
       }),
     ).rejects.toThrow("Missing capability: write:ext.cards");
+  });
+});
+
+test("re-granting a suspended grant keeps its bound machine, so a machine-owner grant can be narrowed", async () => {
+  const { t, owner } = await seed();
+  const token = "a".repeat(64);
+  await t.run(async (ctx) => {
+    await ctx.db.insert("api_tokens", {
+      user_id: owner,
+      token_hash: await hashToken(token),
+      name: "cli",
+      created_at: 1,
+      last_used_at: 1,
+    } as any);
+    await fixtureRows(ctx.db, "ext-rows-machine").device(owner, {
+      device_id: "dev-1",
+    });
+    await ctx.db.insert("mods", {
+      user_id: owner,
+      name: "local.tools",
+      manifest: {},
+      code: "",
+      local_code: "x",
+      local_hash: "h",
+      rev: 1,
+      version: 0,
+      enabled: true,
+      created_at: 1,
+      updated_at: 1,
+    } as any);
+  });
+  const grant = (args: Record<string, unknown>) =>
+    t.mutation(api.modLocal.cliSetLocalGrant, {
+      api_token: token,
+      name: "local.tools",
+      ...args,
+    } as any);
+  expect(
+    await grant({
+      action: "grant",
+      capabilities: ["host.unrestricted"],
+      machine_id: "dev-1",
+    }),
+  ).toMatchObject({ state: "granted" });
+  expect(await grant({ action: "suspend" })).toMatchObject({
+    state: "suspended",
+  });
+  expect(
+    await grant({ action: "grant", capabilities: ["host.exec:sh"] }),
+  ).toMatchObject({ state: "granted", capabilities: ["host.exec:sh"] });
+  const row = await t.run(async (ctx) =>
+    ctx.db
+      .query("ext_grants")
+      .withIndex("by_workspace_extension", (q) =>
+        q.eq("workspace", `user:${owner}`).eq("extension_id", "local.tools"),
+      )
+      .unique(),
+  );
+  expect(row).toMatchObject({
+    machine_id: "dev-1",
+    granted_by_machine_owner: true,
   });
 });

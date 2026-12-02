@@ -34,3 +34,40 @@ export function localGrantRefusal(grant: LocalModGrant | null): string | null {
   if (grant?.state === "granted") return null;
   return `the extension grant is ${grant?.state ?? "missing"}`;
 }
+
+const OPEN_CALLS_SCANNED = 120;
+
+export async function failOpenLocalCalls(
+  ctx: Ctx,
+  workspace: string,
+  extensionId: string,
+  reason: string,
+): Promise<number> {
+  if (!workspace.startsWith("user:")) return 0;
+  const userId = ctx.db.normalizeId("users", workspace.slice(5));
+  if (!userId) return 0;
+  const mod = await ctx.db
+    .query("mods")
+    .withIndex("by_user_name", (q: any) =>
+      q.eq("user_id", userId).eq("name", extensionId),
+    )
+    .first();
+  if (!mod) return 0;
+  const calls = await ctx.db
+    .query("mod_calls")
+    .withIndex("by_mod_created", (q: any) => q.eq("mod_id", mod._id))
+    .order("desc")
+    .take(OPEN_CALLS_SCANNED);
+  const now = Date.now();
+  let failed = 0;
+  for (const call of calls) {
+    if (call.status !== "pending" && call.status !== "running") continue;
+    await ctx.db.patch(call._id, {
+      status: "failed",
+      error: reason,
+      updated_at: now,
+    });
+    failed++;
+  }
+  return failed;
+}

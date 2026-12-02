@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { buildMod } from "./build.js";
-import { startLocalMods, type LocalGrant } from "./ext-host-runtime.js";
+import type { LocalGrant } from "./ext-host-calls.js";
+import { startLocalMods } from "./ext-host-runtime.js";
 import { localDeviceName } from "./local-identity.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mods-ext-host-"));

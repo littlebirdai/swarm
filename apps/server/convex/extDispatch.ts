@@ -25,20 +25,26 @@ type Authorized =
       mod: {
         _id: Id<"mods">;
         name: string;
-        team_id?: Id<"teams">;
         manifest: ModManifest;
       };
+      scope: DispatchScope;
     }
   | { ok: false; error: string };
 
-export function dispatchWorkspace(mod: {
+type DispatchMod = {
   user_id: Id<"users">;
   team_id?: Id<"teams">;
   shared?: boolean;
-}): string {
+};
+
+export type DispatchScope =
+  | { key: string; workspace: "team"; team_id: Id<"teams"> }
+  | { key: string; workspace: "personal" };
+
+export function dispatchScope(mod: DispatchMod): DispatchScope {
   return mod.shared && mod.team_id
-    ? `team:${mod.team_id}`
-    : `user:${mod.user_id}`;
+    ? { key: `team:${mod.team_id}`, workspace: "team", team_id: mod.team_id }
+    : { key: `user:${mod.user_id}`, workspace: "personal" };
 }
 
 export const authorize = internalQuery({
@@ -51,7 +57,8 @@ export const authorize = internalQuery({
     const mod = await ctx.db.get(args.mod_id);
     if (!mod || !(await reachesMod(ctx, args.user_id, mod)))
       return { ok: false, error: "this mod is not one you run" };
-    const workspace = dispatchWorkspace(mod);
+    const scope = dispatchScope(mod);
+    const workspace = scope.key;
     const held = await heldKeysFor(ctx, args.user_id);
     const grant = grantStateOf(
       await grantRowFor(ctx, workspace, mod.name),
@@ -71,9 +78,9 @@ export const authorize = internalQuery({
       mod: {
         _id: mod._id,
         name: mod.name,
-        team_id: mod.team_id,
         manifest: mod.manifest as ModManifest,
       },
+      scope,
     };
   },
 });
@@ -117,7 +124,6 @@ export const call = action({
     mod_id: v.id("mods"),
     method: v.union(v.literal("connector.read"), v.literal("http.fetch")),
     args_json: v.string(),
-    team_id: v.optional(v.id("teams")),
   },
   handler: async (ctx, args): Promise<Answer> => {
     const userId = await getAuthUserId(ctx);
@@ -154,8 +160,10 @@ export const call = action({
         "read",
         {
           user_id: userId,
-          team_id: mod.team_id ?? args.team_id,
-          workspace: mod.team_id || args.team_id ? "team" : undefined,
+          workspace: authorized.scope.workspace,
+          ...(authorized.scope.workspace === "team"
+            ? { team_id: authorized.scope.team_id }
+            : {}),
           source: String(source),
           name: String(reader),
           args_json: readerArgs ? JSON.stringify(readerArgs) : undefined,
