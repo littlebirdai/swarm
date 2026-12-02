@@ -378,6 +378,7 @@ function createReplaySession(
       const edge = value && !authorized;
       authorized = value;
       if (edge && wake) wakeEdge();
+      return edge;
     },
     ready() {
       if (!canPersist()) return Promise.resolve();
@@ -410,6 +411,7 @@ async function acceptHead(
   head: ScopeHead,
   v: number,
   inline?: InlineScopeRange,
+  startSeq?: number,
 ) {
   if (!session.current()) return;
   session.replica.transition(head.scope_key, {
@@ -426,7 +428,8 @@ async function acceptHead(
     session.replica.entry(head.scope_key).state === "refilling"
   )
     tallyApply(0, 0, 1);
-  if (inline) session.replay.offer(head.scope_key, inline);
+  if (inline && startSeq !== undefined)
+    session.replay.offer(head.scope_key, inline, startSeq);
   await session.replay.drain(head.scope_key);
 }
 
@@ -468,23 +471,34 @@ export async function catchUp(
         teamId: teamOfScope(scope),
       });
     const from = scopes.map((scope) => session.replica.cursor(scope));
+    const startSeq = session.replica.freshness.sequence();
     const reply = await withReplayTimeout(account, (signal) =>
       queryReplay(convex, api.syncLog.getHeads, { scopes, from }, signal),
     );
     if (!session.current()) return;
     const { authState, heads } = readScopeHeads(scopes, reply);
     const inline = readInlineRanges(scopes, reply);
-    session.authorize(authState === "authenticated");
-    if (authState !== "authenticated") continue;
+    if (authState !== "authenticated") {
+      session.authorize(false);
+      continue;
+    }
+    const authEdge = session.authorize(true, false);
     const missing = new Set(scopes);
     for (const head of heads) missing.delete(head.scope_key);
     for (const scope of missing)
       await session.replica.remove(scope, "MISSING_IN_SWEEP");
     await Promise.all(
       heads.map((head) =>
-        acceptHead(session, head, reply.v, inline.get(head.scope_key)),
+        acceptHead(
+          session,
+          head,
+          reply.v,
+          inline.get(head.scope_key),
+          startSeq,
+        ),
       ),
     );
+    if (authEdge) session.wakeEdge();
   }
 }
 

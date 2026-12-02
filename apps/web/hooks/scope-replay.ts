@@ -91,7 +91,10 @@ export function createScopeReplay(
   >();
   const pages = new Map<string, AttemptRows>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  const offered = new Map<string, InlineScopeRange>();
+  const offered = new Map<
+    string,
+    { range: InlineScopeRange; startSeq: number }
+  >();
 
   function attemptRows(scope: string, id: string): AttemptRows {
     const existing = pages.get(scope);
@@ -313,29 +316,32 @@ export function createScopeReplay(
       return;
     }
     buffered.delete(scope);
-    const requestStartSeq = ports.freshness.sequence();
     const identity = { scope_key: scope, attempt, v: entry.v };
     const inline = offered.get(scope);
     offered.delete(scope);
+    const useInline =
+      request.kind === "range" && inline?.range.from === request.from;
+    const requestStartSeq = useInline
+      ? inline.startSeq
+      : ports.freshness.sequence();
     if (request.kind === "range") {
-      const reply: AuthorizedRange | { status: "unauthenticated" } =
-        inline?.from === request.from
-          ? {
-              actions: inline.actions,
-              nextFrom: inline.nextFrom,
-              hasMore: false,
-            }
-          : ((await queryReplay(
-              convex,
-              api.syncLog.getRange,
-              {
-                scope_key: scope,
-                from: request.from,
-                limit: 500,
-                cargo: true,
-              },
-              active,
-            )) as AuthorizedRange | { status: "unauthenticated" });
+      const reply: AuthorizedRange | { status: "unauthenticated" } = useInline
+        ? {
+            actions: inline.range.actions,
+            nextFrom: inline.range.nextFrom,
+            hasMore: false,
+          }
+        : ((await queryReplay(
+            convex,
+            api.syncLog.getRange,
+            {
+              scope_key: scope,
+              from: request.from,
+              limit: 500,
+              cargo: true,
+            },
+            active,
+          )) as AuthorizedRange | { status: "unauthenticated" });
       if (!current(scope, attempt, request, active)) return;
       if ("status" in reply && reply.status === "unauthenticated")
         throw new ScopeUnauthenticated();
@@ -521,6 +527,7 @@ export function createScopeReplay(
     if (!entry?.attempt || !entry.request || entry.tombstoned) {
       pages.delete(scope);
       buffered.delete(scope);
+      offered.delete(scope);
       return;
     }
     if (entry.authWait) {
@@ -589,8 +596,8 @@ export function createScopeReplay(
     while (running.has(scope)) await running.get(scope)?.done;
   }
 
-  function offer(scope: string, range: InlineScopeRange) {
-    offered.set(scope, range);
+  function offer(scope: string, range: InlineScopeRange, startSeq: number) {
+    offered.set(scope, { range, startSeq });
   }
 
   return { wake, drain, offer };

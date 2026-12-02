@@ -43,18 +43,25 @@ export const getHeads = query({
     if (!from || from.length !== scopes.length)
       return { a: 1 as const, v: SNAPSHOT_PROTOCOL, h };
     const viewer = { userId: String(userId), heldKeys };
+    const inlineReads = new Map<string, ReturnType<typeof readInlineRange>>();
     const e = await Promise.all(
       scopes.map(async (scope, i): Promise<InlineRange | null> => {
         const cursor = from[i];
         const head = h[i];
         if (scope === null || cursor === null || !head) return null;
-        return readInlineRange(
-          ctx.db,
-          scope,
-          cursor,
-          { position: head[0], floor: head[1] },
-          viewer,
-        );
+        const key = `${scope}\0${cursor}`;
+        let read = inlineReads.get(key);
+        if (!read) {
+          read = readInlineRange(
+            ctx.db,
+            scope,
+            cursor,
+            { position: head[0], floor: head[1] },
+            viewer,
+          );
+          inlineReads.set(key, read);
+        }
+        return read;
       }),
     );
     return { a: 1 as const, v: SNAPSHOT_PROTOCOL, h, e };
