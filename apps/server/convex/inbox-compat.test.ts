@@ -242,6 +242,7 @@ describe("un-flagged listInboxSessions payload — golden shape", () => {
       "is_unresponsive",
       "is_workflow_primary",
       "is_workflow_sub",
+      "joins_changed_at",
       "last_comment_at",
       "last_comment_author",
       "last_comment_author_id",

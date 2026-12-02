@@ -30,6 +30,13 @@ import {
   touchesProjectCount,
 } from "./lib/projectTaskCounts";
 import { withdrawDeletedConversation } from "./lib/changesDirty";
+import {
+  joinSourceTable,
+  onlyJoinStamp,
+  refreshJoinDependents,
+  touchesJoin,
+  untrackedJoinSource,
+} from "./lib/inbox-join.writes";
 import { agentTypeChangeRefusal } from "@codecast/agent-clients/agentClients";
 
 // One memoized POST-WRITE document read per tracked write. The sync log reads
@@ -197,6 +204,7 @@ export function makeChangeTrackedDb(
   // lacks it is returned untouched, so the interceptor never changes a mock's
   // behaviour. In production ctx.db always has normalizeId, so this always wraps.
   if (typeof rawDb.normalizeId !== "function") return rawDb;
+  const joinTouches = new Set<string>();
   const writer = {
     get: (...args: any[]) => rawDb.get(...args),
     query: (...args: any[]) => rawDb.query(...args),
@@ -286,6 +294,16 @@ export function makeChangeTrackedDb(
             null,
             extra,
           );
+          if (table === "conversations")
+            await refreshJoinDependents(
+              rawDb,
+              writer.patch,
+              "conversations",
+              id,
+              null,
+              full,
+              joinTouches,
+            );
         }
       } else if (table === "team_memberships" && doc?.user_id && doc?.team_id) {
         await emitScopeAction(
@@ -342,6 +360,19 @@ export function makeChangeTrackedDb(
       const table = trackedTableOf(rawDb, id);
       const link = table && firstLinkedConversationStamp(table, fields);
       if (link) fields = { ...fields, ...link };
+      const joinTable = table
+        ? joinSourceTable(table)
+        : untrackedJoinSource(rawDb, id);
+      const joinsTouched =
+        !!joinTable &&
+        !syncLogDisabled() &&
+        !onlyJoinStamp(fields) &&
+        touchesJoin(joinTable, fields);
+      const joinBefore =
+        joinsTouched && joinTable !== "conversations"
+          ? await rawDb.get(id)
+          : null;
+      const postDoc = postWriteDoc(rawDb, id);
       // A patch that touches scope fields can MOVE the entity between scopes; the
       // departed scope needs a revocation action, which requires the pre-write doc.
       const updatesHome =
@@ -388,7 +419,7 @@ export function makeChangeTrackedDb(
           let extra = syncExtra(
             rawDb,
             table,
-            postWriteDoc(rawDb, id),
+            postDoc,
             buildCargo(table, fields, { full: false }),
           );
           const stamp = await extra.access!();
@@ -430,6 +461,18 @@ export function makeChangeTrackedDb(
           }
         }
       }
+      if (joinTable && joinsTouched)
+        await refreshJoinDependents(
+          rawDb,
+          writer.patch,
+          joinTable,
+          id,
+          joinBefore,
+          joinTable === "conversations"
+            ? await postDoc()
+            : patchedDoc(joinBefore, fields),
+          joinTouches,
+        );
       return res;
     },
 
@@ -507,6 +550,17 @@ export function makeChangeTrackedDb(
             preScope,
             extra,
           );
+          const joinTable = joinSourceTable(table);
+          if (joinTable)
+            await refreshJoinDependents(
+              rawDb,
+              writer.patch,
+              joinTable,
+              id,
+              preDoc,
+              full,
+              joinTouches,
+            );
         }
       }
       return res;
@@ -572,6 +626,17 @@ export function makeChangeTrackedDb(
             "delete",
             syncScope,
           );
+        const joinTable = joinSourceTable(table);
+        if (joinTable && !syncLogDisabled())
+          await refreshJoinDependents(
+            rawDb,
+            writer.patch,
+            joinTable,
+            id,
+            preDoc,
+            null,
+            joinTouches,
+          );
       } else if (membershipDoc?.user_id && membershipDoc?.team_id) {
         await emitScopeAction(
           rawDb,
@@ -607,6 +672,16 @@ export function makeChangeTrackedDb(
     },
   };
   return writer;
+}
+
+function patchedDoc(before: any, fields: Record<string, unknown>) {
+  if (!before) return null;
+  const after = { ...before };
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) delete after[key];
+    else after[key] = value;
+  }
+  return after;
 }
 
 async function withdrawScopeCargo(

@@ -267,6 +267,7 @@ for (const report of [
     if (existing) expect(id).toBe(host);
     expect(writes).toEqual([
       `workflow_runs ${report.run}`,
+      conversationWrite(id, "patch", {}),
       ...(report.event
         ? [
             `messages ${report.event}`,
