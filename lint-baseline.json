@@ -28882,7 +28882,7 @@
     "swarm/no-comments": 7
   },
   "packages/daemon/src/daemonCommands.ts": {
-    "swarm/no-comments": 244
+    "swarm/no-comments": 237
   },
   "packages/daemon/src/fileAttachment.ts": {
     "swarm/no-comments": 7

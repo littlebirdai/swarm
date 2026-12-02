@@ -43,7 +43,7 @@ import {
   reachLaptopArgs,
 } from "./cloud/reach.js";
 import { log } from "./daemon-log.js";
-import type { Config } from "./syncLedger.js";
+import type { Config } from "./config/types.js";
 import type { SyncService } from "./syncService.js";
 import type { HostReportsDeps } from "./cloud/hostReports.js";
 

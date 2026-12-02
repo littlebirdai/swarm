@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { inputGuard, isDeliveryVerdict } from "./daemon";
+import { inputGuard, isDeliveryVerdict } from "./pane-input-guard";
 import { TmuxServerBusyError } from "./tmux";
 
 test("a busy tmux server retries without regenerating the transcript", () => {
