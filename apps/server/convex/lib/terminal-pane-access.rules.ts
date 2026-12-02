@@ -67,10 +67,11 @@ export async function terminalPaneAccess(
   const conversation = args.conversation_id
     ? await ctx.db.get(args.conversation_id)
     : null;
-  let rung: TerminalRung =
+  let rung: TerminalRung | null =
     queue.userId === viewer || !conversation
       ? "owner"
-      : ((await sessionRung(ctx, viewer, conversation)) ?? "view");
+      : await sessionRung(ctx, viewer, conversation);
+  if (!rung) return null;
   if (
     (rung === "owner" || rung === "type") &&
     (await deviceHasFencedTerminal(ctx, queue.device._id))
@@ -79,6 +80,6 @@ export async function terminalPaneAccess(
   return {
     queueUser: queue.userId,
     rung,
-    hub: await terminalPaneHub(args.device_id, args.target),
+    hub: await terminalPaneHub(queue.userId, args.device_id, args.target),
   };
 }

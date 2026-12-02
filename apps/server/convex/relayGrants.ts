@@ -5,10 +5,8 @@ import {
 import {
   RELAY_GRANT_VERSION,
   RELAY_MAX_GRANTS_PER_TOKEN,
-  terminalViewerPublish,
   type RelayGrantClaims,
 } from "@codecast/relay-contract";
-import { isValidPaneTarget } from "@codecast/daemon/terminalStream";
 import {
   EDGE_PROTOCOL_VERSION,
   isRelayGrantUrl,
@@ -17,24 +15,21 @@ import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./functions";
-import type { Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { currentClaim } from "./lib/edge/runLease";
 import { presenceIdentity } from "./lib/presenceIdentity";
 import { canOwnerOrTeamAccess, checkConversationAccess } from "./privacy";
 import { checkRateLimit, isRateLimited, RateLimitError } from "./rateLimit";
-import { terminalPublisher } from "./lib/terminalPublisher";
-import { terminalPaneHub } from "./lib/terminal-pane-hub.rules";
-import { paneArgs, terminalPaneAccess } from "./lib/terminal-pane-access.rules";
 
-const TTL_MS = 60_000;
+export const RELAY_GRANT_TTL_MS = 60_000;
+const TTL_MS = RELAY_GRANT_TTL_MS;
 const SHARED_TTL_MS = 15_000;
 const VIEWER_HUB_PREFIX = "viewer:";
 const VIEWER_SIGNALS = ["presence", "draft_cursor", "reading_cursor"] as const;
 const MAX_VIEWER_IDENTITIES = 32;
-const REQUESTS_PER_MINUTE = 120;
-const relayId = /^[A-Za-z0-9_:-]{1,128}$/u;
+export const RELAY_GRANT_REQUESTS_PER_MINUTE = 120;
+const REQUESTS_PER_MINUTE = RELAY_GRANT_REQUESTS_PER_MINUTE;
+export const relayId = /^[A-Za-z0-9_:-]{1,128}$/u;
 const encoder = new TextEncoder();
 const omittedHub = v.object({
   id: v.string(),
@@ -357,7 +352,7 @@ export function machineRelayGrantConfig() {
   return config && url && isRelayGrantUrl(url) ? { ...config, url } : null;
 }
 
-async function signRelayGrant(
+export async function signRelayGrant(
   { audience, key }: NonNullable<ReturnType<typeof relayGrantConfig>>,
   claims: Omit<RelayGrantClaims, "v" | "audience">,
 ) {
@@ -462,157 +457,6 @@ export const mintMachineLiveness = internalMutation({
         return { v, status: "rate_limited" } as const;
       throw new ConvexError("unavailable");
     }
-  },
-});
-
-const terminalGrantResult = v.union(
-  v.object({
-    status: v.literal("ok"),
-    url: v.string(),
-    token: v.string(),
-    ttl_ms: v.number(),
-    hub: v.string(),
-    publish: v.array(v.string()),
-    omitted: v.array(omittedHub),
-  }),
-  v.object({ status: v.literal("denied"), omitted: v.array(omittedHub) }),
-  v.object({ status: v.literal("unauthenticated") }),
-  v.object({ status: v.literal("unavailable") }),
-  v.object({ status: v.literal("rate_limited") }),
-);
-
-async function userGrantDeadline(ctx: MutationCtx, userId: Id<"users">) {
-  const identity = await ctx.auth.getUserIdentity();
-  const rawSessionId = await getAuthSessionId(ctx);
-  const sessionId = rawSessionId
-    ? ctx.db.normalizeId("authSessions", rawSessionId)
-    : null;
-  const session = sessionId ? await ctx.db.get(sessionId) : null;
-  const jwtDeadlineMs =
-    typeof identity?.exp === "number" ? identity.exp * 1000 : undefined;
-  if (
-    (sessionId && session?.userId !== userId) ||
-    (session && !Number.isFinite(session.expirationTime)) ||
-    (jwtDeadlineMs !== undefined && !Number.isFinite(jwtDeadlineMs))
-  )
-    return null;
-  return Math.min(
-    session?.expirationTime ?? Infinity,
-    jwtDeadlineMs ?? Infinity,
-  );
-}
-
-async function signTerminalGrant(
-  ctx: MutationCtx,
-  config: NonNullable<ReturnType<typeof machineRelayGrantConfig>>,
-  rateUser: Id<"users">,
-  rateKey: string,
-  subject: RelayGrantClaims["subject"],
-  hub: string,
-  publish: RelayGrantClaims["grants"][number]["publish"],
-  deadline: number,
-) {
-  const now = Date.now();
-  const expires = Math.floor(Math.min(now + TTL_MS, deadline));
-  if (expires <= now) return { status: "unauthenticated" } as const;
-  try {
-    const issuance = await checkRateLimit(
-      ctx,
-      rateUser,
-      rateKey,
-      REQUESTS_PER_MINUTE,
-      1,
-      expires,
-      now,
-    );
-    if (!issuance) return { status: "unavailable" } as const;
-    const token = await signRelayGrant(config, {
-      subject,
-      issued_at_ms: issuance.issuedAtMs,
-      grant_seq: issuance.sequence,
-      expires_at_ms: expires,
-      grants: [
-        {
-          kind: "terminal",
-          id: hub,
-          publish,
-        } as RelayGrantClaims["grants"][number],
-      ],
-    });
-    return {
-      status: "ok" as const,
-      url: config.url,
-      token,
-      ttl_ms: expires - issuance.issuedAtMs,
-      hub,
-      publish: Array.from(publish, String),
-      omitted: [] as { id: string; reason: "inaccessible" }[],
-    };
-  } catch (error) {
-    if (error instanceof RateLimitError)
-      return { status: "rate_limited" } as const;
-    throw new ConvexError("unavailable");
-  }
-}
-
-export const mintTerminalViewer = mutation({
-  args: paneArgs,
-  returns: terminalGrantResult,
-  handler: async (ctx, args) => {
-    const config = machineRelayGrantConfig();
-    if (!config) return { status: "unavailable" } as const;
-    const userId = await getAuthUserId(ctx);
-    if (!userId || !(await ctx.db.get(userId)))
-      return { status: "unauthenticated" } as const;
-    const deadline = await userGrantDeadline(ctx, userId);
-    if (deadline === null) return { status: "unauthenticated" } as const;
-    const access = await terminalPaneAccess(ctx, userId, args);
-    if (!access)
-      return {
-        status: "denied" as const,
-        omitted: [{ id: args.target, reason: "inaccessible" as const }],
-      };
-    return signTerminalGrant(
-      ctx,
-      config,
-      userId,
-      "relayGrants.terminal",
-      { kind: "user", id: userId },
-      access.hub,
-      terminalViewerPublish(access.rung),
-      deadline,
-    );
-  },
-});
-
-export const mintTerminalMachine = mutation({
-  args: { api_token: v.string(), device_id: v.string(), target: v.string() },
-  returns: terminalGrantResult,
-  handler: async (ctx, args) => {
-    const config = machineRelayGrantConfig();
-    if (!config) return { status: "unavailable" } as const;
-    const owner = await terminalPublisher(
-      ctx,
-      args.api_token,
-      args.device_id,
-      true,
-    );
-    if (!owner) return { status: "unauthenticated" } as const;
-    if (!relayId.test(args.device_id) || !isValidPaneTarget(args.target))
-      return {
-        status: "denied" as const,
-        omitted: [{ id: args.target, reason: "inaccessible" as const }],
-      };
-    return signTerminalGrant(
-      ctx,
-      config,
-      owner,
-      `relayGrants.terminal:${args.device_id}`,
-      { kind: "machine", id: args.device_id },
-      await terminalPaneHub(args.device_id, args.target),
-      ["terminal_frame", "terminal_clipboard"],
-      Infinity,
-    );
   },
 });
 

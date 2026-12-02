@@ -72,7 +72,7 @@ test("the viewer gets only the screen and cannot reach the interactive relay", a
     reason: "unknown-device",
   });
   expect(
-    await viewer.mutation(api.relayGrants.mintTerminalViewer, relay),
+    await viewer.mutation(api.terminalStream.mintTerminalViewer, relay),
   ).not.toMatchObject({ status: "ok" });
   expect(await viewer.query(watch.watchers, args)).toEqual([]);
   expect(await viewer.query(watch.screen, lease)).toEqual({

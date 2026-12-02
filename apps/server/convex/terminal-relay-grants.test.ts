@@ -45,8 +45,11 @@ const pane = { device_id: deviceId, target };
 
 test("the pane owner may watch and type on the pane hub", async () => {
   const { owner, ids } = await terminalWatchFixture();
-  const hub = await terminalPaneHub(deviceId, target);
-  const result = await owner.mutation(api.relayGrants.mintTerminalViewer, pane);
+  const hub = await terminalPaneHub(ids.owner, deviceId, target);
+  const result = await owner.mutation(
+    api.terminalStream.mintTerminalViewer,
+    pane,
+  );
   expect(result).toMatchObject({
     status: "ok",
     url: relayEnv.RELAY_PUBLIC_URL,
@@ -69,7 +72,7 @@ test("a teammate with the type rung on the session cannot reach the owner's pane
   const { viewer, grantType, args } = await terminalWatchFixture();
   await grantType();
   expect(
-    await viewer.mutation(api.relayGrants.mintTerminalViewer, {
+    await viewer.mutation(api.terminalStream.mintTerminalViewer, {
       ...pane,
       ...args,
     }),
@@ -78,7 +81,7 @@ test("a teammate with the type rung on the session cannot reach the owner's pane
     omitted: [{ id: target, reason: "inaccessible" }],
   });
   expect(
-    await viewer.mutation(api.relayGrants.mintTerminalViewer, pane),
+    await viewer.mutation(api.terminalStream.mintTerminalViewer, pane),
   ).toMatchObject({ status: "denied" });
 });
 
@@ -102,15 +105,18 @@ test("a device with a fenced terminal lease gives the owner a watch-only grant",
       },
     });
   });
-  const result = await owner.mutation(api.relayGrants.mintTerminalViewer, pane);
+  const result = await owner.mutation(
+    api.terminalStream.mintTerminalViewer,
+    pane,
+  );
   expect(result).toMatchObject({ status: "ok", publish: ["terminal_watch"] });
   expect(claimsOf(result).grants[0]?.publish).toEqual(["terminal_watch"]);
 });
 
 test("the daemon gets a frame-only grant for its own device and nothing else", async () => {
   const { t, ids, token } = await terminalWatchFixture();
-  const hub = await terminalPaneHub(deviceId, target);
-  const result = await t.mutation(api.relayGrants.mintTerminalMachine, {
+  const hub = await terminalPaneHub(ids.owner, deviceId, target);
+  const result = await t.mutation(api.terminalStream.mintTerminalMachine, {
     api_token: token,
     ...pane,
   });
@@ -120,7 +126,7 @@ test("the daemon gets a frame-only grant for its own device and nothing else", a
     publish: ["terminal_frame", "terminal_clipboard"],
   });
   expect(claimsOf(result)).toMatchObject({
-    subject: { kind: "machine", id: deviceId },
+    subject: { kind: "machine", id: ids.device },
     grants: [
       {
         kind: "terminal",
@@ -141,11 +147,11 @@ test("the daemon gets a frame-only grant for its own device and nothing else", a
     { api_token: "missing", ...pane },
     { api_token: presentToken(otherSecret, "other-device"), ...pane },
   ])
-    expect(await t.mutation(api.relayGrants.mintTerminalMachine, args)).toEqual(
-      { status: "unauthenticated" },
-    );
+    expect(
+      await t.mutation(api.terminalStream.mintTerminalMachine, args),
+    ).toEqual({ status: "unauthenticated" });
   expect(
-    await t.mutation(api.relayGrants.mintTerminalMachine, {
+    await t.mutation(api.terminalStream.mintTerminalMachine, {
       api_token: token,
       device_id: deviceId,
       target: "bad target;",
@@ -166,10 +172,10 @@ test("without a relay address no terminal grant is issued", async () => {
   const { t, owner, token } = await terminalWatchFixture();
   delete process.env.RELAY_PUBLIC_URL;
   expect(
-    await owner.mutation(api.relayGrants.mintTerminalViewer, pane),
+    await owner.mutation(api.terminalStream.mintTerminalViewer, pane),
   ).toEqual({ status: "unavailable" });
   expect(
-    await t.mutation(api.relayGrants.mintTerminalMachine, {
+    await t.mutation(api.terminalStream.mintTerminalMachine, {
       api_token: token,
       ...pane,
     }),
@@ -206,4 +212,89 @@ test("waking a pane writes one command per debounce window and no frame or keyst
   expect(
     await asUser(t, ids.outsider).mutation(api.terminalStream.wakePane, pane),
   ).toEqual({ ok: false, reason: "unknown-device" });
+});
+
+test("two accounts with the same device ID and pane get separate hubs and cannot reach each other's", async () => {
+  const { t, owner, ids, token } = await terminalWatchFixture();
+  const intruderSecret = DEVICE_BOUND_TOKEN_PREFIX + "synthetic-intruder";
+  const intruder = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "terminal intruder");
+    const user = await rows.user({ name: "Intruder" });
+    const device = await rows.device(user, { device_id: deviceId });
+    const tokenId = await rows.token(user, intruderSecret);
+    await db.patch(tokenId, { device_id: deviceId });
+    return { user, device };
+  });
+  const intruderToken = presentToken(intruderSecret, deviceId);
+  const ownerViewer = await owner.mutation(
+    api.terminalStream.mintTerminalViewer,
+    pane,
+  );
+  const intruderViewer = await asUser(t, intruder.user).mutation(
+    api.terminalStream.mintTerminalViewer,
+    pane,
+  );
+  const ownerMachine = await t.mutation(
+    api.terminalStream.mintTerminalMachine,
+    {
+      api_token: token,
+      ...pane,
+    },
+  );
+  const intruderMachine = await t.mutation(
+    api.terminalStream.mintTerminalMachine,
+    { api_token: intruderToken, ...pane },
+  );
+  const ownerHub = await terminalPaneHub(ids.owner, deviceId, target);
+  const intruderHub = await terminalPaneHub(intruder.user, deviceId, target);
+  expect(ownerHub).not.toBe(intruderHub);
+  expect(ownerViewer).toMatchObject({ status: "ok", hub: ownerHub });
+  expect(ownerMachine).toMatchObject({ status: "ok", hub: ownerHub });
+  expect(intruderViewer).toMatchObject({ status: "ok", hub: intruderHub });
+  expect(intruderMachine).toMatchObject({ status: "ok", hub: intruderHub });
+  expect(claimsOf(intruderMachine).subject).toEqual({
+    kind: "machine",
+    id: intruder.device,
+  });
+  expect(claimsOf(ownerMachine).subject).toEqual({
+    kind: "machine",
+    id: ids.device,
+  });
+  for (const grant of [intruderViewer, intruderMachine])
+    expect(claimsOf(grant).grants.map((item) => item.id)).not.toContain(
+      ownerHub,
+    );
+});
+
+test("a token whose account has no such device cannot pose as that machine", async () => {
+  const { t } = await terminalWatchFixture();
+  const loose = "synthetic unbound terminal token";
+  await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "terminal loose token");
+    const user = await rows.user({ name: "Loose" });
+    await rows.token(user, loose);
+  });
+  expect(
+    await t.mutation(api.terminalStream.mintTerminalMachine, {
+      api_token: loose,
+      ...pane,
+    }),
+  ).toEqual({
+    status: "denied",
+    omitted: [{ id: target, reason: "inaccessible" }],
+  });
+});
+
+test("waking panes is rate limited per caller", async () => {
+  const { owner } = await terminalWatchFixture();
+  const results = [];
+  for (let i = 0; i < 31; i++)
+    results.push(
+      await owner.mutation(api.terminalStream.wakePane, {
+        device_id: deviceId,
+        target: `cc-flood-${i}`,
+      }),
+    );
+  expect(results.slice(0, 30).every((result) => result.ok)).toBe(true);
+  expect(results[30]).toEqual({ ok: false, reason: "rate-limited" });
 });

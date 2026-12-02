@@ -326,7 +326,7 @@ function ownerRelay(f: Awaited<ReturnType<typeof fixture>>, owner = f.owner) {
   return {
     canType: async () => {
       const grant = await owner.mutation(
-        api.relayGrants.mintTerminalViewer,
+        api.terminalStream.mintTerminalViewer,
         pane,
       );
       if (grant.status !== "ok") throw new Error(`grant ${grant.status}`);

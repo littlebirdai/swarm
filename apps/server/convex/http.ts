@@ -6322,7 +6322,7 @@ http.route({
 cliRoute(
   "/cli/terminal/relay-grant",
   async (ctx, body) =>
-    ctx.runMutation(api.relayGrants.mintTerminalMachine, body),
+    ctx.runMutation(api.terminalStream.mintTerminalMachine, body),
   { forwardDeviceId: true },
 );
 cliRoute(

@@ -9,7 +9,7 @@ const BOT = "u".repeat(31) + "b";
 const STRANGER = "u".repeat(31) + "s";
 const TEAM = "t".repeat(32);
 
-function fixtures(opts: { owners?: string[] } = {}) {
+function fixtures(opts: { owners?: string[]; orphan?: boolean } = {}) {
   const owners = opts.owners ?? [ME];
   return makeFakeDb({
     users: [
@@ -46,6 +46,7 @@ function fixtures(opts: { owners?: string[] } = {}) {
         user_id: BOT,
         owner_user_id: owners[0],
         owner_device_id: "botdev",
+        ...(opts.orphan ? { parent_conversation_id: "gone" } : {}),
       },
     ],
     session_owners: owners.map((u, i) => ({
@@ -84,7 +85,7 @@ describe("agent-box relay", () => {
       target: "cc-resume-1234abcd",
       conversation_id: "conv1",
     };
-    const hub = await terminalPaneHub("botdev", "cc-resume-1234abcd");
+    const hub = await terminalPaneHub(BOT, "botdev", "cc-resume-1234abcd");
     expect(await run(wakePane, as(db, ME), args)).toEqual({
       ok: true,
       dispatched: true,
@@ -165,5 +166,22 @@ describe("agent-box relay", () => {
         target: "bad target;",
       }),
     ).toBeNull();
+  });
+
+  test("a session owner with no standing on the session is refused, not given watch access", async () => {
+    const db = fixtures({ orphan: true });
+    const args = {
+      device_id: "botdev",
+      target: "cc-resume-1234abcd",
+      conversation_id: "conv1",
+    };
+    expect(
+      await terminalPaneAccess(as(db, ME), ME as any, args as any),
+    ).toBeNull();
+    expect(await run(wakePane, as(db, ME), args)).toEqual({
+      ok: false,
+      reason: "unknown-device",
+    });
+    expect(inserted(db, "daemon_commands")).toHaveLength(0);
   });
 });
