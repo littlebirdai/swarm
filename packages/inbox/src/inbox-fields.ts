@@ -110,6 +110,7 @@ export const INBOX_ROW_FIELDS = [
   "handed_off_to_conversation_id",
   "handed_off_to_details",
   "implementation_session",
+  "joins_changed_at",
   "inbox_pinned_at",
   "is_pinned",
   "inbox_dismissed_at",

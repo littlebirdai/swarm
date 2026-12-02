@@ -2,7 +2,7 @@
 
 ## Problem
 
-Every window (main, detached tabs, palette, people, the prewarmed spare) runs a
+Every window (main, detached tabs, palette, people) runs a
 full copy of the sync layer: the same ~25 workspace-wide subscriptions, the
 same heartbeat churn, its own IndexedDB write-through. N windows pay N times
 for one workspace of data, and a change made in one window reaches the others
@@ -153,6 +153,13 @@ never take a snapshot, an update or a mut from the previous account's host.
 builds until each reloads, and a host from an older build never feeds a
 collection added since, so windows whose stores differ elect separate hosts.
 A window with no account (signed out, a guest share page) runs no transport.
+
+The desktop warm spare never takes the lock. The shell builds no spare at
+boot or at rest: the first detached tab loads cold, and a spare warms only
+after a detach, for the next one. An unclaimed spare closes after 90 seconds.
+Until a detach claims it, its store does not start (`lib/windowRole.ts`), so it
+requests no lock and opens no channel, and the shell never names it the
+notification leader.
 
 ## Account boundary
 

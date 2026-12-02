@@ -288,45 +288,20 @@ describe("a dead subscription is detected and healed", () => {
     await settleAndAssertConverged(server, [a]);
   });
 
-  it("base zombie: a row the overlay stamps but the window never delivered is missing, persists across two payload epochs, and heals by id", async () => {
+  it("a row the overlay stamps but the log never delivered is read by ID before the compare counts drift", async () => {
     const server = new SimServer(seededWorld(42));
     const a = await bootReplica(server, "A", 1);
-    a.baseDead = true;
-    // A new session starts elsewhere; A's log cursor is stuck too (same socket).
     a.online = false;
     await SERVER_EVENTS.newSession(server, () => 0, 99);
     const newId = convexIdFor("new99");
     a.online = true;
-    const first = await quietTick(a);
-    expect(first).toMatchObject({
-      kind: "diff",
-      diff: { missing: [newId], extra: [], bucket_deltas: [], fold_deltas: [] },
-    });
-    // One tick between the pushes is a race, not drift: nothing counted yet.
-    expect(a.comparer.counters().mismatches).toBe(0);
-    advance(GEN_MIN);
-    expect((await quietTick(a)).kind).toBe("diff");
-    expect(a.comparer.counters().mismatches).toBe(1);
-    expect(a.eventsNamed("inbox_drift")).toEqual([
-      {
-        event: "inbox_drift",
-        props: expect.objectContaining({
-          missing: 1,
-          extra: 0,
-          bucket_deltas: 0,
-          fold_deltas: 0,
-          scope: "mine",
-          platform: "sim-A",
-        }),
-      },
-    ]);
-    expect(await a.drainHeals()).toBe(1);
-    expect(a.comparer.counters()).toMatchObject({ heals: 1, heals_missing: 1 });
+    await a.receiveOverlay();
     expect((a.state.sessions as any)[newId]).toBeDefined();
     expect(await quietTick(a)).toMatchObject({ kind: "clean" });
-    expect(a.comparer.healLatched()).toBe(false);
-    // Still one drift event: the same digest never reports twice.
-    expect(a.eventsNamed("inbox_drift").length).toBe(1);
+    advance(GEN_MIN);
+    expect(await quietTick(a)).toMatchObject({ kind: "clean" });
+    expect(a.comparer.counters().mismatches).toBe(0);
+    expect(a.eventsNamed("inbox_drift")).toEqual([]);
   });
 
   it("a persistent extra is reported, never deleted: three heals, then the latch", async () => {

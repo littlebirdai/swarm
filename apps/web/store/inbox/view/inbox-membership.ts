@@ -66,6 +66,49 @@ export function renderInboxEpoch(
   return Math.max(payloadEpoch, inboxEpoch(now));
 }
 
+export function inboxWindowIds(
+  sessions: Record<string, InboxSession>,
+  meId: string,
+  epoch: number,
+): string[] {
+  const rows: WorkingSetRow[] = [];
+  for (const row of Object.values(sessions))
+    if (isMemberCandidate(row) && !isForeignRow(row, meId))
+      rows.push(workingSetRowOf(row));
+  const { members } = selectWorkingSet(rows, epoch);
+  const ids = [...members.keys()];
+  for (const [id, row] of Object.entries(sessions)) {
+    const parentId = row.parent_conversation_id;
+    if (
+      !parentId ||
+      members.has(id) ||
+      !members.has(parentId) ||
+      !isOrphanOrSubagent(row) ||
+      row.message_count === 0
+    )
+      continue;
+    const parent = sessions[parentId];
+    if (parent?.inbox_dismissed_at || parent?.inbox_stashed_at) continue;
+    ids.push(id);
+  }
+  return ids;
+}
+
+export function liveInboxWindowIds(
+  state: {
+    sessions: Record<string, InboxSession>;
+    sessionsProjection: Record<string, { epoch: number }> | undefined;
+  },
+  meId: string,
+  now: number,
+): string[] {
+  return inboxWindowIds(
+    state.sessions,
+    meId,
+    renderInboxEpoch(state.sessionsProjection, now),
+  );
+}
+
 const KEEP_VISIBLE_OVERLAYS: ReadonlySet<DeclaredInboxOverlay> = new Set([
   "create_stub",
   "focused",

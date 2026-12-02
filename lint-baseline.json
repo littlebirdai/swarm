@@ -5746,7 +5746,7 @@
     "swarm/no-comments": 33
   },
   "apps/desktop/main.js": {
-    "swarm/no-comments": 1069
+    "swarm/no-comments": 1055
   },
   "apps/desktop/mainTestRig.js": {
     "swarm/no-comments": 18
@@ -9952,7 +9952,7 @@
     "swarm/no-comments": 33
   },
   "apps/server/convex/lib/inboxEnrich.ts": {
-    "swarm/no-comments": 144
+    "swarm/no-comments": 140
   },
   "apps/server/convex/lib/inboxLivenessPlacement.ts": {
     "swarm/no-comments": 164
@@ -22158,7 +22158,7 @@
     "swarm/no-comments": 14
   },
   "apps/web/hooks/useLiveInboxSessions.ts": {
-    "swarm/no-comments": 19
+    "swarm/no-comments": 13
   },
   "apps/web/hooks/useLiveRoomCount.ts": {
     "swarm/no-comments": 5
@@ -22725,7 +22725,7 @@
   },
   "apps/web/hooks/useSyncInboxSessions.ts": {
     "react/purity": 1,
-    "swarm/no-comments": 168
+    "swarm/no-comments": 138
   },
   "apps/web/hooks/useSyncIssueSyncSources.ts": {
     "swarm/no-comments": 9
@@ -23562,7 +23562,7 @@
     "swarm/no-comments": 11
   },
   "apps/web/lib/__tests__/syncCoreParity.guard.test.ts": {
-    "swarm/no-comments": 60
+    "swarm/no-comments": 56
   },
   "apps/web/lib/__tests__/syncLogCargo.test.ts": {
     "swarm/no-comments": 5
@@ -27273,7 +27273,7 @@
     "swarm/no-comments": 602
   },
   "apps/web/store/__tests__/inboxConvergenceSim.test.ts": {
-    "swarm/no-comments": 63
+    "swarm/no-comments": 60
   },
   "apps/web/store/__tests__/inboxDigestCompare.test.ts": {
     "swarm/no-comments": 55

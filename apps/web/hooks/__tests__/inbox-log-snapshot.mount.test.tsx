@@ -77,7 +77,7 @@ test("the host reads one positioned snapshot and retries only on recovery", asyn
   }
 });
 
-test("the flag-off host still subscribes and an opted-in follower opens no inbox feed", async () => {
+test("a panel host reads the list once without a subscription and a follower opens no inbox feed", async () => {
   const list = api.inboxLists.listInboxSessions;
   const { backend, clock, rerender } = await mountWeb(
     <Inbox snapshot={false} />,
@@ -92,8 +92,11 @@ test("the flag-off host still subscribes and an opted-in follower opens no inbox
   );
   const reads = () =>
     backend.queryRequests.filter(({ name }) => name === getFunctionName(list));
+  await clock!.advance(1);
   expect(reads()).toHaveLength(1);
-  expect(reads()[0].args).toMatchObject({ split: true });
+  expect(reads()[0].args).toMatchObject({ _probe: expect.any(Number) });
+  await clock!.advance(60_000);
+  expect(reads()).toHaveLength(1);
   await act(async () => useInboxStore.setState({ syncRole: "follower" }));
   await rerender(<Inbox snapshot />);
   await act(async () => emitSyncWake());

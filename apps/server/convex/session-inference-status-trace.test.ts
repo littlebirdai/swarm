@@ -371,6 +371,15 @@ for (const path of ["plain", "handoff", "fork"] as const) {
             : {}),
         }),
       },
+      ...(handoff
+        ? [
+            {
+              table: "conversations",
+              id: parent,
+              fields: { joins_changed_at: now },
+            },
+          ]
+        : []),
       { table: "conversations", id, fields: { short_id: id.slice(0, 7) } },
       ...(fork
         ? [{ table: "conversations", id: parent, fields: { fork_count: 1 } }]

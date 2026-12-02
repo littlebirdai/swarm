@@ -168,7 +168,17 @@ describe("sim window and device", () => {
       )
         return;
       wrote = true;
-      void f.backend.db.patch(target, { title: "renamed between chunks" });
+      f.net.enqueue(host.conn, {
+        label: "feed write between chunks",
+        producer: `${host.name} feed`,
+        run: () =>
+          host.run(() => {
+            const state = useInboxStore.getState();
+            state.syncTable("sessions", [
+              { ...state.sessions[target], title: "renamed between chunks" },
+            ]);
+          }),
+      });
     });
     const follower = await dev.addWindow("follower");
 

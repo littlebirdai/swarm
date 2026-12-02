@@ -58,7 +58,20 @@ export const ENRICH_TRIGGER_FIELDS: Record<
   docs: new Set(["plan_id", "doc_type"]),
   plans: new Set([]),
   projects: new Set([]),
-  sessions: new Set(["active_plan_id", "active_task_id", "workflow_run_id"]),
+  sessions: new Set([
+    "active_plan_id",
+    "active_task_id",
+    "workflow_run_id",
+    "joins_changed_at",
+    "owner_user_id",
+    "org_role_id",
+    "standing_role_id",
+    "handed_off_from_conversation_id",
+    "handed_off_to_conversation_id",
+    "parent_conversation_id",
+    "parent_message_uuid",
+    "is_subagent",
+  ]),
 };
 
 // Sessions rows rename three raw fields (enrichInboxSessionRow).

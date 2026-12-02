@@ -1,4 +1,5 @@
 import { readInboxChildren } from "./cli-inbox-reads.rules";
+import { workflowRunJoin } from "./workflow-run.derivation";
 import { claudeBackendFact } from "./claude-backend.rules";
 import { wakeFieldsOf } from "../wakeCost";
 import { fleetRowFields } from "../subagentFleet";
@@ -207,36 +208,19 @@ export async function enrichInboxSessionRow(
       };
   }
 
-  // The card's workflow bar renders from these scalars alone (the run doc is
-  // already in hand — zero extra reads): identity, progress, and the latest
-  // running agent's "what it's doing" line.
-  let workflow_run_status: string | null = null;
-  // "workflow" for a Workflow-tool run, which runs inside this session's own agent process.
-  let workflow_run_kind: string | null = null;
-  let workflow_run_name: string | null = null;
-  let workflow_run_agents_done: number | null = null;
-  let workflow_run_agents_total: number | null = null;
-  let workflow_run_activity: string | null = null;
-  let workflow_run_started_at: number | null = null;
-  if (!skip?.refs && conv.workflow_run_id) {
-    const run = await getDoc(conv.workflow_run_id);
-    if (run) {
-      workflow_run_status = run.status;
-      workflow_run_kind = run.run_kind ?? null;
-      workflow_run_name = run.workflow_name ?? null;
-      const nodes = run.node_statuses ?? [];
-      workflow_run_agents_total = run.agent_count ?? (nodes.length || null);
-      workflow_run_agents_done = nodes.filter(
-        (n: any) => n.status === "completed",
-      ).length;
-      const runningNode = [...nodes]
-        .reverse()
-        .find((n: any) => n.status === "running");
-      workflow_run_activity =
-        runningNode?.activity || runningNode?.label || null;
-      workflow_run_started_at = run.created_at ?? null;
-    }
-  }
+  const {
+    workflow_run_status,
+    workflow_run_kind,
+    workflow_run_name,
+    workflow_run_agents_done,
+    workflow_run_agents_total,
+    workflow_run_activity,
+    workflow_run_started_at,
+  } = workflowRunJoin(
+    !skip?.refs && conv.workflow_run_id
+      ? await getDoc(conv.workflow_run_id)
+      : null,
+  );
 
   // An adopted flow station (shared isAdoptedChild) stands alone in the inbox,
   // so its row names the flow it works for: its parent is the run's log, and
@@ -402,6 +386,7 @@ export async function enrichInboxSessionRow(
     cloud_placement_progress: (conv as any).cloud_placement_progress ?? null,
     migration_batch_id: (conv as any).migration?.batch_id ?? null,
     workflow_run_id: conv.workflow_run_id || null,
+    joins_changed_at: conv.joins_changed_at ?? null,
     // Read by the web's isSub (inboxStore) via isAgentSpawnedConversation so
     // the waiting chime stands down on a workflow sub as the push does.
     is_workflow_sub: conv.is_workflow_sub || false,
@@ -645,6 +630,7 @@ export async function buildSubagentChildRow(
     worktree_branch: child.worktree_branch,
     ...fleetRowFields(child),
     workflow_run_id: null,
+    joins_changed_at: child.joins_changed_at ?? null,
     is_workflow_sub: child.is_workflow_sub || false,
     is_workflow_primary: false,
     workflow_run_status: null,

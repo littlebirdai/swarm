@@ -25,6 +25,13 @@ import { useInboxStore } from "../inboxStore";
 import { observeDesktopStoreReads } from "./observe-desktop-store";
 import { flushSyncPublishes } from "../syncTransaction";
 
+function heldRows(value: unknown): number {
+  if (value instanceof Map || value instanceof Set) return value.size;
+  if (Array.isArray(value)) return value.length;
+  if (value && typeof value === "object") return Object.keys(value).length;
+  return 0;
+}
+
 const windows = {
   palette: () => import("../../app/palette/page"),
   people: () => import("../../app/people/page"),
@@ -360,6 +367,17 @@ for (const kind of [...Object.keys(windows), "voice-host"] as (
         expect(web.container.querySelector(".dock-card")).not.toBeNull();
       }
       await checkReads(declared);
+      const held = useInboxStore.getState() as unknown as Record<
+        string,
+        unknown
+      >;
+      expect(
+        REPLICATED_STORE_KEYS.filter(
+          (key) =>
+            !(declared as readonly string[]).includes(key) &&
+            heldRows(held[key]) > 0,
+        ),
+      ).toEqual([]);
       expect(badges.length > 0).toBe(
         declared.some((key) => key === "sessions"),
       );

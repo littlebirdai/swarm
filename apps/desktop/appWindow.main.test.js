@@ -229,9 +229,12 @@ test("an app window claims the warm spare: no new window, told what it is before
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const rig = harness.loadShell();
   rig.mainWindow.webContents.emit("did-finish-load");
-  t.mock.timers.tick(6000);
+  rig.handlers.get("detach-tab")(rig.event(), "/inbox");
+  t.mock.timers.tick(1500);
   const spare = rig.windows.at(-1);
-  assert.notEqual(spare, rig.mainWindow);
+  assert.ok(
+    spare.options.webPreferences.additionalArguments.includes("--warm-spare"),
+  );
   spare.webContents.emit("did-finish-load");
 
   // One ordered log of what the spare was told and asked to run.

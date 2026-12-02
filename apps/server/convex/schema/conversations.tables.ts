@@ -282,6 +282,7 @@ export const conversationTables = {
       ),
     ),
     workflow_run_id: v.optional(v.id("workflow_runs")),
+    joins_changed_at: v.optional(v.number()),
     is_workflow_sub: v.optional(v.boolean()),
     is_workflow_primary: v.optional(v.boolean()),
     // The schedule (agent_tasks row) that spawned this conversation as a run.
@@ -550,6 +551,10 @@ export const conversationTables = {
     // can't see. See cascadeHideToNestedChildren (cleanup.ts).
     .index("by_spawned_by", ["spawned_by_conversation_id"])
     .index("by_handed_off_from", ["handed_off_from_conversation_id"])
+    .index("by_active_plan", ["active_plan_id"])
+    .index("by_active_task", ["active_task_id"])
+    .index("by_workflow_run", ["workflow_run_id"])
+    .index("by_owner_user", ["owner_user_id"])
     .index("by_user_pinned", ["user_id", "inbox_pinned_at"])
     // The adopted window (scanInboxConversations): nested rows the person
     // talked to, newest adoption first.

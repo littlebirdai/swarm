@@ -506,6 +506,27 @@ export async function collectInboxSessionsByIds(
   return { sessions: await enrichScopeSessions(ctx, userId, rows) };
 }
 
+async function handoffImplementationOf(
+  ctx: { db: any },
+  parentId: Id<"conversations">,
+) {
+  const children = await ctx.db
+    .query("conversations")
+    .withIndex("by_parent_conversation_id", (q: any) =>
+      q.eq("parent_conversation_id", parentId),
+    )
+    .take(100);
+  let newest: any = null;
+  for (const child of children)
+    if (
+      child.parent_message_uuid === "plan-handoff" &&
+      !child.is_subagent &&
+      (!newest || (child.started_at ?? 0) > (newest.started_at ?? 0))
+    )
+      newest = child;
+  return newest ? { _id: newest._id.toString(), title: newest.title } : null;
+}
+
 export async function enrichScopeSessions(
   ctx: { db: any },
   userId: Id<"users">,
@@ -518,15 +539,31 @@ export async function enrichScopeSessions(
     if (conv.status !== "active" && conv.status !== "completed") continue;
     const myOwnerRow = await sessionOwnerRow(ctx, conv._id, userId);
     if (conv.user_id !== userId && !myOwnerRow) continue;
-    const { row } = await enrichInboxSessionRow(
-      ctx,
-      conv,
-      EMPTY_INBOX_MAPS,
-      now,
-      false,
-      { auq: true },
-      getDoc,
-    );
+    const row =
+      isOrphanOrSubagent(conv) && conv.parent_conversation_id
+        ? await buildSubagentChildRow(
+            conv,
+            EMPTY_INBOX_MAPS,
+            now,
+            conv.parent_conversation_id,
+            getDoc,
+          )
+        : (
+            await enrichInboxSessionRow(
+              ctx,
+              conv,
+              EMPTY_INBOX_MAPS,
+              now,
+              false,
+              { auq: true },
+              getDoc,
+            )
+          ).row;
+    if (
+      !row.implementation_session &&
+      (conv.inbox_dismissed_at || conv.inbox_stashed_at)
+    )
+      row.implementation_session = await handoffImplementationOf(ctx, conv._id);
     await stampInboxViewerFields(row, conv, userId, myOwnerRow, getDoc);
     stripInboxLiveness(row);
     sessions.push(row);
