@@ -10,7 +10,10 @@ import {
   type RelayPresenceClient,
 } from "../lib/relay-presence-context";
 import { useInboxStore } from "../store/inboxStore";
-import { relayViewerUnknownIds } from "../store/relay-viewer-presence-slice";
+import {
+  relayViewerUnknownIds,
+  relayViewerUnknownSendRights,
+} from "../store/relay-viewer-presence-slice";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useWatchEffect } from "./useWatchEffect";
 
@@ -301,4 +304,33 @@ export function useSyncRelayTokenDeltas(
     "tokenDeltas",
   );
   useSubscribeRelayViewer(state, enabled);
+}
+
+export function useSyncRelayViewerSendRights(
+  conversationId: string | null,
+  viewer: string | null,
+) {
+  const unknownSig = useInboxStore((state) =>
+    conversationId && viewer
+      ? relayViewerUnknownSendRights(
+          state.relayViewerPresence[conversationId],
+        ).join(",")
+      : "",
+  );
+  const unknown = useMemo(
+    () => (unknownSig ? unknownSig.split(",") : []),
+    [unknownSig],
+  );
+  const rights = useQueryNoThrow(
+    api.relayGrants.viewerSendRights,
+    conversationId && viewer && unknown.length > 0
+      ? { conversation_id: conversationId, user_ids: unknown }
+      : "skip",
+  );
+  useWatchEffect(() => {
+    if (!conversationId || !viewer || !rights.data) return;
+    useInboxStore
+      .getState()
+      .setRelayViewerSendRights(conversationId, viewer, rights.data);
+  }, [conversationId, viewer, rights.data]);
 }

@@ -354,7 +354,6 @@ async function mountDeferred(
     setup(backend, store) {
       localStorage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken(owner));
       backend.set(api.taskMining.webGetDocDetail, pending);
-      backend.set(api.docSync.getPresence, []);
       backend.set(api.assistant.incidents.thinkingAvailable, pending);
       boot?.setup?.(backend, store);
     },

@@ -471,7 +471,13 @@ test("viewer hub grants work without feature flags and block unauthorized caller
     {
       kind: "session",
       id: `viewer:${conv}`,
-      publish: ["presence", "draft_cursor", "reading_cursor"],
+      publish: [
+        "presence",
+        "draft_cursor",
+        "reading_cursor",
+        "draft_preview",
+        "draft_claim",
+      ],
     },
   ]);
 

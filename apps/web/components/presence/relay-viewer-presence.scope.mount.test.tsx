@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { pending } from "../../test-helpers/testConvex";
 import { Profiler, act, useRef, useState } from "react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -47,7 +48,12 @@ const secondViewerHub: RelaySessionHub = {
 const { sockets, WebSocket: TestSocket } = relayMountFixture();
 
 function peerFrame(
-  type: "presence" | "reading_cursor" | "draft_cursor",
+  type:
+    | "presence"
+    | "reading_cursor"
+    | "draft_cursor"
+    | "draft_preview"
+    | "draft_claim",
   payload: Record<string, unknown>,
   seq: number,
   userId: string = rosterPeerId,
@@ -101,10 +107,10 @@ function defaultClaim() {
   };
 }
 
-test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft keep working over doc_presence", async () => {
+test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft work over relay draft previews", async () => {
   process.env.VITE_RELAY_URL = "wss://relay.test/relay";
 
-  function ScopeSurface({
+  function SharedSurface({
     text,
     enableShared,
   }: {
@@ -122,48 +128,34 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
       inputRef,
     });
     return (
-      <RelayPresenceProvider>
+      <>
         <textarea ref={inputRef} value={box} onChange={() => {}} />
         <span data-sv-shared-active={shared.active ? "1" : "0"} />
         <GhostDrafts conversationId={conversationId} populate={() => {}} />
         <OwnerComposerPresence conversationId={conversationId} allowJoint />
+      </>
+    );
+  }
+
+  function ScopeSurface(props: { text: string; enableShared: boolean }) {
+    return (
+      <RelayPresenceProvider>
+        <SharedSurface {...props} />
       </RelayPresenceProvider>
     );
   }
 
-  const presenceRows = [
-    {
-      _id: "p-ghost",
-      doc_id: `compose:${conversationId}`,
-      user_id: rosterPeerId,
-      user_name: "Bob Teammate",
-      user_color: "#00bcd4",
-      draft_text: "checking migrations now",
-      in_draft: false,
-      updated_at: Date.now(),
-    },
-    {
-      _id: "p-guest",
-      doc_id: `compose:${conversationId}`,
-      user_id: guestPeerId,
-      user_name: "Carol Guest",
-      user_color: "#22d3ee",
-      draft_text: "could we also bump timeout",
-      can_send: false,
-      in_draft: false,
-      updated_at: Date.now(),
-    },
-    {
-      _id: "p-low",
-      doc_id: `compose:${conversationId}`,
-      user_id: lowPeerId,
-      user_name: "Amy First",
-      user_color: "#eab308",
-      draft_text: "amy draft first",
-      in_draft: false,
-      updated_at: Date.now(),
-    },
+  const peers = [
+    { id: rosterPeerId, name: "Bob Teammate", draft: "checking migrations now", canSend: true },
+    { id: guestPeerId, name: "Carol Guest", draft: "could we also bump timeout", canSend: false },
+    { id: lowPeerId, name: "Amy First", draft: "amy draft first", canSend: true },
   ];
+  const identity = (id: string, name: string) => ({
+    user_id: id as Id<"users">,
+    user_name: name,
+    user_color: "#22d3ee",
+    user_image: undefined,
+  });
 
   const ui = await mountWeb(<ScopeSurface text="my words" enableShared />, {
     authenticated: true,
@@ -183,7 +175,16 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
             active_team_id: teamId,
           },
         } as never,
-        teamMembers: teamMembers() as never,
+        teamMembers: [
+          ...teamMembers(),
+          {
+            _id: lowPeerId,
+            name: "Amy First",
+            email: "amy@example.com",
+            presence_state: "active",
+            roster_team: teamId,
+          },
+        ] as never,
         drafts: { [conversationId]: { draft_message: "my words" } } as never,
         fencedSteerClaims: { [conversationId]: defaultClaim() } as never,
       });
@@ -197,9 +198,17 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
         hub: viewerHubId,
         tier: "member",
       });
-      backend.set(api.relayGrants.viewerIdentities, []);
+      backend.set(api.relayGrants.viewerIdentities, [
+        identity(guestPeerId, "Carol Guest"),
+      ]);
+      backend.set(
+        api.relayGrants.viewerSendRights,
+        peers.map((peer) => ({
+          user_id: peer.id as Id<"users">,
+          can_send: peer.canSend,
+        })),
+      );
       backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
-      backend.set(api.docSync.getPresence, presenceRows as never);
       backend.set(api.docSync.getSnapshot, {
         version: 1,
         content: JSON.stringify({
@@ -218,8 +227,6 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
         owners: [],
       });
       backend.mutation(api.relayGrants.mint, ok);
-      backend.mutation(api.docSync.updatePresence, undefined);
-      backend.mutation(api.docSync.removePresence, undefined);
       backend.mutation(api.docSync.submitSteps, ({ clientId, steps }) => {
         stepLog.steps.push(...steps);
         stepLog.clientIds.push(...steps.map(() => String(clientId)));
@@ -229,9 +236,25 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
     },
   });
 
+  const [socket] = sockets;
   await act(() =>
-    sockets[0].join(["presence", "draft_cursor", "reading_cursor"], viewerHub),
+    socket.join(
+      ["presence", "draft_cursor", "reading_cursor", "draft_preview", "draft_claim"],
+      viewerHub,
+    ),
   );
+  await act(async () => {
+    for (const peer of peers)
+      socket.message(
+        peerFrame("draft_preview", { preview: { text: peer.draft } }, 1, peer.id),
+      );
+    for (const peer of [peers[2], peers[0], peers[1]])
+      socket.message(
+        peerFrame("presence", { state: "active", in_draft: false }, 2, peer.id),
+      );
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
   expect(ui.container.textContent).toContain("checking migrations now");
   expect(ui.container.textContent).toContain("could we also bump timeout");
@@ -245,10 +268,10 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
   ).toBe(false);
 
   await act(async () => {
-    ui.backend.set(api.docSync.getPresence, [
-      { ...presenceRows[0], in_draft: true },
-      { ...presenceRows[2], in_draft: true },
-    ] as never);
+    for (const peer of [peers[0], peers[2]])
+      socket.message(
+        peerFrame("presence", { state: "active", in_draft: true }, 3, peer.id),
+      );
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -262,8 +285,13 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
       ?.getAttribute("data-sv-shared-active"),
   ).toBe("1");
   expect(
-    ui.backend.mutations.some((m) => m.name === "docSync:updatePresence"),
+    socket.frames.some(
+      (frame) => frame.type === "presence" && frame.in_draft === true,
+    ),
   ).toBe(true);
+  expect(ui.backend.writeRequests.map((write) => write.name)).not.toContain(
+    "docSync:updatePresence",
+  );
 
   await ui.close();
 });
@@ -333,16 +361,14 @@ test("multiple viewer surfaces share one ref-counted subscription without connec
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, []);
+      backend.set(api.relayGrants.viewerSendRights, pending);
       backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
-      backend.set(api.docSync.getPresence, []);
       backend.set(api.sessionOwnership.listOwners, {
         short_id: "conv-short",
         conversation_id: conversationId,
         owners: [],
       });
       backend.mutation(api.relayGrants.mint, ok);
-      backend.mutation(api.docSync.updatePresence, undefined);
-      backend.mutation(api.docSync.removePresence, undefined);
     },
   });
 
@@ -433,6 +459,7 @@ test("mixed member and shared tiers mint grants in separate batches", async () =
               : ("member" as const),
         }));
         backend.set(api.relayGrants.viewerIdentities, []);
+        backend.set(api.relayGrants.viewerSendRights, pending);
         backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
         backend.mutation(api.relayGrants.mint, ({ hubs }) => {
           mintBatches.push(hubs.map((h) => ({ id: h.id })));
@@ -638,16 +665,14 @@ test("relay failure drops UI to Presence unknown with viewer guard, preserves st
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, []);
+      backend.set(api.relayGrants.viewerSendRights, pending);
       backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
-      backend.set(api.docSync.getPresence, []);
       backend.set(api.sessionOwnership.listOwners, {
         short_id: "conv-short",
         conversation_id: conversationId,
         owners: [],
       });
       backend.mutation(api.relayGrants.mint, ok);
-      backend.mutation(api.docSync.updatePresence, undefined);
-      backend.mutation(api.docSync.removePresence, undefined);
     },
   });
 

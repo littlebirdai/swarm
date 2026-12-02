@@ -109,7 +109,6 @@ function setupBackend(
     api.messages.getConversationImages,
     api.conversationPages.list,
     api.taskReads.webListByConversation,
-    api.docSync.getPresence,
     api.sessionGoals.forConversation,
     api.guestSuggestions.listPending,
     api.quoteDrafts.listForConversation,
@@ -133,8 +132,6 @@ function setupBackend(
   backend.mutation(api.users.requestTerminalEndpoints, {
     commands: [],
   });
-  backend.mutation(api.docSync.updatePresence, null);
-  backend.mutation(api.docSync.removePresence, null);
 }
 
 function adoptState(

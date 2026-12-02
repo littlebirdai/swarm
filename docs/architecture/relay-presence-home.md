@@ -1,56 +1,24 @@
 # A home for session viewer presence
 
-Use the relay for live session viewers and cursors. Keep draft authorship and draft claims in Convex. A relay disconnect can remove a face or cursor. A send must survive it.
+Use the relay for all live presence: session viewers, cursors, draft previews, draft claims, comment typing, and document editor cursors. A relay disconnect can remove a face, a cursor, or a draft preview. A send must survive it.
 
-## What Convex stores today
+## What Convex stores
 
-The `doc_presence` table has one row per user and document key. It stores the user’s display fields, cursor positions, and a server timestamp. On each read, `getPresence` excludes the caller and rows at least 30 seconds old. `removePresence` deletes the whole row. `apps/server/convex/schema/documents.tables.ts:223`, `apps/server/convex/docSync.ts:668`, `apps/server/convex/docSync.ts:800`, `apps/server/convex/docSync.ts:837`.
+Convex stores no presence. The `doc_presence` table is gone. Every presence signal travels over the relay, and a relay outage shows "Presence unknown" with no Convex fallback.
 
-- **Composer viewers and carets** (`compose:<conversationId>`). The web shows who else is in the composer, their draft previews and suggestions, and their carets in the shared draft. Convex computes `can_send` with the product send rule. `apps/web/components/collab-composer.tsx:86`, `apps/web/components/conversation/GhostDrafts.tsx:31`, `apps/web/hooks/useSharedDraft.ts:150`, `apps/server/convex/docSync.ts:715`.
-- **Transcript reading positions** (`compose:<conversationId>`). The transcript uses `anchor` and `anchor_at` for other readers’ faces and jump markers. The anchor names a message and an offset within it. A heartbeat leaves `anchor_at` unchanged unless the position moves. Removal deletes the last position, and expiry hides it. `apps/web/components/conversation-view.tsx:3705`, `apps/web/components/conversation/ReadingMarks.tsx:27`, `apps/web/components/conversation/ReadingMarks.tsx:79`, `apps/server/convex/docSync.ts:721`, `apps/server/convex/docSync.ts:800`.
-- **Joint-send authorship** (`compose:<conversationId>`). A direct joint send checks each other named part against a fresh draft preview. The check uses display name and trimmed text. On failure, it wraps the body in the sender’s name. The ordinary composer can also construct a joint wrapper before dispatch. `apps/server/convex/pendingMessages.ts:1463`, `apps/server/convex/pendingMessages.ts:1532`, `apps/web/components/message-input.tsx:2802`, `apps/server/convex/dispatch.ts:2427`.
-- **Draft claims** (`compose:<conversationId>`). Joint sends and suggestion actions put claims on the actor’s row. A recipient clears the matching text and keeps any later suffix. The claim lifetime is 15 seconds. The client sends claims separately from the send. `apps/server/convex/docSync.ts:656`, `apps/server/convex/docSync.ts:756`, `apps/web/hooks/useJointComposer.ts:48`, `apps/web/hooks/useJointComposer.ts:69`, `apps/web/hooks/useJointComposer.ts:98`.
-- **Comment previews** (`comment:<conversationId>` or `comment:<conversationId>:<anchor>`). The comment composer uses the row for typing previews scoped to the thread. It can also request a separate scope key. Keep these rows in Convex for this migration. `apps/web/lib/commentThread.ts:95`, `apps/web/components/comments/CommentComposer.tsx:74`, `apps/server/convex/docSync.ts:35`.
-- **Document editor cursors** (A `docs` row ID). The document editor uses the row for other editors’ cursors and selections. Convex also uses a recent cursor update to guard whole-body writes while edit steps arrive. Keep this dependency in Convex. `apps/web/components/editor/CollabDocEditor.tsx:126`, `apps/web/components/editor/CollabDocEditor.tsx:335`, `apps/server/convex/lib/docBody.ts:80`.
+| Surface                  | Hub                                                | Signals                                                                       | Grant check                                   |
+| ------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------- |
+| Session composer         | `viewer:<conversationId>`                          | `presence`, `draft_cursor`, `reading_cursor`, `draft_preview`, `draft_claim` | `checkConversationAccess` (owner, team, shared) |
+| Comment thread           | `comment:<conversationId>` or `comment:<conversationId>:<anchor key>` | `presence`, `draft_preview`                                    | `checkConversationAccess` (owner, team, shared) |
+| Document editor          | `doc:<docId>`                                      | `presence`, `draft_cursor`                                                    | `canAccessDoc` (workspace key)                |
 
-Composer presence currently sends a heartbeat every three seconds while active. It sends draft and cursor changes sooner. A sole owner subscribes but normally starts writes only when another viewer appears. The shared draft’s text and revision already travel through Convex document sync. `apps/web/hooks/useDocPresence.ts:82`, `apps/web/hooks/useDocPresence.ts:104`, `apps/web/components/collab-composer.tsx:79`, `apps/web/hooks/useSharedDraft.ts:196`, `apps/server/convex/docSync.ts:181`.
+The anchor key is a short hash of the thread anchor, because a file thread anchor holds characters that a hub ID cannot hold (`lib/doc-presence-hub.ts`). The web asks `relayGrants.docPresenceTarget` for the hub of a comment or document ID and never builds it.
 
-Other Convex records serve different features. `user_presence` supplies desktop activity for push policy and an access-checked session indicator for the team roster. `live_presence` serves artifact cursors and selections. Follow mode uses `view_states` for a leader’s current position while a follower has a live lease. Leave all three in place. `apps/server/convex/pushRouter.ts:94`, `apps/server/convex/pushRouter.ts:616`, `apps/server/convex/teams.ts:627`, `apps/server/convex/livePresence.ts:18`, `apps/server/convex/livePresence.ts:62`, `apps/server/convex/follow.ts:132`.
+The server cannot see draft text, so it cannot prove who wrote a part of a joint turn. A link collaborator's joint send goes out wrapped in the sender's name.
 
-## Convex records that outlive presence
+Whole-body document writes from the CLI refuse while a person types. The server uses the newest editor step: a step that arrived in the last 3 seconds means that more steps can still be in flight (`lib/docBody.ts`).
 
-### Drafts and claims
-
-Add a session draft record keyed by conversation and authenticated author. Store a server-issued revision, the bounded draft preview, and its expiry. Use the existing 2,000-character preview limit and a 30-second offer lifetime. Update on edits, explicit withdrawal, and renewal of an active offer. An empty solo composer needs no row. Use a revision check so a delayed tab cannot replace a newer offer. The authenticated author can offer a suggestion even if they cannot send. Recheck conversation access on reads and writes.
-
-Send each joint part with the author ID and draft revision. In the send transaction, check the acting sender’s send access and each named author’s current conversation access. Check the text against the exact draft revision and derive its display name on the server. Apply the same rule to every joint-send route. Keep the existing `sendMessageV2` `runLocalCommand` fingerprint for single-author sends, including its optional quote fields. Add the structured proof to the fingerprint only for joint sends. Treat a stale joint offer as a terminal rejection. Write no queue row or claim. A replay of that command returns the same rejection. After review, the sender can submit the updated offer under a new command ID. `apps/server/convex/pendingMessages.ts:1015`.
-
-The validator must cover these joint-send routes.
-
-- Direct `sendSessionMessage`, including the collaborator composer. `apps/server/convex/pendingMessages.ts:1463`, `apps/web/components/collab-composer.tsx:634`.
-- Receipt-backed `sendMessage` via `sendMessageV2`, legacy `sendMessage`, and `queueMessage`. `apps/server/convex/dispatch.ts:2384`, `apps/server/convex/dispatch.ts:2427`, `apps/server/convex/dispatch.ts:2459`.
-- **Send as** from a guest suggestion. The client creates a joint wrapper and sends through the ordinary composer path. **Add to my draft** claims the offer without sending. `apps/web/hooks/useJointComposer.ts:98`.
-
-Record each accepted draft claim by send ID, author, and revision in the same transaction as the queue row. The recipient reads only its own claims for sessions it can still open. Remove only the matched text and preserve any later suffix. A retry of the same command must return its prior result and create no second claim. The action that copies a suggestion into another composer needs its own authenticated, idempotent claim for the exact revision. It has no queue row. Keep claims through a brief reconnect and clean up expired offers and claims in bounded batches.
-
-Keep draft text and claims out of relay frames. Continue to use Convex document sync for the shared draft. Derive `can_send` from current Convex permissions, independent of the viewer’s connection.
-
-### Client store and access
-
-Use one `CLIENT_SYNC_REGISTRY` key for each record. Feed each key only while its conversation is visible. Read the rendered data from the store. Keep the client copies in memory and local to the window. Clear them on access loss, expiry, or account change. Authorize reads and writes in Convex. Derive user IDs from the authenticated principal and use the conversation access rules. Never use `team_id` as an access check. `apps/web/store/clientSyncRegistry.ts:137`, `apps/web/store/client-sync-registry.scope.ts:7`, `apps/web/store/clientSyncRegistry.ts:2595`.
-
-| Convex table                | Access check                                                                                                                                 | `CLIENT_SYNC_REGISTRY` key | `DATA_SCOPE` | `REPLICATION_CLASSIFICATION` |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------ | ---------------------------- |
-| `conversation_draft_offers` | A reader passes `checkConversationAccess`. A writer also owns the offer’s `user_id`.                                                         | `sessionDraftOffers`       | `entity`     | `local`                      |
-| `conversation_draft_claims` | A recipient owns `user_id` and passes `checkConversationAccess`. The actor must pass `canSendProductMessage` and match the offer and action. | `sessionDraftClaims`       | `viewer`     | `local`                      |
-
-In step 1, the compatibility path translates legacy writes to the same draft and claim records. It projects the old response shape on reads. Never store a second draft or claim on `doc_presence` for an opted-in session. Keep the compatibility reader through rollback until active offers and claims expire.
-
-### Deletion and account merge
-
-Give both tables `by_conversation` and `by_user` indexes. Index `actor_user_id` separately on claims. Register both in `CONVERSATION_ROW_TABLES`, which serves session delete and regulated deletion. Register them in `accountDelete.ts`, where claims need deletion by either user reference. The regulated deletion guard rejects any uncovered table with a `conversation_id`. `apps/server/convex/lib/conversationRows.ts:9`, `apps/server/convex/sessionDelete.ts:31`, `apps/server/convex/lib/deletionPlans.ts:124`, `apps/server/convex/regulatedDeletion.test.ts`, `apps/server/convex/accountDelete.ts:24`.
-
-Add explicit rules to `admin_mergeUser.ts`. Delete draft offers from the source account. Delete claims that reference the source account as recipient or actor, so no claim survives with a stale identity and `delete_source: true` finds no remaining reference. `apps/server/convex/admin_mergeUser.ts:21`.
+Other Convex records serve different features. `user_presence` supplies desktop activity for push policy and an access-checked session indicator for the team roster. `live_presence` serves artifact cursors and selections. Follow mode uses `view_states` for a leader's current position while a follower has a live lease. `apps/server/convex/pushRouter.ts:94`, `apps/server/convex/livePresence.ts:18`, `apps/server/convex/follow.ts:132`.
 
 ## Who gets relay grants
 
@@ -58,7 +26,7 @@ Add explicit rules to `admin_mergeUser.ts`. Delete draft offers from the source 
 
 The current mint already covers assigned co-owners, teammates with full content access, and signed-in share-link redeemers (`shared` tier). Signed-in share-link redeemers seeing live viewer presence and resolved viewer identities matches the decided View rung. `apps/server/convex/relayGrants.ts:103`, `apps/server/convex/privacy.ts:200`, `apps/server/convex/privacy.ts:228`, `apps/server/convex/privacy.ts:276`, `apps/server/convex/docSync.ts:35`.
 
-For viewer presence, use an isolated session hub with an ID such as `viewer:<conversationId>` under the existing session hub kind. Mint that ID on the server from the canonical conversation ID after `checkConversationAccess`. Keep the existing mint policy for the original hub. A relay grant permits subscription to the entire named hub, regardless of its publish list. Reserve the prefix for this mint purpose. Issue publish rights on `viewer:` hubs only for `presence`, `draft_cursor`, `reading_cursor` (to viewers) and `token_delta` (to the session-owning machine). `packages/relay-contract/src/authorization.ts:31`, `packages/relay-contract/README.md:24`, `packages/relay-contract/README.md:114`.
+For viewer presence, use an isolated session hub with an ID such as `viewer:<conversationId>` under the existing session hub kind. Mint that ID on the server from the canonical conversation ID after `checkConversationAccess`. Keep the existing mint policy for the original hub. A relay grant permits subscription to the entire named hub, regardless of its publish list. Reserve the prefix for this mint purpose. Issue publish rights on `viewer:` hubs only for `presence`, `draft_cursor`, `reading_cursor`, `draft_preview`, `draft_claim` (to viewers) and `token_delta` (to the session-owning machine). The `doc:` and `comment:` prefixes are reserved the same way. `packages/relay-contract/src/authorization.ts:31`, `packages/relay-contract/README.md:24`, `packages/relay-contract/README.md:114`.
 
 | Viewer                                                                                                                      | Viewer hub grant                                                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,38 +51,6 @@ Use the relay’s authenticated subject and connection ID. Track sequence and TT
 
 Owned Codex app-server sessions publish live `token_delta` frames over the relay; non-owned Codex app-server sessions no longer stream partial text and instead show messages on item or turn completion (owned sessions replace them).
 
-## PR order and rollout state
+## Rollout state
 
-The rollout flags (`VITE_RELAY_PRESENCE`, `VITE_RELAY_TOKEN_DELTAS`, `CODECAST_RELAY_TOKEN_DELTAS`, and the legacy Convex composer presence/anchor fallback paths) have been removed so viewer presence, live cursors, and streaming token deltas run unconditionally over the relay whenever `VITE_RELAY_URL` is configured (comment and document-editor rows remain in Convex). If the server returns a valid `/edge/v1/hello` policy with neither relay capability, the daemon negotiates once and closes the relay client without retrying.
-
-### 1. Move draft authorship and claims
-
-Add the draft and claim records behind a flag. With the flag on, populate draft offers from compatible composer updates. Route opted-in sends through the new validator. Keep the legacy endpoints for old tabs during the transition. Project accepted claims into the old read shape from the authoritative record. Roll back by restoring the legacy path while the compatibility data is available.
-
-Test two users with the same name, spoofed IDs, mismatched text or revisions, revoked access, guest suggestions, queued and direct sends, retries, send failure, and edits after capture. Cover every joint-send route and replay a stale-offer rejection. Verify the single-author fingerprint with a pre-change receipt. Test session delete, regulated deletion, and account delete for both tables. Test account merge with offers on both accounts. Verify that it deletes source offers and claims with the source user in either role, and that `delete_source: true` succeeds. Verify that the compatibility response derives from the same records. Check that a successful send produces one queue row and one claim per accepted part. Measure writes per edit, added mutation reads, send latency, mismatch rate, and cleanup counts. Include zero extra draft writes for an empty solo composer.
-
-### 2. Issue isolated viewer grants
-
-Add the viewer hub mint purpose behind a server flag. Start with owners and full-content teammates. Add a separate off-by-default flag for the shared tier. Keep existing session hub grants and web presence unchanged. Disable issuance to roll back and let existing grants expire.
-
-Extend `apps/server/convex/relay-grants.test.ts` and the relay contract tests. Cover each viewer tier, auth expiry, share rotation, team departure, removed ownership, forged hub IDs, cross-hub subscriptions, and forbidden signal types. Test all grant and connection caps, mixed expiry batches, and mint limits across windows. Measure mint requests and reads per active viewer, denials, refresh errors, and time from revocation to the last accepted frame. Verify the 15-second shared-tier bound and zero frames across the hub boundary.
-
-### 3. Compare relay and Convex views
-
-Add the web adapter behind a flag. Keep the Convex view active. Publish relay signals in the canary and compare the two views with content-free counters. Keep draft text and claim reads in Convex. Scope the client to the signed-in account and window.
-
-Extend `apps/web/components/relay-presence-provider.mount.test.tsx` and the composer tests. Cover two accounts, multiple tabs, hidden windows, lost departures, relay restart, late join, missing grants, and stale cursor revision. Test guest identity, revoked identity, and lookup probes from an unrelated session. Verify that unchanged cursor refreshes preserve `anchor_at` and that overload falls back without a retry loop. Measure join and leave latency, undercounts and duplicate faces, frames and bytes per viewer-minute, and reconnect and fallback rates.
-
-### 4. Use the relay for live viewer signals
-
-Switch a session cohort behind an off-by-default flag after the draft path is ready. Keep the Convex publisher during this step. Keep reading `doc_presence` so a Convex-only peer triggers fallback. Use the Convex view for mixed client versions, unknown capabilities, or a relay outage. Use the relay view only for a compatible cohort with healthy subscriptions. Use one source per view and one face per user. An empty relay view can mean nobody is present. Disable the flag to return to Convex.
-
-Test old and new tabs together in either join order, mixed guest and owner access, relay loss during a joint send, revoked access during fallback, and flag rollback. Compare Convex writes and subscription updates per viewer-minute, relay bytes, and p95 join and cursor latency against the baseline. Verify that joint sends work with the relay stopped.
-
-### 5. Stop compatibility presence writes
-
-Gate this step separately. Require healthy subscriptions and a cohort that admits only relay-capable client versions. Confirm zero Convex-only peers over the canary before stopping composer heartbeat and cursor writes. A match by user ID alone cannot prove that every tab supports the relay. Keep the Convex read and fallback paths available. Re-enable Convex publishing if a Convex-only peer appears or the relay fails. Keep comment and document-editor rows on Convex.
-
-Prove zero Convex composer heartbeat and cursor writes in healthy relay sessions. Measure remaining legacy calls, fallback use, draft writes, relay load, and lost-viewer reports. Test the rollback with an old tab before each cohort expansion.
-
-Use the same scenarios with the flags off and on. Record counts and latency by cohort and access tier. Keep draft text, message IDs, share tokens, and relay tokens out of the measurements.
+The rollout flags are gone. Viewer presence, draft previews, draft claims, comment typing, document editor cursors, and streaming token deltas run over the relay whenever `VITE_RELAY_URL` is configured. Without a relay URL, the web shows no presence. If the server returns a valid `/edge/v1/hello` policy with neither relay capability, the daemon negotiates once and closes the relay client without retrying.

@@ -22,6 +22,13 @@ export type RelayViewerDraftCursor = {
   head: number;
 };
 
+export type RelayViewerDraftClaim = {
+  user_id: string;
+  text: string;
+  how: "joint" | "composer" | "session";
+  at: number;
+};
+
 export type RelayViewerConnectionState = {
   active: boolean;
   inDraft: boolean;
@@ -30,7 +37,14 @@ export type RelayViewerConnectionState = {
   readingSeq: number;
   draftCursor?: RelayViewerDraftCursor;
   draftCursorSeq: number;
+  draftText?: string;
+  draftTextAt?: number;
+  draftTextSeq: number;
+  claims?: RelayViewerDraftClaim[];
+  claimSeq: number;
 };
+
+const MAX_CLAIMS_PER_CONNECTION = 8;
 
 export type RelayViewerIdentity = {
   user_id: string;
@@ -46,6 +60,7 @@ export type RelayViewerSessionState = {
   connections: Record<string, Record<string, RelayViewerConnectionState>>;
   identities: Record<string, RelayViewerIdentity>;
   deniedIds: Record<string, true>;
+  sendRights: Record<string, boolean>;
 };
 
 const PRESENCE_COLORS = [
@@ -75,6 +90,7 @@ function emptySessionState(
     connections: {},
     identities: {},
     deniedIds: {},
+    sendRights: {},
   };
 }
 
@@ -127,6 +143,9 @@ export function applyRelayViewerStatus(
     if (Object.keys(entry.deniedIds).length > 0) {
       entry.deniedIds = {};
     }
+    if (Object.keys(entry.sendRights).length > 0) {
+      entry.sendRights = {};
+    }
   }
 }
 
@@ -144,7 +163,8 @@ function pruneConnectionIfEmpty(
     conn &&
     (conn.active ||
       conn.reading !== undefined ||
-      conn.draftCursor !== undefined)
+      conn.draftCursor !== undefined ||
+      conn.draftText !== undefined)
   ) {
     return;
   }
@@ -194,6 +214,14 @@ export function applyRelayViewerSignal(
       }
       return;
     }
+    if (signal.type === "draft_preview") {
+      if (conn.draftTextSeq <= signal.seq && conn.draftText !== undefined) {
+        conn.draftText = undefined;
+        conn.draftTextAt = undefined;
+        pruneConnectionIfEmpty(entry, userId, connId, false);
+      }
+      return;
+    }
     return;
   }
 
@@ -213,11 +241,10 @@ export function applyRelayViewerSignal(
     }
     const bucket = (entry.connections[userId] ??= {});
     bucket[connId] = {
+      ...blankConnection(),
       active: true,
       inDraft: signal.in_draft,
       presenceSeq: signal.seq,
-      readingSeq: 0,
-      draftCursorSeq: 0,
     };
     return;
   }
@@ -232,13 +259,7 @@ export function applyRelayViewerSignal(
     }
     const target =
       conn ??
-      ((entry.connections[userId] ??= {})[connId] = {
-        active: false,
-        inDraft: false,
-        presenceSeq: 0,
-        readingSeq: 0,
-        draftCursorSeq: 0,
-      });
+      ((entry.connections[userId] ??= {})[connId] = blankConnection());
     if (target.readingSeq >= signal.seq) return;
     target.readingSeq = signal.seq;
     const samePos =
@@ -263,16 +284,66 @@ export function applyRelayViewerSignal(
     }
     const target =
       conn ??
-      ((entry.connections[userId] ??= {})[connId] = {
-        active: false,
-        inDraft: false,
-        presenceSeq: 0,
-        readingSeq: 0,
-        draftCursorSeq: 0,
-      });
+      ((entry.connections[userId] ??= {})[connId] = blankConnection());
     if (target.draftCursorSeq >= signal.seq) return;
     target.draftCursorSeq = signal.seq;
     target.draftCursor = signal.cursor;
+    return;
+  }
+
+  if (signal.type === "draft_preview") {
+    if (signal.preview === null) {
+      if (!conn || conn.draftTextSeq >= signal.seq) return;
+      conn.draftTextSeq = signal.seq;
+      conn.draftText = undefined;
+      conn.draftTextAt = undefined;
+      pruneConnectionIfEmpty(entry, userId, connId, false);
+      return;
+    }
+    const target =
+      conn ?? ((entry.connections[userId] ??= {})[connId] = blankConnection());
+    if (target.draftTextSeq >= signal.seq) return;
+    target.draftTextSeq = signal.seq;
+    if (target.draftText !== signal.preview.text) {
+      target.draftText = signal.preview.text;
+      target.draftTextAt = nowMs;
+    }
+    return;
+  }
+
+  if (signal.type === "draft_claim") {
+    if (!conn || conn.claimSeq >= signal.seq) return;
+    conn.claimSeq = signal.seq;
+    conn.claims = [
+      ...(conn.claims ?? []).slice(-(MAX_CLAIMS_PER_CONNECTION - 1)),
+      { ...signal.claim, at: nowMs },
+    ];
+  }
+}
+
+function blankConnection(): RelayViewerConnectionState {
+  return {
+    active: false,
+    inDraft: false,
+    presenceSeq: 0,
+    readingSeq: 0,
+    draftCursorSeq: 0,
+    draftTextSeq: 0,
+    claimSeq: 0,
+  };
+}
+
+export function applyRelayViewerSendRights(
+  map: Record<string, RelayViewerSessionState | undefined>,
+  conversationId: string,
+  viewer: string,
+  rights: readonly { user_id: string; can_send: boolean }[],
+): void {
+  const entry = map[conversationId];
+  if (!entry || entry.viewer !== viewer) return;
+  for (const { user_id, can_send } of rights) {
+    if (entry.sendRights[user_id] !== can_send)
+      entry.sendRights[user_id] = can_send;
   }
 }
 
@@ -415,6 +486,25 @@ function aggregateDraftCursor(
   return undefined;
 }
 
+function aggregateDraftText(
+  conns: Record<string, RelayViewerConnectionState>,
+): string | undefined {
+  let latest: RelayViewerConnectionState | undefined;
+  for (const conn of Object.values(conns)) {
+    if (!conn.active || conn.draftText === undefined) continue;
+    if (!latest || (conn.draftTextAt ?? 0) > (latest.draftTextAt ?? 0))
+      latest = conn;
+  }
+  return latest?.draftText;
+}
+
+function aggregateClaims(
+  conns: Record<string, RelayViewerConnectionState>,
+): RelayViewerDraftClaim[] | undefined {
+  const claims = Object.values(conns).flatMap((conn) => conn.claims ?? []);
+  return claims.length > 0 ? claims : undefined;
+}
+
 export function relayViewerRows(
   entry: RelayViewerSessionState | undefined,
   roster: readonly any[],
@@ -436,6 +526,9 @@ export function relayViewerRows(
       user_image: identity.user_image,
       in_draft: inDraft || undefined,
       cursor_pos: cursorPos,
+      draft_text: aggregateDraftText(conns),
+      can_send: entry.sendRights[userId],
+      claims: aggregateClaims(conns),
       anchor: reading
         ? { message_id: reading.message_id, offset: reading.offset }
         : undefined,
@@ -443,6 +536,84 @@ export function relayViewerRows(
     });
   }
   return out;
+}
+
+export type RelayDocCursorRow = {
+  user_id: string;
+  user_name: string;
+  user_color: string;
+  cursor_pos?: number;
+  anchor_pos?: number;
+};
+
+export function relayDocCursorRows(
+  entry: RelayViewerSessionState | undefined,
+  roster: readonly any[],
+): RelayDocCursorRow[] {
+  if (!entry || entry.status !== "ready") return [];
+  const out: RelayDocCursorRow[] = [];
+  for (const userId of activeConnectionIds(entry)) {
+    const identity = resolveIdentity(userId, entry, roster);
+    if (!identity) continue;
+    const cursor = Object.values(entry.connections[userId] ?? {}).find(
+      (conn) => conn.active && conn.draftCursor,
+    )?.draftCursor;
+    out.push({
+      user_id: identity.user_id,
+      user_name: identity.user_name,
+      user_color: identity.user_color,
+      cursor_pos: cursor?.head,
+      anchor_pos: cursor?.anchor,
+    });
+  }
+  return out;
+}
+
+export function relayViewerUnknownSendRights(
+  entry: RelayViewerSessionState | undefined,
+): string[] {
+  if (!entry || entry.status !== "ready") return [];
+  return activeConnectionIds(entry)
+    .filter((id) => entry.sendRights[id] === undefined)
+    .slice(0, 32);
+}
+
+export function relayViewerRowsSig(
+  entry: RelayViewerSessionState | undefined,
+  roster: readonly any[],
+  sharedRevision?: number | null,
+): string {
+  if (!entry) return "";
+  if (entry.status !== "ready") return entry.status;
+  const parts: string[] = [entry.status, entry.viewer];
+  for (const row of relayViewerRows(entry, roster, sharedRevision)) {
+    parts.push(
+      [
+        row.user_id,
+        row.user_name,
+        row.user_image ?? "",
+        row.can_send ?? "",
+        row.in_draft ? 1 : 0,
+        row.cursor_pos ?? "",
+        row.draft_text ?? "",
+        row.claims?.length ?? 0,
+      ].join(":"),
+    );
+  }
+  return `${entry.status}:${parts.length - 2}:${digestStrings(parts)}`;
+}
+
+export function relayDocCursorRowsSig(
+  entry: RelayViewerSessionState | undefined,
+  roster: readonly any[],
+): string {
+  if (!entry) return "";
+  if (entry.status !== "ready") return entry.status;
+  const parts = relayDocCursorRows(entry, roster).map(
+    (row) =>
+      `${row.user_id}:${row.user_name}:${row.cursor_pos ?? ""}:${row.anchor_pos ?? ""}`,
+  );
+  return `${entry.status}:${parts.length}:${digestStrings(parts)}`;
 }
 
 export function relayViewerFaceMembers(
@@ -554,6 +725,11 @@ export type RelayViewerPresenceSlice = {
     requestedIds: readonly string[],
     identities: readonly RelayViewerIdentity[],
   ) => void;
+  setRelayViewerSendRights: (
+    conversationId: string,
+    viewer: string,
+    rights: readonly { user_id: string; can_send: boolean }[],
+  ) => void;
   clearRelayViewerPresence: (conversationId: string) => void;
 };
 
@@ -604,6 +780,19 @@ export function createRelayViewerPresenceSlice(): RelayViewerPresenceSlice {
         viewer,
         requestedIds,
         identities,
+      );
+    }),
+    setRelayViewerSendRights: sync(function (
+      this: RelayViewerSliceDraft,
+      conversationId: string,
+      viewer: string,
+      rights: readonly { user_id: string; can_send: boolean }[],
+    ) {
+      applyRelayViewerSendRights(
+        this.relayViewerPresence,
+        conversationId,
+        viewer,
+        rights,
       );
     }),
     clearRelayViewerPresence: sync(function (

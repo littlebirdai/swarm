@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { pending } from "../../test-helpers/testConvex";
 import { act } from "react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -42,26 +43,37 @@ function baseRoster() {
   ];
 }
 
-test("useDocPresence heartbeat never writes Convex doc_presence anchors regardless of viewer target state", async () => {
+function relayFrames(type: string) {
+  return sockets.flatMap((socket) =>
+    socket.frames.filter((frame) => frame.type === type),
+  );
+}
+
+function convexWrites(ui: { backend: { writeRequests: { name: string }[] } }) {
+  return ui.backend.writeRequests
+    .map((write) => write.name)
+    .filter((name) => name !== "relayGrants:mint");
+}
+
+test("useDocPresence publishes the draft over the relay and writes nothing to Convex as the viewer target changes", async () => {
   process.env.VITE_RELAY_URL = "wss://relay.test/relay";
 
-  const anchor = { message_id: firstMessageId, offset: 0.45 };
-  function HeartbeatHarness({ relayMode }: { relayMode: "on" | "off" }) {
+  function HeartbeatHarness() {
     useDocPresence({
       docId: `compose:${conversationId}`,
       draftText: "Draft",
-      anchor,
+      anchor: { message_id: firstMessageId, offset: 0.45 },
       enabled: true,
       forceBroadcast: true,
     });
-    return <span data-mode={relayMode} />;
+    return null;
   }
 
   let mintMode: "ok" | "unavailable" = "ok";
 
   const ui = await mountWeb(
     <RelayPresenceProvider>
-      <HeartbeatHarness relayMode="on" />
+      <HeartbeatHarness />
     </RelayPresenceProvider>,
     {
       authenticated: true,
@@ -78,29 +90,28 @@ test("useDocPresence heartbeat never writes Convex doc_presence anchors regardle
           tier: "member",
         });
         backend.set(api.relayGrants.viewerIdentities, []);
-        backend.set(api.docSync.getPresence, []);
+        backend.set(api.relayGrants.viewerSendRights, pending);
         backend.mutation(api.relayGrants.mint, () =>
           mintMode === "ok" ? ok : ({ status: "unavailable" } as const),
         );
-        backend.mutation(api.docSync.updatePresence, undefined);
-        backend.mutation(api.docSync.removePresence, undefined);
       },
     },
   );
 
+  await act(() =>
+    sockets[0].join(["presence", "draft_preview", "reading_cursor"], viewerHub),
+  );
   await ui.clock!.advance(3_000);
+  expect(relayFrames("draft_preview").at(-1)).toMatchObject({
+    hub: viewerHub,
+    preview: { text: "Draft" },
+  });
   mintMode = "unavailable";
   await act(() => {
     ui.backend.set(api.relayGrants.viewerTarget, null);
   });
   await ui.clock!.advance(3_000);
-  const calls = ui.backend.mutations.filter(
-    (m) => m.name === "docSync:updatePresence",
-  );
-  expect(calls.length).toBeGreaterThanOrEqual(1);
-  expect(
-    calls.every((m) => (m.args as { anchor?: unknown }).anchor === undefined),
-  ).toBe(true);
+  expect(convexWrites(ui)).toEqual([]);
   await ui.close();
 });
 
@@ -137,10 +148,8 @@ test("useDocPresence ignores relayViewerPresence status entries belonging to ano
           tier: "member",
         });
         backend.set(api.relayGrants.viewerIdentities, []);
-        backend.set(api.docSync.getPresence, []);
+        backend.set(api.relayGrants.viewerSendRights, pending);
         backend.mutation(api.relayGrants.mint, ok);
-        backend.mutation(api.docSync.updatePresence, undefined);
-        backend.mutation(api.docSync.removePresence, undefined);
       },
     },
   );
@@ -155,15 +164,13 @@ test("useDocPresence ignores relayViewerPresence status entries belonging to ano
         "disabled",
       );
   });
-
-  await ui.clock!.advance(3_000);
-  const updates = ui.backend.mutations.filter(
-    (m) => m.name === "docSync:updatePresence",
+  await act(() =>
+    sockets[0].join(["presence", "draft_preview", "reading_cursor"], viewerHub),
   );
-  expect(updates.length).toBeGreaterThanOrEqual(1);
-  expect(
-    (updates.at(-1)?.args as { anchor?: unknown } | undefined)?.anchor,
-  ).toBeUndefined();
+  await ui.clock!.advance(3_000);
+  expect(relayFrames("presence").length).toBeGreaterThanOrEqual(1);
+  expect(relayFrames("draft_preview").length).toBeGreaterThanOrEqual(1);
+  expect(convexWrites(ui)).toEqual([]);
   await ui.close();
 });
 
@@ -195,7 +202,7 @@ test("a thrown network error on mint is retryable and recovers without marking v
           tier: "member",
         });
         backend.set(api.relayGrants.viewerIdentities, []);
-        backend.set(api.docSync.getPresence, []);
+        backend.set(api.relayGrants.viewerSendRights, pending);
         backend.mutation(api.relayGrants.mint, () => {
           attempts++;
           if (attempts === 1) throw new Error("network timeout");
@@ -269,6 +276,7 @@ test("shared viewer subscription remembers terminal unavailable for late-mountin
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, []);
+      backend.set(api.relayGrants.viewerSendRights, pending);
       backend.set(api.sessionOwnership.listOwners, {
         short_id: "conv-short",
         conversation_id: conversationId,

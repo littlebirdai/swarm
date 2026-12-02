@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { pending } from "../../test-helpers/testConvex";
 import { Profiler, act, useRef } from "react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -129,25 +130,6 @@ async function mountSessionSurface(opts: {
     hub: string;
     tier: "member" | "shared";
   } | null;
-  legacyPresenceRows?: Array<{
-    _id: string;
-    doc_id: string;
-    user_id: Id<"users">;
-    user_name: string;
-    user_color: string;
-    user_image?: string;
-    draft_text?: string;
-    cursor_pos?: number | null;
-    in_draft?: boolean;
-    can_send?: boolean;
-    claims?: Array<{
-      user_id: Id<"users">;
-      text: string;
-      at: number;
-      how?: string;
-    }>;
-    updated_at: number;
-  }>;
   rosterPeerViewing?: string;
   identities?: Array<{
     user_id: Id<"users">;
@@ -310,11 +292,8 @@ async function mountSessionSurface(opts: {
       });
       backend.set(api.relayGrants.viewerTarget, opts.viewerTarget);
       backend.set(api.relayGrants.viewerIdentities, opts.identities ?? []);
+      backend.set(api.relayGrants.viewerSendRights, pending);
       backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
-      backend.set(
-        api.docSync.getPresence,
-        (opts.legacyPresenceRows ?? []) as never,
-      );
       backend.set(api.sessionOwnership.listOwners, {
         short_id: "conv-short",
         conversation_id: conversationId,
@@ -323,8 +302,6 @@ async function mountSessionSurface(opts: {
       backend.mutation(api.relayGrants.mint, () =>
         opts.mintReply ? opts.mintReply() : ok,
       );
-      backend.mutation(api.docSync.updatePresence, undefined);
-      backend.mutation(api.docSync.removePresence, undefined);
     },
   });
 
@@ -443,16 +420,6 @@ test("denied subscription hides viewer faces instead of falling back to roster",
     relayOn: true,
     viewerTarget: { viewer: ownerId, hub: viewerHubId, tier: "member" },
     rosterPeerViewing: conversationId,
-    legacyPresenceRows: [
-      {
-        _id: "p1",
-        doc_id: `compose:${conversationId}`,
-        user_id: rosterPeerId,
-        user_name: "Bob Teammate",
-        user_color: "#00bcd4",
-        updated_at: Date.now(),
-      },
-    ],
   });
   const [socket] = ui.sockets;
   await act(() => {

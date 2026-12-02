@@ -109,7 +109,6 @@ function world(rows: Rec[]) {
         },
       ],
       pending_messages: rows,
-      doc_presence: [],
     }),
   );
 }
@@ -240,26 +239,7 @@ describe("send together from a collaborator", () => {
     { from: "Ann", body: "after the tests" },
   ]);
 
-  test("goes out as written when the other part is Ann's live draft", async () => {
-    const { ctx, tables } = world([]);
-    tables.doc_presence.push({
-      _id: "p1",
-      doc_id: "compose:c1",
-      user_id: "uAnn",
-      user_name: "Ann",
-      draft_text: "after the tests ",
-      updated_at: Date.now(),
-    });
-    await performSessionSend(ctx as any, "uBob" as any, {
-      client_id: crypto.randomUUID(),
-      to: "jxc1",
-      body: joint,
-      direct: true,
-    });
-    expect(tables.pending_messages[0].content).toBe(joint);
-  });
-
-  test("a part naming someone who did not write it is wrapped as the sender's own words", async () => {
+  test("a joint turn is wrapped as the sender's own words, because the server holds no draft to check the other parts against", async () => {
     const { ctx, tables } = world([]);
     await performSessionSend(ctx as any, "uBob" as any, {
       client_id: crypto.randomUUID(),

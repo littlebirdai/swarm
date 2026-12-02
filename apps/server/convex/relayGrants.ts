@@ -18,6 +18,12 @@ import { internalMutation, mutation, query } from "./functions";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { currentClaim } from "./lib/edge/runLease";
 import { presenceIdentity } from "./lib/presenceIdentity";
+import {
+  isPresenceHubId,
+  presenceHubForDocId,
+  presenceHubForHubId,
+} from "./lib/doc-presence-hub";
+import { canSendProductMessage } from "./pendingMessages";
 import { canOwnerOrTeamAccess, checkConversationAccess } from "./privacy";
 import { checkRateLimit, isRateLimited, RateLimitError } from "./rateLimit";
 
@@ -25,7 +31,13 @@ export const RELAY_GRANT_TTL_MS = 60_000;
 const TTL_MS = RELAY_GRANT_TTL_MS;
 const SHARED_TTL_MS = 15_000;
 const VIEWER_HUB_PREFIX = "viewer:";
-const VIEWER_SIGNALS = ["presence", "draft_cursor", "reading_cursor"] as const;
+const VIEWER_SIGNALS = [
+  "presence",
+  "draft_cursor",
+  "reading_cursor",
+  "draft_preview",
+  "draft_claim",
+] as const;
 const MAX_VIEWER_IDENTITIES = 32;
 export const RELAY_GRANT_REQUESTS_PER_MINUTE = 120;
 const REQUESTS_PER_MINUTE = RELAY_GRANT_REQUESTS_PER_MINUTE;
@@ -105,6 +117,22 @@ export const mint = mutation({
       const viewerGrantConvs = [];
       let hasSharedTier = false;
       for (const rawId of new Set(hubs.map((hub) => hub.id))) {
+        if (isPresenceHubId(rawId)) {
+          const target = relayId.test(rawId)
+            ? await presenceHubForHubId(ctx, userId, rawId)
+            : null;
+          if (target) {
+            if (target.tier === "shared") hasSharedTier = true;
+            grants.push({
+              kind: "session",
+              id: target.hub,
+              publish: [...target.publish],
+            });
+          } else {
+            omitted.push({ id: rawId, reason: "inaccessible" });
+          }
+          continue;
+        }
         if (rawId.startsWith(VIEWER_HUB_PREFIX)) {
           const convRaw = rawId.slice(VIEWER_HUB_PREFIX.length);
           const id =
@@ -279,6 +307,78 @@ export const viewerIdentities = query({
       });
     }
     return identities;
+  },
+});
+
+export const docPresenceTarget = query({
+  args: { doc_id: v.string() },
+  handler: async (ctx, { doc_id }) => {
+    if (!relayGrantConfig()) return null;
+    const userId = await getAuthUserId(ctx);
+    if (!userId || !(await ctx.db.get(userId))) return null;
+    const target = await presenceHubForDocId(ctx, userId, doc_id);
+    return target
+      ? { viewer: userId, hub: target.hub, tier: target.tier }
+      : null;
+  },
+});
+
+export const docPresenceIdentities = query({
+  args: { hub: v.string(), user_ids: v.array(v.string()) },
+  handler: async (ctx, { hub, user_ids }) => {
+    if (!relayGrantConfig()) return [];
+    const callerId = await getAuthUserId(ctx);
+    if (!callerId || !(await ctx.db.get(callerId))) return [];
+    if (!(await presenceHubForHubId(ctx, callerId, hub))) return [];
+    const identities = [];
+    for (const rawId of [...new Set(user_ids)].slice(
+      0,
+      MAX_VIEWER_IDENTITIES,
+    )) {
+      const uid = ctx.db.normalizeId("users", rawId);
+      const user = uid ? await ctx.db.get(uid) : null;
+      if (!uid || !user) continue;
+      if (!(await presenceHubForHubId(ctx, uid, hub))) continue;
+      identities.push({ user_id: uid, ...presenceIdentity(user) });
+    }
+    return identities;
+  },
+});
+
+export const viewerSendRights = query({
+  args: { conversation_id: v.string(), user_ids: v.array(v.string()) },
+  handler: async (ctx, { conversation_id, user_ids }) => {
+    if (!relayGrantConfig()) return [];
+    const callerId = await getAuthUserId(ctx);
+    if (!callerId || !(await ctx.db.get(callerId))) return [];
+    const convId = ctx.db.normalizeId("conversations", conversation_id);
+    const conversation = convId ? await ctx.db.get(convId) : null;
+    if (
+      !conversation ||
+      !viewerHubAllowedAccess(
+        await checkConversationAccess(ctx, callerId, conversation),
+      )
+    )
+      return [];
+    const rights = [];
+    for (const rawId of [...new Set(user_ids)].slice(
+      0,
+      MAX_VIEWER_IDENTITIES,
+    )) {
+      const uid = ctx.db.normalizeId("users", rawId);
+      if (!uid || !(await ctx.db.get(uid))) continue;
+      if (
+        !viewerHubAllowedAccess(
+          await checkConversationAccess(ctx, uid, conversation),
+        )
+      )
+        continue;
+      rights.push({
+        user_id: uid,
+        can_send: await canSendProductMessage(ctx, uid, conversation),
+      });
+    }
+    return rights;
   },
 });
 

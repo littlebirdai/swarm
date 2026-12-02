@@ -90,7 +90,6 @@ const USER_REFS: Array<{ table: string; field: string; index: string | null }> =
     { table: "orchestration_events", field: "user_id", index: "by_user_id" },
     { table: "progress_events", field: "user_id", index: "by_user_id" },
     { table: "docs", field: "user_id", index: "by_user_id" },
-    { table: "doc_presence", field: "user_id", index: "by_user_doc" },
     { table: "workflows", field: "user_id", index: "by_user_id" },
     { table: "workflow_runs", field: "user_id", index: "by_user_id" },
     { table: "client_state", field: "user_id", index: "by_user_id" },

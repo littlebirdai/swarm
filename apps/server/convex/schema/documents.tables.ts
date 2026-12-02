@@ -221,48 +221,4 @@ export const documentEditingTables = {
     // refused because of them.
     user_id: v.optional(v.id("users")),
   }).index("id_version", ["id", "version"]),
-
-  doc_presence: defineTable({
-    doc_id: v.string(),
-    user_id: v.id("users"),
-    user_name: v.string(),
-    user_color: v.string(),
-    cursor_pos: v.optional(v.number()),
-    anchor_pos: v.optional(v.number()),
-    // Live draft text for composer co-presence (doc_id "compose:<conversationId>").
-    // Lets each side watch the words the other is forming without a full OT buffer.
-    // Unused by the document editor, which only sends cursor/anchor positions.
-    draft_text: v.optional(v.string()),
-    // Composer co-presence in a session (doc_id "compose:<id>"), written only
-    // while someone else is present. user_image: the face others draw.
-    // can_send: whether this person may send into the session (server
-    // computed); a draft from someone who may not reads as a suggestion.
-    // anchor: where they are reading in the transcript (the same anchor follow
-    // mode reports). claims: drafts of others this person sent as part of a
-    // joint turn, so each named author's composer clears. anchor_at: when the
-    // anchor last moved (the heartbeat refreshes updated_at, not this), so a
-    // reader can tell a face that is reading from one left parked.
-    user_image: v.optional(v.string()),
-    can_send: v.optional(v.boolean()),
-    anchor: v.optional(
-      v.object({ message_id: v.string(), offset: v.number() }),
-    ),
-    anchor_at: v.optional(v.number()),
-    claims: v.optional(
-      v.array(
-        v.object({
-          user_id: v.id("users"),
-          text: v.string(),
-          at: v.number(),
-          how: v.optional(v.string()),
-        }),
-      ),
-    ),
-    // compose: rows only. This person's box has joined the shared draft, focused
-    // or not; cursor_pos is set only while it is focused.
-    in_draft: v.optional(v.boolean()),
-    updated_at: v.number(),
-  })
-    .index("by_doc", ["doc_id"])
-    .index("by_user_doc", ["user_id", "doc_id"]),
 };

@@ -105,9 +105,6 @@ async function mount(ui: ReactNode, away = false) {
       backend.set(api.sessionDecisions.get, pending);
       backend.set(api.sessionDecisions.getWithDoc, pending);
       backend.set(api.decisionThread.thread, pending);
-      backend.set(api.docSync.getPresence, []);
-      backend.mutation(api.docSync.updatePresence, undefined);
-      backend.mutation(api.docSync.removePresence, undefined);
       backend.mutation(api.dispatch.dispatch, { ok: true });
     },
   });

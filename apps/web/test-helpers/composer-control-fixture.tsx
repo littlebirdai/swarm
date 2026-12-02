@@ -120,10 +120,7 @@ export function createComposerMount(mount: typeof mountWeb) {
       clock: options.clock ?? true,
       setup(backend, store) {
         backend.set(api.pendingMessages.getConversationPendingMessage, pending);
-        backend.set(api.docSync.getPresence, []);
         backend.set(api.images.getImageUrls, pending);
-        backend.mutation(api.docSync.updatePresence, null);
-        backend.mutation(api.docSync.removePresence, null);
         backend.mutation(api.dispatch.dispatch, null);
         options.setup?.(backend, store);
       },
