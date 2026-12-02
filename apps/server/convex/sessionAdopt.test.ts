@@ -4,6 +4,7 @@ import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";
 import schema from "./schema";
+import { enqueueServerMessage } from "./pendingMessages";
 
 const modules = {
   "./_generated/server.ts": () => import("./_generated/server"),
@@ -491,4 +492,91 @@ test("remote input is refused while an adoption is pending or failed", async () 
   expect(
     await f.t.run(({ db }) => db.query("pending_messages").collect()),
   ).toEqual([]);
+});
+
+async function adopt(f: Awaited<ReturnType<typeof fixture>>) {
+  const required_capabilities = [
+    "single-flight-binding",
+    "delivery-permit-v1",
+    "strict-agent-routing",
+    "runtime-inspection-v1",
+    "steer-baton-v1",
+  ] as const;
+  await f.offer();
+  await f.claim(1);
+  await f.t.mutation(api.executionBindings.claimExecutionStart, {
+    ...f.daemon,
+    epoch: 1,
+    configuration_revision: 1,
+    protocol_version: 1,
+    proposed_operation_id: "start-adoption",
+    required_capabilities: [...required_capabilities],
+  });
+  await f.t.mutation(api.executionBindings.publishReadyBinding, {
+    ...f.daemon,
+    epoch: 1,
+    requested_agent: "claude",
+    actual_agent: "claude",
+    transport: "sdk",
+    handle: "owned-claude-v1:checkpoint",
+    runtime_id: "owned-runtime",
+    operation_id: "start-adoption",
+    applied_configuration_revision: 1,
+    protocol_version: 1,
+    capabilities: [...required_capabilities],
+  });
+  expect(await f.complete(1, 1)).toMatchObject({ ok: true });
+}
+
+function personSend(f: Awaited<ReturnType<typeof fixture>>, client_id: string) {
+  return f.viewer.mutation(api.pendingMessages.sendMessageToSession, {
+    ...f.conversationArgs,
+    content: "hello",
+    client_id,
+  });
+}
+
+test("a session that was never adopted refuses a person's message", async () => {
+  const f = await fixture();
+  await expect(personSend(f, "never-adopted")).rejects.toThrow(
+    "WATCH_ONLY_NO_INJECT",
+  );
+  expect(
+    await f.t.run(({ db }) => db.query("pending_messages").collect()),
+  ).toEqual([]);
+});
+
+test("a server notice to a watch-only session is skipped and the caller's writes commit", async () => {
+  const f = await fixture();
+  const queued = await f.t.run(async (ctx) => {
+    await ctx.db.patch(f.conversation, { title: "Caller wrote this" });
+    return await enqueueServerMessage(
+      ctx,
+      await ctx.db.get(f.conversation),
+      f.user,
+      {
+        content: "A decision was answered",
+      },
+    );
+  });
+  expect(queued).toBeNull();
+  expect((await f.row())?.title).toBe("Caller wrote this");
+  expect(
+    await f.t.run(({ db }) => db.query("pending_messages").collect()),
+  ).toEqual([]);
+});
+
+test("an adopted session takes a person's message on the fenced rail", async () => {
+  const f = await fixture();
+  await adopt(f);
+  await personSend(f, "after-adopt");
+  const rows = await f.t.run(({ db }) =>
+    db.query("pending_messages").collect(),
+  );
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toMatchObject({
+    content: "hello",
+    delivery_id: "after-adopt",
+    execution_epoch: 1,
+  });
 });

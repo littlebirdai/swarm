@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import {
   autoSwitchCheck,
@@ -71,7 +72,7 @@ function fixture() {
     daemon_commands: [],
     pending_messages: [],
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const scheduled: number[] = [];
   const ctx = {
     db,

@@ -195,25 +195,10 @@ export interface SyncConfig {
   userId?: string;
 }
 
-export interface PendingMessageForDelivery {
-  _id: string;
-  conversation_id: string;
-  from_user_id: string;
-  content: string;
-  image_storage_id?: string;
-  image_storage_ids?: string[];
-  client_id?: string;
-  status: string;
-  created_at: number;
-  delivered_at?: number;
-  retry_count: number;
-}
 export type ExecutionControlMutationName =
   | ExecutionBootMutationName
   | AdoptMutation
-  | "beginLegacyQuiescence"
   | "initializeFencedExecution"
-  | "activateAfterLegacyQuiescence"
   | "requestExecutionSuccessor"
   | "claimExecutionStart"
   | "publishReadyBinding"
@@ -2602,40 +2587,6 @@ export class SyncService {
     }
   }
 
-  async resetInjectedMessages(conversationId: string): Promise<void> {
-    try {
-      await this.guarded(() =>
-        this.mutate("pendingMessages:resetInjectedMessages" as any, {
-          conversation_id: conversationId,
-          api_token: this.apiToken,
-          device_id: deviceId(),
-        }),
-      );
-    } catch (error) {
-      if (error instanceof AuthExpiredError) throw error;
-    }
-  }
-
-  async updateMessageStatus(params: {
-    messageId: string;
-    status: "pending" | "injected" | "delivered" | "failed" | "undeliverable";
-    deliveredAt?: number;
-    // The paste was seen in the composer and the Enter accepted: the only
-    // "injected" a status ack may terminalize (managedSessions.ackableInjectedRow).
-    pasteVerified?: boolean;
-  }): Promise<void> {
-    return this.guarded(async () => {
-      await this.mutate("pendingMessages:updateMessageStatus" as any, {
-        message_id: params.messageId,
-        status: params.status,
-        delivered_at: params.deliveredAt,
-        ...(params.pasteVerified ? { paste_verified: true } : {}),
-        api_token: this.apiToken,
-        device_id: deviceId(),
-      });
-    });
-  }
-
   // Terminal: "cancelled" is the one status the server's stuck-message cron
   // never re-pends. For a message that no delivery path can ever land.
   // A "stop and send" whose Escape found no turn: the queued row goes now.
@@ -2657,45 +2608,6 @@ export class SyncService {
     });
   }
 
-  // A pane never showed this message after every write and none was submitted.
-  // The server cancels it and, for an unattended seat, restarts the session and
-  // queues the message again (paneRecovery.ts). A backend without the function
-  // gets the plain cancel.
-  async reportPaneRefused(messageId: string): Promise<{ recovered: boolean }> {
-    try {
-      const result = await this.mutate(
-        "paneRecovery:reportPaneRefused" as any,
-        {
-          message_id: messageId,
-          api_token: this.apiToken,
-        },
-      );
-      return { recovered: !!(result as any)?.recovered };
-    } catch {
-      await this.cancelPendingMessage(messageId);
-      return { recovered: false };
-    }
-  }
-
-  // With holdReason the row is re-pended WITHOUT spending a retry: the paste was
-  // refused because the terminal waits for a human, not because it failed.
-  async retryMessage(
-    messageId: string,
-    opts?: { holdReason?: string; holdScreen?: string },
-  ): Promise<void> {
-    return this.guarded(async () => {
-      await this.mutate("pendingMessages:retryMessage" as any, {
-        message_id: messageId,
-        ...(opts?.holdReason ? { hold_reason: opts.holdReason } : {}),
-        ...(opts?.holdReason && opts.holdScreen
-          ? { hold_screen: opts.holdScreen }
-          : {}),
-        api_token: this.apiToken,
-        device_id: deviceId(),
-      });
-    });
-  }
-
   async getPendingMessageStatus(messageId: string): Promise<string> {
     const result = (await this.client.query(
       "pendingMessages:getMessageStatus" as any,
@@ -2705,24 +2617,6 @@ export class SyncService {
       },
     )) as { status: string };
     return result.status;
-  }
-
-  async claimPendingMessageForDelivery(
-    messageId: string,
-    conversationId?: string,
-  ): Promise<PendingMessageForDelivery | null> {
-    return this.guarded(async () => {
-      const result = await this.mutate(
-        "pendingMessages:claimPendingMessageForDelivery" as any,
-        {
-          message_id: messageId,
-          ...(conversationId ? { conversation_id: conversationId } : {}),
-          api_token: this.apiToken,
-          device_id: deviceId(),
-        },
-      );
-      return (result ?? null) as PendingMessageForDelivery | null;
-    });
   }
 
   // `origin: "scheduler"` marks a machine-initiated injection (task scheduler):

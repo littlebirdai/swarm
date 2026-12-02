@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { stopAndSendForUser } from "./daemonCommandUtils";
 import { updateAgentStatus } from "./managedSessions";
@@ -28,6 +29,7 @@ function world(agentStatus: string | undefined) {
     team_memberships: [],
     doc_presence: [],
   };
+  fencedSeed(tables);
   let n = 0;
   const all = () => Object.values(tables).flat();
   const db = {
@@ -171,34 +173,38 @@ describe("stop and send", () => {
 // active status, so that transition releases the queue on its own terms.
 describe("a stopped turn releases the queue", () => {
   function fixture(agent_status: string) {
-    const db = makeFakeDb({
-      users: [{ _id: "owner" }],
-      conversations: [{ _id: "conv", user_id: "owner", session_id: "session" }],
-      managed_sessions: [
-        {
-          _id: "managed",
-          user_id: "owner",
-          conversation_id: "conv",
-          session_id: "session",
-          agent_status,
-          agent_status_updated_at: 100,
-          last_heartbeat: 100,
-        },
-      ],
-      pending_messages: [
-        {
-          _id: "pm1",
-          conversation_id: "conv",
-          from_user_id: "owner",
-          owner_user_id: "owner",
-          content: "instead",
-          created_at: 1,
-          status: "held",
-          queued: true,
-          retry_count: 0,
-        },
-      ],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        users: [{ _id: "owner" }],
+        conversations: [
+          { _id: "conv", user_id: "owner", session_id: "session" },
+        ],
+        managed_sessions: [
+          {
+            _id: "managed",
+            user_id: "owner",
+            conversation_id: "conv",
+            session_id: "session",
+            agent_status,
+            agent_status_updated_at: 100,
+            last_heartbeat: 100,
+          },
+        ],
+        pending_messages: [
+          {
+            _id: "pm1",
+            conversation_id: "conv",
+            from_user_id: "owner",
+            owner_user_id: "owner",
+            content: "instead",
+            created_at: 1,
+            status: "held",
+            queued: true,
+            retry_count: 0,
+          },
+        ],
+      }),
+    );
     const ctx = {
       db,
       auth: {

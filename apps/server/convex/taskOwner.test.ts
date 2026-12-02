@@ -1,3 +1,4 @@
+import { insertOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 // A task has one owning session (lib/taskOwner.ts), under convex-test:
 // `cast task start` from a second session is refused while the owner is still
 // working, --take moves the binding and says so, a quiet owner is released
@@ -47,7 +48,7 @@ async function setup(ownerUpdatedAgo: number) {
       last_used_at: now,
     } as any);
     const conv = (sessionId: string, shortId: string, updatedAt: number) =>
-      ctx.db.insert("conversations", {
+      insertOwnedConversation(ctx.db, {
         user_id: userId,
         agent_type: "claude_code",
         session_id: sessionId,

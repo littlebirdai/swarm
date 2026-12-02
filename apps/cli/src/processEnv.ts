@@ -171,14 +171,6 @@ export function terminalProgramOf(
   return read(pid)?.TERM_PROGRAM || undefined;
 }
 
-/** The Orca pane ("<tabId>:<leafId>") a process was started in; orca.ts finds its live terminal from it. */
-export function orcaPaneKeyOf(
-  pid: number,
-  read: (pid: number) => Env | null = readEnv,
-): string | undefined {
-  return read(pid)?.ORCA_PANE_KEY || undefined;
-}
-
 /**
  * Whether a Claude Code process reads its login from the credential store at
  * `storeDir`. Only a process launched with that store follows a switch that

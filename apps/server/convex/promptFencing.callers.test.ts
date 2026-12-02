@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { spawnSessionForTask } from "./taskSpawn";
@@ -36,6 +40,7 @@ async function fixture() {
     users: [{ _id: "users_one", name: "Tester" }],
     tasks: [task],
     devices: [remoteLaunchDevice("users_one")],
+    execution_daemon_boots: [ownedBootRow("users_one")],
     plans: [plan],
     conversations: [
       {
@@ -66,7 +71,7 @@ async function fixture() {
       },
     ],
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const ctx = {
     db,
     auth: { getUserIdentity: async () => ({ subject: "users_one|session" }) },

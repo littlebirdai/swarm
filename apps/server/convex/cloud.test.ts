@@ -1,3 +1,4 @@
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -67,7 +68,14 @@ describe("wakeDevicesFor — which sleeping hosts a local daemon should boot", (
 describe("requestRemoteWake — stamping the device when work queues for a sleeping host", () => {
   const user = "user1" as any;
   function db(devices: any[]) {
-    return makeFakeDb({ devices, conversations: [] });
+    return makeFakeDb({
+      execution_daemon_boots: [
+        ownedBootRow(user, "box"),
+        ownedBootRow(user, "laptop"),
+      ],
+      devices,
+      conversations: [],
+    });
   }
   test("stamps an offline remote owner once", async () => {
     const d = db([
@@ -154,6 +162,10 @@ describe("placeConversation — fenced by the park's token", () => {
   });
   function fixture(row: Record<string, any>) {
     return makeFakeDb({
+      execution_daemon_boots: [
+        ownedBootRow(user, "box"),
+        ownedBootRow(user, "laptop"),
+      ],
       users: [{ _id: user }],
       devices: [
         {
@@ -237,7 +249,7 @@ describe("placeConversation — fenced by the park's token", () => {
     });
     const r = await place(db, { expect_token: "tok", start: true });
     expect(r).toMatchObject({ placed: true, owner_device_id: "box" });
-    expect(r.command_id).toBeTruthy();
+    expect(r.command_id).toBeNull();
     const row = await db.get("conv_1");
     expect(row).toMatchObject({
       owner_device_id: "box",
@@ -246,10 +258,10 @@ describe("placeConversation — fenced by the park's token", () => {
     });
     expect(row.cloud_placement).toBeUndefined();
     expect(row.cloud_placement_token).toBeUndefined();
-    const start = db._tables.daemon_commands.find(
-      (c: any) => c.command === "start_session",
-    );
-    expect(start.target_device_id).toBe("box");
+    expect(row.execution_protocol_state).toBe("fenced");
+    expect(db._tables.execution_bindings).toMatchObject([
+      { conversation_id: "conv_1", owner_device_id: "box" },
+    ]);
   });
 
   test("a stale token is refused as superseded and the row is untouched", async () => {
@@ -404,6 +416,10 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
   });
   function fixture(rows: Record<string, any>[]) {
     return makeFakeDb({
+      execution_daemon_boots: [
+        ownedBootRow(user, "box"),
+        ownedBootRow(user, "laptop"),
+      ],
       users: [{ _id: user }],
       devices: [
         {
@@ -574,9 +590,7 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
     });
     expect(row.worktree_name).toBeUndefined();
     expect(row.cloud_placement).toBeUndefined();
-    expect(own._tables.daemon_commands.map((c: any) => c.command)).toEqual([
-      "start_session",
-    ]);
+    expect(own._tables.daemon_commands.map((c: any) => c.command)).toEqual([]);
 
     const iso = fixture([shared(), claimant()]);
     const wt = `${ROOT}/.codecast/worktrees/cloud-1`;
@@ -798,6 +812,10 @@ describe("where a cloud session starts: cloud_start_from, cloud_seed, the prepar
     devices: Record<string, any>[] = [],
   ) {
     return makeFakeDb({
+      execution_daemon_boots: [
+        ownedBootRow(user, "box"),
+        ownedBootRow(user, "laptop"),
+      ],
       users: [{ _id: user }],
       devices: [
         {
@@ -1188,6 +1206,10 @@ describe("requestBrowserSync / commandOutcome — a cloud session asks its lapto
   });
   const fixture = (devices: any[] = []) =>
     makeFakeDb({
+      execution_daemon_boots: [
+        ownedBootRow(user, "box"),
+        ownedBootRow(user, "laptop"),
+      ],
       users: [{ _id: user }, { _id: other }],
       devices: [
         {
@@ -1333,6 +1355,10 @@ describe("requestBrowserSync / commandOutcome — a cloud session asks its lapto
   });
   test("no online laptop: throws the retry message and inserts nothing (never parks)", async () => {
     const db = makeFakeDb({
+      execution_daemon_boots: [
+        ownedBootRow(user, "box"),
+        ownedBootRow(user, "laptop"),
+      ],
       users: [{ _id: user }],
       devices: [
         {

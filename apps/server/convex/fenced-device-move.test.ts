@@ -233,7 +233,7 @@ test("cloud un-park keeps the fenced placement and its spawn", async () => {
     } else {
       expect((await f.read())?.owner_device_id).toBe(destination);
       expect((await f.read())?.cloud_placement_token).toBeUndefined();
-      expect((await f.commands()).map(({ command }) => command)).toContain(
+      expect((await f.commands()).map(({ command }) => command)).not.toContain(
         "start_session",
       );
     }

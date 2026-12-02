@@ -275,14 +275,7 @@ test.skipIf(!hasTmux())(
       expect(internals.agentProcessPid(id)).toBeUndefined();
       internals.setResumeInner(async () => true);
       expect(
-        await internals.autoResumeSession(
-          id,
-          "",
-          {},
-          h.cwd,
-          undefined,
-          "claude",
-        ),
+        await internals.autoResumeSession(id, {}, h.cwd, undefined, "claude"),
       ).toBe(true);
       expect(internals.agentProcessPid(id)).toBe(pid);
     } finally {

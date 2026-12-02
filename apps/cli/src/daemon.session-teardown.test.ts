@@ -753,7 +753,7 @@ describe("clearSessionTrackingForKill", () => {
   // the kill lands after a resume passed the gates but BEFORE its pane exists.
   // Clearing state only next to a found pane means finding none clears nothing,
   // and the in-flight resume completes into a killed conversation.
-  // (clearConversationDeliveryAndResumeState does not cover these maps — it
+  // (clearConversationResumeState does not cover these maps — it
   // touches resumeFatalReasons/deliveryFailures/repairAttempts, never resumeInFlight.)
   test("a sweep that finds ZERO panes still clears the in-flight maps", async () => {
     const sid = "77777777-8888-4999-8aaa-bbbbbbbbbbbb";

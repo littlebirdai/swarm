@@ -3,7 +3,12 @@ import type {
   ProviderIdentity,
 } from "@codecast/provider-contract";
 
-import { MIN_PROVIDER_VERSIONS, isSupportedProviderVersion } from "./version";
+import {
+  MIN_PROVIDER_VERSIONS,
+  isAcpProviderAgent,
+  isSupportedProviderVersion,
+  type AcpProviderAgent,
+} from "./version";
 
 export interface AcpProfile {
   readonly provider: ProviderIdentity;
@@ -21,6 +26,21 @@ export const GROK_ACP_PROFILE: AcpProfile = {
   updateMethods: ["_x.ai/session/update"],
 };
 
+export const ANTIGRAVITY_ACP_PROFILE: AcpProfile = {
+  provider: {
+    agent: "antigravity",
+    version: MIN_PROVIDER_VERSIONS.antigravity,
+  },
+  binary: "agy",
+  args: ["acp"],
+  capabilities: ["own", "interrupt", "prompts", "resume"],
+};
+
+export const ACP_PROFILES: Readonly<Record<AcpProviderAgent, AcpProfile>> = {
+  grok: GROK_ACP_PROFILE,
+  antigravity: ANTIGRAVITY_ACP_PROFILE,
+};
+
 export function resolveAcpProfile(
   provider: ProviderIdentity,
   override?: AcpProfile,
@@ -31,10 +51,10 @@ export function resolveAcpProfile(
       ? override
       : undefined;
   if (
-    provider.agent === "grok" &&
-    isSupportedProviderVersion("grok", provider.version)
+    isAcpProviderAgent(provider.agent) &&
+    isSupportedProviderVersion(provider.agent, provider.version)
   )
-    return GROK_ACP_PROFILE;
+    return ACP_PROFILES[provider.agent];
   return undefined;
 }
 

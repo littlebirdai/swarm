@@ -148,7 +148,7 @@ export async function killConversationBackends(
     clearSessionRuntimeTracking,
     reapOrphanEngines,
     isPidAlive,
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     releaseSessionMadeWorktrees,
     releaseSessionWorktree,
     forgetClaudeSdkSession,
@@ -274,11 +274,7 @@ export async function killConversationBackends(
     }
   }
 
-  await clearConversationDeliveryAndResumeState(
-    conversationId,
-    sessionId,
-    "REMOTE",
-  );
+  await clearConversationResumeState(conversationId, sessionId);
 
   if (
     retireWorkspace &&
@@ -323,7 +319,7 @@ export async function killConversationBackendsForAgentSwitch(
     validateTmuxTarget,
     killTmuxSessionAndTree,
     clearSessionTrackingForKill,
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
   } = teardownHost;
 
   const cache = host.readConversationCache();
@@ -363,11 +359,7 @@ export async function killConversationBackendsForAgentSwitch(
     return killConversationBackends(ctx, conversationId, sessionIdHint);
   }
 
-  await clearConversationDeliveryAndResumeState(
-    conversationId,
-    sessionId,
-    "AGENT-SWITCH",
-  );
+  await clearConversationResumeState(conversationId, sessionId);
   return { result: result ?? "no_process" };
 }
 

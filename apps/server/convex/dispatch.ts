@@ -174,6 +174,7 @@ import {
 import {
   canSendProductMessage,
   enqueuePendingMessage,
+  enqueueServerMessage,
   retryPendingMessageForUser,
   cancelPendingMessageForUser,
   reorderQueuedForUser,
@@ -2249,13 +2250,15 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
         conversationId,
       );
     }
-    if (handThread)
-      await handThreadToSession(
-        ctx as any,
-        userId,
-        (await ctx.db.get(conversationId))!,
-        handThread,
-      );
+    const handOffThread = async () => {
+      if (handThread)
+        await handThreadToSession(
+          ctx as any,
+          userId,
+          (await ctx.db.get(conversationId))!,
+          handThread,
+        );
+    };
 
     const daemonType = fromConvexAgentType(agentType);
     // Per-session model/effort (validated against the shared contract; "default"
@@ -2313,6 +2316,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
             ),
             updated_at: Date.now(),
           });
+          await handOffThread();
           return conversationId;
         }
       }
@@ -2323,12 +2327,14 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
         workspace: cloudWorkspace,
         startFrom: cloudStartFrom,
       });
+      await handOffThread();
       return conversationId;
     }
     if (onCastMachine) {
       await startOnCastMachine(ctx as any, userId, conversationId);
+      await handOffThread();
       if (opts.first_message?.trim()) {
-        await enqueuePendingMessage(
+        await enqueueServerMessage(
           ctx as any,
           await ctx.db.get(conversationId),
           userId,
@@ -2341,7 +2347,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       }
       return conversationId;
     }
-    await launchDispatchedSession(ctx, {
+    const launched = await launchDispatchedSession(ctx, {
       userId,
       runnerUserId,
       conversationId,
@@ -2353,9 +2359,9 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       model: requestedModel,
       effort: effortOk ? opts.effort : undefined,
       definition: asDef.definition,
-      handThread: Boolean(handThread),
       opts,
     });
+    if (launched !== "failed") await handOffThread();
     return conversationId;
   },
   retryPendingMessage: async (

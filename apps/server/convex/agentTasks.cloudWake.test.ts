@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { triggerLifecycleInstructions } from "@codecast/triggers/triggerLifecycle";
@@ -98,7 +99,7 @@ async function world(overrides: Record<string, any[]> = {}) {
     pending_messages: [],
     ...overrides,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const query = db.query.bind(db);
   const pages: Array<{ cursor: string | null; numItems: number }> = [];
   const cursorRanges = new Map<string, string>();
@@ -544,15 +545,12 @@ describe("dispatchCloudTriggers", () => {
     expect(tables.conversations[0].armed_trigger_kind).toBe("none");
   });
 
-  test("an enqueue failure does not advance the trigger", async () => {
+  test("a trigger firing into a watch-only session queues nothing", async () => {
     const { ctx, tables } = await world();
-    tables.conversations[0].execution_protocol_state = "fenced";
-    await expect(dispatch(ctx)).rejects.toThrow("EXECUTION_PROTOCOL_INVARIANT");
-    expect(tables.agent_tasks[0]).toMatchObject({
-      status: "scheduled",
-      run_count: 0,
-      run_at: NOW - 1,
-    });
+    tables.conversation_execution_heads.length = 0;
+    tables.execution_bindings.length = 0;
+    tables.conversations[0].execution_protocol_state = undefined;
+    await dispatch(ctx);
     expect(tables.pending_messages).toHaveLength(0);
   });
 

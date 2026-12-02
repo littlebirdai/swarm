@@ -24,7 +24,7 @@ import {
   enqueueFreshLocalSession,
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
-import { enqueuePendingMessage, formatSessionMessage } from "./pendingMessages";
+import { enqueueServerMessage, formatSessionMessage } from "./pendingMessages";
 import { NEEDS_INPUT_IDLE_CHECK_DELAY_MS } from "./inboxFilters";
 import { type AgentClientId } from "@codecast/agent-clients/agentClients";
 import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
@@ -115,7 +115,7 @@ export async function startSpawnedSession(
     const author = (start.briefFromUserId ??
       start.callerUserId ??
       runnerUserId) as Id<"users">;
-    await enqueuePendingMessage(ctx, conversation, author, {
+    await enqueueServerMessage(ctx, conversation, author, {
       content: prompt,
       client_id: launchPromptId(conversation, "spawn"),
     });
@@ -319,7 +319,7 @@ export async function drainFleet(
         const parent = await ctx.db.get(doc.parent_conversation_id);
         if (parent && doc.subagent_queued_start) {
           const ref = doc.short_id ?? String(doc._id).slice(0, 7);
-          await enqueuePendingMessage(ctx, parent, parent.user_id, {
+          await enqueueServerMessage(ctx, parent, parent.user_id, {
             content: `Child session ${ref} could not start: ${String(error)}`,
             from_conversation_id: doc._id,
             client_id: `nesting-refusal:${doc._id}:${doc.subagent_queued_start.createdAt}`,
@@ -339,7 +339,7 @@ export async function drainFleet(
     });
     promoted.push(id);
     if (!start && doc.subagent_resume_note)
-      await enqueuePendingMessage(ctx, doc, doc.user_id, {
+      await enqueueServerMessage(ctx, doc, doc.user_id, {
         content: doc.subagent_resume_note,
         client_id: `fleet-resume:${doc._id}:${doc.subagent_slot_at ?? 0}`,
       });
@@ -627,7 +627,7 @@ async function recordMergeBack(
     parent.status === "completed"
   )
     return;
-  await enqueuePendingMessage(ctx, parent, parent.user_id, {
+  await enqueueServerMessage(ctx, parent, parent.user_id, {
     content: formatSessionMessage(
       worker.short_id ?? String(worker._id).slice(0, 7),
       note,

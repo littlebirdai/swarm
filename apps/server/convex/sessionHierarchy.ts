@@ -14,7 +14,7 @@ import {
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import { isNestingChild, nestingOwnerOf } from "./lib/session-nesting.rules";
 import { findConversationByAnyRef } from "./conversationSessionLookup";
-import { enqueuePendingMessage, formatSessionMessage } from "./pendingMessages";
+import { enqueueServerMessage, formatSessionMessage } from "./pendingMessages";
 
 export const reportNestingRefusal = mutation({
   args: {
@@ -59,7 +59,7 @@ export const reportNestingRefusal = mutation({
       ? `\nRequested child task: ${args.requested_prompt.trim().slice(0, 200)}`
       : "";
     const note = `Child session ${childRef} could not start a child session: ${boundedReason}${promptLine}`;
-    await enqueuePendingMessage(ctx, parent, parent.user_id, {
+    await enqueueServerMessage(ctx, parent, parent.user_id, {
       content: formatSessionMessage(childRef, note),
       from_conversation_id: child._id,
       client_id: `nesting-refusal:${child._id}:${Date.now()}`,

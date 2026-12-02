@@ -6,7 +6,6 @@ import {
   ClaudeCloudWatcher,
   buildTranscriptLines,
   cloudEventToTranscriptLine,
-  cloudEventUuid,
   type CloudEvent,
 } from "./claudeCloud";
 import { extractCwd, parseSessionFile } from "./parser";
@@ -464,17 +463,6 @@ describe("ClaudeCloudWatcher", () => {
     });
     await expect(w.sendUserMessage("cse_1", "hi", "u")).rejects.toThrow(
       /409.*session archived/,
-    );
-  });
-});
-
-describe("cloudEventUuid", () => {
-  test("is a stable, well-formed v4 uuid per message", () => {
-    const a = cloudEventUuid("ns70ax4hsyhx");
-    expect(a).toBe(cloudEventUuid("ns70ax4hsyhx"));
-    expect(a).not.toBe(cloudEventUuid("other"));
-    expect(a).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
   });
 });

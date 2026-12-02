@@ -293,7 +293,7 @@ test("resume reserves before owner awaits and all waiters share its result", asy
     return true;
   });
   const resume = () =>
-    h.autoResumeSession(sessionId, "", {}, undefined, "conv", "claude", {
+    h.autoResumeSession(sessionId, {}, undefined, "conv", "claude", {
       userInitiated: true,
     });
   const first = resume(),
@@ -323,7 +323,7 @@ test("old resume finally cannot delete a newer reservation or clear its park", a
     return true;
   });
   const resume = () =>
-    h.autoResumeSession(sessionId, "", {}, undefined, undefined, "claude", {
+    h.autoResumeSession(sessionId, {}, undefined, undefined, "claude", {
       userInitiated: true,
     });
   const old = resume();

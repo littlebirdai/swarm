@@ -42,14 +42,6 @@ export type BackendSwitchOutcome =
 // switch is the only thing that brings it back (backendSwitchHeld).
 const held = new Set<string>();
 
-/** A delivery that reached a session mid-switch: held, retried at this pace without spending its retry budget. */
-export class BackendSwitchHoldError extends Error {
-  readonly holdReason = "its backend is switching";
-  constructor(readonly recheckMs = 3000) {
-    super("the session is moving between the terminal and the Agent SDK");
-  }
-}
-
 // Held keys a kill or a park asked to stop: the switch ends without starting the other backend.
 const cancelled = new Set<string>();
 

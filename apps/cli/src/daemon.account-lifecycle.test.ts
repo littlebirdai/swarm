@@ -34,7 +34,6 @@ const switchPhase = functionBlock(
 ).text.replace(/^export /, "");
 type Resume = (
   id: string,
-  content: string,
   cache: object,
   cwd?: string,
   conversation?: string,
@@ -135,9 +134,6 @@ function harness() {
     clearHibernationPark: (id: string) => {
       events.push(`clear:${id}`);
     },
-    injectViaTmux: async (_target: string, content: string) => {
-      events.push(`inject:${content}`);
-    },
     switchFleetTo: async (profile: string) => {
       hooks.swap(profile);
       state.account = profile;
@@ -199,12 +195,12 @@ test("account switch proceeds once Claude has spawned, without waiting for the p
     ready = deferred();
   h.hooks.launch = async (...args) => {
     (
-      args[6] as { onProcessSpawned?: () => void } | undefined
+      args[5] as { onProcessSpawned?: () => void } | undefined
     )?.onProcessSpawned?.();
     await ready.promise;
     return true;
   };
-  const launch = h.resume("booting", "", {}, undefined, "conv", "claude");
+  const launch = h.resume("booting", {}, undefined, "conv", "claude");
   await waitFor(() => h.events.includes("launch:booting:old"));
   const change = h.switchAccount({ profile: "new", continue_blocked: false });
   await waitFor(() => h.events.includes("swap:new"));
@@ -222,14 +218,10 @@ test("a resume of a session a herdr take is swapping starts nothing, and goes ah
     return true;
   };
   h.state.swapping.add("taken");
-  expect(await h.resume("taken", "", {}, undefined, "conv", "claude")).toBe(
-    false,
-  );
+  expect(await h.resume("taken", {}, undefined, "conv", "claude")).toBe(false);
   expect(launches).toBe(0);
   h.state.swapping.delete("taken");
-  expect(await h.resume("taken", "", {}, undefined, "conv", "claude")).toBe(
-    true,
-  );
+  expect(await h.resume("taken", {}, undefined, "conv", "claude")).toBe(true);
   expect(launches).toBe(1);
 });
 
@@ -240,7 +232,7 @@ test("credentials never change until an in-flight launch reports ready", async (
     await boot.promise;
     return true;
   };
-  const launch = h.resume("reading-login", "", {}, undefined, "conv", "claude");
+  const launch = h.resume("reading-login", {}, undefined, "conv", "claude");
   await waitFor(() => h.events.includes("launch:reading-login:old"));
   const change = h.switchAccount({ profile: "new", continue_blocked: false });
   try {
@@ -267,7 +259,7 @@ test("same-account recovery allows unrelated launches while excluding credential
   let changed = false;
   await waitFor(() => h.events.includes("kill:recovering"));
   const launch = h
-    .resume("unrelated", "", {}, undefined, "unrelated-conv", "claude")
+    .resume("unrelated", {}, undefined, "unrelated-conv", "claude")
     .then(() => {
       launched = true;
     });
@@ -304,18 +296,18 @@ test("production switch waits for Claude readiness and cleanup; queued Claude wa
   h.hooks.kill = async () => {
     await teardown.promise;
   };
-  const first = h.resume("first", "", {}, undefined, "first-conv", "claude");
+  const first = h.resume("first", {}, undefined, "first-conv", "claude");
   await waitFor(() => h.events.includes("launch:first:old"));
   const change = h.switchAccount({
     profile: "new",
     conversation_ids: ["first-conv"],
   });
   await waitFor(() => h.state.switchAcquires === 1);
-  const queued = h.resume("queued", "", {}, undefined, "queued-conv", "claude");
+  const queued = h.resume("queued", {}, undefined, "queued-conv", "claude");
   try {
-    expect(
-      await h.resume("codex", "", {}, undefined, "codex-conv", "codex"),
-    ).toBe(true);
+    expect(await h.resume("codex", {}, undefined, "codex-conv", "codex")).toBe(
+      true,
+    );
     expect(h.state.account).toBe("old");
     boot.resolve();
     await first;
@@ -343,7 +335,7 @@ test("production resume retains one reservation across account wait and cancelle
   const opts = { userInitiated: true, model: "saved-model", effort: "high" };
   h.hooks.launch = async (...args) => {
     launches++;
-    const forwarded = args[6] as {
+    const forwarded = args[5] as {
       userInitiated?: boolean;
       model?: string;
       effort?: string;
@@ -362,16 +354,8 @@ test("production resume retains one reservation across account wait and cancelle
     done: parked.promise,
   });
   const release = await h.gate.acquireSwitch();
-  const first = h.resume("same", "", {}, "/saved/cwd", "conv", "claude", opts);
-  const second = h.resume(
-    "same",
-    "second",
-    {},
-    "/saved/cwd",
-    "conv",
-    "claude",
-    opts,
-  );
+  const first = h.resume("same", {}, "/saved/cwd", "conv", "claude", opts);
+  const second = h.resume("same", {}, "/saved/cwd", "conv", "claude", opts);
   try {
     await waitFor(() => h.state.resumeAcquires === 1);
     expect(h.resumeInFlight.has("same")).toBe(true);
@@ -386,7 +370,6 @@ test("production resume retains one reservation across account wait and cancelle
     expect(h.expectedHibernationExits.has("same")).toBe(false);
     expect(h.resumeInFlight.has("same")).toBe(false);
     expect(h.events.filter((e) => e === "clear:same")).toHaveLength(1);
-    expect(h.events).toContain("inject:second");
   } finally {
     release();
     parked.resolve();
@@ -404,7 +387,7 @@ test("reservation invalidated during account wait cannot cancel a park or launch
     },
     done: Promise.resolve(),
   });
-  const resume = h.resume("old", "", {}, undefined, "conv", "claude");
+  const resume = h.resume("old", {}, undefined, "conv", "claude");
   try {
     await waitFor(() => h.state.resumeAcquires === 1);
     h.resumeInFlight.set("old", newer);
@@ -423,7 +406,7 @@ for (const refusal of ["lifecycle", "owner"] as const) {
   test(`production resume rechecks ${refusal} after account wait`, async () => {
     const h = harness(),
       release = await h.gate.acquireSwitch();
-    const resume = h.resume("waiting", "", {}, undefined, "conv", "claude");
+    const resume = h.resume("waiting", {}, undefined, "conv", "claude");
     try {
       await waitFor(() => h.state.resumeAcquires === 1);
       if (refusal === "lifecycle") h.state.forbidden = true;
@@ -452,7 +435,7 @@ for (const refusal of ["lifecycle", "owner", "reservation"] as const) {
       done: parked.promise,
     });
     h.expectedHibernationExits.set("parked", true);
-    const resume = h.resume("parked", "", {}, undefined, "conv", "claude");
+    const resume = h.resume("parked", {}, undefined, "conv", "claude");
     try {
       await waitFor(() => cancels === 1);
       if (refusal === "lifecycle") h.state.forbidden = true;
@@ -477,12 +460,12 @@ test("an initial refusal does not wait for credentials, while explicit user resu
     release = await h.gate.acquireSwitch();
   h.state.forbidden = true;
   try {
-    expect(
-      await h.resume("forbidden", "", {}, undefined, "conv", "claude"),
-    ).toBe(false);
+    expect(await h.resume("forbidden", {}, undefined, "conv", "claude")).toBe(
+      false,
+    );
     expect(h.state.resumeAcquires).toBe(0);
     expect(
-      await h.resume("explicit", "", {}, undefined, "conv", "codex", {
+      await h.resume("explicit", {}, undefined, "conv", "codex", {
         userInitiated: true,
       }),
     ).toBe(true);
@@ -502,7 +485,7 @@ for (const outcome of ["invalidated", "failure"] as const) {
       await owner.promise;
       if (outcome === "failure") throw new Error("owner unavailable");
     };
-    const resume = h.resume("waiting", "", {}, undefined, "conv", "claude");
+    const resume = h.resume("waiting", {}, undefined, "conv", "claude");
     try {
       await waitFor(() => h.state.ownerReads === 2);
       if (outcome === "invalidated") h.resumeInFlight.set("waiting", newer);
@@ -527,7 +510,7 @@ test("failed boot, failed swap and no-profile recovery all release the productio
     throw new Error("boot failed");
   };
   await expect(
-    h.resume("bad", "", {}, undefined, "conv", "claude"),
+    h.resume("bad", {}, undefined, "conv", "claude"),
   ).rejects.toThrow("boot failed");
   expect(h.resumeInFlight.has("bad")).toBe(false);
   h.hooks.swap = () => {
@@ -548,9 +531,7 @@ test("failed boot, failed swap and no-profile recovery all release the productio
     continued: 0,
   });
   h.hooks.launch = async () => false;
-  expect(await h.resume("failed", "", {}, undefined, "conv", "claude")).toBe(
-    false,
-  );
+  expect(await h.resume("failed", {}, undefined, "conv", "claude")).toBe(false);
   expect(h.events).not.toContain("clear:failed");
   (await h.gate.acquireSwitch())();
 });

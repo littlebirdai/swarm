@@ -66,9 +66,8 @@ export async function handleStartSessionCommand(
     | "activeConfig"
     | "applyServerSyncSettings"
     | "buildCodexStableContext"
-    | "carryLaunchPrompt"
     | "claudeSdkBackend"
-    | "clearConversationDeliveryAndResumeState"
+    | "clearConversationResumeState"
     | "cloneCheckout"
     | "cloudAgents"
     | "codexAppServerInstance"
@@ -100,7 +99,6 @@ export async function handleStartSessionCommand(
     | "turnClaims"
     | "typeIntoPane"
     | "validatePath"
-    | "waitingLaunchPrompt"
     | "writeGrokStableRulesFile"
   >,
   commandOutcome: CommandOutcome,
@@ -112,7 +110,7 @@ export async function handleStartSessionCommand(
   const {
     CONFIG_DIR,
     applyServerSyncSettings,
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     cloneCheckout,
     cloudAgents,
     createWorktree,
@@ -501,11 +499,7 @@ export async function handleStartSessionCommand(
         // subscription re-process that message and inject the briefing twice
         // (ct-40212 incident, msg ns74720h).
         if (torn.killedAppServer || torn.killedTmux || torn.killedSdk) {
-          await clearConversationDeliveryAndResumeState(
-            conversationId,
-            undefined,
-            "RECONFIG",
-          );
+          await clearConversationResumeState(conversationId, undefined);
         }
       }
 

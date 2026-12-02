@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
   claimTask,
@@ -103,7 +104,7 @@ async function world(
     messages: [],
     ...tableOverrides,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const ctx = { db, scheduler: { runAfter: async () => {} } };
   return { ctx, tables };
 }

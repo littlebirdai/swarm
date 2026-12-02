@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { serverTest } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
@@ -142,7 +143,7 @@ function world(extra: Record<string, any[]> = {}) {
     workflow_runs: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   // A browser identity: staffing is a person's act (refuseUnlessHuman).
   const ctx: any = {
     db,

@@ -83,7 +83,7 @@ async function seedWorld(withBot: boolean) {
       session_id: string,
       fields: Partial<NewRow<"conversations">> = {},
     ) =>
-      rows.conversation(owner, {
+      rows.ownedConversation(owner, {
         session_id,
         team_id: team,
         team_visibility: "full",

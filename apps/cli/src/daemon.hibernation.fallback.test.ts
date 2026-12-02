@@ -193,7 +193,7 @@ describe("parking fallback executes production bodies without daemon initializat
     expect(h.effects).toEqual([]);
   });
 
-  test("refused park cannot emit a late write after a healthy wake and injection", async () => {
+  test("refused park cannot emit a late write after a healthy wake", async () => {
     const { h, io } = fixture();
     const listing = deferred<Map<string, number>>();
     io.tmuxSessions = () => listing.promise;
@@ -205,7 +205,6 @@ describe("parking fallback executes production bodies without daemon initializat
       },
     };
     h.sendAgentStatus(sync, "conversation", "session", "working", 300);
-    await h.injectViaTmux("pane:0.0", "continue", "claude");
     listing.resolve(new Map([["pane", 0]]));
     expect(await refusal).toMatchObject({ result: "skipped_status-working" });
     expect(writes).toHaveLength(1);
@@ -213,9 +212,7 @@ describe("parking fallback executes production bodies without daemon initializat
     expect(writes[0]?.[6]).toBeUndefined();
     expect(h.state.lastSentAgentStatus.get("session")).toBe("working");
     expect(h.state.tmuxTargetLocks.size).toBe(0);
-    expect(nonLogEffects(h)).toEqual([
-      { kind: "inject", args: ["pane:0.0", "continue", "claude"] },
-    ]);
+    expect(nonLogEffects(h)).toEqual([]);
   });
 
   test("healthy working, resuming and background statuses retain their diagnosis and tracking", async () => {

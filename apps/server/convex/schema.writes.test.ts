@@ -1,3 +1,6 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
+import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
+import { OWNED_AGENTS } from "@codecast/agent-clients/executionBinding";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { defineSchema } from "convex/server";
 import { convexTest } from "convex-test";
@@ -54,15 +57,22 @@ test("provisioning a role stores a role bot", async () => {
   const fixture = await setup();
   await enableOrg(fixture);
   const { t, user } = fixture;
-  await t.run(({ db }) =>
-    insertDevice(db, {
+  await t.run(async (ctx) => {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: "role-mac",
       label: "Role Mac",
       platform: "darwin",
       last_seen: Date.now(),
-    }),
-  );
+      local_project_roots: ["/Users/role/work"],
+    });
+    await registerFixtureBootInDb(ctx, user, {
+      ownerDeviceId: "role-mac",
+      daemonBootId: "role-mac-boot",
+      ownedAgents: OWNED_AGENTS,
+      now: Date.now(),
+    });
+  });
   await t.mutation(api.orgRoles.create, {
     api_token: apiToken,
     name: "Incident lead",
@@ -118,6 +128,7 @@ test("editing a trigger stores its previous agent and routing settings", async (
       is_private: true,
       status: "active",
     });
+    await fenceOwnedConversation(db, conversation);
     const settings = {
       agent_definition: "incident-triage",
       originating_conversation_id: conversation,

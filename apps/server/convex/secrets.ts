@@ -30,7 +30,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
-  enqueuePendingMessage,
+  enqueueServerMessage,
   getAuthenticatedUserId,
 } from "./pendingMessages";
 import {
@@ -1087,7 +1087,7 @@ async function tellAskers(
       String(from) !== String(conversation.user_id)
     )
       continue;
-    await enqueuePendingMessage(ctx, conversation, from, {
+    await enqueueServerMessage(ctx, conversation, from, {
       content,
       client_id: clientId,
       human: true,

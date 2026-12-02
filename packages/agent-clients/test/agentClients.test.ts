@@ -159,18 +159,15 @@ describe("print mode", () => {
 
 describe("fenced execution transports", () => {
   it("declares the exact implemented transport set for every agent family", () => {
-    expect(AGENT_CLIENTS.claude.executionTransports).toEqual(["tmux", "sdk"]);
-    expect(AGENT_CLIENTS.codex.executionTransports).toEqual([
-      "tmux",
-      "app-server",
-    ]);
-    expect(AGENT_CLIENTS.cursor.executionTransports).toEqual(["tmux"]);
-    expect(AGENT_CLIENTS.gemini.executionTransports).toEqual(["tmux"]);
-    expect(AGENT_CLIENTS.opencode.executionTransports).toEqual(["tmux"]);
-    expect(AGENT_CLIENTS.pi.executionTransports).toEqual(["tmux"]);
-    expect(AGENT_CLIENTS.grok.executionTransports).toEqual(["tmux"]);
-    expect(AGENT_CLIENTS.muse.executionTransports).toEqual(["tmux"]);
-    expect(AGENT_CLIENTS.antigravity.executionTransports).toEqual(["tmux"]);
+    expect(AGENT_CLIENTS.claude.executionTransports).toEqual(["sdk"]);
+    expect(AGENT_CLIENTS.codex.executionTransports).toEqual(["app-server"]);
+    expect(AGENT_CLIENTS.cursor.executionTransports).toEqual([]);
+    expect(AGENT_CLIENTS.gemini.executionTransports).toEqual([]);
+    expect(AGENT_CLIENTS.opencode.executionTransports).toEqual([]);
+    expect(AGENT_CLIENTS.pi.executionTransports).toEqual([]);
+    expect(AGENT_CLIENTS.grok.executionTransports).toEqual(["acp"]);
+    expect(AGENT_CLIENTS.muse.executionTransports).toEqual([]);
+    expect(AGENT_CLIENTS.antigravity.executionTransports).toEqual(["acp"]);
   });
 
   it("rejects unsupported app-server and external routing without fallback", () => {

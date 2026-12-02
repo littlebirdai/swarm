@@ -1,4 +1,7 @@
-import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
+import type {
+  OwnedAgent,
+  ReadyBinding,
+} from "@codecast/agent-clients/executionBinding";
 import type {
   ProviderAdapterClient,
   ProviderAdapterOptions,
@@ -36,6 +39,8 @@ export async function openOwnedProvider(
     | "onAppServerPrompt"
     | "onNoOpenTurnPrompt"
     | "onClaudePrompt"
+    | "onAcpPrompt"
+    | "acp"
     | "codexApprovalHookCommand"
     | "claudeProjectInstructions"
   >,
@@ -82,6 +87,8 @@ export async function openOwnedProvider(
       codexApprovalHookCommand: options.codexApprovalHookCommand,
       claudeProjectInstructions: options.claudeProjectInstructions,
       onClaudePrompt: options.onClaudePrompt,
+      acp: options.acp,
+      onAcpPrompt: options.onAcpPrompt,
     });
   const launch =
     options.provider.agent === "claude" && options.claudeApprovalHookCommand
@@ -114,7 +121,7 @@ export async function openOwnedProvider(
 
 async function ownedApprovalOptions(input: {
   spec: StartSpec;
-  agent: "codex" | "claude";
+  agent: OwnedAgent;
   currentHook?: Awaited<ReturnType<typeof serveOwnedApprovalHook>>;
   sync: SyncService;
   promptCards: CodexPilotPromptCards;
@@ -122,16 +129,22 @@ async function ownedApprovalOptions(input: {
   token: () => string | undefined;
 }) {
   const { spec, agent, sync, promptCards, checkpoint, token } = input;
+  const hookAgent = agent === "codex" || agent === "claude" ? agent : undefined;
   const hook =
     input.currentHook ??
-    (await serveOwnedApprovalHook(agent, sync, spec, checkpoint, token));
+    (hookAgent
+      ? await serveOwnedApprovalHook(hookAgent, sync, spec, checkpoint, token)
+      : undefined);
+  const { ACP_PROFILES, isAcpProviderAgent } =
+    await import("@codecast/provider-adapter");
   return {
     hook,
     options: {
-      codexApprovalHookCommand: agent === "codex" ? hook.command : undefined,
-      claudeApprovalHookCommand: agent === "claude" ? hook.command : undefined,
+      codexApprovalHookCommand: agent === "codex" ? hook?.command : undefined,
+      claudeApprovalHookCommand: agent === "claude" ? hook?.command : undefined,
       claudeProjectInstructions:
         agent === "claude" ? claudeProjectInstructions(spec.cwd) : undefined,
+      acp: isAcpProviderAgent(agent) ? ACP_PROFILES[agent] : undefined,
       onAppServerPrompt: (
         prompt: Parameters<
           NonNullable<ProviderAdapterOptions["onAppServerPrompt"]>
@@ -142,6 +155,11 @@ async function ownedApprovalOptions(input: {
           NonNullable<ProviderAdapterOptions["onClaudePrompt"]>
         >[0],
       ) => promptCards.retainProviderPrompt("claude", prompt, spec.cwd),
+      onAcpPrompt: (
+        prompt: Parameters<
+          NonNullable<ProviderAdapterOptions["onAcpPrompt"]>
+        >[0],
+      ) => promptCards.retainProviderPrompt("acp", prompt, spec.cwd),
       async onNoOpenTurnPrompt(
         prompt: Parameters<
           NonNullable<ProviderAdapterOptions["onNoOpenTurnPrompt"]>

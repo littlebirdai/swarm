@@ -1,6 +1,5 @@
 import { ClaudeSdkBackend } from "../claudeSdk/backend.js";
 import { stepTimer } from "../stepTimer.js";
-import { type TmuxDeliveryIdentity } from "../tmuxDeliveryJournal.js";
 import { type AgentClientId } from "@codecast/agent-clients/agentClients";
 import { type StableLaunchPrefs } from "@codecast/snippets/stableContext";
 import { type ResourceProcess } from "@codecast/machines/systemResources";
@@ -137,7 +136,6 @@ export type ResumeOptions = {
    * writes it.
    */
   forkFromSessionId?: string;
-  delivery?: TmuxDeliveryIdentity;
   model?: string;
   effort?: string;
   /**
@@ -172,17 +170,6 @@ export type StartedSessionInfo = {
   worktreeName?: string;
   worktreeBranch?: string;
   worktreePath?: string;
-};
-
-// Messages a session was launched with as its prompt argument, by message id.
-// In memory only: across a daemon restart the transcript echo settles the row.
-export type LaunchPromptCarry = {
-  conversationId: string;
-  tmuxSession: string;
-  projectPath: string;
-  sessionId: string;
-  transcript: string;
-  startedAt: number;
 };
 
 export type SessionFileInfo = { path: string; agentType: AgentClientId };
@@ -225,7 +212,6 @@ export interface DaemonCommandDeps {
   readonly appServerConversations: Map<string, string>;
   readonly autoResumeSession: (
     sessionId: string,
-    content: string,
     titleCache: TitleCache,
     cwdOverride?: string,
     conversationId?: string,
@@ -259,16 +245,10 @@ export interface DaemonCommandDeps {
     glyphlessPattern: RegExp | null,
     captureLines: number,
   ) => Promise<{ stdout: string; region: string; state: TmuxLiveState }>;
-  readonly carryLaunchPrompt: (
-    messageId: string,
-    carry: Omit<LaunchPromptCarry, "startedAt">,
-    payload: string,
-  ) => void;
   readonly claudeSdkBackend: ClaudeSdkBackend | null;
-  readonly clearConversationDeliveryAndResumeState: (
+  readonly clearConversationResumeState: (
     conversationId: string | undefined,
     sessionId: string | undefined,
-    context: string,
   ) => Promise<void>;
   readonly cloneCheckout: (
     remote: string,
@@ -387,7 +367,6 @@ export interface DaemonCommandDeps {
     string,
     { status: AgentStatus; turn_completed_at?: number }
   >;
-  readonly latestInjectionTsFor: (conversationId: string) => number | null;
   readonly launchWorkflowRun: (
     siteUrl: string,
     apiToken: string,
@@ -520,7 +499,6 @@ export interface DaemonCommandDeps {
   ) => void;
   readonly repairAndResumeSession: (
     sessionId: string,
-    content: string,
     titleCache: TitleCache,
     cwdOverride?: string,
     conversationId?: string,
@@ -736,9 +714,6 @@ export interface DaemonCommandDeps {
   readonly USER_RESUME: { readonly userInitiated: true };
   readonly validatePath: (p: string) => string | null;
   readonly verifyProviderKey: ProviderKeyVerifier;
-  readonly waitingLaunchPrompt: (
-    conversationId: string,
-  ) => Promise<{ messageId: string; fragment: string; text: string } | null>;
   readonly withPanePermissionModeLock: <T>(
     tmuxTarget: string,
     run: () => Promise<T>,

@@ -144,7 +144,7 @@ describe("world", () => {
         ],
         [
           () => daemon.claimPending("ada/s"),
-          ["pendingMessages:getPendingMessagesForDaemon"],
+          ["executionBindings:claimNextDelivery"],
         ],
         [() => daemon.ack("ada/s"), ["messages:addMessages"]],
         [() => daemon.resume("ada/s"), ["users:resumeSession"]],
@@ -309,9 +309,9 @@ describe("world", () => {
       await w.settle();
       const reached = w.backend.calls.slice(before).map((c) => c.name);
       for (const name of [
-        "pendingMessages:getPendingMessagesForDaemon",
-        "pendingMessages:claimPendingMessageForDelivery",
-        "pendingMessages:updateMessageStatus",
+        "executionBindings:claimNextDelivery",
+        "executionBindings:startDelivery",
+        "executionBindings:completeDelivery",
         "messages:addMessages",
       ])
         expect(reached).toContain(name);

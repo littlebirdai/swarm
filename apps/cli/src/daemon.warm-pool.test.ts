@@ -13,7 +13,6 @@ const cand = (over: Partial<WarmCandidate>): WarmCandidate => ({
   status: "idle",
   tsMs: NOW - 60_000, // 1 min ago
   agentAlive: false,
-  circuitOpen: false,
   fatal: false,
   ...over,
 });
@@ -59,12 +58,9 @@ test("skips non-active statuses (stopped/completed) — never resurrects finishe
   expect(completed).toEqual([]);
 });
 
-test("skips circuit-broken and fatally-failed sessions — never piles onto failures", () => {
+test("skips fatally-failed sessions — never piles onto failures", () => {
   const out = selectSessionsToWarm(
-    [
-      cand({ sessionId: "a", circuitOpen: true }),
-      cand({ sessionId: "b", fatal: true }),
-    ],
+    [cand({ sessionId: "b", fatal: true })],
     NOW,
     { recencyWindowMs: WINDOW, cap: 3 },
   );

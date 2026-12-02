@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, setSystemTime, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { makeFakeDb } from "./testDb";
@@ -188,35 +189,37 @@ function context(
   authenticatedUser: string | null,
   seed: Record<string, any[]> = {},
 ) {
-  const db = makeFakeDb({
-    users: users(),
-    teams: teams(),
-    team_memberships: memberships(),
-    chat_messages: [],
-    chat_reactions: [],
-    chat_reads: [],
-    chat_channel_members: [],
-    rate_limits: [],
-    notifications: [],
-    push_outbox: [],
-    entity_subscriptions: [],
-    user_presence: [],
-    anchors: [],
-    anchor_channels: [],
-    pending_messages: [],
-    conversations: [],
-    ...seed,
-    chat_channels: (seed.chat_channels ?? channels()).map((channel) => ({
-      ...channel,
-      workspace:
-        channel.workspace ??
-        (channel.kind === "community"
-          ? "public"
-          : channel.kind === "private" || channel.kind === "dm"
-            ? `restricted:${channel.team_id}:${channel._id}`
-            : `team:${channel.team_id}`),
-    })),
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: users(),
+      teams: teams(),
+      team_memberships: memberships(),
+      chat_messages: [],
+      chat_reactions: [],
+      chat_reads: [],
+      chat_channel_members: [],
+      rate_limits: [],
+      notifications: [],
+      push_outbox: [],
+      entity_subscriptions: [],
+      user_presence: [],
+      anchors: [],
+      anchor_channels: [],
+      pending_messages: [],
+      conversations: [],
+      ...seed,
+      chat_channels: (seed.chat_channels ?? channels()).map((channel) => ({
+        ...channel,
+        workspace:
+          channel.workspace ??
+          (channel.kind === "community"
+            ? "public"
+            : channel.kind === "private" || channel.kind === "dm"
+              ? `restricted:${channel.team_id}:${channel._id}`
+              : `team:${channel.team_id}`),
+      })),
+    }),
+  );
   const emitted: Array<{ reference: unknown; args: any }> = [];
   const scheduled: Array<{ delay: number; reference: unknown; args: any }> = [];
   // run*/dispatch: a threads.* reference runs the real handler over this same

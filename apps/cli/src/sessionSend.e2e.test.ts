@@ -3,7 +3,6 @@ import { Command } from "commander";
 import { makeFakeDb } from "../../../apps/server/convex/testDb";
 import {
   performSessionSend,
-  claimPendingMessageForDaemon,
   markPendingDelivered,
 } from "../../../apps/server/convex/pendingMessages";
 import { registerSessionSendCommand } from "./sessionSendCommand";
@@ -83,13 +82,6 @@ describe("sender provenance through CLI, enqueue, claim and acknowledgment", () 
         `<session-message from="jxsrc01">\n${body}\n</session-message>`,
       );
       expect(row.from_user_id).toBe("owner");
-      const claimed = await claimPendingMessageForDaemon(
-        { db },
-        row._id,
-        "owner" as any,
-        "device",
-      );
-      expect(claimed).not.toBeNull();
       await markPendingDelivered({ db } as any, await db.get(row._id));
       expect((await db.get(row._id)).status).toBe("delivered");
       expect((await db.get(row._id)).content).toBe(row.content);

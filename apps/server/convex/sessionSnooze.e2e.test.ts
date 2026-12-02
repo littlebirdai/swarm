@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { expect, test } from "bun:test";
 import { applyPatches } from "./dispatch";
 import { computeInboxSessions } from "./lib/inboxCompute";
@@ -11,25 +12,27 @@ test("durable snooze reaches both inbox channels and resurfaces after expiry wit
   const until = now + 86400_000;
   const id = "conversations_snooze";
   const user = "users_me";
-  const db = makeFakeDb({
-    users: [{ _id: user }],
-    conversations: [
-      {
-        _id: id,
-        user_id: user,
-        title: "Snoozed",
-        status: "active",
-        message_count: 10,
-        updated_at: now - 40 * 86400_000,
-        thread_state_status: "done",
-      },
-    ],
-    session_owners: [],
-    managed_sessions: [],
-    messages: [],
-    session_decisions: [],
-    pending_messages: [],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [{ _id: user }],
+      conversations: [
+        {
+          _id: id,
+          user_id: user,
+          title: "Snoozed",
+          status: "active",
+          message_count: 10,
+          updated_at: now - 40 * 86400_000,
+          thread_state_status: "done",
+        },
+      ],
+      session_owners: [],
+      managed_sessions: [],
+      messages: [],
+      session_decisions: [],
+      pending_messages: [],
+    }),
+  );
   await applyPatches({ db } as any, user as any, {
     conversations: { [id]: { inbox_snoozed_until: until } },
   });
@@ -48,10 +51,12 @@ test("durable snooze reaches both inbox channels and resurfaces after expiry wit
 });
 
 test("an unrelated user cannot snooze a session", async () => {
-  const db = makeFakeDb({
-    conversations: [{ _id: "conv", user_id: "owner", message_count: 2 }],
-    session_owners: [],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      conversations: [{ _id: "conv", user_id: "owner", message_count: 2 }],
+      session_owners: [],
+    }),
+  );
   await applyPatches({ db } as any, "outsider" as any, {
     conversations: { conv: { inbox_snoozed_until: Date.now() + 86400_000 } },
   });
@@ -67,18 +72,22 @@ test("machine wakes respect snooze; a human send clears it", async () => {
     status: "active",
     inbox_snoozed_until: until,
   };
-  const db = makeFakeDb({
-    conversations: [conv],
-    pending_messages: [],
-    session_owners: [],
-    managed_sessions: [],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      conversations: [conv],
+      pending_messages: [],
+      session_owners: [],
+      managed_sessions: [],
+    }),
+  );
   await enqueuePendingMessage({ db } as any, conv as any, "users_me" as any, {
+    client_id: crypto.randomUUID(),
     content: "scheduled check",
     origin: "scheduler",
   });
   expect(conv.inbox_snoozed_until).toBe(until);
   await enqueuePendingMessage({ db } as any, conv as any, "users_me" as any, {
+    client_id: crypto.randomUUID(),
     content: "continue now",
   });
   expect(conv.inbox_snoozed_until).toBeUndefined();

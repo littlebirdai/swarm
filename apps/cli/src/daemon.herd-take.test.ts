@@ -55,36 +55,9 @@ describe("a live agent outside tmux is never given a second copy", () => {
     expect(full).toBeLessThan(inner.indexOf('"kill-session"'));
     expect(full).toBeLessThan(inner.indexOf('"new-session"'));
   });
-
-  test("a delivery holds its message with a reason instead of failing into the retry ladder", () => {
-    const inner = functionBlock(source, "autoResumeSessionInner").text;
-    const refuse = inner.slice(
-      inner.indexOf("const refuseSecondCopy"),
-      inner.indexOf("// FAST PATH"),
-    );
-    expect(refuse).toContain(
-      "if (opts?.delivery)\n      throw new SwapHeldError(",
-    );
-  });
 });
 
 describe("the swap hold", () => {
-  test("holds a delivery with a reason, without spending its retries, before it can resolve a live target or resume", () => {
-    const deliver = functionBlock(source, "deliverMessageIntoSession").text;
-    const hold = deliver.indexOf("swapHeld(sessionId)");
-    expect(hold).toBeGreaterThan(
-      deliver.indexOf("let sessionId = reverseCache[conversationId]"),
-    );
-    expect(hold).toBeLessThan(deliver.indexOf("resolveLiveTmuxTarget("));
-    expect(hold).toBeLessThan(deliver.indexOf("autoResumeSession("));
-    expect(deliver.slice(hold, hold + 400)).toContain(
-      "throw new SwapHeldError(",
-    );
-    expect(source).toContain(
-      "err instanceof CloudAgentHoldError ||\n            err instanceof SwapHeldError",
-    );
-  });
-
   test("is checked first in autoResumeSession", () => {
     const resume = functionBlock(source, "autoResumeSession").text;
     expect(resume.indexOf("swapHeld(sessionId)")).toBeGreaterThan(0);

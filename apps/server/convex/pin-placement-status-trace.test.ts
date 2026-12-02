@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { decommissionAnchorRow } from "./anchors";
 import { sessionMachine } from "@codecast/session-contract";
@@ -62,7 +63,10 @@ async function conversationPatches<T>(run: () => Promise<T>) {
   }
 }
 
-async function seed(fields: Partial<NewRow<"conversations">> = {}) {
+async function seed(
+  fields: Partial<NewRow<"conversations">> = {},
+  fenced = false,
+) {
   const t = serverTest();
   const ids = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "pin and inbox placement replay");
@@ -80,6 +84,7 @@ async function seed(fields: Partial<NewRow<"conversations">> = {}) {
       message_count: 1,
       ...fields,
     });
+    if (fenced) await fenceOwnedConversation(db, id);
     return { user, id, parent };
   });
   return { t, viewer: asUser(t, ids.user), ...ids };
@@ -276,10 +281,13 @@ test("copied child stash repair clears the stamp and hidden flag", async () => {
 });
 
 test("starting a goal queues its input before clearing the goal outcome pin", async () => {
-  const { viewer, id } = await seed({
-    ...pin,
-    thread_state: "Goal met: all checks passed",
-  });
+  const { viewer, id } = await seed(
+    {
+      ...pin,
+      thread_state: "Goal met: all checks passed",
+    },
+    true,
+  );
   const { patches } = await conversationPatches(() =>
     viewer.mutation(api.dispatch.dispatch, {
       action: "setSessionGoal",
@@ -293,12 +301,15 @@ test("starting a goal queues its input before clearing the goal outcome pin", as
 });
 
 test("giving a session an owner clears its triage before caching the owner", async () => {
-  const { viewer, id, user } = await seed({
-    inbox_dismissed_at: old,
-    inbox_stashed_at: old,
-    inbox_stash_hidden: true,
-    inbox_snoozed_until: now + 1,
-  });
+  const { viewer, id, user } = await seed(
+    {
+      inbox_dismissed_at: old,
+      inbox_stashed_at: old,
+      inbox_stash_hidden: true,
+      inbox_snoozed_until: now + 1,
+    },
+    true,
+  );
   const { patches } = await conversationPatches(() =>
     viewer.mutation(api.sessionOwnership.setSessionOwner, {
       session_id: id,
@@ -313,6 +324,7 @@ test("giving a session an owner clears its triage before caching the owner", asy
         inbox_stashed_at: unset,
         inbox_stash_hidden: unset,
         inbox_snoozed_until: unset,
+        live_device_id: "fenced-device",
       },
     },
     { id, fields: { owner_user_id: user } },

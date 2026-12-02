@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { setThreadState, getThreadState } from "./sessionThreadState";
 import { enqueuePendingMessage } from "./pendingMessages";
@@ -44,7 +45,7 @@ function ctxAs(db: any, userId: string) {
 describe("setThreadState", () => {
   test("a write pins the text and stamps when the thread stood there", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "  Blocked: needs the prod key\n\n\n  Next: deploy  ",
@@ -68,7 +69,7 @@ describe("setThreadState", () => {
       thread_state_at: 1,
       thread_state_msg_count: 3,
     });
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "CI green, deploying",
@@ -84,7 +85,7 @@ describe("setThreadState", () => {
   test("a station's result is kept whole beside the capped text, and a later write without one drops it", async () => {
     // The line routes on the result; the pin text is display and is capped.
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const result = JSON.stringify({
       outcome: "red",
       evidence: "e".repeat(2000),
@@ -112,7 +113,7 @@ describe("setThreadState", () => {
 
   test("a result that is not json is not stored", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "Proven.",
@@ -129,7 +130,7 @@ describe("setThreadState", () => {
       thread_state_at: 1,
       thread_state_msg_count: 3,
     });
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "   \n ",
@@ -147,7 +148,7 @@ describe("setThreadState", () => {
 
   test("a write without a status defaults to working — older CLIs stay honest", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "Waiting on CI",
@@ -160,7 +161,7 @@ describe("setThreadState", () => {
 
   test("a declared status is normalized and stored with the text", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "Shipped the auth fix",
@@ -172,7 +173,7 @@ describe("setThreadState", () => {
 
   test("an unrecognized status falls back to working rather than storing junk", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "Waiting",
@@ -188,7 +189,7 @@ describe("setThreadState", () => {
       thread_state_msg_count: 3,
       thread_state_status: "blocked",
     });
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "",
@@ -200,7 +201,7 @@ describe("setThreadState", () => {
 
   test("clearing a session that had none is a quiet no-op", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
     });
@@ -210,7 +211,7 @@ describe("setThreadState", () => {
 
   test("the second-party owner may write it; a stranger may not", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (setThreadState as any)._handler(ctxAs(db, OWNER), {
       session: "abc1234",
       text: "owner wrote this",
@@ -219,7 +220,7 @@ describe("setThreadState", () => {
 
     await expect(
       (setThreadState as any)._handler(
-        ctxAs(makeFakeDb(tablesWith()), STRANGER),
+        ctxAs(makeFakeDb(fencedSeed(tablesWith())), STRANGER),
         {
           session: "abc1234",
           text: "stranger",
@@ -230,7 +231,7 @@ describe("setThreadState", () => {
 
   test("an overlong state is truncated, not rejected", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "x".repeat(5000),
@@ -249,7 +250,7 @@ describe("getThreadState", () => {
       thread_state_msg_count: 3,
       thread_state_status: "blocked",
     });
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const res = await (getThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
     });
@@ -262,7 +263,7 @@ describe("getThreadState", () => {
   });
 
   test("a session with no state reads as null, not an error", async () => {
-    const db = makeFakeDb(tablesWith());
+    const db = makeFakeDb(fencedSeed(tablesWith()));
     const res = await (getThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
     });
@@ -297,7 +298,7 @@ describe("getThreadState", () => {
     ];
     tables.teams = [{ _id: TEAM, name: "Acme" }];
     const res = await (getThreadState as any)._handler(
-      ctxAs(makeFakeDb(tables), MATE),
+      ctxAs(makeFakeDb(fencedSeed(tables)), MATE),
       { session: "abc1234" },
     );
     expect(res.state).toBe("Rotating the prod key");
@@ -307,14 +308,17 @@ describe("getThreadState", () => {
       conversations: [{ ...tables.conversations[0], is_private: true }],
     };
     await expect(
-      (getThreadState as any)._handler(ctxAs(makeFakeDb(closed), MATE), {
-        session: "abc1234",
-      }),
+      (getThreadState as any)._handler(
+        ctxAs(makeFakeDb(fencedSeed(closed)), MATE),
+        {
+          session: "abc1234",
+        },
+      ),
     ).rejects.toThrow(/can see in your team/);
   });
 
   test("a stranger cannot read it", async () => {
-    const db = makeFakeDb(tablesWith({ thread_state: "secret" }));
+    const db = makeFakeDb(fencedSeed(tablesWith({ thread_state: "secret" })));
     await expect(
       (getThreadState as any)._handler(ctxAs(db, STRANGER), {
         session: "abc1234",
@@ -328,7 +332,7 @@ describe("getThreadState", () => {
     // the run waited 90 minutes for a report the presenter knew it had given.
     const tables = tablesWith();
     tables.pending_messages = [];
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     const result = JSON.stringify({ recommend: "revise", settled: false });
     await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
@@ -341,7 +345,11 @@ describe("getThreadState", () => {
       { db } as any,
       tables.conversations[0] as any,
       RUNNER,
-      { content: "Decision: Ship it", human: true },
+      {
+        client_id: crypto.randomUUID(),
+        content: "Decision: Ship it",
+        human: true,
+      },
     );
 
     const read = await (getThreadState as any)._handler(ctxAs(db, RUNNER), {
@@ -355,7 +363,7 @@ describe("getThreadState", () => {
 
   test("clearing takes the report down with the pin", async () => {
     const tables = tablesWith();
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     await (setThreadState as any)._handler(ctxAs(db, RUNNER), {
       session: "abc1234",
       text: "Proven.",
@@ -374,7 +382,7 @@ describe("getThreadState", () => {
   });
 
   test("a probe asking if_exists gets null for a session it cannot see or that has not synced", async () => {
-    const db = makeFakeDb(tablesWith({ thread_state: "secret" }));
+    const db = makeFakeDb(fencedSeed(tablesWith({ thread_state: "secret" })));
     expect(
       await (getThreadState as any)._handler(ctxAs(db, STRANGER), {
         session: "abc1234",

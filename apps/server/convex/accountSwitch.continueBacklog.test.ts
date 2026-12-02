@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { insertSwitchCommands, throttleContinueCheck } from "./accountSwitch";
 import { makeFakeDb } from "./testDb";
@@ -43,7 +44,7 @@ function fixture(now: number) {
     daemon_commands: [],
     pending_messages: [],
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const scheduler = { async runAt() {}, async runAfter() {} };
   const tick = () =>
     (throttleContinueCheck as any)._handler(
@@ -130,7 +131,7 @@ describe("paced continue while an earlier continue is still undelivered", () => 
         },
       ],
     };
-    const db = makeFakeDb(tables);
+    const db = makeFakeDb(fencedSeed(tables));
     await insertSwitchCommands({ db }, "users_owner" as any, {
       blocked: [conv] as any,
       online: [device] as any,

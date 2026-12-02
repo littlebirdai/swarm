@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { getReceipt } from "./localFirstCommands";
@@ -72,25 +73,27 @@ function context(
   authenticatedUser: string | null,
   seed: Record<string, any[]> = {},
 ) {
-  const db = makeFakeDb({
-    users: [
-      { _id: OWNER, name: "Owner", email: "owner@example.test" },
-      { _id: MEMBER, name: "Member", email: "member@example.test" },
-      { _id: OTHER, name: "Other", email: "other@example.test" },
-    ],
-    teams: [],
-    team_memberships: [],
-    session_owners: [],
-    session_participants: [],
-    conversations: [],
-    messages: [],
-    pending_messages: [],
-    conversation_execution_heads: [],
-    execution_bindings: [],
-    local_view_heads: [],
-    local_command_receipts: [],
-    ...seed,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: OWNER, name: "Owner", email: "owner@example.test" },
+        { _id: MEMBER, name: "Member", email: "member@example.test" },
+        { _id: OTHER, name: "Other", email: "other@example.test" },
+      ],
+      teams: [],
+      team_memberships: [],
+      session_owners: [],
+      session_participants: [],
+      conversations: [],
+      messages: [],
+      pending_messages: [],
+      conversation_execution_heads: [],
+      execution_bindings: [],
+      local_view_heads: [],
+      local_command_receipts: [],
+      ...seed,
+    }),
+  );
   return {
     db,
     auth: {

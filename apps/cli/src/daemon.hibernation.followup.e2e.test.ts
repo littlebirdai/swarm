@@ -11,7 +11,6 @@ import {
   clearHibernationPark,
   flushHibernationStamps,
   hibernateSessionNow,
-  injectViaTmux,
   hibernationConcurrencyForTests as internals,
   inspectHibernationTarget,
   noteSubagentActivity,
@@ -32,7 +31,6 @@ import {
 } from "./test-helpers/messagingHarness.js";
 import { descendantRows, snapshotProcessTableAsync } from "./processTable.js";
 import { hasTmux, tmuxRun, tmuxRunAsync } from "./tmux.js";
-import { TmuxDeliveryJournal } from "./tmuxDeliveryJournal.js";
 import type { SyncService } from "./syncService.js";
 import type { AgentStatus } from "@codecast/sessions/agentStatus";
 
@@ -397,7 +395,6 @@ for (const mode of ["pass", "manual"] as const)
       ]);
       const wake = internals.autoResumeSession(
         f.id,
-        "",
         {},
         undefined,
         undefined,
@@ -522,7 +519,6 @@ test.skipIf(!hasTmux())(
     const evidenceJob = internals.hibernationEvidenceJobs.get(f.id);
     const first = internals.autoResumeSession(
       f.id,
-      "",
       {},
       undefined,
       undefined,
@@ -531,7 +527,6 @@ test.skipIf(!hasTmux())(
     );
     const second = internals.autoResumeSession(
       f.id,
-      "",
       {},
       undefined,
       undefined,
@@ -557,7 +552,7 @@ test.skipIf(!hasTmux())(
   15000,
 );
 
-for (const trigger of ["resume", "deadline", "injection"] as const)
+for (const trigger of ["resume", "deadline"] as const)
   test.skipIf(!hasTmux())(
     `hung lifecycle loses authority after ${trigger} and its late response cannot park`,
     async () => {
@@ -583,21 +578,12 @@ for (const trigger of ["resume", "deadline", "injection"] as const)
         if (trigger === "resume")
           wake = internals.autoResumeSession(
             f.id,
-            "",
             {},
             undefined,
             undefined,
             "claude",
             { userInitiated: true },
           );
-        if (trigger === "injection") {
-          const { injectViaTmux } = await import("./daemon.js");
-          wake = injectViaTmux(
-            f.h.tmuxSession + ":0.0",
-            "e1-cancelled-park-injection",
-            "claude",
-          );
-        }
         expect((await park).result).toBe("skipped_evidence-cancelled");
         expect(internals.hibernationInFlight.has(f.id)).toBe(false);
         expect(internals.tmuxTargetLocks.get(f.h.tmuxSession)).not.toBe(
@@ -605,10 +591,6 @@ for (const trigger of ["resume", "deadline", "injection"] as const)
         );
         if (wake) await wake;
         if (trigger === "resume") expect(calls).toBe(1);
-        if (trigger === "injection")
-          expect(fs.readFileSync(f.h.jsonlPath, "utf8")).toContain(
-            "e1-cancelled-park-injection",
-          );
         expect(alive(f.h)).toBe(true);
         expect(f.writes.some((w) => typeof w[6] === "number")).toBe(false);
         const oldWork = internals.hibernationEvidenceJobs.get(f.id);
@@ -648,7 +630,6 @@ test.skipIf(!hasTmux())(
     expect(
       await internals.autoResumeSession(
         f.id,
-        "",
         {},
         undefined,
         undefined,
@@ -664,104 +645,4 @@ test.skipIf(!hasTmux())(
     });
   },
   15000,
-);
-
-test.skipIf(!hasTmux())(
-  "a delivery wakes a memory-parked pane and its retry reaches the agent only once",
-  async () => {
-    const f = await fixture();
-    f.claim(f.id);
-    f.io.policy = () => ({
-      maxLive: 0,
-      idleMs: 0,
-      maxPerPass: 5,
-      memory: {
-        budgetBytes: 100,
-        usedBytes: 120,
-        rssBySession: new Map([[f.id, 45]]),
-      },
-    });
-    f.io.parkingRefusal = async () => null;
-    const prior = fs.readFileSync(f.h.jsonlPath, "utf8");
-    expect(prior.length).toBeGreaterThan(0);
-    expect(await runHibernationPass(f.io)).toBe(1);
-    expect(sessionParkStateForTests(f.id).parked).toBe(true);
-    const journal = new TmuxDeliveryJournal(
-      path.join(f.registry, "delivery.sqlite"),
-    );
-    const delivery = { messageId: crypto.randomUUID(), conversationId: f.conv };
-    const message = "delivery after the memory park";
-    let target: string;
-    try {
-      let openings = 0;
-      internals.setResumeInner(
-        async (
-          _session,
-          text,
-          _titles,
-          _cwd,
-          _conversation,
-          _agent,
-          options,
-        ) => {
-          openings++;
-          expect(fs.readFileSync(f.h.jsonlPath, "utf8").startsWith(prior)).toBe(
-            true,
-          );
-          const resumed = spawnHarness({
-            sessionId: f.id,
-            home: os.homedir(),
-            cwd: f.h.cwd,
-            tmuxPrefix: `cc-memory-wake-${process.pid}`,
-          });
-          harnesses.push(resumed);
-          target = resumed.tmuxSession + ":0.0";
-          await waitFor(() => resumed.paneHasPrompt(), { timeoutMs: 5000 });
-          trackSessionPaneForTests(f.id, resumed.tmuxSession, {
-            status: "idle",
-          });
-          await injectViaTmux(target, text, "claude", {
-            delivery: options?.delivery,
-            journal,
-          });
-          return true;
-        },
-      );
-      expect(
-        await internals.autoResumeSession(
-          f.id,
-          message,
-          {},
-          f.h.cwd,
-          f.conv,
-          "claude",
-          { delivery },
-        ),
-      ).toBe(true);
-      const read = () => fs.readFileSync(f.h.jsonlPath, "utf8");
-      await waitFor(() => read().includes(message), { timeoutMs: 5000 });
-      await injectViaTmux(target!, message, "claude", {
-        delivery,
-        journal,
-        readTranscript: async () => read(),
-      });
-      expect(openings).toBe(1);
-      expect(read().startsWith(prior)).toBe(true);
-      const userTurns = read()
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-        .filter(
-          (row) =>
-            row.type === "user" &&
-            String(row.message?.content).includes(message),
-        );
-      expect(userTurns).toHaveLength(1);
-      expect(sessionParkStateForTests(f.id).parked).toBe(false);
-      expect(journal.get(delivery.messageId)?.phase).toBe("verified");
-    } finally {
-      journal.close();
-    }
-  },
-  30_000,
 );

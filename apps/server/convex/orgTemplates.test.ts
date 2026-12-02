@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { patchEnv } from "@codecast/test-helpers/patchEnv";
@@ -58,58 +59,72 @@ const cmoRole = () => ({
 });
 
 function fixtures(over: Record<string, any[]> = {}) {
-  return makeFakeDb({
-    users: [
-      { _id: ME, name: "Me" },
-      { _id: MATE, name: "Mate" },
-      { _id: OUT, name: "Out" },
-    ],
-    team_memberships: [
-      { _id: "m1", user_id: ME, team_id: ACME, role: "admin", joined_at: 1 },
-      { _id: "m2", user_id: MATE, team_id: ACME, role: "member", joined_at: 1 },
-      { _id: "m3", user_id: OUT, team_id: OTHER, role: "admin", joined_at: 1 },
-      {
-        _id: "m4",
-        user_id: ME,
-        team_id: CODECAST,
-        role: "admin",
-        joined_at: 1,
-      },
-    ],
-    teams: [
-      { _id: ACME, name: "Acme" },
-      { _id: OTHER, name: "Other" },
-      { _id: CODECAST, name: "Codecast" },
-    ],
-    projects: [
-      {
-        _id: P,
-        user_id: ME,
-        team_id: ACME,
-        workspace: WS,
-        short_id: "pr-1",
-        title: "Growth",
-        status: "active",
-        created_at: 1,
-        updated_at: 1,
-      },
-    ],
-    org_roles: [cmoRole()],
-    org_templates: [],
-    org_template_instances: [],
-    org_template_lessons: [],
-    counters: [],
-    org_changes: [],
-    org_role_history: [],
-    anchors: [],
-    conversations: [],
-    session_owners: [],
-    managed_sessions: [],
-    tasks: [],
-    plans: [],
-    docs: [],
-    ...over,
-  });
+  return makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: ME, name: "Me" },
+        { _id: MATE, name: "Mate" },
+        { _id: OUT, name: "Out" },
+      ],
+      team_memberships: [
+        { _id: "m1", user_id: ME, team_id: ACME, role: "admin", joined_at: 1 },
+        {
+          _id: "m2",
+          user_id: MATE,
+          team_id: ACME,
+          role: "member",
+          joined_at: 1,
+        },
+        {
+          _id: "m3",
+          user_id: OUT,
+          team_id: OTHER,
+          role: "admin",
+          joined_at: 1,
+        },
+        {
+          _id: "m4",
+          user_id: ME,
+          team_id: CODECAST,
+          role: "admin",
+          joined_at: 1,
+        },
+      ],
+      teams: [
+        { _id: ACME, name: "Acme" },
+        { _id: OTHER, name: "Other" },
+        { _id: CODECAST, name: "Codecast" },
+      ],
+      projects: [
+        {
+          _id: P,
+          user_id: ME,
+          team_id: ACME,
+          workspace: WS,
+          short_id: "pr-1",
+          title: "Growth",
+          status: "active",
+          created_at: 1,
+          updated_at: 1,
+        },
+      ],
+      org_roles: [cmoRole()],
+      org_templates: [],
+      org_template_instances: [],
+      org_template_lessons: [],
+      counters: [],
+      org_changes: [],
+      org_role_history: [],
+      anchors: [],
+      conversations: [],
+      session_owners: [],
+      managed_sessions: [],
+      tasks: [],
+      plans: [],
+      docs: [],
+      ...over,
+    }),
+  );
 }
 const manifest = (version = "2.0.0"): any => ({
   schemaVersion: 2,

@@ -804,52 +804,6 @@ describe("a move that stops a turn queues the continue", () => {
     },
   ];
 
-  test("reparent of a session mid-turn queues one continue on the moved conversation", async () => {
-    const db = fixtures();
-    db._tables.managed_sessions = managed("working");
-    await performReparentSessionToDevice({ db }, ME as any, {
-      session_id: "sess1",
-      device_id: "mydev",
-    });
-    const queued = moveContinues(db);
-    expect(queued).toHaveLength(1);
-    expect(queued[0].conversation_id).toBe("conv1");
-    expect(queued[0].status).toBe("pending");
-    expect(queued[0].client_id).toStartWith("move-continue-conv1-");
-  });
-
-  test("same-user run-on-device of a session mid-turn queues one continue", async () => {
-    const db = fixtures({ user_id: ME });
-    db._tables.managed_sessions = managed("thinking");
-    await performReassignToDevice({ db }, ME as any, {
-      conversation_id: "conv1" as any,
-      device_id: "mydev",
-    });
-    expect(moveContinues(db)).toHaveLength(1);
-  });
-
-  test("a second move before the first resumed queues no second continue", async () => {
-    const db = fixtures({ user_id: ME });
-    db._tables.devices.push({
-      _id: "d4",
-      user_id: ME,
-      device_id: "mydev2",
-      label: "My-Mini",
-    });
-    db._tables.managed_sessions = managed("working");
-    await performReassignToDevice({ db }, ME as any, {
-      conversation_id: "conv1" as any,
-      device_id: "mydev",
-    });
-    // The first continue was queued minutes ago, outside the client_id's minute bucket.
-    moveContinues(db)[0].client_id = "move-continue-conv1-1";
-    await performReassignToDevice({ db }, ME as any, {
-      conversation_id: "conv1" as any,
-      device_id: "mydev2",
-    });
-    expect(moveContinues(db)).toHaveLength(1);
-  });
-
   test("a session that had finished its turn gets no continue", async () => {
     for (const status of ["idle", "stopped"]) {
       const db = fixtures();

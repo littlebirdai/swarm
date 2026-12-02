@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { computeInboxSessions } from "./lib/inboxCompute";
 import { enqueuePendingMessage } from "./pendingMessages";
@@ -41,23 +42,25 @@ const station = (id: string, extra: Record<string, unknown> = {}) => ({
 });
 
 function world(conversations: any[]) {
-  return makeFakeDb({
-    users: [{ _id: ME, name: "Me", email: "me@example.com" }],
-    session_owners: [],
-    managed_sessions: [],
-    messages: [],
-    session_decisions: [],
-    pending_messages: [],
-    workflow_runs: [
-      {
-        _id: "workflow_runs_1",
-        workflow_name: "Union fix flow",
-        status: "running",
-        node_statuses: [],
-      },
-    ],
-    conversations,
-  });
+  return makeFakeDb(
+    fencedSeed({
+      users: [{ _id: ME, name: "Me", email: "me@example.com" }],
+      session_owners: [],
+      managed_sessions: [],
+      messages: [],
+      session_decisions: [],
+      pending_messages: [],
+      workflow_runs: [
+        {
+          _id: "workflow_runs_1",
+          workflow_name: "Union fix flow",
+          status: "running",
+          node_statuses: [],
+        },
+      ],
+      conversations,
+    }),
+  );
 }
 
 let nowSpy: ReturnType<typeof spyOn>;
@@ -93,6 +96,7 @@ describe("an adopted flow station stands alone in the inbox", () => {
     const s = station("talked");
     const db = world([runLog, s]);
     await enqueuePendingMessage({ db } as any, s, ME as any, {
+      client_id: crypto.randomUUID(),
       content: "why this option?",
       human: true,
     });
@@ -106,6 +110,7 @@ describe("an adopted flow station stands alone in the inbox", () => {
     const s = station("woken");
     const db = world([runLog, s]);
     await enqueuePendingMessage({ db } as any, s, ME as any, {
+      client_id: crypto.randomUUID(),
       content: '<session-message from="jx79d5w">brief</session-message>',
     });
     expect((await db.get(s._id)).inbox_adopted_at).toBeUndefined();
@@ -123,6 +128,7 @@ describe("an adopted flow station stands alone in the inbox", () => {
     const child = station("child", { parent_conversation_id: parent._id });
     const db = world([parent, child]);
     await enqueuePendingMessage({ db } as any, child, ME as any, {
+      client_id: crypto.randomUUID(),
       content: "keep going",
       human: true,
     });

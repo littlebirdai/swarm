@@ -24,6 +24,7 @@ import { grantsContentsWrite, installationForRepo } from "./githubApp";
 import { Id } from "./_generated/dataModel";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { enqueueStartSession } from "./devices";
+import { launchPromptId } from "./lib/fenced-session-launch.state";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { releasePreviousOwner } from "./sessionRelease";
 import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
@@ -209,7 +210,7 @@ export const placeConversation = mutation({
         updated_at: Date.now(),
       },
     });
-    if (priorOwner && priorOwner !== args.device_id) {
+    if (priorOwner && priorOwner !== args.device_id)
       await releasePreviousOwner(ctx, {
         queueUserId: userId,
         conversationId: args.conversation_id,
@@ -217,29 +218,30 @@ export const placeConversation = mutation({
         priorDeviceId: priorOwner,
         newDeviceId: args.device_id,
       });
-    }
-    let commandId: Id<"daemon_commands"> | null = null;
-    if (args.start) {
-      commandId = await enqueueStartSession(ctx, userId, {
-        conversationId: args.conversation_id,
-        agentType: fromConvexAgentType(conv.agent_type),
-        projectPath: args.project_path,
-        gitRoot: args.git_root ?? args.project_path,
-        sessionId: conv.session_id,
-        model: args.model,
-        effort: args.effort,
-        ccAccount: args.cc_account,
-        targetDeviceId: args.device_id,
-      });
-    }
+    const started = args.start
+      ? await enqueueStartSession(ctx, userId, {
+          conversationId: args.conversation_id,
+          agentType: fromConvexAgentType(conv.agent_type),
+          projectPath: args.project_path,
+          gitRoot: args.git_root ?? args.project_path,
+          sessionId: conv.session_id,
+          model: args.model,
+          effort: args.effort,
+          ccAccount: args.cc_account,
+          targetDeviceId: args.device_id,
+        })
+      : undefined;
     const prompt = (args.prompt ?? "").trim();
-    if (prompt) {
+    if (prompt && started !== "failed") {
       const placed = await ctx.db.get(args.conversation_id);
-      await enqueuePendingMessage(ctx, placed, userId, { content: prompt });
+      await enqueuePendingMessage(ctx, placed, userId, {
+        content: prompt,
+        client_id: launchPromptId(placed, "place"),
+      });
     }
     return {
       placed: true as const,
-      command_id: commandId,
+      command_id: null,
       owner_device_id: args.device_id,
     };
   },

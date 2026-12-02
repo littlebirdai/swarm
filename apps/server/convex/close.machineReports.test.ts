@@ -1,3 +1,5 @@
+import { insertOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 // A machine's report never undoes a close. After a close's teardown the daemon
 // reports the agent "stopped" (Codex and SDK backends every time, tmux when it
 // races). Every machine-originated reader (a stall check, a worker's report up,
@@ -59,6 +61,7 @@ async function setup(
       ...closed(opts.leadClosed),
       ...opts.lead,
     } as any);
+    await fenceOwnedConversation(ctx.db, lead);
     await ctx.db.insert("managed_sessions", {
       session_id: "s-lead",
       conversation_id: lead,
@@ -92,6 +95,7 @@ async function setup(
         is_subagent: true,
         ...closed(opts.workerClosed),
       } as any);
+      await fenceOwnedConversation(ctx.db, worker);
       await ctx.db.insert("managed_sessions", {
         session_id: "s-w",
         conversation_id: worker,
@@ -224,7 +228,11 @@ describe("a stopped report after a close", () => {
         ctx,
         await ctx.db.get(s.ids.worker),
         s.ids.user,
-        { content: "trigger fired: check CI", origin: "scheduler" },
+        {
+          client_id: crypto.randomUUID(),
+          content: "trigger fired: check CI",
+          origin: "scheduler",
+        },
       );
     });
     const ts = Date.now() + 5;
@@ -370,7 +378,7 @@ describe("a worker waiting in its fleet's queue is a wake", () => {
   async function withQueued() {
     const s = await setup();
     const worker = await s.t.run(async (ctx) =>
-      ctx.db.insert("conversations", {
+      insertOwnedConversation(ctx.db, {
         user_id: s.ids.user,
         agent_type: "claude_code",
         started_at: Date.now(),

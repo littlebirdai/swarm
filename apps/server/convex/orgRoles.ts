@@ -151,7 +151,7 @@ import {
 } from "./anchors";
 import {
   clearHasPendingIfQuiet,
-  enqueuePendingMessage,
+  enqueueServerMessage,
   formatSessionMessage,
   tellRole,
   performSessionSend,
@@ -3290,7 +3290,7 @@ export async function interruptHands(
       .first();
     if (!managed || !ACTIVE_AGENT_STATUSES.has(managed.agent_status ?? ""))
       continue;
-    await enqueuePendingMessage(ctx, hand, userId, {
+    await enqueueServerMessage(ctx, hand, userId, {
       content,
       client_id: `${tag}:${role._id}:${hand._id}`,
     });
@@ -3371,24 +3371,10 @@ async function latestRestartSeated(
   );
 }
 
-/** A seat's start still on its way: under two minutes old, and neither the
- *  row nor its start command reports that it failed. */
-async function seatStartPending(ctx: any, conv: any): Promise<boolean> {
-  const startedAt = conv.started_at ?? 0;
-  if (conv.session_error || Date.now() - startedAt >= FRESH_SEAT_START_MS)
-    return false;
-  const executed: any[] = await ctx.db
-    .query("daemon_commands")
-    .withIndex("by_user_pending", (q: any) =>
-      q.eq("user_id", conv.user_id).gte("executed_at", startedAt),
-    )
-    .collect();
-  return !executed.some(
-    (c) =>
-      c.command === "start_session" &&
-      c.error &&
-      String(JSON.parse(c.args ?? "{}").conversation_id ?? "") ===
-        String(conv._id),
+function seatStartPending(conv: any): boolean {
+  return (
+    !conv.session_error &&
+    Date.now() - (conv.started_at ?? 0) < FRESH_SEAT_START_MS
   );
 }
 
@@ -3552,7 +3538,7 @@ export async function performRestartRole(
     role.previous_standing_conversation_id &&
     String(role.previous_standing_conversation_id) !== String(conv._id) &&
     !conv.message_count &&
-    (await seatStartPending(ctx, conv)) &&
+    seatStartPending(conv) &&
     (await latestRestartSeated(ctx, role, conv))
   ) {
     const prev = await ctx.db.get(role.previous_standing_conversation_id);
@@ -3581,9 +3567,9 @@ export async function performRestartRole(
   }
   // A message on the fenced delivery path holds a place in the old session's
   // own sequence, so it cannot move to another session.
-  const fenced = (await queuedTurnsOf(ctx, conv._id)).filter(
-    isFencedPendingMessage,
-  ).length;
+  const fenced = conv.message_count
+    ? (await queuedTurnsOf(ctx, conv._id)).filter(isFencedPendingMessage).length
+    : 0;
   if (fenced)
     throw new Error(
       `@${role.handle}'s seat has ${fenced} queued message${fenced === 1 ? "" : "s"} that cannot move to a new session: let ${fenced === 1 ? "it" : "them"} deliver, or cancel ${fenced === 1 ? "it" : "them"}, then restart it fresh`,

@@ -311,9 +311,9 @@ describe("tree and machine limits", () => {
     const ids = await world(t, "l26");
     const { child, parent } = await t.run(async (ctx) => {
       const rows = fixtureRows(ctx.db, "l26-rows");
-      await rows.device(ids.alice, { device_id: "device-1" });
-      await rows.device(ids.alice, { device_id: "device-9" });
-      const parent = await rows.conversation(ids.alice, {
+      await rows.ownedDevice(ids.alice, { device_id: "device-1" });
+      await rows.ownedDevice(ids.alice, { device_id: "device-9" });
+      const parent = await rows.ownedConversation(ids.alice, {
         team_id: ids.teamA,
         owner_device_id: "device-1",
       });
@@ -362,21 +362,12 @@ describe("tree and machine limits", () => {
     ).toBe(true);
     const started = await t.run((ctx) => drainFleet(ctx, ids.alice));
     expect(started).toEqual([String(child)]);
-    const commands = await t.run(
-      async (ctx) =>
-        await ctx.db
-          .query("daemon_commands")
-          .withIndex("by_user_pending", (q: any) =>
-            q.eq("user_id", ids.alice).eq("executed_at", undefined),
-          )
-          .collect(),
+    const start = await t.run(async (ctx) =>
+      (await ctx.db.query("execution_bindings").collect()).find(
+        (binding) => binding.conversation_id === child,
+      ),
     );
-    const start = commands.find(
-      (command) =>
-        command.command === "start_session" &&
-        extractDaemonCommandConversationId(command.args) === String(child),
-    );
-    expect(start?.target_device_id).toBe("device-1");
+    expect(start?.owner_device_id).toBe("device-1");
   });
 
   test("L-27 an internal send the gate refuses is held, and a gated resume releases it", async () => {
@@ -425,7 +416,7 @@ describe("tree and machine limits", () => {
           }),
         );
       const sender = await rows.conversation(ids.alice, { team_id: ids.teamA });
-      const held = await rows.conversation(ids.alice, {
+      const held = await rows.ownedConversation(ids.alice, {
         team_id: ids.teamA,
         parent_conversation_id: root,
         is_subagent: true,

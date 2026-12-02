@@ -88,6 +88,7 @@ export function parseEnsureRequest(value: unknown): EnsureBindingRequest {
     transport !== "tmux" &&
     transport !== "app-server" &&
     transport !== "sdk" &&
+    transport !== "acp" &&
     transport !== "external"
   ) {
     throw new TypeError(

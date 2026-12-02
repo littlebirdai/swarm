@@ -27,7 +27,6 @@ import type {
   ResumeOptions,
   ResumeFatalReason,
   StartedSessionInfo,
-  LaunchPromptCarry,
   SessionFileInfo,
   ClaudeSessionInfo,
   ClaimAnswer,
@@ -38,42 +37,15 @@ import { ClaudeSdkBackend } from "./claudeSdk/backend.js";
 import { sdkBackendRefusal } from "./claudeSdk/select.js";
 import { stepTimer } from "./stepTimer.js";
 import {
-  BackendSwitchHoldError,
   backendSwitchHeld,
   switchClaudeBackend,
 } from "./claudeSdk/switchBackend.js";
 import type { SdkLaunchSpec } from "./claudeSdk/options.js";
-import {
-  DeliveryEchoLedger,
-  deliveryEchoLedger,
-  deliveryRecordUuid,
-  echoCandidatesOf,
-  transcriptRecordsSend,
-} from "./deliveryEchoLedger.js";
+import { deliveryEchoLedger } from "./deliveryEchoLedger.js";
 import { VersionedObservationSet } from "./versionedObservationSet.js";
+import { handoffParentSessionId, linkPlanHandoffChild } from "./planHandoff.js";
+import { pendingMessageOutcome } from "./pending-message-outcome.js";
 import {
-  PendingDeliveryHeldError,
-  createDeliveryAdmission,
-} from "./pendingDeliveryAdmission.js";
-import {
-  handoffParentSessionId,
-  linkPlanHandoffChild,
-  planHandoffTarget,
-} from "./planHandoff.js";
-import { createPendingDeliveryBatches } from "./pendingDeliveryBatches.js";
-import {
-  pendingMessageFinished,
-  pendingMessageOutcome,
-  prepareTmuxDelivery,
-  receiptSettled,
-  TmuxDeliveryExhaustedError,
-  TmuxDeliveryUncertainError,
-  type TmuxDeliveryIdentity,
-  type TmuxDeliveryJournal,
-  tmuxDeliveryJournal,
-} from "./tmuxDeliveryJournal.js";
-import {
-  AGENT_CLIENTS,
   agentReconstitutes,
   fromConvexAgentType,
   localAgentClient,
@@ -92,17 +64,9 @@ import {
 } from "@codecast/snippets/stableContext";
 import {
   classifyApiErrorBanner,
-  isClaudeAutoContinueLine,
-  isCodexSafetyError,
   isLocalCommandLine,
-  isRecoveryContinueClientId,
   type ApiErrorBannerKind,
 } from "@codecast/agent-clients/apiErrorBanner";
-import {
-  isMachineDeliveredMessage,
-  stampDeliveryId,
-  withoutDeliveryId,
-} from "@codecast/messages/machineMessages";
 import { type ResourceProcess } from "@codecast/machines/systemResources";
 import { worktreeOfPath } from "@codecast/machines/worktrees";
 import { isHomeDirectoryPath } from "@codecast/machines/machineSwitch";
@@ -117,7 +81,6 @@ import { machineSettingValues } from "@codecast/agent-clients/harnessHooks";
 import {
   ACTIVE_AGENT_STATUSES,
   DECLARED_VERDICT_STATUSES,
-  HEARTBEAT_FLUSH_INTERVAL_MS,
   MID_TURN_AGENT_STATUSES,
   SETTLE_VERDICT_STATUSES,
 } from "@codecast/sessions/agentStatus";
@@ -126,36 +89,14 @@ import {
   confineToOwningDevice,
   verdictFromProbe,
 } from "@codecast/sessions/liveness";
-import { canonicalSlashCommand } from "@codecast/agent-clients/slashCommand";
 
 import {
   codePasteSignInUrl,
   deviceCodePrompt,
 } from "@codecast/provider-keys/oauthCodePaste";
-import {
-  DELIVERY_FAILED_SUBTYPE,
-  formatDeliveryFailedNotice,
-} from "@codecast/sessions/deliveryFailed";
 import { isClosedSession } from "@codecast/inbox/closedSession";
-import { materializeFileTags } from "@codecast/daemon/fileAttachment";
 import { downloadAttachedFile } from "./attachedFileDownload.js";
 import { mapLimit } from "@codecast/async";
-import {
-  holdConversationForPrompt,
-  isForcedPastDialog,
-  promptHoldRemainingMs,
-  releasePromptHold,
-  setForcedPastDialog,
-  setPendingRedrive,
-} from "./pendingPromptHold.js";
-import {
-  closeOwnCommandPanel,
-  confirmModelSwitch,
-  mayOpenPanel,
-  paneDialogQuestion,
-  rememberCommandPanel,
-} from "./commandPanel.js";
-import { codexTurnErrorMessage } from "./codexTurnError.js";
 import {
   INGEST_CLIENTS,
   INGEST_WINDOW_ROWS,
@@ -168,7 +109,6 @@ import {
 } from "./workers/ingestRetryOwner.js";
 import { ingestRetainedWeight } from "./workers/ingestTransport.js";
 import {
-  awaitDeliveryEcho,
   computeIngestSyncDelta,
   provenSyncedPrefix,
   samePersistedFile,
@@ -183,10 +123,7 @@ import {
   serializeTranscript,
   validateTranscriptIngest,
 } from "./workers/ingest-client.js";
-import {
-  checkTranscriptDeadline,
-  outsideTranscriptDeadline,
-} from "./workers/ingestDeadline.js";
+import { checkTranscriptDeadline } from "./workers/ingestDeadline.js";
 import { selfExecInfo } from "./selfExec.js";
 import {
   readCodexSessionMetaHeadAsync,
@@ -398,7 +335,6 @@ import {
   missingResumeFolderError,
   noLocalCheckoutBannerActionable,
   noLocalCheckoutError,
-  placeFreshDeliverySession,
   type ConversationProjectInfo,
 } from "./resumePlacement.js";
 import {
@@ -684,8 +620,6 @@ import {
 import {
   codexLaunchFlags,
   extractCodexCwd,
-  extractCodexForkRoot,
-  extractCodexSessionMetadata,
   isCodexProgramLaunch,
   TRAILING_UUID_JSONL_RE,
 } from "./codexSessionMeta.js";
@@ -696,7 +630,6 @@ import {
 } from "./headlessRuns.js";
 import {
   CodexAppServer,
-  isAuthoritativeRefusal,
   threadItemsToMessages,
   type ApprovalPolicy,
   type SandboxPolicy,
@@ -706,7 +639,6 @@ import { CodexRecoveryQueue } from "./codexRecoveryQueue.js";
 import {
   collectAncestorPids,
   isRecognizedAgentComm,
-  headlessAgentOfCommand,
   matchStartedConversation,
   parseLsofPidPaths,
   parsePidPpidMap,
@@ -742,7 +674,6 @@ import {
   scrubAgentEnv,
 } from "./agentEnv.js";
 import { handStartedAt, launchTokenLedger } from "./launchToken.js";
-import { waitForHandHost } from "./handHostGrace.js";
 export { AGENT_ENV_SCRUB, AGENT_SCRUBBED_ENV_VARS } from "./agentEnv.js";
 import { getMachineKey } from "./machine-key.js";
 import { DAEMON_BUILD_ID } from "./daemonBuildId.js";
@@ -804,10 +735,7 @@ import {
 import { isPidAlive } from "./pidAlive.js";
 import { cursorDbOpenPath } from "./cursorDbPath.js";
 import { DAEMON_STOP_SIGKILL_MS } from "./shutdownBudget.js";
-import {
-  InvalidateSync,
-  type InvalidateSyncOptions,
-} from "./invalidateSync.js";
+import { type InvalidateSyncOptions } from "./invalidateSync.js";
 import { isOutsideGitRepo } from "./gitRepoProbe.js";
 import {
   getVersion,
@@ -862,32 +790,21 @@ import {
   socketOfTmuxEnv,
   withTmuxSession,
 } from "./tmuxRoute.js";
-import { ghosttyPane } from "./ghostty.js";
-import type { PaneTransport } from "./paneTransport.js";
 import {
   HERD_SESSION,
-  findHerdrPaneForTty,
-  herdrRequest,
   herdrSocketPath,
   herdrSocketPaths,
   openHerdrTab,
 } from "./herdr.js";
+import { TerminalHoldError } from "./terminalHold.js";
 import {
-  BlankStartHoldError,
-  RunLimitHoldError,
-  TerminalHoldError,
-} from "./terminalHold.js";
-import {
-  ForeignWriterHoldError,
   foreignSessionWriter,
-  foreignWriterScreen,
   parsePsRows,
   PS_ROWS_ARGS,
   type PsRow,
 } from "./foreignSessionWriter.js";
 import {
   HERD_TAKE_PATH,
-  SwapHeldError,
   abortableWait,
   closeHerdrPane,
   pollUntilUp,
@@ -913,7 +830,7 @@ import {
   daemonWorkersEnabled,
 } from "./workers/bridge.js";
 import { mapMessageForSync, mapSyncRole } from "./workers/prepared-sync.js";
-import { collectScan, visitScan } from "./workers/scanClient.js";
+import { collectScan } from "./workers/scanClient.js";
 import { ScanCancelled, yieldScanBatch } from "./scanBatch.js";
 import { recentScan } from "./workers/scanJobs.js";
 import type { ScanJob, ScanRow } from "./workers/scanTypes.js";
@@ -923,24 +840,7 @@ export {
   clocksDisagree,
   sawSuspend,
 } from "./suspendClock.js";
-import {
-  PASTE_END,
-  PASTE_START,
-  clientAcceptsBracketedPaste,
-  deliverTextIntoPane,
-  deliveryTimeoutMsFor,
-  typedNewlineKey,
-  pasteAndSubmitText,
-  prepareInjectedContent,
-  tmuxLiteralArg,
-  stripComposerChrome,
-} from "./tmuxPaste.js";
-import {
-  LaunchPromptCarriedError,
-  launchPromptFragment,
-  pickLaunchPrompt,
-  transcriptHasUserPrompt,
-} from "./launchPrompt.js";
+import { tmuxLiteralArg } from "./tmuxPaste.js";
 import {
   attachTerminalServer,
   authorizeLocalRequest,
@@ -983,11 +883,8 @@ import {
   isSafeStatusSessionId,
 } from "./statusSpool.js";
 import {
-  ensureTmuxPaneWide,
   startTerminalMaintenance,
   TMUX_SIZE_ARGS,
-  TMUX_WINDOW_HEIGHT,
-  TMUX_WINDOW_WIDTH,
 } from "./terminal/daemon-bridge.js";
 import { startDaemonTerminalTyping } from "./terminal/daemon-terminal-typing.js";
 import { attachWatchServer } from "./browser/watchServer.js";
@@ -1038,7 +935,6 @@ import {
 import {
   setBackgroundSessions,
   setGovernorBackground,
-  holdForDelivery,
   isDeliveryHeld,
 } from "./backgroundPriority.js";
 import {
@@ -1049,8 +945,6 @@ import {
   type BootPacingTier,
 } from "./bootPacing.js";
 import {
-  orcaPaneKeyOf,
-  terminalProgramOf,
   tmuxEnvNamesSession,
   tmuxSessionEnvUpdates,
   withoutSessionIds,
@@ -1061,21 +955,15 @@ import {
 } from "./resumeCommand.js";
 import {
   CLAUDE_COMPOSER_SCROLLED_ABOVE,
-  CLAUDE_COMPOSER_SCROLLED_BELOW,
   CLAUDE_OVERPAINTED_RULE,
   CLAUDE_TURN_STATUS_LINE,
-  composerScrolledPastCaret,
-  composerTextStart,
   GLYPHLESS_PROMPT_CLIENTS,
   GROK_TRUST_PANE_CAPTURE_LINES,
   classifyGlyphlessClientPaneState,
   classifyLivePaneFor,
   classifyTmuxLiveState,
-  claudeTurnRunningOnPane,
   glyphlessPromptPattern,
-  isClaudeIdleResumeDialog,
   isClaudeRewindDialog,
-  isIdleResumeOptionRow,
   isAgentLoginScreen,
   isCodexTrustDialog,
   isCodexUpdateDialog,
@@ -1118,11 +1006,9 @@ import {
   rewriteSubagentJsonlToUuid,
   upgradedLegacyResumeTmuxName,
 } from "./resumeCommand.js";
-import { ClaudeCloudWatcher, cloudEventUuid } from "./claudeCloud.js";
+import { ClaudeCloudWatcher } from "./claudeCloud.js";
 import {
-  CloudAgentHoldError,
   CloudAgentRegistry,
-  CloudAgentUnsentError,
   cloudAgentAdapters,
   logTag as cloudAgentLogTag,
   readMetaJson,
@@ -1147,7 +1033,6 @@ import {
   type TranscriptCandidate,
 } from "./projectPathResolver.js";
 import {
-  blankCodexRecoveryParams,
   buildLaunchArgs,
   getConfiguredAgentArgs,
   getDefaultParamFlags,
@@ -1184,7 +1069,6 @@ import {
   writeEffectivePolicyFile,
 } from "./config/managedPolicy.js";
 import {
-  assertLegacyDeliveryEnvelope,
   type createCodexOwnedPilot,
   forgetProcessExecutionConversation,
   processExecutionHasWorkInFlight,
@@ -2676,8 +2560,7 @@ interface DaemonState {
 
 const AUTH_FAILURE_THRESHOLD = 5;
 const WATCHDOG_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
-const RECONCILIATION_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
-const WATCHDOG_STALE_THRESHOLD_MS = 10 * 60 * 1000; // 10 minutes
+const RECONCILIATION_INTERVAL_MS = 60 * 60 * 1000; // 10 minutes
 const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 const LOG_FLUSH_INTERVAL_MS = 15 * 1000; // 15 seconds - flush more frequently
 const MAX_LOG_QUEUE_SIZE = 500;
@@ -2818,7 +2701,7 @@ async function loadSessionProcessHost() {
         resumeInFlight.delete(sessionId);
         resumeInFlightStarted.delete(sessionId);
       },
-      clearConversationDeliveryAndResumeState,
+      clearConversationResumeState,
       releaseSessionMadeWorktrees: (sessionId, cwd) =>
         releaseSessionMadeWorktrees(sessionId, cwd, log),
       releaseSessionWorktree: (cwd, conversationId) =>
@@ -3326,18 +3209,6 @@ export function statusFlipStartsTurn(
   if (prevStatus && DECLARED_VERDICT_STATUSES.has(prevStatus)) return false;
   return true;
 }
-
-// Whether a status transition ends a turn: from working, or stopped inside the
-// turn on a prompt, to anything else. A slash command held for the turn's end
-// (injectViaTmuxInner) goes in at this moment rather than when its hold lapses.
-export function statusFlipEndsTurn(
-  prevStatus: AgentStatus | undefined,
-  status: AgentStatus,
-): boolean {
-  const inTurn = (s: string) =>
-    ACTIVE_AGENT_STATUSES.has(s) || MID_TURN_AGENT_STATUSES.has(s);
-  return !!prevStatus && inTurn(prevStatus) && !inTurn(status);
-}
 const DAEMON_BOOTED_AT = Date.now();
 const lastHeartbeatLogged = new Map<string, HeartbeatLogEntry>();
 const PERMISSION_MODES: ReadonlySet<string> = new Set([
@@ -3651,309 +3522,17 @@ function admitHookPost(sessionId: string, data: HookStatusData): boolean {
 const ASK_INPUT_DIR = path.join(CONFIG_DIR, "ask-input");
 const skillsSyncedConversations = new Set<string>();
 
-// Post-compaction message recovery: CC sometimes goes idle after compacting instead of
-// continuing to process the user's message. Track compaction events and recent injections
-// so we can detect this pattern and re-inject the dropped message.
-const recentCompactionTs = new Map<string, number>(); // sessionId -> when compaction was detected
-const recentSessionInjections = new Map<
-  string,
-  { messageId: string; content: string; ts: number }
->(); // conversationId -> last injection
-const postCompactionRecoveryTimers = new Map<
-  string,
-  ReturnType<typeof setTimeout>
->(); // sessionId -> pending recovery
-const compactionRedeliveryBypass = new Set<string>(); // messageIds that should bypass injection dedup
-
-// Message delivery dedup/in-flight tracking. Module-scoped so kill_session can clear entries
-// for a conversation when its tmux pane is killed mid-delivery — otherwise the daemon's
-// 60s dedup window would skip re-delivery of the message Convex just reset back to pending.
-// Each entry stores the conversation_id so kill_session can find matching ids without
-// maintaining a reverse index.
-//
-// `confirmed` = the "injected" status write reached Convex. Until then the row is still
-// "pending" server-side, so the pending scanner sees the message on every pass and ONLY the
-// local dedup entry stands between the agent and a duplicate. Confirmed entries expire on
-// the short TTL (the 120s retry cron re-pending a stale "injected" row is the intended
-// lost-injection recovery); unconfirmed entries must outlive any backend brownout, because
-// during one BOTH the mark and the JSONL echo ack stall past the TTL (2026-07-13 storm:
-// 'gogo' processed 7x, ct-38507). The hard cap is the last-resort redelivery deadline when
-// confirmation never arrives.
-// `owner` is the delivery attempt the entry belongs to. A reclaim replaces it,
-// and from then on the old attempt may neither paste nor release anything.
-const messagesInFlight = new Map<
-  string,
-  { ts: number; conversationId: string; ttlMs?: number; owner?: object }
->();
-// `pasted` flips once the paste was SEEN in the composer and submitted: only
-// such an entry is vouched to the server (the paste_verified stamp). A
-// pre-paste entry exists solely for dedup.
-const injectedMessageTs = new Map<
-  string,
-  { ts: number; conversationId: string; confirmed: boolean; pasted: boolean }
->();
-
-// The daemon's own clock at the newest delivery into a conversation, or null.
-// The escape handler compares it against the press time: an Escape pressed
-// before a paste was aimed at a turn the paste has since replaced.
-export function latestInjectionTsFor(conversationId: string): number | null {
-  let latest: number | null = null;
-  for (const entry of injectedMessageTs.values()) {
-    if (
-      entry.conversationId === conversationId &&
-      (latest === null || entry.ts > latest)
-    )
-      latest = entry.ts;
-  }
-  return latest;
-}
-// The floor; an entry carries its own ttl once its delivery budget is known
-// (deliveryTimeoutMsFor plus IN_FLIGHT_GRACE_MS), since a typed payload runs
-// well past the base budget.
-const IN_FLIGHT_HARD_TTL_MS = 240_000; // > DELIVERY_TIMEOUT_MS (180s)
-const IN_FLIGHT_GRACE_MS = 60_000;
-const INJECTION_DEDUP_TTL_MS = 60_000;
-const UNCONFIRMED_INJECTION_DEDUP_MAX_MS = 30 * 60_000;
-
-export function injectionDedupWindowMs(entry: { confirmed: boolean }): number {
-  return entry.confirmed
-    ? INJECTION_DEDUP_TTL_MS
-    : UNCONFIRMED_INJECTION_DEDUP_MAX_MS;
-}
-// Per-conversation delivery lock: prevents multiple messages targeting the same tmux pane
-// from being injected concurrently (which causes an interrupt storm where each injection
-// Escapes the previous, none complete, and the retry cron resets them all to pending).
-const conversationDeliveryActive = new Set<string>();
-
-// A web message's whole point is the local tmux paste; that must never be blocked by a Convex
-// round-trip. The "injected" status is only an intermediate UI signal — the durable ack is the
-// promote-to-delivered in addMessages when the agent's echo of the message, stamped with its id, reaches its
-// JSONL. So mark injected best-effort with a hard timeout and swallow failures: an un-timed
-// updateMessageStatus before the paste was wedging deliverMessage for the full 180s timeout
-// under Convex load, so the send-keys never ran and the message never reached the agent.
-const MARK_INJECTED_TIMEOUT_MS = 8_000;
-// Backoff for re-attempting an unconfirmed mark. Total ~2.5min of persistence covers a
-// transient stall; anything longer is a real brownout, where the unconfirmed dedup entry
-// (not the mark) is what holds redelivery back.
-const MARK_INJECTED_RETRY_DELAYS_MS: readonly number[] = [
-  5_000, 15_000, 45_000, 90_000,
-];
-const markInjectedRetryActive = new Set<string>();
-// The "injected" write each delivery attempt sends before its paste, while it
-// is in flight. Daemon mutations run in parallel (syncService.mutate skips the
-// client queue), so a re-pend sent after a refused paste could land BEFORE this
-// write, and the late "injected" then stranded a message nothing had pasted:
-// no scan reads injected rows, and a move's continue sat behind a closed
-// Codex prompt until it was cancelled (2026-10-24). A re-pend waits for it.
-const injectedMarkWrites = new Map<string, Promise<unknown>>();
-
-// Bounded: a write still unsettled this long is a stalled backend, and holding
-// the re-pend past it only delays the message.
-const INJECTED_MARK_SETTLE_CAP_MS = 30_000;
-
-export function injectedMarkSettled(
-  messageId: string,
-  capMs: number = INJECTED_MARK_SETTLE_CAP_MS,
-): Promise<void> {
-  const write = injectedMarkWrites.get(messageId);
-  if (!write) return Promise.resolve();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    write.then(
-      () => undefined,
-      () => undefined,
-    ),
-    new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, capMs);
-    }),
-  ]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
-}
-
-// Back to "pending" after a refused or failed attempt, once that attempt's own
-// "injected" write has settled.
-export function rependAfterAttempt(
-  syncService: Pick<SyncService, "retryMessage">,
-  messageId: string,
-  opts?: { holdReason?: string; holdScreen?: string },
-): Promise<void> {
-  return injectedMarkSettled(messageId).then(() =>
-    syncService.retryMessage(messageId, opts),
-  );
-}
-
-export function markInjectedBestEffort(
-  syncService: Pick<SyncService, "updateMessageStatus">,
-  messageId: string,
-  timeoutMs: number = MARK_INJECTED_TIMEOUT_MS,
-  opts?: {
-    conversationId?: string;
-    retryDelaysMs?: readonly number[];
-    pasteVerified?: boolean;
-  },
-): Promise<void> {
-  // Register the dedup entry BEFORE the first attempt: the paste follows within ms of this
-  // call, so from here on a pending-scanner pass must treat the message as injected. The
-  // delivery result handler restamps ts on success and deletes the entry on failure.
-  if (opts?.conversationId) {
-    const prior = injectedMessageTs.get(messageId);
-    injectedMessageTs.set(messageId, {
-      ts: Date.now(),
-      conversationId: opts.conversationId,
-      confirmed: prior?.confirmed ?? false,
-      pasted: (prior?.pasted ?? false) || !!opts.pasteVerified,
-    });
-  }
-  // The write carries the paste_verified stamp once the entry says the paste
-  // landed — read at attempt time so a retry loop started by the pre-paste
-  // mark carries it too.
-  const attempt = (): Promise<boolean> => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const pasteVerified = injectedMessageTs.get(messageId)?.pasted === true;
-    // The write itself, not the timed race below: it can land after the timeout.
-    const write = syncService.updateMessageStatus({
-      messageId,
-      status: "injected",
-      ...(pasteVerified ? { pasteVerified: true } : {}),
-    });
-    injectedMarkWrites.set(messageId, write);
-    void write
-      .finally(() => {
-        if (injectedMarkWrites.get(messageId) === write)
-          injectedMarkWrites.delete(messageId);
-      })
-      .catch(() => {});
-    return Promise.race([
-      write.then(() => true),
-      new Promise<boolean>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("mark_injected_timeout")),
-          timeoutMs,
-        );
-      }),
-    ])
-      .catch((err) => {
-        logDelivery(
-          `mark-injected best-effort skipped for msg=${messageId.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`,
-        );
-        return false;
-      })
-      .finally(() => {
-        if (timer) clearTimeout(timer);
-      });
-  };
-  const confirm = () => {
-    const entry = injectedMessageTs.get(messageId);
-    if (entry) entry.confirmed = true;
-  };
-  return attempt().then((ok) => {
-    if (ok) {
-      confirm();
-      return;
-    }
-    // Retry detached until the write lands: while unconfirmed, the row stays "pending"
-    // server-side and only the local dedup entry prevents redelivery — so persistence here
-    // directly shortens the storm window (ct-38507). Abort when the dedup entry disappears:
-    // a kill/crash clear deliberately re-pended the message for a new pane, and a late
-    // "injected" write would strand it un-redelivered.
-    if (!opts?.conversationId || markInjectedRetryActive.has(messageId)) return;
-    markInjectedRetryActive.add(messageId);
-    void (async () => {
-      try {
-        for (const delayMs of opts.retryDelaysMs ??
-          MARK_INJECTED_RETRY_DELAYS_MS) {
-          await new Promise<void>((resolve) => {
-            const t = setTimeout(resolve, delayMs);
-            (t as unknown as { unref?: () => void }).unref?.();
-          });
-          const entry = injectedMessageTs.get(messageId);
-          if (!entry || entry.confirmed) return;
-          if (await attempt()) {
-            confirm();
-            logDelivery(
-              `mark-injected confirmed on retry for msg=${messageId.slice(0, 8)}`,
-            );
-            return;
-          }
-        }
-      } finally {
-        markInjectedRetryActive.delete(messageId);
-      }
-    })();
-  });
-}
-
-// Forgets what THIS process has already pasted for a conversation so re-pended
-// rows can land again after the pane was replaced. It does NOT touch a delivery
-// that is still running: an in-flight entry belongs to a delivery that will
-// paste into whichever pane the (shared, in-flight) resume produces and then
-// clears its own entry in `finally` — or is reclaimed by IN_FLIGHT_HARD_TTL_MS
-// if it hangs. Dropping it here let the poller start a second delivery of the
-// same row while the first was mid-paste, so a fork's seed prompt landed twice
-// (2026-09-05, grok rebuild path). `inFlight` is reported for the log only.
-export function clearMessageDeliveryStateForConversation(
-  conversationId: string,
-): { inFlight: number; dedup: number; preserved: number } {
-  let inFlight = 0;
-  let dedup = 0;
-  let preserved = 0;
-  for (const entry of messagesInFlight.values()) {
-    if (entry.conversationId === conversationId) inFlight++;
-  }
-  for (const [id, entry] of injectedMessageTs) {
-    if (entry.conversationId === conversationId) {
-      // An injected-but-unconfirmed message survives the clear: its row is still "pending"
-      // server-side (the mark never landed), so dropping the entry would hand the pending
-      // scanner an immediate duplicate — the exact 2026-07-13 storm ([HEARTBEAT-HEALTH]
-      // clears during the brownout re-sent already-injected messages, ct-38507). The entry
-      // releases on confirmation (then the normal 120s-cron re-pend + expired TTL path
-      // redelivers if the agent never echoed) or on the unconfirmed hard cap.
-      if (!entry.confirmed) {
-        preserved++;
-        continue;
-      }
-      injectedMessageTs.delete(id);
-      dedup++;
-    }
-  }
-  // The per-conversation lock is released by the running delivery's `finally`.
-  return { inFlight, dedup, preserved };
-}
-
-// Single source of truth for "this session/conversation just lost its tmux pane".
-// Every kill path (user-triggered kill_session, auto-kill on dismissed-idle, crash
-// reconstitution) must call this — otherwise the next pending message Convex re-fires
-// hits the 60s injection-dedup branch ("injected Ns ago, updating status only") and
-// never reaches the freshly-resumed tmux. Mirrored Convex state (injected→pending) is
-// reset here too so the message becomes eligible for redelivery from the subscription.
-async function clearConversationDeliveryAndResumeState(
+async function clearConversationResumeState(
   conversationId: string | undefined,
   sessionId: string | undefined,
-  context: string,
 ): Promise<void> {
   if (sessionId) {
     resumeFatalReasons.delete(sessionId);
-    sessionDeliveryFailures.delete(sessionId);
     repairAttempts.delete(sessionId);
   }
   if (!conversationId) return;
   conversationResumeFailures.delete(conversationId);
   repairAttempts.delete(conversationId);
-
-  if (syncServiceRef) {
-    syncServiceRef
-      .resetInjectedMessages(conversationId)
-      .catch(logConvexFailure);
-  }
-
-  const cleared = clearMessageDeliveryStateForConversation(conversationId);
-  if (cleared.inFlight || cleared.dedup || cleared.preserved) {
-    log(
-      `[${context}] Cleared delivery state for conversation ${conversationId.slice(0, 12)}: ${cleared.dedup} dedup, ${cleared.preserved} unconfirmed-injected preserved, ${cleared.inFlight} in-flight left to finish`,
-    );
-  }
-  recentSessionInjections.delete(conversationId);
 }
 
 export function mapCodexAppServerThreadStatusToAgentStatus(
@@ -4127,11 +3706,6 @@ function sendAgentStatus(
     markTurnStarted(sessionId, Date.now());
   }
   lastSentAgentStatus.set(sessionId, status);
-  // Every settle passes here, the Stop hook's and the pane reconcile's alike (a
-  // turn that ends on an API error, as at a usage limit, sends no Stop). A
-  // slash command held for the turn's end gets its next look now; a dialog
-  // hold that is still up only costs one refused attempt.
-  if (statusFlipEndsTurn(prevStatus, status)) releasePromptHold(conversationId);
   // The open-task report a settle just computed rides along with its verdict;
   // any other status drops it (a turn start makes the parked picture moot).
   const openTasks = pendingOpenTaskReports.get(sessionId);
@@ -4560,15 +4134,6 @@ export function herdTakeDeps(
             : null,
       });
     },
-    deliveryInFlight: (sessionId) => {
-      const conversationId = readConversationCache()[sessionId];
-      return (
-        !!conversationId &&
-        [...messagesInFlight.values()].some(
-          (m) => m.conversationId === conversationId,
-        )
-      );
-    },
     wait: abortableWait,
     killRefusal: async (tmuxSession) => {
       if (
@@ -4923,18 +4488,6 @@ function stopHookServer(): void {
   try {
     fs.unlinkSync(hookPortFile(CONFIG_DIR));
   } catch {}
-}
-
-function truncateForNotification(text: string, maxLen = 200): string {
-  let result = text
-    .replace(/```[\s\S]*?```/g, "[code]")
-    .replace(/\n+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (result.length > maxLen) {
-    result = result.slice(0, maxLen) + "...";
-  }
-  return result;
 }
 
 // Find the tool_use the session is genuinely *blocked* on (has no matching
@@ -9056,7 +8609,6 @@ async function switchConversationBackend(
       startTmux: () =>
         autoResumeSession(
           sessionId,
-          "",
           readTitleCache(),
           cwd,
           conversationId,
@@ -9067,13 +8619,7 @@ async function switchConversationBackend(
             ...(permissionMode && { permissionMode }),
           },
         ),
-      // A message injected but never echoed goes back to pending, for the backend that runs the session now.
-      requeue: () =>
-        clearConversationDeliveryAndResumeState(
-          conversationId,
-          sessionId,
-          "BACKEND-SWITCH",
-        ),
+      requeue: () => clearConversationResumeState(conversationId, sessionId),
       log: (line) => log(line),
     },
     { target, interrupt, holdKeys: [conversationId, sessionId] },
@@ -9416,7 +8962,7 @@ export type ResumeOwnerVerdict =
  * one owner lookup:
  *   - EVERY device: never resume a conversation owned by a DIFFERENT device,
  *     online or not (ownedByOtherDevice) — the same rule the command queue
- *     (executeRemoteCommand) and delivery (deliverMessage) apply. A person
+ *     (executeRemoteCommand) applies. A person
  *     reclaims such a session with the header chip, which restamps the owner
  *     first; the daemon never adopts it on its own.
  *   - REMOTE devices only: a remote daemon (the cloud Mac) manages ONLY sessions
@@ -9492,10 +9038,6 @@ export async function killLocalPanesForConversation(
   );
 }
 
-function paneFollowsFleet(conversationId: string): boolean | null {
-  return sessionProcessService().paneFollowsFleet(conversationId);
-}
-
 async function killConversationBackends(
   ...args: Parameters<SessionProcessFacade["killConversationBackends"]>
 ): Promise<{ result?: string; error?: string }> {
@@ -9510,49 +9052,6 @@ async function killConversationBackendsForAgentSwitch(
     conversationId,
     sessionIdHint,
   );
-}
-
-export async function restartFleetParkedConversation(args: {
-  conversationId: string;
-  messageId: string;
-  retryCount: number;
-  messageContent: string;
-  killConversationBackends: (
-    conversationId: string,
-    sessionIdHint?: string,
-    retireWorkspace?: boolean,
-    opts?: { keepTurnClaims?: boolean },
-  ) => Promise<{ result?: string; error?: string }>;
-  clearDedup: (messageId: string) => void;
-  releaseInFlight: () => void;
-  scheduleRetry: (
-    messageId: string,
-    retryCount: number,
-    conversationId: string,
-    content: string,
-  ) => void;
-  log: (message: string) => void;
-}): Promise<boolean> {
-  const outcome = await args
-    .killConversationBackends(args.conversationId, undefined, false, {
-      keepTurnClaims: true,
-    })
-    .catch((err) => ({
-      error: err instanceof Error ? err.message : String(err),
-    }));
-  if (!outcome.error) return true;
-  args.log(
-    `[CC-FLEET] conv=${args.conversationId.slice(0, 12)} restart teardown failed (${outcome.error}); re-pending continue`,
-  );
-  args.clearDedup(args.messageId);
-  args.releaseInFlight();
-  args.scheduleRetry(
-    args.messageId,
-    args.retryCount,
-    args.conversationId,
-    args.messageContent,
-  );
-  return false;
 }
 
 /** The cwd of a tmux pane, or undefined when tmux cannot say. */
@@ -9721,12 +9220,6 @@ function diagnoseConfig(): ConfigDiagnosis {
 function readConfig(): Config | null {
   const diag = diagnoseConfig();
   return diag.ok ? diag.config : null;
-}
-
-const ANSI_ESCAPE_RE = /\x1b\[[0-9;]*m/g;
-
-function stripAnsi(text: string): string {
-  return text.replace(ANSI_ESCAPE_RE, "");
 }
 
 // Codex counterpart of the Claude SessionStart hook: same shared builder, with
@@ -11349,32 +10842,6 @@ export type RawMessage = {
   model?: string;
 };
 
-// A cached conversation_id can become invalid against the current api_token in two ways:
-// the conversation was deleted (Convex returns "Conversation not found") or the auth token
-// now belongs to a different user (Convex returns "Unauthorized: can only add messages to
-// your own conversations"). Both mean: drop the cache, let createConversation re-resolve
-// by (session_id, current user_id). Retrying without re-resolving spins forever.
-// Codex's app-server streams only the AGENT's output items back to us; the prompt we send
-// via turn/start is never replayed (unlike Claude, whose JSONL echoes the user turn, so
-// parseSessionFile captures it). Left to the live stream alone a Codex conversation persists
-// as agent-only output — every user turn lost (ct-36429). So the daemon records the user turn
-// itself at delivery time. Routed through the same addMessages path as Claude, the server
-// settles the pending_messages row by its delivery id — adopting that row's client_id so the web's
-// optimistic bubble reconciles, and marking the row delivered. The stable `codex-user-<id>`
-// message_uuid keeps re-delivery idempotent.
-export function buildCodexUserTurnMessage(
-  content: string,
-  pendingMessageId: string,
-  timestamp: number,
-): RawMessage {
-  return {
-    uuid: `codex-user-${pendingMessageId}`,
-    role: "user",
-    content,
-    timestamp,
-  };
-}
-
 async function syncMessagesBatch(
   messages: RawMessage[],
   conversationId: string,
@@ -11574,20 +11041,6 @@ export function readFileHeadLines(
   }
 }
 
-function readFileHeadAndTail(
-  filePath: string,
-  headBytes: number = 8192,
-  tailBytes: number = 8192,
-): string {
-  const stat = fs.statSync(filePath);
-  if (stat.size <= headBytes + tailBytes) {
-    return fs.readFileSync(filePath, "utf-8");
-  }
-  const head = readFileHead(filePath, headBytes);
-  const tail = readFileTailSync(filePath, tailBytes);
-  return head + "\n" + tail;
-}
-
 // Codex stacks a rollout's full fork lineage as the leading run of session_meta records
 // (each ~37KB, because base_instructions embeds the whole system prompt), so a fixed-size
 // head read can't reach the chain root. Read complete lines from offset 0 until the first
@@ -11622,48 +11075,6 @@ function readCodexSessionMetaHeadSync(filePath: string): string {
   } finally {
     fs.closeSync(fd);
   }
-}
-/** The same head for the metrics tick, read one window at a time off the
- *  loop. Same cap on bytes read; a torn trailing line is left out, which the
- *  metadata parse would have rejected anyway. */
-
-// The leading session_meta block is immutable once written, so a rollout file's fork root
-// never changes — cache it per path to avoid re-reading ~200KB on every incremental sync.
-const codexForkRootCache = new Map<string, string | undefined>();
-// The session metadata comes from the same immutable block, so it is cached
-// once it decodes. An undecided read (the record still being written) is not
-// cached, or a partial file would answer "no metadata" forever. Throws when
-// the file is unreadable, like the head read it wraps.
-const codexSessionMetaCache = new Map<
-  string,
-  NonNullable<ReturnType<typeof extractCodexSessionMetadata>>
->();
-function rememberCodexMeta(
-  filePath: string,
-  head: string,
-): ReturnType<typeof extractCodexSessionMetadata> {
-  const meta = extractCodexSessionMetadata(head);
-  if (meta) codexSessionMetaCache.set(filePath, meta);
-  return meta;
-}
-function codexSessionMetadataFor(
-  filePath: string,
-): ReturnType<typeof extractCodexSessionMetadata> {
-  return (
-    codexSessionMetaCache.get(filePath) ??
-    rememberCodexMeta(filePath, readCodexSessionMetaHead(filePath))
-  );
-}
-function resolveCodexForkRoot(filePath: string): string | undefined {
-  if (codexForkRootCache.has(filePath)) return codexForkRootCache.get(filePath);
-  let root: string | undefined;
-  try {
-    root = extractCodexForkRoot(readCodexSessionMetaHead(filePath));
-  } catch {
-    root = undefined;
-  }
-  codexForkRootCache.set(filePath, root);
-  return root;
 }
 
 // Does this session OWN the process that findSessionProcess resolves for it?
@@ -12272,67 +11683,6 @@ function scheduleCodexReviewRetirement(
 
 const bakImageRecoveryDone = new Set<string>();
 
-function recoverImagesFromBackup(
-  messages: ParsedMessage[],
-  bakPath: string,
-  logFn: (msg: string) => void,
-): ParsedMessage[] {
-  const unavailableToolIds = new Set<string>();
-  for (const msg of messages) {
-    if (!msg.toolResults) continue;
-    for (const tr of msg.toolResults) {
-      if (tr.content === "[result unavailable]") {
-        unavailableToolIds.add(tr.toolUseId);
-      }
-    }
-  }
-  if (unavailableToolIds.size === 0) return messages;
-
-  let bakContent: string;
-  try {
-    bakContent = fs.readFileSync(bakPath, "utf-8");
-  } catch {
-    return messages;
-  }
-
-  const bakMessages = parseSessionFile(bakContent);
-  const imageMap = new Map<
-    string,
-    { mediaType: string; data: string; toolUseId?: string }
-  >();
-  for (const bm of bakMessages) {
-    if (!bm.images) continue;
-    for (const img of bm.images) {
-      if (img.data && img.toolUseId && unavailableToolIds.has(img.toolUseId)) {
-        imageMap.set(img.toolUseId, {
-          mediaType: img.mediaType,
-          data: img.data,
-          toolUseId: img.toolUseId,
-        });
-      }
-    }
-  }
-
-  if (imageMap.size === 0) return messages;
-  logFn(`Recovered ${imageMap.size} images from backup file`);
-
-  for (const msg of messages) {
-    if (!msg.toolResults) continue;
-    const recovered: typeof msg.images = [];
-    for (const tr of msg.toolResults) {
-      const img = imageMap.get(tr.toolUseId);
-      if (img) {
-        recovered.push(img);
-      }
-    }
-    if (recovered.length > 0) {
-      msg.images = [...(msg.images || []), ...recovered];
-    }
-  }
-
-  return messages;
-}
-
 /**
  * Resolve which queued subagent→parent links can be established now that
  * `justCreatedSessionId` has been created and cached.
@@ -12514,19 +11864,6 @@ export function resetSubagentActivityForTests(): void {
 // Marks a finished Task subagent completed after its transcript goes quiet,
 // and reopens it when its transcript grows again (subagentFinish.ts).
 export const subagentFinish = new SubagentFinishTracker();
-
-// Cap how many bytes a single sync pass reads from a file. A large unsynced
-// backlog (e.g. an old, image-heavy session that gets resumed) used to be re-read
-// in full every pass and synced as one all-or-nothing batch — which never completed
-// within the sync window on an actively-growing file, so the position never advanced
-// and the backlog grew without bound. Reading a bounded window and advancing the
-// position after each successfully-synced chunk makes progress monotonic and
-// guarantees convergence.
-// Per-pass read cap. The read+JSON-parse of a pass is synchronous main-thread work,
-// so this bounds the longest single event-loop hold a transcript sync can cause:
-// 1MB parses in low hundreds of ms, where the old 4MB slices held the loop for
-// seconds each and a backlogged sweep compounded them into minute-long freezes.
-const SYNC_BYTES_PER_PASS = 1 * 1024 * 1024;
 // How many bounded passes one invocation will chain (with an event-loop yield
 // between each) before deferring to the next file-watch event / watchdog. Drains up
 // to SYNC_BYTES_PER_PASS * this per trigger — kept at 24MB, matching the old
@@ -16799,9 +16136,6 @@ export async function closeSyntheticPrompt(
   syncService: SyncService,
   resolution: string,
 ): Promise<void> {
-  // Whatever card this closes, the terminal no longer waits for a human:
-  // machine messages held behind it may deliver now.
-  releasePromptHold(conversationId);
   const promptUuid = lastEmittedSyntheticPrompt.get(sessionId);
   if (!promptUuid || !promptUuid.startsWith("interactive-prompt-")) return;
   lastEmittedSyntheticPrompt.delete(sessionId);
@@ -17010,30 +16344,6 @@ export function jsonlTailApiError(
       : null;
   }
   return last;
-}
-
-// A message held for a dialog needs the card that answers it. The delivery
-// guard and the card scraper read the pane separately, and when only the guard
-// saw a dialog the message waited days behind a dialog nobody was shown
-// (jx78gaw, 2026-10-10). Ask the scraper now, and when it finds nothing, log
-// the screen the guard held on: the held message carries the same screen,
-// with Send anyway, so the person can still move it.
-function surfaceHeldDialog(
-  target: string,
-  sessionId: string,
-  conversationId: string,
-  syncService: SyncService,
-  screen: string,
-): void {
-  if (pendingInteractivePrompts.has(sessionId)) return;
-  checkForInteractivePrompt(target, sessionId, conversationId, syncService, 0)
-    .then(() => {
-      if (pendingInteractivePrompts.has(sessionId)) return;
-      logDelivery(
-        `[HOLD-UNSEEN] conv=${conversationId.slice(0, 12)} held for a dialog the card scraper did not find; screen:\n${screen}`,
-      );
-    })
-    .catch(() => {});
 }
 
 async function checkForInteractivePrompt(
@@ -17341,228 +16651,6 @@ async function checkForInteractivePrompt(
       `Interactive prompt check failed: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
-}
-
-function normalizePromptText(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
-}
-
-// Claude Code draws its prompt suggestion in an idle composer as faint text
-// (SGR 2). A plain capture drops the attribute, so a suggested "❯ continue"
-// reads exactly like a typed one, and delivery pressed Enter on it for 15 s at
-// a time (ct-51376). Every capture that asks what the composer holds is taken
-// with -e and read through this, which drops faint runs and every other escape.
-//
-// The composer's scroll rules are the exception: Claude Code draws the
-// "↑ 228 more" of a draft taller than its box in faint text too, and with it
-// dropped the rule read as a bare line, the gate found no composer and held a
-// pasted message as unverified for over an hour (jx7bj74, 2026-11-19). A line
-// that is a scroll rule once its escapes are gone is kept whole.
-export function stripTmuxFaintText(pane: string): string {
-  let faint = false;
-  const re = /\x1b\[([0-9;:]*)([A-Za-z])|\x1b[^[]/g;
-  return pane
-    .split("\n")
-    .map((line) => {
-      let out = "";
-      let last = 0;
-      re.lastIndex = 0;
-      for (let m = re.exec(line); m; m = re.exec(line)) {
-        if (!faint) out += line.slice(last, m.index);
-        last = re.lastIndex;
-        if (m[2] !== "m") continue;
-        const params = (m[1] || "0").split(/[;:]/);
-        for (let i = 0; i < params.length; i++) {
-          const p = params[i];
-          // 38/48/58 carry a colour: 5;N or 2;R;G;B. Their arguments are not
-          // attributes, and a truecolor "2" read as faint dropped opencode's and
-          // grok's typed text.
-          if (p === "38" || p === "48" || p === "58") {
-            i += params[i + 1] === "5" ? 2 : params[i + 1] === "2" ? 4 : 0;
-            continue;
-          }
-          if (p === "2") faint = true;
-          else if (p === "" || p === "0" || p === "22") faint = false;
-        }
-      }
-      if (!faint) out += line.slice(last);
-      const plain = line.replace(re, "");
-      if (
-        CLAUDE_COMPOSER_SCROLLED_ABOVE.test(plain) ||
-        CLAUDE_COMPOSER_SCROLLED_BELOW.test(plain)
-      )
-        return plain;
-      return out;
-    })
-    .join("\n");
-}
-
-export async function captureTmuxComposerPane(
-  exec: typeof tmuxExec,
-  target: string,
-  lines: number,
-): Promise<string> {
-  const { stdout } = await exec([
-    "capture-pane",
-    "-p",
-    "-e",
-    "-J",
-    "-t",
-    target,
-    "-S",
-    `-${lines}`,
-  ]);
-  const rows = stdout.split("\n");
-  const plain = rows.map(stripAnsi);
-  const footer = plain.findIndex(
-    (line, index) =>
-      index > 0 &&
-      !plain[index - 1].trim() &&
-      /^ {2}\S.*\s·\s(?:~\/|\/|[A-Za-z]:[\\/])/.test(line) &&
-      plain.slice(index + 1).every((rest) => !rest.trim()),
-  );
-  const body = footer === -1 ? stdout : rows.slice(0, footer).join("\n");
-  return stripTmuxFaintText(body);
-}
-
-function tmuxComposerRegion(pane: string): string | null {
-  const start = composerTextStart(pane);
-  if (start === -1) return null;
-  const lines = pane.slice(start).split("\n");
-  const end = lines.findIndex(
-    (line) =>
-      /^(?:[─═]{3,}\s*$|\s*[╰└╚][─═]{3,})/.test(line) ||
-      CLAUDE_COMPOSER_SCROLLED_BELOW.test(line),
-  );
-  return (end === -1 ? lines : lines.slice(0, end)).join("\n");
-}
-
-// Both checks read the whole capture: the caller sizes it to the payload. A
-// fixed window shorter than a long draft lost the prompt line above it, read
-// the unsent message as gone, and acked it as delivered (jx76c85, 2026-10-05).
-export function tmuxPromptStillHasInput(
-  paneContent: string,
-  input: string,
-): boolean {
-  const normalizedInput = normalizePromptText(input);
-  if (!normalizedInput) return false;
-  const fromPrompt = tmuxComposerRegion(paneContent);
-  if (fromPrompt === null) return false;
-  // A composer scrolled past its ❯ row holds a draft whose start is off the
-  // screen, so the input's first line cannot show there. The box itself is the
-  // evidence: it scrolls only while a long draft is unsent.
-  if (composerScrolledPastCaret(paneContent) && fromPrompt.trim()) return true;
-  return normalizePromptText(fromPrompt).includes(normalizedInput);
-}
-
-// A multi-line bracketed paste can render in the composer as a collapsed chip
-// with none of the pasted text visible — Claude Code shows
-// "[Pasted text #1 +13 lines]", other agent TUIs use similar "[Pasted …]"
-// tokens. When the content we just injected was multi-line, that chip at the
-// prompt IS our message sitting in the input box: the submit-verify loop must
-// treat it exactly like visible stuck input (press Enter), not as a
-// stranger's draft to avoid stomping.
-export function tmuxPromptShowsPastePlaceholder(
-  paneContent: string,
-  expectedLines?: number | null,
-): boolean {
-  const composer = tmuxComposerRegion(paneContent);
-  if (composer === null) return false;
-  const chip = /\[[^\]\n]*pasted[^\]\n]*\]/i.exec(composer);
-  return chip !== null && !pasteChipContradicts(chip[0], expectedLines);
-}
-
-// The "+N lines" a collapsed chip prints for this payload. Claude Code counts
-// the line BREAKS, not the lines, so a four-line paste with no trailing newline
-// reads "+3 lines" (measured on 2.1.275; wrapping a 400-column line in a
-// 200-column pane does not change the number). Null when the payload is one
-// line, which is the case whose chip prints no count at all.
-export function pasteChipLines(payload: string): number | null {
-  const breaks = (payload.match(/\n/g) ?? []).length;
-  return breaks > 0 ? breaks : null;
-}
-
-// Does this chip belong to someone else? A collapsed chip hides its text, so
-// the count it prints is the only thing on screen that says whose paste it is.
-// Reading ANY single chip as our own payload is how a human's unsent paste got
-// submitted as our message — and acked as delivered while the agent received
-// the bare "[Pasted text #1 +20 lines]" placeholder (ct-51354). A chip that
-// prints no count says nothing either way and keeps the benefit of the doubt:
-// not every client's chip carries one, and a single-line paste never does.
-export function pasteChipContradicts(
-  chip: string,
-  expectedLines: number | null | undefined,
-): boolean {
-  if (expectedLines === undefined) return false;
-  const shown = /\+\s*(\d+)\s+lines?/i.exec(chip);
-  if (!shown) return false;
-  return Number(shown[1]) !== expectedLines;
-}
-
-const PASTE_CHIP = /\[[^\]\n]*pasted[^\]\n]*\]/gi;
-
-// The line breaks a collapsed chip reports. A chip that prints no count is one
-// line, the case Claude Code prints bare — see pasteChipLines for the measured
-// rule this is the read side of.
-function pasteChipBreaks(chip: string): number {
-  const shown = /\+\s*(\d+)\s+lines?/i.exec(chip);
-  return shown ? Number(shown[1]) : 0;
-}
-
-// Does the composer hold this payload once, in order, as SEVERAL pieces?
-//
-// A bracketed paste reaches the TUI through the pty in 1022-byte reads, and
-// Claude Code closes a paste whose end it has not seen after about a second of
-// silence (measured 2026-09-19: a 1.5s gap splits, a 1.0s gap does not). A
-// pane in the middle of a turn stalls its reads for longer than that, and a
-// message is pasted into a working agent rather than deferred, so any payload
-// over a kilobyte can arrive as two or more pastes: several collapsed chips,
-// or chips followed by the rest as literal text.
-//
-// That composer still holds the whole message in order, and submitting it
-// delivers every piece, so refusing it stranded the message — and, while its
-// receipt held the pane, every later message for that session — for hours.
-// It is accepted only when the pieces account for the payload EXACTLY ONCE:
-// nothing sits before the first chip, every visible run of text appears in the
-// payload at a later position than the run before it, and the breaks the chips
-// report plus the breaks the visible runs occupy equal the payload's own. A
-// second round of pastes landing on top of the first overshoots that sum,
-// which is the doubling the count has always existed to catch.
-export function composerHoldsSplitPaste(
-  composer: string,
-  payload: string,
-): boolean {
-  const chips = composer.match(PASTE_CHIP);
-  if (!chips || chips.length === 0) return false;
-  const runs = composer.split(PASTE_CHIP);
-  if (stripComposerChrome(runs[0])) return false; // text before the first chip is not ours
-
-  // A chip that prints no count is one line, and one line of hidden text reads
-  // exactly like another copy of a one-line payload — the count is the only
-  // thing on screen that tells a piece from a duplicate (ct-51354). So the
-  // pieces may include at most one of them.
-  if (chips.filter((chip) => !/\+\s*\d+\s+lines?/i.test(chip)).length > 1)
-    return false;
-
-  const breaksIn = (run: string) => {
-    const body = run.replace(/\s+$/, "");
-    return body.trim() ? (body.match(/\n/g) ?? []).length : 0;
-  };
-  const shownBreaks =
-    chips.reduce((n, chip) => n + pasteChipBreaks(chip), 0) +
-    runs.slice(1).reduce((n, run) => n + breaksIn(run), 0);
-  if (shownBreaks !== (payload.match(/\n/g) ?? []).length) return false;
-
-  const haystack = stripComposerChrome(payload);
-  let at = 0;
-  for (const run of runs.slice(1)) {
-    const needle = stripComposerChrome(run);
-    if (!needle) continue;
-    const found = haystack.indexOf(needle, at);
-    if (found === -1) return false;
-    at = found + needle.length;
-  }
-  return true;
 }
 
 // The Claude Code TUI renders its live UI (input box, or modal that replaces it) at the
@@ -18748,10 +17836,6 @@ export function classifyBypassBlock(
 }
 
 const tmuxTargetLocks = new Map<string, Promise<void>>();
-// Cap how long a new caller will wait on an existing lock holder. Combined with the
-// Promise.race timeout in deliverMessage, this keeps a single hung inject from wedging
-// every subsequent inject for the same tmux session. Set well above typical inject
-// (~5s) but below the deliverMessage ceiling (180s).
 const TMUX_LOCK_WAIT_MS = 60_000;
 
 async function withTmuxLock<T>(
@@ -18805,25 +17889,6 @@ async function withTmuxLock<T>(
     resolve!();
   }
 }
-
-// Drives the live UI to a paste-safe condition through repeated
-// classify→act→re-classify steps, and reports whether the agent is mid-turn so
-// the caller can adapt its paste. Throws a structured error (SESSION_EXITED,
-// AGENT_UNKNOWN_STATE, …) so retryStuckMessages can decide whether to redrive.
-// Per-state actions are hardcoded to safe choices (Escape for both interrupted
-// and rewind — Enter would rewind the conversation), and the stall guard fails
-// fast if our action doesn't change the live state instead of hammering forever.
-//
-// `busy: true` means the agent is generating but its input box (❯) is live for
-// type-ahead — a paste lands in Claude Code's native queue and submits when the
-// turn ends. We do NOT wait for idle: that only ever served to keep the paste
-// path's mandatory leading Escape from interrupting the turn, and the caller now
-// simply skips that Escape when busy (see injectViaTmuxInner).
-// Reported when the pane holds no agent process. Prefixed SESSION_EXITED so it
-// routes through the existing transient path: short backoff, then a retry that
-// recreates the pane. That retry is the whole point — a pane we cannot classify
-// must end in a rebuild, never in an unbounded defer.
-const DEAD_PANE_ERROR = "SESSION_EXITED: no agent process in the pane";
 
 /**
  * The pane pids `target` names: one pane for a `session:window.pane` target,
@@ -18895,36 +17960,6 @@ export function panePresenceFromProcesses(
       return "live";
   }
   return unknown ? "unverifiable" : "exited";
-}
-
-/** The headless agent (`claude -p`, `codex exec`) running in one of these panes, or null. */
-export function headlessAgentInPanes(
-  panePids: number[],
-  procs: ProcRow[],
-): string | null {
-  for (const pid of panePids) {
-    const root = procs.find((r) => r.pid === pid);
-    if (!root) continue;
-    for (const row of [root, ...descendantRows(procs, pid)]) {
-      const agent = headlessAgentOfCommand(row.command);
-      if (agent) return agent;
-    }
-  }
-  return null;
-}
-
-async function paneHeadlessAgent(target: string): Promise<string | null> {
-  try {
-    const panePids = await targetPanePids(target);
-    return panePids.length
-      ? headlessAgentInPanes(
-          panePids,
-          await snapshotProcessTableAsync({ timeout: 3000 }),
-        )
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function assertResumePaneReplaceable(
@@ -19213,7 +18248,6 @@ export const orphanReaperForTests = {
   get restartingSessionIds() {
     return restartingSessionIds;
   },
-  conversationDeliveryActive,
   processedCommandIds,
   withTmuxLock,
 };
@@ -19422,26 +18456,6 @@ class InputBlockedError extends Error {
   }
 }
 
-// What a slash command held for a running turn's end shows its sender (see injectViaTmuxInner).
-export const MID_TURN_COMMAND_HOLD_REASON =
-  "waiting for the agent's turn to end: a slash command sent mid-turn would not run";
-
-// A live agent whose screen matches nothing the classifier knows. The message
-// stays "AGENT_UNKNOWN_STATE" for the pane-rebuild count; the screen rides
-// along so the held message can show its sender what the terminal shows.
-// Without it the sender read "waiting for terminal input confirmation" for 11
-// hours while the pane held an unsent draft one Enter would have sent
-// (jx783qs, 2026-11-17).
-export const UNREADABLE_SCREEN_HOLD_REASON =
-  "the terminal shows a screen Codecast can't read";
-export class UnreadableScreenError extends Error {
-  readonly screen: string;
-  constructor(screen: string) {
-    super("AGENT_UNKNOWN_STATE: deferring");
-    this.screen = screen;
-  }
-}
-
 // An agent at its own login screen: nothing typed into the pane can sign it
 // in, so the message is held with the one step that frees it.
 function signedOutError(
@@ -19477,13 +18491,7 @@ export function holdScreen(pane: string): string {
 // No fallback (a resume, a repair, a second pane) may swallow one of these and
 // write the message somewhere else.
 export function isDeliveryVerdict(err: unknown): boolean {
-  if (
-    err instanceof InputBlockedError ||
-    err instanceof TerminalHoldError ||
-    err instanceof ForeignWriterHoldError ||
-    err instanceof TmuxDeliveryUncertainError ||
-    err instanceof TmuxDeliveryExhaustedError
-  )
+  if (err instanceof InputBlockedError || err instanceof TerminalHoldError)
     return true;
   return /^(AGENT_STDIN_NOT_READY|TMUX_SERVER_BUSY|INJECT_UNVERIFIED|INJECT_EXHAUSTED):/.test(
     err instanceof Error ? err.message : String(err),
@@ -19597,2433 +18605,6 @@ export async function captureTmuxLiveState(
     ? classifyGlyphlessClientPaneState(stdout, glyphlessPattern)
     : classifyTmuxLiveState(region);
   return { stdout, region, state };
-}
-
-// Is Claude Code's automatic continue at a usage limit armed on this pane?
-// Its footer ("Continuing automatically at <reset> · esc to cancel") or system
-// line is the only sign: the composer under it is live.
-export function autoContinueArmedOnPane(region: string): boolean {
-  return region.split("\n").some((line) => isClaudeAutoContinueLine(line));
-}
-
-export async function ensureTmuxReady(
-  target: string,
-  agentType?: AgentClientId,
-  inspectPane?: (pane: string) => void,
-  captureLines?: number,
-  pastDialog = false,
-): Promise<{ busy: boolean; turnRunning: boolean }> {
-  const STUCK_BUDGET_MS = 8_000;
-  await ensureTmuxPaneWide(target, tmuxExec);
-  const startedAt = Date.now();
-  let lastCorrectiveState: TmuxLiveState | null = null;
-  let sameStateAttempts = 0;
-  let loggedStarting = false;
-  // Every Escape this loop presses closes something: Claude Code's automatic
-  // continue wait, the Interrupted, Rewind and limit dialogs, an update menu.
-  // Each gets one Escape per attempt. When the modal closes but the next capture
-  // still shows it (the repaint lags the re-read), another Escape lands on an
-  // empty composer, and two there open Rewind, which then holds every message
-  // (2026-09-30; jx7f403 on 2026-11-11, after 910 limit-dialog presses in bursts
-  // of three). Still painted after its Escape: wait for the repaint, never press
-  // again; past the budget, defer, and the retry presses once more much later.
-  const escaped = new Set<string>();
-  const escapeOnce = async (
-    what: string,
-    message: string,
-    settleMs = 500,
-  ): Promise<void> => {
-    if (escaped.has(what)) {
-      if (Date.now() - startedAt < STUCK_BUDGET_MS) {
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        return;
-      }
-      throw new Error(
-        `AGENT_NOT_READY: the ${what} did not close after one Escape`,
-      );
-    }
-    escaped.add(what);
-    log(message);
-    await tmuxExec(["send-keys", "-t", target, "Escape"]);
-    await new Promise((resolve) => setTimeout(resolve, settleMs));
-  };
-
-  // Glyph-less clients (opencode/pi/grok) are classified from the WHOLE pane via
-  // their registry readiness pattern, not the ❯/›-glyph whitelist (see
-  // classifyGlyphlessClientPaneState / ct-39174).
-  const glyphlessPattern = glyphlessPromptPattern(agentType);
-  // Grok's folder-trust options sit ~40 rows above the footer; a 25-line
-  // capture never sees them (jx702ea). First-message inspect already used 80.
-  const lines =
-    captureLines ??
-    (inspectPane || agentType === "grok" ? GROK_TRUST_PANE_CAPTURE_LINES : 25);
-
-  while (true) {
-    let stdout: string;
-    let region: string;
-    let state: TmuxLiveState;
-    try {
-      ({ stdout, region, state } = await captureTmuxLiveState(
-        target,
-        glyphlessPattern,
-        lines,
-      ));
-    } catch (err) {
-      if (inspectPane)
-        throw new Error(
-          `AGENT_STDIN_NOT_READY: terminal capture failed: ${String(err)}`,
-        );
-      throw new Error(
-        `AGENT_CAPTURE_FAILED: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-    inspectPane?.(stdout);
-
-    // Claude Code's armed automatic continue sits under a live composer, so the
-    // pane reads idle, but a message for the session must cancel the wait first
-    // (Escape is its cancel) or the continue a recovery sent never runs.
-    if (state === "idle" && autoContinueArmedOnPane(region)) {
-      await escapeOnce(
-        "automatic continue wait",
-        `Cancelling Claude Code's automatic continue wait in ${target} (one Escape) before delivering`,
-      );
-      continue;
-    }
-    if (state === "idle") return { busy: false, turnRunning: false };
-    if (state === "exited") {
-      throw new Error(
-        "SESSION_EXITED: agent has exited, refusing to inject into bare shell",
-      );
-    }
-
-    // Mid-turn: inject into the live type-ahead box instead of waiting for idle.
-    // The caller skips the leading Escape on this signal so the turn isn't
-    // interrupted; Claude Code queues the pasted message and hands it to the
-    // model with the next tool result (a queued_command attachment), or when
-    // the turn ends if no tool call comes. verifyTmuxSubmitAfterPaste confirms
-    // it reached the queue. A queued slash command never runs, so the caller
-    // holds one while turnRunning says a turn is really running (busy alone
-    // also covers idle panes that are safe to type into).
-    if (state === "busy")
-      return { busy: true, turnRunning: claudeTurnRunningOnPane(region) };
-
-    // A dialog only a person can answer: no key of ours is safe, and a paste
-    // lands in no composer. The delivery layer holds the message (see
-    // pendingPromptHold) until the scraped card is answered.
-    if (state === "menu") {
-      if (pastDialog) return { busy: false, turnRunning: false };
-      throw new InputBlockedError(
-        "terminal is waiting for a human answer",
-        undefined,
-        holdScreen(stdout),
-      );
-    }
-    if (state === "signed_out")
-      throw signedOutError(agentType, holdScreen(stdout));
-
-    // Grok is glyphless, so the skip below would swallow this as "still booting"
-    // and never send `y`. Answer it here, before that continue.
-    if (state === "trust") {
-      await acceptTrustPrompt(target);
-      continue;
-    }
-
-    // Corrective states: cap total time and bail if our key didn't move the state.
-    if (Date.now() - startedAt >= STUCK_BUDGET_MS) {
-      if (authorizesTeardown(await panePresenceVerdict(target)))
-        throw new Error(DEAD_PANE_ERROR);
-      throw new Error(
-        `AGENT_NOT_READY: live state '${state}' did not settle within ${STUCK_BUDGET_MS}ms`,
-      );
-    }
-
-    // Glyph-less clients have no other pane-driven corrective modals — an
-    // "unknown" here just means the readiness marker hasn't rendered yet (TUI
-    // still booting/redrawing), so poll again until it does or the budget above
-    // trips. Trust is handled above; there are no other keys to send.
-    if (glyphlessPattern) {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      continue;
-    }
-
-    // Why: a TUI still booting has no key to press at — only a composer that is
-    // painted but deaf. Poll until it goes live, bounded by the budget above,
-    // which reports AGENT_NOT_READY for the delivery layer to retry. Returning
-    // here instead would paste into a composer the boot redraw is about to
-    // discard, and the retry would stack a second copy (ct-49614).
-    if (state === "starting") {
-      if (!loggedStarting) {
-        loggedStarting = true;
-        log(
-          `${target} is still starting up, waiting for a live composer before pasting`,
-        );
-      }
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      continue;
-    }
-
-    // Modals Escape closes. Answered before the same-state rule below: waiting
-    // out a lagging repaint is not a key that failed to move the state.
-    if (state === "interrupted") {
-      await escapeOnce(
-        "Interrupted dialog",
-        `Clearing Interrupted dialog in ${target}`,
-      );
-      continue;
-    }
-    if (state === "rewind") {
-      await escapeOnce(
-        "Rewind dialog",
-        `Cancelling Rewind dialog in ${target} (Escape, never Enter)`,
-      );
-      continue;
-    }
-    if (state === "limit_dialog") {
-      await escapeOnce(
-        "limit dialog",
-        `Dismissing limit dialog in ${target} (Escape, never an option)`,
-      );
-      continue;
-    }
-    if (state === "offer_dialog") {
-      await escapeOnce(
-        "agent suggestion dialog",
-        `Declining agent suggestion dialog in ${target} (Escape, never Enter)`,
-      );
-      continue;
-    }
-    // Escape, never Enter: the cursor sits on "Update now", so Enter would run
-    // a package install inside the agent's pane. See classifyTmuxLiveState.
-    if (state === "update_menu") {
-      await escapeOnce(
-        "update menu",
-        `Dismissing agent update menu in ${target} (Escape, never Enter)`,
-        800,
-      );
-      continue;
-    }
-
-    if (state === lastCorrectiveState) {
-      if (++sameStateAttempts >= 3) {
-        // Our key changed nothing three times running. The commonest reason is
-        // that there is nobody to press it AT: a dead pane's shell echoes a new
-        // prompt for every Enter, so the state "never settles" forever. Ask the
-        // process tree before blaming the UI.
-        if (authorizesTeardown(await panePresenceVerdict(target)))
-          throw new Error(DEAD_PANE_ERROR);
-        throw new Error(
-          `AGENT_STUCK_${state.toUpperCase()}: corrective input did not change live state`,
-        );
-      }
-    } else {
-      sameStateAttempts = 0;
-      lastCorrectiveState = state;
-    }
-
-    if (state === "unknown") {
-      // "Unknown" is a statement about our vocabulary, not about the pane. Text
-      // classification can only recognize shapes someone has already seen, so it
-      // can never be complete — and an unrecognized pane used to defer forever
-      // (ct-48187: a resume with cwd=/ left a bare shell whose "/:" prompt matched
-      // no rule, and delivery retried into it for 40 minutes). The process tree
-      // answers the question that actually matters and cannot be out of
-      // vocabulary: if no agent lives in this pane, the pane is dead whatever it
-      // renders. Report that as the terminating state so the caller recreates it.
-      if (authorizesTeardown(await panePresenceVerdict(target))) {
-        log(
-          `Unrecognized live UI in ${target} AND no agent process in the pane — treating as exited: ${region.replace(/\s+/g, " ").slice(0, 160)}`,
-        );
-        throw new Error(DEAD_PANE_ERROR);
-      }
-      // A headless run (`claude -p` from a spawned trigger run, `codex exec`)
-      // draws no composer, so no repaint will ever make it typeable: delivery
-      // retried into one every 5s for hours (jx74025, 2026-11-12). Hold the
-      // message with that reason; once the run exits, the next attempt
-      // resumes the session interactively and delivers it.
-      const headless = await paneHeadlessAgent(target);
-      if (headless)
-        throw new TerminalHoldError(
-          `a headless ${headless} run`,
-          "it goes out when the run ends",
-        );
-      // The sender saw this screen on the held message and chose Send anyway:
-      // the message goes in, as it does past a dialog they chose to send past.
-      if (pastDialog) return { busy: false, turnRunning: false };
-      log(
-        `Unrecognized live UI in ${target}, deferring: ${region.replace(/\s+/g, " ").slice(0, 240)}`,
-      );
-      throw new UnreadableScreenError(holdScreen(stdout));
-    }
-
-    if (state === "cwd_picker") {
-      await answerResumeCwdPicker(target, region);
-    } else if (state === "warning") {
-      log(`Dismissing warning banner in ${target}`);
-      await tmuxExec(["send-keys", "-t", target, "Enter"]);
-      await new Promise((resolve) => setTimeout(resolve, 800));
-    }
-  }
-}
-
-async function paneInteractivePrompt(
-  target: string,
-): Promise<InteractivePrompt | null> {
-  try {
-    const { stdout } = await tmuxExec([
-      "capture-pane",
-      "-p",
-      "-J",
-      "-t",
-      target,
-      "-S",
-      "-80",
-    ]);
-    return (
-      parseInteractivePrompt(stdout) ?? parseInteractivePrompt(stdout, true)
-    );
-  } catch {
-    return null;
-  }
-}
-
-// Composer entry for one client: a tmux buffer paste, or typed keys for a
-// client whose composer reads the machine's clipboard on a paste (ct-49607).
-async function deliverIntoPane(
-  target: string,
-  text: string,
-  bracketed = true,
-  agentType?: AgentClientId,
-): Promise<void> {
-  await deliverTextIntoPane(tmuxExec, target, text, { bracketed, agentType });
-}
-
-// Post-submit verification: closed loop until the pasted message provably
-// submitted. Extracted from injectViaTmuxInner with injected IO so the
-// boot-race state machine is unit-testable (daemon.inject-submit-verify.test.ts).
-//
-// The key case is a freshly spawned agent: Claude Code renders its shell
-// (banner + input box) within ~1s of spawn but doesn't consume stdin until
-// several seconds later, so the paste sits pty-buffered with the pane FROZEN
-// — and when the buffer finally drains, any Enter queued alongside the text
-// is coalesced into the paste burst (rendered as a newline, never a submit).
-// Only a discrete Enter sent AFTER the drain submits. The old fixed 5×400ms
-// loop misread the frozen pane ("no prompt, no stuck text → processing") and
-// exited on its first iteration; the text then surfaced after boot with no
-// Enter left to submit it, and the message sat in the composer forever
-// (jx7ev2w: three kill+restarts in a row died this way).
-export type TmuxSubmitVerifyIO = {
-  capture: () => Promise<string>;
-  sendEnter: () => Promise<void>;
-  rePaste: () => Promise<void>;
-  sleep: (ms: number) => Promise<void>;
-  log: (msg: string) => void;
-  // When this pane's session last started a turn (turnStartedAtFor). The
-  // /hook/status route feeds that mark, so a value later than the paste is the
-  // status hook saying our prompt started a turn — evidence that survives a
-  // TUI whose pane says nothing at all. Absent when the pane carries no
-  // @codecast_session_id: then it is no evidence, never negative evidence.
-  hookTurnStartedAt?: () => Promise<number | null>;
-  // tmux #{pane_title}. Codex prefixes its title with "_ " for exactly the
-  // length of a turn; other clients spin a glyph there. Only ever read as a
-  // change from what the title said before the paste.
-  paneTitle?: () => Promise<string | null>;
-};
-
-// Which source proved the submit. The loop asks them cheapest first — the pane
-// scrape is already in hand, the turn mark is a map read, the title costs a
-// tmux call — so this tag says which one answered, not which is strongest.
-export type TmuxSubmitEvidence =
-  | "hook_working_turn"
-  | "pane_title"
-  | "pane_activity"
-  | "payload_gone"
-  | "command_panel";
-
-// delivered            — the prompt provably started (or joined) a turn.
-// agent_prompt_blocked — a permission or trust dialog took the keyboard.
-// agent_prompt_stalled — the window closed with no evidence either way.
-// exited               — the pane is a bare shell; the agent is gone.
-export type TmuxSubmitOutcome =
-  | "delivered"
-  | "agent_prompt_blocked"
-  | "agent_prompt_stalled"
-  | "exited";
-
-export type TmuxSubmitVerifyResult = {
-  outcome: TmuxSubmitOutcome;
-  /** Set only on "delivered": which of the four sources answered. */
-  evidence: TmuxSubmitEvidence | null;
-  rePasted: boolean;
-  payloadSeen: boolean;
-  payloadCheckable: boolean;
-};
-
-// A title that says a turn is running. Measured on live panes, not guessed:
-// codex 0.153.4 leaves its title alone until a turn starts and then marks it
-// for the turn's duration, while claude 2.1.263 writes "_ Claude Code" from
-// boot and never moves it. The baseline check below is what makes one regex
-// safe for both — a marker the title already carried before the paste is not
-// news about our paste, so claude simply contributes no title evidence.
-const PANE_TITLE_WORKING =
-  /^_\s|[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]|\b(?:working|thinking|running)\b/i;
-
-// A permission or trust dialog owns the keyboard, so the prompt is parked
-// behind it rather than running. The patterns are the ones the pane classifier
-// and the codex permission scraper already carry, so "a modal is up" has one
-// definition. Only the tail is scanned: a transcript quoting these words
-// higher up the pane must not read as a dialog.
-function tmuxPaneShowsBlockingPrompt(pane: string): boolean {
-  const tail = pane.split("\n").slice(-20).join("\n");
-  return (
-    TRUST_PROMPT_RE.test(tail) ||
-    CODEX_PERMISSION_PATTERNS.some((p) => p.test(tail))
-  );
-}
-
-// The verdict for a session's last injection, written here and consumed once by
-// the delivery loop's presumed-status report (ct-49539). Without it the daemon
-// reported "thinking" after every paste that did not throw, and the server
-// terminalized the pending row on that report — a swallowed Enter looked
-// delivered and the stale-injected healer had nothing left to revive.
-export type TmuxSubmitVerdict = {
-  outcome: TmuxSubmitOutcome;
-  evidence: TmuxSubmitEvidence | null;
-  at: number;
-};
-const submitVerdicts = new Map<string, TmuxSubmitVerdict>();
-const SUBMIT_VERDICT_TTL_MS = 2 * 60_000;
-
-export function takeTmuxSubmitVerdict(
-  sessionId: string,
-): TmuxSubmitVerdict | null {
-  const verdict = submitVerdicts.get(sessionId);
-  if (!verdict) return null;
-  submitVerdicts.delete(sessionId);
-  return Date.now() - verdict.at > SUBMIT_VERDICT_TTL_MS ? null : verdict;
-}
-
-function recordTmuxSubmitVerdict(
-  sessionId: string,
-  verdict: TmuxSubmitVerdict,
-): void {
-  // A delivery that throws never reaches the reader, so sweep what nobody came
-  // for instead of keeping one entry per session for the daemon's lifetime.
-  for (const [id, held] of submitVerdicts) {
-    if (verdict.at - held.at > SUBMIT_VERDICT_TTL_MS) submitVerdicts.delete(id);
-  }
-  submitVerdicts.set(sessionId, verdict);
-}
-
-export type TmuxSubmitVerifyOpts = {
-  payloadObserved?: boolean;
-  prePaste: string;
-  pasteConfirmed: boolean;
-  contentPrefix: string;
-  bracketedPaste?: boolean;
-  /** The "+N lines" our own payload's chip would print — see pasteChipLines. */
-  chipLines?: number | null;
-  deadlineMs?: number;
-  /** When the paste went in. A turn mark older than this belongs to someone else. */
-  pasteAt?: number;
-  /**
-   * The pane title as it read BEFORE the paste, the title's half of `prePaste`.
-   * The caller reads it at the same moment it captures the pane, because by the
-   * time this loop starts the Enter has already gone in and a fast client has
-   * already flipped its title — read here, the baseline would swallow the very
-   * change it exists to detect.
-   */
-  paneTitleBefore?: string | null;
-  /** The pane's agent session id, when it carries one: the verdict's key. */
-  sessionId?: string;
-  /** The payload is a slash command, whose Enter may open a panel (commandPanel.ts). */
-  slashCommand?: boolean;
-};
-
-export async function verifyTmuxSubmitAfterPaste(
-  io: TmuxSubmitVerifyIO,
-  opts: TmuxSubmitVerifyOpts,
-): Promise<TmuxSubmitVerifyResult> {
-  const result = await runTmuxSubmitVerify(io, opts);
-  if (opts.sessionId) {
-    recordTmuxSubmitVerdict(opts.sessionId, {
-      outcome: result.outcome,
-      evidence: result.evidence,
-      at: Date.now(),
-    });
-  }
-  return result;
-}
-
-async function runTmuxSubmitVerify(
-  io: TmuxSubmitVerifyIO,
-  opts: TmuxSubmitVerifyOpts,
-): Promise<TmuxSubmitVerifyResult> {
-  const TICK = 400;
-  const deadlineMs = opts.deadlineMs ?? 15_000;
-  const pasteAt = opts.pasteAt ?? Date.now();
-  const normalizedPrefix = opts.contentPrefix.replace(/\s+/g, " ").trim();
-  const prefixWasVisibleBefore =
-    !!normalizedPrefix &&
-    opts.prePaste.replace(/\s+/g, " ").includes(normalizedPrefix);
-  // Whether "our payload is on screen" is a checkable question at all: with an
-  // empty prefix, or one that was already visible pre-paste (a redelivery of
-  // text still in the transcript), absence of the prefix proves nothing. In
-  // those ambiguous cases the loop keeps its legacy activity-based exits.
-  const payloadCheckable = !!normalizedPrefix && !prefixWasVisibleBefore;
-  // A dialog that was already up before the paste is the caller's problem, not
-  // this submit's: only one that APPEARS during the window blocks our prompt.
-  const blockedBeforePaste = tmuxPaneShowsBlockingPrompt(opts.prePaste);
-  const dialogBeforePaste = opts.slashCommand
-    ? paneDialogQuestion(opts.prePaste)
-    : null;
-  // Likewise for the title: a marker the pane already carried (claude writes
-  // "_ Claude Code" from boot) can never be news about our paste.
-  const titleWorkingBefore =
-    !!opts.paneTitleBefore && PANE_TITLE_WORKING.test(opts.paneTitleBefore);
-  let pasteSeen = opts.payloadObserved ?? false; // we watched our text sit in the input box
-  let payloadSeen = false; // any trace of our text: in the box, or as transcript
-  let idleEnters = 0;
-  // The pane as it stood at this loop's last Enter. A client that has not
-  // redrawn since has not read that Enter yet (a starved agent shows a stale
-  // frame), so pressing again only queues another key behind it. On 2026-11-07
-  // a starved Claude pane (jx751p3) took about 230 Enters in 7 minutes, read
-  // them later as one paste burst, and the newlines pushed its prompt out of
-  // view, so the next nine deliveries never saw their own paste and were given
-  // up on. One Enter per redraw still recovers a dropped Enter.
-  let frameAtEnter: string | null = null;
-  const pressEnter = async (pane: string, why: string): Promise<void> => {
-    if (pane === frameAtEnter) return;
-    io.log(`${why}, pressing Enter`);
-    frameAtEnter = pane;
-    await io.sendEnter();
-  };
-  const settle = (
-    outcome: TmuxSubmitOutcome,
-    evidence: TmuxSubmitEvidence | null = null,
-  ): TmuxSubmitVerifyResult => ({
-    outcome,
-    evidence,
-    rePasted: false,
-    payloadSeen,
-    payloadCheckable,
-  });
-  for (let elapsed = 0; elapsed < deadlineMs; elapsed += TICK) {
-    await io.sleep(TICK);
-    let pane: string;
-    try {
-      pane = await io.capture();
-    } catch {
-      return settle("agent_prompt_stalled");
-    }
-    const lastLines = pane.split("\n").slice(-15).join("\n");
-    const hasPrompt = /[❯›]/.test(lastLines);
-    const hasActivity =
-      /⠋|⠙|⠹|⠸|⠼|⠴|⠦|⠧|⠇|⠏|●|thinking|Bash|Read|Edit|Write|Glob|Grep/.test(
-        lastLines,
-      );
-    if (
-      payloadCheckable &&
-      pane.replace(/\s+/g, " ").includes(normalizedPrefix)
-    ) {
-      payloadSeen = true;
-    }
-    // Activity (or a promptless pane) only proves that A turn is running — not
-    // that it is OUR turn. On a cold-boot pane whose paste was dropped, the
-    // buffered clearing bytes submit as a garbage message and start a turn that
-    // looks exactly like success (ct-40212). So when the paste was unconfirmed
-    // AND our payload is checkable but has never been seen, activity is not
-    // accepted as evidence — fall through to the content-based checks instead.
-    // The hook and title sources answer the same question about the same pane,
-    // so they sit behind the same guard.
-    const foreignTurnPossible =
-      !opts.pasteConfirmed && payloadCheckable && !pasteSeen && !payloadSeen;
-
-    if (
-      /-(?:ba)?sh:.*(?:No such file|command not found)/.test(lastLines) ||
-      /Resume this session with:/i.test(pane)
-    ) {
-      return settle("exited");
-    }
-
-    // A permission or trust dialog that came up after the paste: the prompt is
-    // parked behind it, and pressing Enter at a modal is how a blind un-wedge
-    // once walked a Fable credits chooser to "Pay $45.00 now" (ct-38494). Stop
-    // here and say so — the caller leaves the row unacked for the healer rather
-    // than painting a turn nobody is running.
-    // A panel our command opened is the command having run (commandPanel.ts);
-    // an Enter now would act inside it.
-    const dialogNow = opts.slashCommand ? paneDialogQuestion(pane) : null;
-    if (dialogNow !== null && dialogNow !== dialogBeforePaste)
-      return settle("delivered", "command_panel");
-
-    const blockingNow = tmuxPaneShowsBlockingPrompt(pane);
-    if (blockingNow && !blockedBeforePaste) {
-      io.log(
-        "a permission or trust prompt is up after the paste, leaving the message unsubmitted",
-      );
-      return settle("agent_prompt_blocked");
-    }
-
-    // One frame is thin evidence for "delivered": a TUI mid-redraw captures as
-    // a promptless pane, and a transcript word can pass as activity, while our
-    // text still sits in the box. One such frame acked a resume's "continue"
-    // that never left the composer (2026-09-03) — and the daemon's follow-up
-    // "thinking" report then terminalized the row, so nothing ever retried.
-    // Before trusting the frame, look once more: text still at the prompt
-    // means the submit did not take — press a discrete Enter and keep going.
-    // Every evidence source goes through this, the hook and the title
-    // included: a turn the pane contradicts is not our turn.
-    const confirmedGone = async (): Promise<boolean> => {
-      await io.sleep(TICK);
-      elapsed += TICK;
-      let again: string;
-      try {
-        again = await io.capture();
-      } catch {
-        return true;
-      }
-      const stillStuck =
-        tmuxPromptStillHasInput(again, opts.contentPrefix) ||
-        (!!opts.bracketedPaste &&
-          tmuxPromptShowsPastePlaceholder(again, opts.chipLines));
-      if (!stillStuck) return true;
-      pasteSeen = true;
-      await pressEnter(
-        again,
-        "message still in input box after an apparent submit",
-      );
-      return false;
-    };
-
-    // Cheapest source first. The pane scrape is already in hand; the turn mark
-    // is a map read; the pane title costs a tmux call, so nothing asks for it
-    // until the other two have come up empty.
-    //
-    // Nothing is asked while a foreign turn could explain the answer: the two
-    // extra sources are held to the same guard as the pane scrape, so asking
-    // them would only spend a tmux call on a reply we would then discard.
-    let evidence: TmuxSubmitEvidence | null =
-      hasActivity && !foreignTurnPossible ? "pane_activity" : null;
-    if (!evidence && !foreignTurnPossible && io.hookTurnStartedAt) {
-      const turnAt = await io.hookTurnStartedAt().catch(() => null);
-      if (turnAt !== null && turnAt > pasteAt) evidence = "hook_working_turn";
-    }
-    if (
-      !evidence &&
-      !foreignTurnPossible &&
-      io.paneTitle &&
-      !titleWorkingBefore
-    ) {
-      const now = await io.paneTitle().catch(() => null);
-      if (now && PANE_TITLE_WORKING.test(now)) evidence = "pane_title";
-    }
-
-    if (evidence) {
-      if (await confirmedGone()) return settle("delivered", evidence);
-      continue;
-    }
-
-    // Frozen pane = the agent hasn't consumed the pty buffer yet (cold boot).
-    // No evidence either way — keep waiting. Critically, do NOT re-paste or
-    // conclude "processing": both misread a TUI that simply hasn't woken up.
-    if (pane === opts.prePaste) continue;
-
-    const inputStuck =
-      tmuxPromptStillHasInput(pane, opts.contentPrefix) ||
-      (!!opts.bracketedPaste &&
-        tmuxPromptShowsPastePlaceholder(pane, opts.chipLines));
-    if (inputStuck) {
-      // The TUI rendered our text but it's still in the box — earlier Enters
-      // were coalesced into the paste burst or dropped during boot. The TUI
-      // is provably consuming input now, so a discrete Enter registers.
-      pasteSeen = true;
-      await pressEnter(pane, "message still in input box");
-      continue;
-    }
-
-    if (!hasPrompt) {
-      // No prompt + text not in input = processing — unless a foreign turn
-      // (garbage submit) could explain it; then keep watching for content.
-      if (!foreignTurnPossible && (await confirmedGone()))
-        return settle("delivered", "pane_activity");
-      continue;
-    }
-
-    if (pasteSeen || payloadSeen) {
-      // Our text left the input box (we watched it go after an Enter, or it
-      // now shows above the box as transcript) — submitted.
-      payloadSeen = true;
-      return settle("delivered", "payload_gone");
-    }
-
-    if (opts.pasteConfirmed) {
-      // Pane changed right after the paste but the prefix never matched
-      // (unrecognized prompt glyph, or TUI wrapping broke the 40-char match).
-      // Enter is safe — the box holds nothing but our message — but bounded
-      // so an idle false-positive can't spin until the deadline.
-      if (++idleEnters > 5) return settle("agent_prompt_stalled");
-      // Unless a dialog is on screen. The baseline above says this one predates
-      // the paste, so it is not our block to report — but it still owns the
-      // keyboard, and Enter would answer it rather than submit anything.
-      if (blockingNow) {
-        io.log(
-          "a dialog older than the paste is up, waiting it out rather than pressing Enter",
-        );
-        continue;
-      }
-      io.log("paste confirmed but not visible at prompt, pressing Enter");
-      await io.sendEnter();
-      continue;
-    }
-  }
-  return settle("agent_prompt_stalled");
-}
-
-// Text the composer shows after its last ❯/› glyph: the prompt line plus the
-// wrapped/continuation lines under it. A boxed composer (Claude) is bounded by
-// its rule, blank lines included: a draft can sit under blank lines (type-ahead
-// into a busy turn on a starved client), and stopping at the first one read
-// that box as empty, so each retry pasted another copy on top (jx751p3,
-// 2026-11-07). An unboxed one (Codex) ends at a blank line. A box scrolled past
-// its ❯ row is read from its "↑ N more" rule (composerTextStart).
-// null when no glyph is visible (glyphless client or mid-redraw).
-export function tmuxComposerText(pane: string): string | null {
-  const start = composerTextStart(pane);
-  if (start === -1) return null;
-  const lines = pane.slice(start).split("\n");
-  const ruleAt = lines.findIndex(
-    (line, i) =>
-      i > 0 &&
-      (/^[─═]{3,}\s*$/.test(line) || CLAUDE_COMPOSER_SCROLLED_BELOW.test(line)),
-  );
-  if (ruleAt !== -1)
-    return lines.slice(0, ruleAt).join("\n").replace(/\s+$/, "");
-  const body = [lines[0]];
-  for (const line of lines.slice(1)) {
-    if (!line.trim() || /^[─═]{3,}\s*$/.test(line)) break;
-    body.push(line);
-  }
-  return body.join("\n");
-}
-
-// Drains the composer before a paste.
-//
-// One cycle is C-a (start of line), C-k (kill to end of line), BSpace (join
-// onto the line above). Why not a single C-u: in Claude Code 2.1.x's input box
-// a single C-u does not reliably empty the buffer when stale text is present
-// (e.g. a prompt recalled via Up arrow). The leftover then concatenates with
-// the paste and the trailing Enter submits both as one message — the
-// "old prompt + new follow-up" duplication seen on 2026-05-19. Why BSpace:
-// C-a/C-k only ever empties the CURRENT line, so a multi-line draft (a pasted
-// <session-message> block, a stale multi-paragraph prompt) kept every line
-// above the cursor no matter how many cycles ran, the Enter gate saw foreign
-// text forever, and the message sat pending for hours (msg ns7c8zkm,
-// 2026-09-04, 294 failed drains). BSpace on the emptied line removes the
-// newline and pulls the cursor onto the line above, so each cycle retires one
-// line; on an empty composer all three keys are no-ops.
-//
-// Three blind cycles cover the common short draft. Past that the drain
-// captures the pane every three cycles and keeps going only while text is
-// still visible at the prompt, so a long draft drains fully without a fixed
-// guess at its line count. See daemon.inject-enter-gate.test.ts.
-//
-// This drain is best-effort: whatever it misses shows up at the prompt as
-// foreign text and fails the Enter gate (awaitTmuxComposerPayload), which
-// re-drains and re-pastes. The gate, not this drain, is the closed loop.
-//
-// `onlyWhenDrafted` withholds the keys when the composer visibly holds nothing.
-// Why: a pane that has painted its composer but is not yet reading stdin
-// records the clearing bytes as message text, and no screen check can see them
-// — claude 2.1.263 draws C-a/C-k as nothing, so the pane reads clean while the
-// buffer in front of the payload still holds them and the message arrives as
-// "\v\x01\v\x01\v<payload>" (ct-49610, cold_boot_clearing_keys_land_as_text).
-// A composer with no draft has nothing to clear, so the keys there are pure
-// risk. An unreadable pane is never called empty: null is "not proven", not
-// "nothing there", so glyphless clients keep the blind drain.
-/** `ps` cumulative CPU time ("1:02.35", "01:02:03", "4-01:02:03") in ms. */
-export function parsePsCpuTime(value: string): number | null {
-  const match = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(
-    value.trim(),
-  );
-  if (!match) return null;
-  const [, days, hours, minutes, seconds] = match;
-  return (
-    ((Number(days ?? 0) * 24 + Number(hours ?? 0)) * 60 + Number(minutes)) *
-      60_000 +
-    Number(seconds) * 1000
-  );
-}
-
-type AgentCpuSample = Map<number, { runnable: boolean; cpuMs: number | null }>;
-
-/** The agent: the leader of the terminal's foreground group (its MCP servers sleep beside it), from `ps -o pid=,pgid=,tpgid=,stat=,time=`. */
-export function parseForegroundCpu(stdout: string): AgentCpuSample {
-  return new Map(
-    stdout
-      .split("\n")
-      .map((line) => line.trim().split(/\s+/))
-      .filter((f) => f.length >= 5 && f[0] === f[1] && f[1] === f[2])
-      .map(([pid, , , stat, time]) => [
-        Number(pid),
-        { runnable: stat.startsWith("R"), cpuMs: parsePsCpuTime(time) },
-      ]),
-  );
-}
-
-/** The agent was runnable at both samples and got no CPU between them. */
-export function starvedAcross(
-  before: AgentCpuSample,
-  after: AgentCpuSample,
-): boolean {
-  if (!before.size) return false;
-  for (const [pid, a] of before) {
-    const b = after.get(pid);
-    if (
-      !a.runnable ||
-      !b?.runnable ||
-      a.cpuMs === null ||
-      b.cpuMs === null ||
-      b.cpuMs - a.cpuMs > 20
-    )
-      return false;
-  }
-  return true;
-}
-
-/**
- * Whether the agent in this pane is runnable yet given no CPU (background
- * priority on an overloaded Mac, 2026-10-26: 80 minutes). Such a client still
- * holds every byte written to it and shows the frame from before them. When it
- * wakes it reads them in one burst, which Claude takes as a paste: clearing
- * keys inside it are dropped and the text kept, so each further write lands as
- * another copy ("continuecontinuecontinue"). macOS only: Linux ps counts whole
- * seconds, too coarse to tell a starved second from a quiet one, and the
- * governor there only renices. Anything unreadable answers false.
- */
-export async function tmuxAgentStarved(
-  target: string,
-  sampleMs = 1_000,
-): Promise<boolean> {
-  if (process.platform !== "darwin") return false;
-  try {
-    const tty = (
-      await tmuxExec(["display-message", "-p", "-t", target, "#{pane_tty}"])
-    ).stdout
-      .trim()
-      .replace(/^\/dev\//, "");
-    if (!tty) return false;
-    const sample = async () =>
-      parseForegroundCpu(
-        (
-          await _execFileAsync(
-            "ps",
-            ["-t", tty, "-o", "pid=,pgid=,tpgid=,stat=,time="],
-            { timeout: 2_000 },
-          )
-        ).stdout,
-      );
-    const before = await sample();
-    if (![...before.values()].every((p) => p.runnable) || !before.size)
-      return false;
-    await new Promise((resolve) => setTimeout(resolve, sampleMs));
-    return starvedAcross(before, await sample());
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Whether the pane proves an earlier submit was taken: the agent sits idle at
- * an empty prompt and is getting CPU, so it has read its terminal past that
- * Enter. A starved agent's empty prompt is a stale picture and proves nothing.
- */
-export async function tmuxSubmitSpent(
-  target: string,
-  agentStarved: (target: string) => Promise<boolean> = tmuxAgentStarved,
-  exec: typeof tmuxExec = tmuxExec,
-): Promise<boolean> {
-  const pane = await captureTmuxComposerPane(exec, target, 40).catch(() => "");
-  if (
-    classifyTmuxLiveState(extractTmuxLiveRegion(pane)) !== "idle" ||
-    tmuxComposerText(pane)?.trim() !== ""
-  )
-    return false;
-  if (await agentStarved(target)) return false;
-  log(
-    `An earlier submit into ${target} was taken by an idle agent; releasing its hold on the pane`,
-  );
-  return true;
-}
-
-export const DRAIN_MAX_CYCLES = 40;
-export async function drainTmuxComposer(
-  target: string,
-  exec: typeof tmuxExec = tmuxExec,
-  opts: { onlyWhenDrafted?: boolean } = {},
-): Promise<boolean> {
-  if (opts.onlyWhenDrafted && (await tmuxComposerDraft(target, exec)) === "") {
-    log(`Composer in ${target} is empty, skipping the clearing keys`);
-    return false;
-  }
-  const pause = (ms: number) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
-  for (let cycle = 1; cycle <= DRAIN_MAX_CYCLES; cycle++) {
-    for (const key of ["C-a", "C-k", "BSpace"]) {
-      await exec(["send-keys", "-t", target, key]);
-      await pause(20);
-    }
-    if (cycle % 3 !== 0) continue;
-    let pane: string;
-    try {
-      pane = await captureTmuxComposerPane(exec, target, 40);
-    } catch {
-      break; // capture problems are diagnosed by the Enter gate
-    }
-    const text = tmuxComposerText(pane);
-    if (text === null || !text.trim()) break;
-  }
-  await pause(50);
-  return true;
-}
-
-// What the composer holds right now, read off the pane: the trimmed text after
-// the last ❯/›, or null when no composer is visible at all (a glyphless
-// client, a redraw, a capture that failed). Null is deliberately NOT "empty":
-// nothing was proven, so callers that act on emptiness must keep their
-// unconditional behaviour.
-export async function tmuxComposerDraft(
-  target: string,
-  exec: typeof tmuxExec = tmuxExec,
-): Promise<string | null> {
-  let pane: string;
-  try {
-    pane = await captureTmuxComposerPane(exec, target, 40);
-  } catch {
-    return null;
-  }
-  const text = tmuxComposerText(pane);
-  return text === null ? null : text.trim();
-}
-
-// A TUI paints its composer seconds before it starts reading stdin: on a cold
-// boot under load, Claude Code's ❯ box is visible while every key sent to the
-// pty still lands in a buffer the input handler later mishandles (ct-40212;
-// measured gap up to ~7s on a loaded host). A painted prompt is therefore NOT
-// proof of readiness. Earlier revisions proved consumption by typing a foreign
-// probe character ("q") before the paste — but any injected character can
-// outrace a screen-based check: a probe still sitting in the pty buffer is
-// invisible to capture-pane, renders AFTER the drain verifies clean, and
-// submits glued to the message ("q<message>", ct-47277). The pty guarantees
-// byte ORDER, not visibility, so the one check that cannot be outraced is
-// waiting for the LAST bytes written — the payload itself — to render: once
-// the payload is visible, everything written before it has been consumed too.
-//
-// awaitTmuxComposerPayload is that check. After the paste, poll the composer
-// until the text at the prompt IS the payload (prefix match, whitespace and
-// frame glyphs ignored, since the TUI soft-wraps the box at arbitrary points
-// and may draw a border between the wrapped lines) with nothing before it. Foreign text at the prompt — a stale draft the blind drain
-// missed, a mishandled control byte — fails the match and triggers a drain +
-// re-paste; Enter is only ever sent by the caller over a composer that
-// visibly holds the message and nothing else.
-//
-// A re-paste risks doubling the message, and the defence against that is read,
-// not written: the gate matches only when the payload appears at the prompt
-// ONCE. Byte order is what makes that sound — a composer showing the newest
-// copy has already consumed every earlier one — so two copies on screen is the
-// whole doubling signature. The older claim, that C-a/C-k ahead of each
-// re-paste made a doubled message impossible by construction, failed both ways.
-// A pane that has painted its composer but is not reading stdin records those
-// keys as message text, where no screen check can see them (ct-49750); and
-// claude holding the composer in history-recall mode does not act on them at
-// all, so the re-paste landed on top of the first copy and the message was
-// recorded twice (ct-49753). With the count carrying the defence, the drain
-// below runs `onlyWhenDrafted`: the keys go only into a composer that visibly
-// holds text, which is a composer whose TUI is acting on keys rather than
-// storing them.
-//
-// Scope: only panes showing a ❯/› composer glyph (Claude/cursor style) and a
-// payload the composer can be watched for (non-blank, free of prompt glyphs
-// that would break the last-glyph anchor); "unwatchable" keeps the legacy
-// timed-Enter behavior for glyphless clients. Throws AGENT_STDIN_NOT_READY
-// when the composer never converges within the budget — the delivery layer's
-// retry/backoff redelivers later instead of submitting into a deaf or dirty
-// pane.
-// Whitespace AND the composer's own frame. A TUI that draws a box around the
-// prompt puts a border glyph between one wrapped line and the next (grok:
-// `│ ❯ first line …│` / `│   second line …│`), so a multi-line payload the
-// composer holds as real text only matches once the frame is out of the way
-// (ct-49607). Both sides go through this, so a payload containing box glyphs
-// still compares against itself.
-// The first 40 non-whitespace chars the composer must show at the prompt, or
-// null when the payload cannot be watched for.
-export function tmuxWatchablePrefix(payload: string): string | null {
-  if (/[❯›]/.test(payload)) return null;
-  return stripComposerChrome(payload).slice(0, 40) || null;
-}
-
-// Does the composer at the LAST prompt glyph hold this payload ONCE, with
-// nothing before it? Both injection sites ask exactly this: the Enter gate on
-// every tick, and the paste path once before it pastes. They used to ask it in
-// two different ways, the gate counting copies and the pre-paste check matching
-// a bare prefix, so a composer already stacking two copies read as "already at
-// the prompt, just press Enter" and submitted the doubled message the count
-// exists to prevent (ct-49841). Text above the last glyph is transcript, so a
-// message the agent already received can never match.
-//
-// Built per payload rather than called per pane: "does this payload contain its
-// own prefix a second time" is a fact about the payload, and the gate asks the
-// question seven times a second. tmuxComposerHoldsPayload is the one-shot form.
-export function tmuxComposerPayloadMatcher(
-  payload: string,
-): ((pane: string) => boolean) | null {
-  const prefix = tmuxWatchablePrefix(payload);
-  if (prefix === null) return null;
-  // A payload whose own first 40 non-blank characters occur again inside it
-  // reads exactly like two copies of itself, so it opts out of the count and
-  // keeps the plain prefix match rather than failing every delivery.
-  const countable =
-    stripComposerChrome(payload).indexOf(prefix, prefix.length) === -1;
-  return (pane: string) => {
-    const composer = tmuxComposerRegion(pane);
-    if (composer === null) return false;
-    const stripped = stripComposerChrome(composer);
-    return (
-      stripped.startsWith(prefix) &&
-      (!countable || stripped.indexOf(prefix, prefix.length) === -1)
-    );
-  };
-}
-
-export function tmuxComposerHoldsPayload(
-  pane: string,
-  payload: string,
-): boolean {
-  return tmuxComposerPayloadMatcher(payload)?.(pane) ?? false;
-}
-
-// The composer shows the end of the payload and not its start: what Claude
-// Code draws when a wrapped composer is taller than a short window allows.
-function composerShowsOnlyPayloadTail(
-  composer: string,
-  payload: string,
-): boolean {
-  const shown = stripComposerChrome(composer);
-  const whole = stripComposerChrome(payload);
-  return (
-    shown.length > 0 && shown.length < whole.length && whole.endsWith(shown)
-  );
-}
-
-// Reads the pane at a size that fits the whole payload, then hands the size
-// back to whichever client set it. resize-window flips the window to manual
-// sizing, so unsetting the option lets `window-size largest` return it to the
-// attached client, the same repair the terminal viewer makes when it detaches.
-// The height follows the payload, not a fixed size: Grok's composer grows with
-// the window to about half its height, so a 3 KB scheduled task showed only its
-// tail at 220x50 and was written three times, then dropped, while it sat whole
-// in the composer (jx75w1x, 2026-11-14). The TUI redraws after the resize,
-// which takes over a second on a loaded machine, so the wait runs to the
-// caller's deadline. Claude's composer is about half the window too (45 rows
-// at 100, 195 at 400), and a 400-row ceiling left a 250-line paste with its
-// start hidden at full size, so it could never be confirmed (jx7bj74,
-// 2026-11-19). The ceiling only guards against a runaway estimate.
-export function composerReadHeight(
-  payload: string,
-  width = Number(TMUX_WINDOW_WIDTH),
-): number {
-  const usable = Math.max(40, width - 12);
-  const rows = payload
-    .split("\n")
-    .reduce(
-      (sum, line) => sum + Math.max(1, Math.ceil(line.length / usable)),
-      0,
-    );
-  return Math.min(1200, Math.max(Number(TMUX_WINDOW_HEIGHT), 2 * rows + 20));
-}
-
-async function matchAtFullWindowSize(
-  exec: typeof tmuxExec,
-  target: string,
-  payload: string,
-  matches: (pane: string) => boolean,
-  deadline: number,
-): Promise<boolean> {
-  const height = composerReadHeight(payload);
-  try {
-    const { stdout } = await exec([
-      "display-message",
-      "-p",
-      "-t",
-      target,
-      "#{window_width}|#{window_height}",
-    ]);
-    const [width, current] = stdout
-      .trim()
-      .split("|")
-      .map((part) => parseInt(part, 10));
-    if (width >= Number(TMUX_WINDOW_WIDTH) && current >= height) return false;
-  } catch {
-    return false;
-  }
-  try {
-    await exec([
-      "resize-window",
-      "-t",
-      target,
-      "-x",
-      TMUX_WINDOW_WIDTH,
-      "-y",
-      String(height),
-    ]);
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      if (matches(await captureTmuxComposerPane(exec, target, 40))) return true;
-    }
-    return false;
-  } catch {
-    return false;
-  } finally {
-    await exec(["set-option", "-w", "-t", target, "-u", "window-size"]).catch(
-      () => {},
-    );
-  }
-}
-
-export async function awaitTmuxComposerPayload(
-  target: string,
-  payload: string,
-  opts: {
-    bracketedPaste?: boolean;
-    prePaste?: string;
-    rePaste: () => Promise<void>;
-    allowRePaste?: boolean;
-    budgetMs?: number;
-    exec?: typeof tmuxExec;
-    /** The payload was typed, not pasted (see typedNewlineKey). */
-    typed?: boolean;
-  },
-): Promise<"matched" | "unwatchable"> {
-  const exec = opts.exec ?? tmuxExec;
-  const holdsPayload = tmuxComposerPayloadMatcher(payload);
-  if (!holdsPayload) return "unwatchable";
-  const deadline = Date.now() + (opts.budgetMs ?? 20_000);
-  const tick = () => new Promise((resolve) => setTimeout(resolve, 150));
-
-  // One copy of the payload at the prompt, and nothing before it. A multi-line
-  // bracketed paste can render as a collapsed chip ("[Pasted text #1 +13
-  // lines]") with none of the text visible, so the chip at the prompt with
-  // nothing before it IS the payload. Either way a SECOND copy, a whole
-  // second chip or the watched prefix showing up again behind the first, is a
-  // re-paste that landed on a composer which had already taken the first, and
-  // submitting it sends the message twice (ct-49753).
-  const matches = (pane: string) => {
-    const composer = tmuxComposerRegion(pane) ?? "";
-    const chips = opts.bracketedPaste
-      ? composer.match(/\[[^\]\n]*pasted[^\]\n]*\]/gi)
-      : null;
-    return chips?.length
-      ? (chips.length === 1 &&
-          stripComposerChrome(composer) === stripComposerChrome(chips[0]) &&
-          !pasteChipContradicts(chips[0], pasteChipLines(payload))) ||
-          // The same payload, delivered as several pastes because the pane
-          // stalled mid-read — see composerHoldsSplitPaste.
-          composerHoldsSplitPaste(composer, payload)
-      : holdsPayload(pane);
-  };
-
-  let glyphlessTicks = 0;
-  let foreignTicks = 0;
-  let rePastes = 0;
-  let readAtFullSize = false;
-  const drainAndRePaste = async (why: string) => {
-    if (opts.allowRePaste === false)
-      throw new TmuxDeliveryUncertainError(
-        "the original paste has not appeared intact",
-      );
-    log(`${why} in ${target}, draining and re-pasting`);
-    rePastes++;
-    foreignTicks = 0;
-    // Why: clearing keys sent into a composer showing nothing are stored and
-    // submitted as message text (ct-49750). The count above stops the double.
-    await drainTmuxComposer(target, exec, { onlyWhenDrafted: true });
-    await opts.rePaste();
-  };
-
-  while (Date.now() < deadline) {
-    let pane: string;
-    try {
-      pane = await captureTmuxComposerPane(exec, target, 40);
-    } catch {
-      return "unwatchable"; // capture problems are diagnosed by the post-submit verifier
-    }
-    const composerAt = composerTextStart(pane);
-    if (composerAt === -1) {
-      // Glyphless client, or a transient redraw hid the box: after a few
-      // consecutive misses, hand back to the legacy timed-Enter path.
-      if (++glyphlessTicks >= 3) return "unwatchable";
-      await tick();
-      continue;
-    }
-    glyphlessTicks = 0;
-    const afterGlyph = pane.slice(composerAt);
-    const glyphLine = afterGlyph.split("\n", 1)[0];
-    const composer = tmuxComposerRegion(pane) ?? "";
-    if (matches(pane)) return "matched";
-
-    // A short window (the web terminal split, sized to its panel) scrolls a
-    // wrapped composer to the cursor: only the payload's last lines are on
-    // screen, and its start, which the check reads, is not. Enter was held for
-    // as long as the viewer stayed open (2026-09-24). A tail on screen looks
-    // the same as a paste that lost its start, so it is never accepted as is:
-    // the check reads the whole composer at full size, once.
-    // Typed text is the exception. Claude's fullscreen composer has a fixed
-    // height, so a long typed message always shows only its tail there, at any
-    // window size, and keystrokes written in order to an idle composer do not
-    // lose their start the way a stalled paste can.
-    if (opts.typed && composerShowsOnlyPayloadTail(composer, payload))
-      return "matched";
-    if (!readAtFullSize && composerShowsOnlyPayloadTail(composer, payload)) {
-      readAtFullSize = true;
-      if (await matchAtFullWindowSize(exec, target, payload, matches, deadline))
-        return "matched";
-    }
-
-    if (!glyphLine.trim()) {
-      foreignTicks = 0;
-      await tick();
-      continue;
-    }
-
-    // Foreign text at the prompt: a stale draft, probe-era residue, or a
-    // render still mid-flush. Give it a few ticks to converge into a match,
-    // then clear and re-paste.
-    if (++foreignTicks >= 3 && rePastes < 2) {
-      await drainAndRePaste("composer holds foreign text");
-    }
-    await tick();
-  }
-  throw new Error(
-    "AGENT_STDIN_NOT_READY: composer never showed the pasted payload, leaving message pending for retry",
-  );
-}
-
-type TmuxInjectionOptions = {
-  readTranscript?: () => Promise<string>;
-  delivery?: TmuxDeliveryIdentity;
-  journal?: TmuxDeliveryJournal;
-  echoes?: DeliveryEchoLedger;
-  gateBudgetMs?: number;
-  receiptSettleMs?: number;
-  /** Probe for an agent getting no CPU; tests stand in for a starved one. */
-  agentStarved?: (target: string) => Promise<boolean>;
-};
-
-/** Whether a pane's transcript holds the echo of this delivery, by the ledger's pairing. */
-function transcriptEchoes(
-  echoes: DeliveryEchoLedger,
-  delivery: TmuxDeliveryIdentity & { payload: string },
-  agent: AgentClientId,
-  transcript: string,
-): boolean {
-  const turns = echoCandidatesOf(parseTranscriptFor(agent, transcript));
-  if (turns.some((m) => m.role === "user" && !m.messageUuid))
-    return DeliveryEchoLedger.unkeyedTranscriptHolds(turns, delivery.payload);
-  echoes.stamp(delivery.conversationId, turns);
-  return echoes.echoed(delivery.conversationId, delivery.messageId);
-}
-
-export async function injectViaTmux(
-  target: string,
-  content: string,
-  agentType?: AgentClientId,
-  opts?: TmuxInjectionOptions,
-): Promise<void> {
-  try {
-    return await withTmuxLock(target, () =>
-      injectViaTmuxInner(target, content, agentType, opts),
-    );
-  } catch (error) {
-    if (!opts?.delivery || isDeliveryVerdict(error)) throw error;
-    throw new TmuxDeliveryUncertainError(
-      String(error),
-      error instanceof UnreadableScreenError
-        ? { holdReason: UNREADABLE_SCREEN_HOLD_REASON, screen: error.screen }
-        : undefined,
-    );
-  }
-}
-
-// Loaded on first delivery, so the daemon's boot graph stays out of
-// tmuxSuspendedAgent's imports. A module-level name, so the inject suites
-// that rebuild injectViaTmuxInner from source can still hand in their own.
-async function restoreSuspendedAgent(
-  target: string,
-  exec: typeof tmuxExec,
-): Promise<boolean> {
-  return (await import("./tmuxSuspendedAgent.js")).restoreSuspendedAgent(
-    target,
-    exec,
-  );
-}
-
-async function injectViaTmuxInner(
-  target: string,
-  content: string,
-  agentType?: AgentClientId,
-  opts?: TmuxInjectionOptions,
-): Promise<void> {
-  if (await restoreSuspendedAgent(target, tmuxExec))
-    log(`[RECOVER] Restored suspended agent and terminal input in ${target}`);
-  // Does this client's TUI bracket a paste? Decides whether newlines in the
-  // payload survive as composer newlines or get flattened to spaces — see
-  // prepareInjectedContent. Applies to poll free-text answers too: those are
-  // usually one line, but nothing stops a user from writing several.
-  const bracketed = clientAcceptsBracketedPaste(agentType);
-  const sanitized = prepareInjectedContent(content, { bracketed });
-  const receiptJournal = opts?.delivery
-    ? (opts.journal ?? tmuxDeliveryJournal())
-    : null;
-  const echoes = opts?.delivery ? (opts.echoes ?? deliveryEchoLedger()) : null;
-  const receipt = opts?.delivery
-    ? receiptJournal!.get(opts.delivery.messageId)
-    : null;
-  // The transcript settles a submit nothing else vouched for: the echo ledger
-  // pairs the pane's turns with their deliveries, the same pairing the upload
-  // stamps, and this delivery is in if one of them is its echo. A message the
-  // server already counts as finished needs no such evidence, and a pane with
-  // no session stamp has no transcript to find, so it skips straight to the
-  // receipt check below.
-  const finished =
-    receipt && syncServiceRef
-      ? await pendingMessageFinished(syncServiceRef, receipt.messageId)
-      : false;
-  if (
-    receipt &&
-    !finished &&
-    receipt.phase !== "paste" &&
-    receiptSettled(receipt, opts?.receiptSettleMs)
-  ) {
-    let transcript: string;
-    try {
-      if (opts?.readTranscript) transcript = await opts.readTranscript();
-      else {
-        const { stdout } = await tmuxExec([
-          "display-message",
-          "-p",
-          "-t",
-          target,
-          "#{@codecast_session_id}",
-        ]);
-        const file = stdout.trim()
-          ? await awaitRecentSessionFile(stdout.trim())
-          : null;
-        if (!file) throw new Error("local transcript not found");
-        transcript = await fs.promises.readFile(file.path, "utf8");
-      }
-    } catch (error) {
-      throw new TmuxDeliveryUncertainError(
-        `cannot reconcile the earlier submit: ${String(error)}`,
-      );
-    }
-    // The receipt is itself a record of the Enter: a delivery handed over by a
-    // daemon from before the ledger, or before a restart lost nothing, pairs the same way.
-    echoes!.expect({
-      ...opts!.delivery!,
-      payload: sanitized,
-      submittedAt: receipt.pasteAt,
-    });
-    if (
-      echoes!.echoed(opts!.delivery!.conversationId, receipt.messageId) ||
-      transcriptEchoes(
-        echoes!,
-        { ...opts!.delivery!, payload: sanitized },
-        agentType ?? "claude",
-        transcript,
-      )
-    ) {
-      receiptJournal!.begin(opts!.delivery!, receipt.generation, sanitized);
-      receiptJournal!.advance(receipt.messageId, "verified");
-      if (syncServiceRef)
-        await syncServiceRef.updateMessageStatus({
-          messageId: receipt.messageId,
-          status: "delivered",
-          deliveredAt: Date.now(),
-        });
-      return;
-    }
-  }
-  const delivery = opts?.delivery
-    ? await prepareTmuxDelivery(
-        target,
-        opts.delivery,
-        tmuxExec,
-        async (id) =>
-          syncServiceRef ? pendingMessageFinished(syncServiceRef, id) : false,
-        receiptJournal!,
-        {
-          settleMs: opts.receiptSettleMs,
-          submitSpent: () => tmuxSubmitSpent(target, opts?.agentStarved),
-        },
-      )
-    : null;
-  if (delivery?.prior)
-    delivery.journal.begin(opts!.delivery!, delivery.generation, sanitized);
-  // A verified command that opened a panel is final even unacknowledged: it
-  // echoes only once the panel closes, so writing it again on the missing echo
-  // repeats it (commandPanel.ts).
-  const panelCommand = mayOpenPanel(sanitized);
-  if (
-    delivery?.prior?.phase === "verified" &&
-    (!delivery.unacknowledged || panelCommand)
-  ) {
-    if (delivery.unacknowledged && syncServiceRef)
-      await syncServiceRef
-        .updateMessageStatus({
-          messageId: delivery.prior.messageId,
-          status: "delivered",
-          deliveredAt: Date.now(),
-        })
-        .catch(logConvexFailure);
-    return;
-  }
-  let prior = delivery?.prior ?? null;
-  const contentLines = content.split(/\r?\n/).length;
-  const captureLines = Math.max(
-    80,
-    contentLines + Math.ceil(sanitized.length / 60) + 10,
-  );
-  const pastDialog = isForcedPastDialog(opts?.delivery?.messageId);
-  // An earlier attempt pressed this command's Enter and the composer no longer
-  // holds it: it ran. Its panel may still be open, unremembered after a daemon
-  // restart, where the guard below would hold the command, and every message
-  // behind it, on its own panel (jx78ys8, 2026-10-30: 53 minutes, 72 attempts).
-  if (panelCommand && prior?.phase === "submit") {
-    const pane = await captureTmuxComposerPane(
-      tmuxExec,
-      target,
-      captureLines,
-    ).catch(() => "");
-    if (pane.trim() && !tmuxComposerHoldsPayload(pane, sanitized)) {
-      delivery!.journal.advance(prior.messageId, "verified");
-      if (syncServiceRef)
-        await syncServiceRef
-          .updateMessageStatus({
-            messageId: prior.messageId,
-            status: "delivered",
-            deliveredAt: Date.now(),
-          })
-          .catch(logConvexFailure);
-      log(
-        `The command ${prior.messageId} left the composer of ${target} after its Enter; counting it delivered`,
-      );
-      return;
-    }
-  }
-  const beforeInput = inputGuard(
-    async () =>
-      (
-        await tmuxExec([
-          "capture-pane",
-          "-p",
-          "-J",
-          "-t",
-          target,
-          "-S",
-          `-${captureLines}`,
-        ])
-      ).stdout,
-    sanitized,
-    pastDialog,
-  );
-  const exec: typeof tmuxExec = async (args, opts) => {
-    if (args[0] === "send-keys" || args[0] === "paste-buffer")
-      await beforeInput();
-    return tmuxExec(args, opts);
-  };
-
-  // Closed-loop pre-flight: classify the live UI region only (transcript ignored),
-  // dispatch the correct clearing key per modal, re-classify until paste-safe.
-  if (await closeOwnCommandPanel(target, tmuxExec))
-    log(
-      `Closed the panel our slash command left open in ${target} before delivering`,
-    );
-  const ready = await ensureTmuxReady(
-    target,
-    agentType,
-    (pane) => assertPromptAbsent(pane, sanitized, pastDialog),
-    captureLines,
-    pastDialog,
-  );
-  // A slash command typed into a running turn never runs: Claude Code queues
-  // it, and the queued command is dropped, not run when the turn ends. The
-  // web's "/model opus" went in this way while a resumed session's "continue"
-  // was running, and the session stayed on Fable (jx7ey2y, 2026-11-20). It
-  // waits for the turn to end: held like a dialog, the conversation is skipped
-  // until the turn settles (sendAgentStatus releases the hold), so every
-  // message behind it keeps its place. Send anyway types it regardless.
-  if (
-    ready.turnRunning &&
-    !pastDialog &&
-    (agentType ?? "claude") === "claude" &&
-    canonicalSlashCommand(sanitized) !== null
-  ) {
-    throw new InputBlockedError(
-      "a turn is running, and a slash command typed into it never runs",
-      MID_TURN_COMMAND_HOLD_REASON,
-    );
-  }
-
-  // First LINE, not first 40 characters: the submit verifier looks for this
-  // text at the prompt, and a composer that holds the message as real text
-  // (rather than a collapsed paste chip) wraps it inside its own frame, so a
-  // prefix that crosses a newline can never match what is on screen — and
-  // "text not found" reads as "submitted" (ct-49607).
-  const contentPrefix = sanitized.split("\n", 1)[0].slice(0, 40);
-
-  // An idle composer is typed into where the client prefers it (Claude: a long
-  // paste reaches the model as text it will not act on); see typedNewlineKey.
-  const doPaste = () =>
-    deliverTextIntoPane(exec, target, sanitized, {
-      bracketed,
-      agentType,
-      idle: liveState === "idle",
-    });
-  const typed = () =>
-    typedNewlineKey(agentType, sanitized, liveState === "idle") !== null;
-  const enterDelay = Math.max(
-    100,
-    Math.min(1000, Math.ceil(sanitized.length / 100) * 50),
-  );
-
-  // Why: a retry must never paste a second copy. An earlier attempt can leave
-  // the payload sitting in the composer — it pasted, then failed to submit —
-  // and pasting again stacks copies at the prompt that all submit as one
-  // message the moment anything presses Enter (ct-49614: nine copies of a
-  // multi-line message in a resumed codex pane). The Enter gate's own test
-  // answers "is my payload already at the prompt", so ask it before the drain
-  // and submit what is there rather than adding to it. Only the payload's own
-  // text counts: a collapsed "[Pasted text #1]" chip could be anyone's draft,
-  // and submitting that would ack a message the agent never saw.
-  let alreadyAtPrompt = false;
-  let liveState: TmuxLiveState = "unknown";
-  try {
-    const stdout = await captureTmuxComposerPane(exec, target, captureLines);
-    alreadyAtPrompt = tmuxComposerHoldsPayload(stdout, sanitized);
-    liveState = classifyTmuxLiveState(extractTmuxLiveRegion(stdout));
-  } catch {}
-
-  const paneTitleOf = async (): Promise<string | null> => {
-    try {
-      return (
-        await exec(["display-message", "-p", "-t", target, "#{pane_title}"])
-      ).stdout.trim();
-    } catch {
-      return null;
-    }
-  };
-
-  // The submit verifier's two "before" facts, read here rather than when that
-  // loop starts: by then the Enter has gone in, and a client that flips its
-  // title or starts its turn within the tick would be read as having been that
-  // way all along. Read on BOTH paths below, before either presses Enter.
-  //
-  // pasteAt is when this ATTEMPT began, which on the already-at-prompt path is
-  // not when the payload arrived: an earlier delivery pasted it, and that
-  // process's clock is gone. The verifier only ever asks whether a turn could
-  // have been started by the Enter this call is about to send, so the later
-  // clock is both the knowable one and the strict one. An older turn mark is
-  // someone else's either way.
-  const paneTitleBefore = await paneTitleOf();
-  let pasteAt = prior?.pasteAt ?? Date.now();
-
-  // The pane before the paste, for the post-submit verifier's before/after
-  // comparison; empty when nothing was pasted, which is honest — every frame it
-  // then sees counts as a change.
-  let prePaste = "";
-  let gate: "matched" | "unwatchable" = "matched";
-
-  if (alreadyAtPrompt) {
-    delivery?.journal.begin(opts!.delivery!, delivery.generation, sanitized, {
-      atPrompt: true,
-    });
-    log(
-      `Composer in ${target} already holds this payload from an earlier attempt; submitting it instead of pasting again`,
-    );
-  } else if (prior && delivery) {
-    // An earlier attempt wrote this payload and it is not at the prompt. Wait
-    // for it while it may still be flushing. Once the receipt has settled with
-    // no echo, a prompt that renders without the payload proves it never
-    // reached the agent (2026-09-14: one paste lost under load held its pane
-    // for hours), so the receipt is dropped and the payload written again. A
-    // prompt we cannot see proves nothing and keeps the hold. After an Enter
-    // (a submit, or a verification the server never confirmed) the message
-    // may sit in a busy agent's queue, which echoes only when the turn takes
-    // it, so only an idle agent proves it is gone.
-    const settled = receiptSettled(prior, opts?.receiptSettleMs);
-    if (settled && prior.phase !== "paste" && liveState !== "idle") {
-      throw new TmuxDeliveryUncertainError(
-        "an unacknowledged submit waits for the agent to go idle",
-      );
-    }
-    if (prior.phase === "paste" || settled) {
-      try {
-        gate = await awaitTmuxComposerPayload(target, sanitized, {
-          bracketedPaste: bracketed,
-          rePaste: async () => {
-            throw new TmuxDeliveryUncertainError(
-              "the earlier paste has not appeared intact",
-            );
-          },
-          allowRePaste: false,
-          budgetMs: opts?.gateBudgetMs,
-          exec,
-        });
-        if (gate !== "matched")
-          throw new TmuxDeliveryUncertainError(
-            "the earlier paste is not visible",
-          );
-        if (prior.phase !== "paste") alreadyAtPrompt = true;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (
-          !settled ||
-          !/paste has not appeared intact|^AGENT_STDIN_NOT_READY: composer never showed/.test(
-            message,
-          )
-        )
-          throw error;
-        // A starved agent's prompt is a stale picture: the write is still in
-        // its terminal, and another would land behind it (tmuxAgentStarved).
-        if (await (opts?.agentStarved ?? tmuxAgentStarved)(target)) {
-          throw new TmuxDeliveryUncertainError(
-            "the agent is getting no CPU and has not read the earlier write yet",
-          );
-        }
-        // The write after this one is counted and capped by journal.begin
-        // (TMUX_PASTE_WRITE_CAP): a payload that reaches the agent and comes
-        // back changed must not be typed forever.
-        log(
-          `Receipt for ${opts!.delivery!.messageId} in ${target} settled without its payload reaching the prompt or the transcript after ${delivery.journal.writesOf(opts!.delivery!.messageId)} write(s); writing it again`,
-        );
-        delivery.journal.release(opts!.delivery!.messageId);
-        // Never reached the agent: the next write's Enter records it afresh.
-        echoes!.forget(
-          opts!.delivery!.conversationId,
-          opts!.delivery!.messageId,
-        );
-        prior = null;
-        pasteAt = Date.now();
-      }
-    }
-  }
-  if (!alreadyAtPrompt && !prior) {
-    // Clear any stale input before pasting to prevent draft text from being
-    // prepended to the injected message or submitted by the trailing Enter —
-    // see drainTmuxComposer for why C-a/C-k cycles, and why an empty composer
-    // gets no keys at all. The drain is best-effort: the Enter gate below
-    // refuses to submit over anything it missed.
-    await drainTmuxComposer(target, exec, { onlyWhenDrafted: true });
-
-    try {
-      prePaste = await captureTmuxComposerPane(exec, target, captureLines);
-    } catch {}
-
-    // Paste once
-    delivery?.journal.begin(opts!.delivery!, delivery.generation, sanitized);
-    await doPaste();
-
-    // The payload is its own readiness probe: Enter is only sent once the
-    // composer visibly holds it and nothing else — see awaitTmuxComposerPayload
-    // for the deaf-boot, dropped-paste and foreign-residue handling. A gate
-    // match doubles as paste confirmation for the post-submit verifier.
-    gate = await awaitTmuxComposerPayload(target, sanitized, {
-      bracketedPaste: bracketed,
-      typed: typed(),
-      prePaste,
-      rePaste: delivery
-        ? async () => {
-            throw new TmuxDeliveryUncertainError(
-              "the paste has not appeared intact",
-            );
-          }
-        : doPaste,
-      allowRePaste: !delivery,
-      budgetMs: opts?.gateBudgetMs,
-      exec,
-    });
-  }
-  const retryingSubmit = prior?.phase === "submit" && !alreadyAtPrompt;
-  let pasteConfirmed = gate === "matched";
-  const sendEnter = async () => {
-    delivery?.journal.advance(opts!.delivery!.messageId, "submit");
-    // From this Enter on, the agent's next record of a turn like this one is
-    // this delivery (deliveryEchoLedger); a re-press keeps the first record.
-    if (opts?.delivery)
-      echoes!.expect({ ...opts.delivery, payload: sanitized });
-    await exec(["send-keys", "-t", target, "Enter"]);
-  };
-  if (retryingSubmit) {
-    pasteConfirmed = false;
-  } else if (gate === "matched") {
-    await sendEnter();
-  } else {
-    // Unwatchable pane (glyphless client, blank payload): legacy timing.
-    // Brief confirmation — did the pane change? (4 checks, 100ms apart.)
-    // The post-submit verify loop below is the real safety net there.
-    for (let attempt = 0; attempt < 4; attempt++) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      try {
-        const postPaste = await captureTmuxComposerPane(
-          exec,
-          target,
-          captureLines,
-        );
-        if (postPaste !== prePaste) {
-          pasteConfirmed = true;
-          break;
-        }
-      } catch {}
-    }
-    if (!pasteConfirmed) {
-      log(
-        `Paste may not have landed in ${target} (pane unchanged after 400ms), proceeding anyway`,
-      );
-    }
-    // Adaptive delay so tmux paste-buffer flushes before Enter; the same
-    // pty-stream ordering that makes the gate sound keeps this safe too.
-    await new Promise((resolve) => setTimeout(resolve, enterDelay));
-    await sendEnter();
-  }
-
-  // Post-submit: verify the agent started processing — see
-  // verifyTmuxSubmitAfterPaste for the full state machine. The ultimate
-  // backstop for a lost message is the Convex healer (it revives any
-  // never-acked row once the session is idle), but that takes minutes — this
-  // loop recovers the common cases (dropped Enter, cold-boot pty buffering)
-  // in seconds.
-  //
-  // The pane's stamped agent session id: what the hook evidence correlates on,
-  // and the key the verdict is filed under for the delivery loop's status
-  // report. Read once — a pane keeps its stamp for life — and null when the
-  // pane carries none, which simply removes the hook source.
-  let paneSessionId: string | null | undefined;
-  const resolvePaneSessionId = async (): Promise<string | null> => {
-    if (paneSessionId !== undefined) return paneSessionId;
-    try {
-      const { stdout } = await exec([
-        "display-message",
-        "-p",
-        "-t",
-        target,
-        "#{@codecast_session_id}",
-      ]);
-      paneSessionId = stdout.trim() || null;
-    } catch {
-      paneSessionId = null;
-    }
-    return paneSessionId;
-  };
-  const verify = await verifyTmuxSubmitAfterPaste(
-    {
-      capture: () => captureTmuxComposerPane(exec, target, captureLines),
-      sendEnter,
-      rePaste: async () => {
-        if (delivery)
-          throw new TmuxDeliveryUncertainError(
-            "a submitted paste cannot be repeated",
-          );
-        await exec(["send-keys", "-t", target, "C-u"]);
-        await new Promise((resolve) => setTimeout(resolve, 200));
-        await doPaste();
-        await new Promise((resolve) => setTimeout(resolve, enterDelay));
-        await exec(["send-keys", "-t", target, "Enter"]);
-      },
-      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-      log: (msg) => log(`${msg} (${target})`),
-      hookTurnStartedAt: async () => {
-        const sessionId = await resolvePaneSessionId();
-        return sessionId ? turnStartedAtFor(sessionId) : null;
-      },
-      paneTitle: paneTitleOf,
-    },
-    {
-      prePaste,
-      pasteConfirmed,
-      payloadObserved: !retryingSubmit && gate === "matched",
-      contentPrefix,
-      bracketedPaste: bracketed,
-      chipLines: pasteChipLines(sanitized),
-      pasteAt,
-      paneTitleBefore,
-      sessionId: (await resolvePaneSessionId()) ?? undefined,
-      slashCommand: mayOpenPanel(sanitized),
-    },
-  );
-  if (verify.outcome === "delivered")
-    delivery?.journal.advance(opts!.delivery!.messageId, "verified");
-  // The panel will not echo the command until it closes, so it is delivered now.
-  if (verify.evidence === "command_panel") {
-    const panel = await captureTmuxComposerPane(
-      tmuxExec,
-      target,
-      captureLines,
-    ).catch(() => "");
-    if (await confirmModelSwitch(target, sanitized, panel, tmuxExec)) {
-      log(`Confirmed the model switch "${sanitized}" asked about in ${target}`);
-    } else {
-      const question = paneDialogQuestion(panel);
-      if (question !== null) rememberCommandPanel(target, question);
-    }
-    if (opts?.delivery && syncServiceRef)
-      await syncServiceRef
-        .updateMessageStatus({
-          messageId: opts.delivery.messageId,
-          status: "delivered",
-          deliveredAt: Date.now(),
-        })
-        .catch(logConvexFailure);
-  }
-  if (verify.outcome === "exited") {
-    delivery?.journal.recordTerminalExit(opts!.delivery!.messageId);
-    // Propagates to deliverMessage's transient-failure backoff (the old
-    // in-loop throw was swallowed by its own catch and never reached anyone).
-    throw new Error("SESSION_EXITED: message was pasted into a bare shell");
-  }
-  if (
-    verify.outcome === "agent_prompt_stalled" &&
-    !pasteConfirmed &&
-    verify.payloadCheckable &&
-    !verify.payloadSeen
-  ) {
-    // The full verify window produced zero trace of the payload: the paste
-    // never rendered, never sat in the box, never appeared as transcript.
-    // Returning normally here would ack a message the agent never saw — the
-    // ct-40212 silent briefing drop. Throw instead so the delivery layer's
-    // retry/backoff redelivers; the pre-paste C-a/C-k drain on the retry
-    // clears any residue if the pty buffer drains late.
-    throw new Error(
-      "INJECT_UNVERIFIED: paste unconfirmed and payload never appeared, leaving message pending for retry",
-    );
-  }
-  // The window closed with our text still in the composer: the opposite of no
-  // evidence. Returning here acked a message the agent never took, so nothing
-  // retried it, and its receipt held the pane against every later message. On
-  // a starved client (2026-11-06, jx751p3, load 14/core) 38 Enters went
-  // unanswered and the session took nothing for 12 hours. Throwing leaves it
-  // pending; the retry finds the payload at the prompt and submits it there.
-  if (
-    verify.outcome === "agent_prompt_stalled" &&
-    tmuxComposerHoldsPayload(
-      await captureTmuxComposerPane(tmuxExec, target, captureLines).catch(
-        () => "",
-      ),
-      sanitized,
-    )
-  ) {
-    throw new Error(
-      "INJECT_UNVERIFIED: the payload is still in the composer after the submit window, leaving message pending for retry",
-    );
-  }
-
-  const verdict =
-    verify.outcome === "delivered" ? verify.evidence : verify.outcome;
-  log(
-    `Injected via tmux to ${target}${pasteConfirmed ? "" : " (unconfirmed)"}${verify.rePasted ? " (re-pasted)" : ""} (${verdict})`,
-  );
-}
-
-export function buildAppleScript(
-  app: "iTerm2" | "Terminal",
-  normalizedTty: string,
-  content: string,
-  keystrokes = false,
-  bracketed = true,
-  submit = true,
-): { script: string; args: string } {
-  const isIterm = app === "iTerm2";
-  const prepareMessageText = (text: string): string => {
-    const prepared = prepareInjectedContent(text, { bracketed });
-    return bracketed ? `${PASTE_START}${prepared}${PASTE_END}` : prepared;
-  };
-  const payload = keystrokes ? content : prepareMessageText(content);
-  const escapedContent = payload.replace(/'/g, "'\\''");
-  const script = isIterm
-    ? `on run argv
-  set msgText to item 1 of argv
-  set targetTty to item 2 of argv
-  tell application "iTerm2"
-    repeat with w in windows
-      repeat with t in tabs of w
-        repeat with s in sessions of t
-          set sTty to tty of s
-          if sTty is targetTty then
-            tell s to write text msgText without newline${submit ? '\n            delay 0.15\n            tell s to write text ""' : ""}
-            return "ok"
-          end if
-        end repeat
-      end repeat
-    end repeat
-  end tell
-  return "not_found"
-end run`
-    : `on run argv
-  set msgText to item 1 of argv
-  set targetTty to item 2 of argv
-  tell application "Terminal"
-    repeat with w in windows
-      repeat with t in tabs of w
-        if tty of t is targetTty then
-          do script msgText in t
-          return "ok"
-        end if
-      end repeat
-    end repeat
-  end tell
-  return "not_found"
-end run`;
-  return { script, args: `'${escapedContent}' '${normalizedTty}'` };
-}
-
-// ── Terminal label helper ───────────────────────────────────────────────────
-function getTerminalLabel(termProgram?: string): string {
-  switch (termProgram) {
-    case "Apple_Terminal":
-      return "Terminal.app";
-    case "iTerm.app":
-      return "iTerm2";
-    case "ghostty":
-      return "Ghostty";
-    case "kitty":
-      return "Kitty";
-    case "WezTerm":
-      return "WezTerm";
-    case "Alacritty":
-      return "Alacritty";
-    case "Orca":
-      return "Orca";
-    default:
-      return termProgram || "iTerm2";
-  }
-}
-
-// The terminals injectViaTerminal has an injector for. AppleScript reaches only
-// iTerm2 and Terminal.app, so any other terminal that names itself (vscode,
-// WarpTerminal, …) owns a tty neither app has: sending it down that path failed
-// every attempt, and a failure streak stops the person's own agent. Alacritty
-// has no injection API at all. tmux is reached upstream, and an unnamed
-// terminal keeps the AppleScript default.
-const INJECTABLE_TERMINALS = new Set([
-  "iTerm.app",
-  "Apple_Terminal",
-  "kitty",
-  "WezTerm",
-  "herdr",
-  "ghostty",
-  "Orca",
-  "tmux",
-]);
-
-/** Orca's transport, loaded on first use: only an agent in an Orca tab needs it, and the daemon boots without it. */
-const orcaPane: typeof import("./orca.js").orcaPane = async (...args) =>
-  (await import("./orca.js")).orcaPane(...args);
-
-/** A terminal codecast cannot type into, so a live agent in it is held rather than retried. */
-function terminalLacksInjector(termProgram?: string): boolean {
-  return !!termProgram && !INJECTABLE_TERMINALS.has(termProgram);
-}
-
-// ── AppleScript injection (iTerm2 + Terminal.app) ──────────────────────────
-// Extracted from original injectViaTerminal — logic is identical
-async function captureAppleScriptPane(
-  app: "iTerm2" | "Terminal",
-  tty: string,
-): Promise<string> {
-  const script =
-    app === "iTerm2"
-      ? `on run argv
-  tell application "iTerm2"
-    repeat with w in windows
-      repeat with t in tabs of w
-        repeat with s in sessions of t
-          if tty of s is item 1 of argv then return contents of s
-        end repeat
-      end repeat
-    end repeat
-  end tell
-  error "Terminal session not found"
-end run`
-      : `on run argv
-  tell application "Terminal"
-    repeat with w in windows
-      repeat with t in tabs of w
-        if tty of t is item 1 of argv then return contents of t
-      end repeat
-    end repeat
-  end tell
-  error "Terminal tab not found"
-end run`;
-  return (
-    await _execFileAsync("osascript", ["-e", script, tty], {
-      timeout: EXEC_TIMEOUT_MS,
-    })
-  ).stdout;
-}
-
-async function injectViaAppleScript(
-  tty: string,
-  content: string,
-  termProgram?: string,
-  keystrokes = false,
-  bracketed = true,
-): Promise<void> {
-  const normalizedTty = normalizeTty(tty);
-
-  const app: "iTerm2" | "Terminal" =
-    termProgram === "Apple_Terminal" ? "Terminal" : "iTerm2";
-  const beforeInput = keystrokes
-    ? undefined
-    : inputGuard(() => captureAppleScriptPane(app, normalizedTty));
-  const write = async (text: string, keys: boolean, submit = true) => {
-    const { script, args } = buildAppleScript(
-      app,
-      normalizedTty,
-      text,
-      keys,
-      bracketed,
-      submit,
-    );
-    const tmpFile = writeTerminalInjectionScript(script);
-    try {
-      await beforeInput?.();
-      const { stdout } = await execAsync(`osascript "${tmpFile}" ${args}`);
-      if (stdout.trim() === "not_found")
-        throw new Error(`${app} session not found for TTY ${normalizedTty}`);
-    } finally {
-      try {
-        fs.unlinkSync(tmpFile);
-      } catch {}
-    }
-  };
-  if (beforeInput && app === "iTerm2") {
-    await pasteAndSubmitText({
-      paste: () => write(content, false, false),
-      submit: () => write("\r", true, false),
-    });
-  } else {
-    await write(content, keystrokes);
-  }
-  log(`Injected message via ${app} for TTY ${normalizedTty}`);
-}
-
-export function writeTerminalInjectionScript(
-  script: string,
-  directory = CONFIG_DIR,
-): string {
-  const tmpFile = path.join(
-    directory,
-    `terminal-inject-${process.pid}-${randomUUID()}.scpt`,
-  );
-  fs.writeFileSync(tmpFile, script, { flag: "wx", mode: 0o600 });
-  return tmpFile;
-}
-
-// ── Kitty injection via remote control (`kitty @`) ─────────────────────────
-// Requires allow_remote_control in kitty.conf
-
-function mapKeyForKitty(key: string): string {
-  const map: Record<string, string> = {
-    Return: "enter",
-    Enter: "enter",
-    Escape: "escape",
-    Up: "up",
-    Down: "down",
-    Left: "left",
-    Right: "right",
-    Tab: "tab",
-    Space: "space",
-    Backspace: "backspace",
-    Delete: "delete",
-  };
-  return map[key] || key.toLowerCase();
-}
-
-async function findKittyWindowId(
-  normalizedTty: string,
-): Promise<number | null> {
-  const { stdout } = await execAsync("kitty @ ls");
-  const osWindows = JSON.parse(stdout);
-  for (const osWindow of osWindows) {
-    for (const tab of osWindow.tabs) {
-      for (const window of tab.windows) {
-        try {
-          const { stdout: ttyOut } = await execAsync(
-            `ps -o tty= -p ${window.pid}`,
-          );
-          const windowTty = normalizeTty(ttyOut.trim());
-          if (windowTty === normalizedTty) return window.id;
-        } catch {}
-      }
-    }
-  }
-  return null;
-}
-
-// Send message text to a kitty window as a bracketed paste for verified clients
-// so newlines land as composer newlines rather than Enter keys. Two flags matter:
-//   --from-file        content is sent verbatim; passed as an argument instead,
-//                      kitty interprets escapes, so a message containing the
-//                      two characters \n would arrive as a real newline.
-//   --bracketed-paste  `auto` wraps the payload only when the program in the
-//                      window has bracketed paste mode on. Unverified clients
-//                      skip it and receive text flattened before this call.
-// The flag is newer than the oldest kitty we might meet, so an invocation that
-// fails retries flattened on the plain send-text that has always worked.
-async function kittySendText(
-  match: string,
-  text: string,
-  bracketed: boolean,
-  beforeInput?: () => Promise<void>,
-): Promise<void> {
-  const tmpFile = writeKittyInjectionPayload(
-    prepareInjectedContent(text, { bracketed }),
-  );
-  try {
-    const pasteFlag = bracketed ? " --bracketed-paste=auto" : "";
-    try {
-      await beforeInput?.();
-      await execAsync(
-        `kitty @ send-text ${match}${pasteFlag} --from-file '${tmpFile}'`,
-      );
-    } catch (err) {
-      if (isDeliveryVerdict(err)) throw err;
-      log(
-        `kitty bracketed paste failed (${err instanceof Error ? err.message : String(err)}), sending flattened`,
-      );
-      // Keep the fallback file-based too: putting arbitrary prompt text in the
-      // shell command leaks it through process listings and reintroduces escape
-      // interpretation. Flatten, overwrite our private file, and retry plainly.
-      fs.writeFileSync(
-        tmpFile,
-        prepareInjectedContent(text, { bracketed: false }),
-        { mode: 0o600 },
-      );
-      await beforeInput?.();
-      await execAsync(`kitty @ send-text ${match} --from-file '${tmpFile}'`);
-    }
-  } finally {
-    try {
-      fs.unlinkSync(tmpFile);
-    } catch {}
-  }
-}
-
-export function writeKittyInjectionPayload(
-  payload: string,
-  directory = CONFIG_DIR,
-): string {
-  const tmpFile = path.join(
-    directory,
-    `kitty-inject-${process.pid}-${randomUUID()}`,
-  );
-  fs.writeFileSync(tmpFile, payload, { flag: "wx", mode: 0o600 });
-  return tmpFile;
-}
-
-async function injectViaKitty(
-  tty: string,
-  content: string,
-  keystrokes = false,
-  bracketed = true,
-): Promise<void> {
-  const normalizedTty = normalizeTty(tty);
-  const windowId = await findKittyWindowId(normalizedTty);
-  if (windowId === null) {
-    throw new Error(`Kitty window not found for TTY ${normalizedTty}`);
-  }
-  const match = `--match id:${windowId}`;
-  await injectThroughPane(
-    {
-      name: `Kitty for TTY ${normalizedTty}`,
-      sendText: (text, beforeInput) =>
-        kittySendText(match, text, bracketed, beforeInput),
-      sendKey: (key) =>
-        execAsync(`kitty @ send-key ${match} ${mapKeyForKitty(key)}`),
-      sendKeystrokes: (keys) =>
-        execAsync(
-          `kitty @ send-text ${match} '${keys.replace(/'/g, "'\\''")}'`,
-        ),
-      readScreen: async () =>
-        (await execAsync(`kitty @ get-text ${match} --extent screen`)).stdout,
-    },
-    content,
-    keystrokes,
-  );
-}
-
-// ── WezTerm injection via CLI (`wezterm cli`) ──────────────────────────────
-
-const WEZTERM_KEY_SEQUENCES: Record<string, string> = {
-  Return: "\r",
-  Enter: "\r",
-  Escape: "\x1b",
-  Up: "\x1b[A",
-  Down: "\x1b[B",
-  Left: "\x1b[D",
-  Right: "\x1b[C",
-  Tab: "\t",
-  Backspace: "\x7f",
-  Delete: "\x1b[3~",
-  Space: " ",
-};
-
-async function findWezTermPaneId(
-  normalizedTty: string,
-): Promise<number | null> {
-  const { stdout } = await execAsync("wezterm cli list --format json");
-  const panes = JSON.parse(stdout);
-  for (const pane of panes) {
-    if (pane.tty_name && normalizeTty(pane.tty_name) === normalizedTty) {
-      return pane.pane_id;
-    }
-  }
-  return null;
-}
-
-// --no-paste means "send these bytes as raw keystrokes", which is right for the
-// key sequences below and wrong for message text: raw newlines read as Enter.
-// Omitting it lets WezTerm deliver the payload as a bracketed paste when the
-// pane's program has the mode on, so verified clients keep newlines. Unverified
-// clients receive flattened text with --no-paste.
-async function weztermSendText(
-  paneId: number,
-  text: string,
-  opts: { asKeystrokes?: boolean; bracketed?: boolean } = {},
-): Promise<void> {
-  const asKeystrokes = opts.asKeystrokes ?? false;
-  const bracketed = opts.bracketed ?? true;
-  const payload = asKeystrokes
-    ? text
-    : prepareInjectedContent(text, { bracketed });
-  const escaped = payload.replace(/'/g, "'\\''");
-  const pasteFlag = asKeystrokes || !bracketed ? " --no-paste" : "";
-  await execAsync(
-    `printf '%s' '${escaped}' | wezterm cli send-text --pane-id ${paneId}${pasteFlag}`,
-  );
-}
-
-// Keystrokes (Escape, Enter, arrows, menu digits) must never be bracketed.
-async function weztermSendKeys(paneId: number, keys: string): Promise<void> {
-  await weztermSendText(paneId, keys, { asKeystrokes: true });
-}
-
-async function injectViaWezTerm(
-  tty: string,
-  content: string,
-  keystrokes = false,
-  bracketed = true,
-): Promise<void> {
-  const normalizedTty = normalizeTty(tty);
-  const paneId = await findWezTermPaneId(normalizedTty);
-  if (paneId === null) {
-    throw new Error(`WezTerm pane not found for TTY ${normalizedTty}`);
-  }
-  await injectThroughPane(
-    {
-      name: `WezTerm for TTY ${normalizedTty}`,
-      sendText: async (text, beforeInput) => {
-        await beforeInput?.();
-        await weztermSendText(paneId, text, { bracketed });
-      },
-      sendKey: (key) =>
-        weztermSendKeys(paneId, WEZTERM_KEY_SEQUENCES[key] || key),
-      sendKeystrokes: (keys) => weztermSendKeys(paneId, keys),
-      readScreen: async () =>
-        (await execAsync(`wezterm cli get-text --pane-id ${paneId}`)).stdout,
-    },
-    content,
-    keystrokes,
-  );
-}
-
-// ── herdr injection via its socket API ─────────────────────────────────────
-
-/** herdr's name for a poll step's key: lowercase, with Return spelled enter. */
-function herdrKey(key: string): string {
-  return key === "Return" ? "enter" : key.toLowerCase();
-}
-
-async function injectViaHerdr(
-  tty: string,
-  content: string,
-  keystrokes = false,
-  bracketed = true,
-): Promise<void> {
-  const normalizedTty = normalizeTty(tty);
-  const target = await findHerdrPaneForTty(normalizedTty);
-  if (!target) {
-    throw new Error(`herdr pane not found for TTY ${normalizedTty}`);
-  }
-  const call = (method: string, params: Record<string, unknown>) =>
-    herdrRequest<Record<string, any>>(target.socketPath, method, {
-      pane_id: target.paneId,
-      ...params,
-    });
-  await injectThroughPane(
-    {
-      name: `herdr pane ${target.paneId} for TTY ${normalizedTty}`,
-      // send_input pastes only when the pane's program turned bracketed paste
-      // on; send_text writes the bytes as typed, for a client that must not see
-      // a paste gesture.
-      sendText: async (text, beforeInput) => {
-        await beforeInput?.();
-        await call(bracketed ? "pane.send_input" : "pane.send_text", {
-          text: prepareInjectedContent(text, { bracketed }),
-        });
-      },
-      sendKey: (key) => call("pane.send_keys", { keys: [herdrKey(key)] }),
-      sendKeystrokes: (keys) => call("pane.send_text", { text: keys }),
-      readScreen: async () =>
-        (await call("pane.read", { source: "visible" })).read.text as string,
-    },
-    content,
-    keystrokes,
-  );
-}
-
-// ── Ghostty injection via its AppleScript dictionary ───────────────────────
-
-async function injectViaGhostty(
-  tty: string,
-  content: string,
-  keystrokes = false,
-  bracketed = true,
-): Promise<void> {
-  await injectThroughPane(
-    await ghosttyPane(normalizeTty(tty), bracketed, log),
-    content,
-    keystrokes,
-  );
-}
-
-// ── Injection through a terminal's pane API ────────────────────────────────
-// Kitty, WezTerm, Ghostty and herdr each expose a pane codecast can type into. Only the
-// transport differs: the keys around a poll and the paste-then-one-submit of a
-// message are the same for all of them (PaneTransport, paneTransport.ts).
-
-async function injectThroughPane(
-  t: PaneTransport,
-  content: string,
-  keystrokes: boolean,
-): Promise<void> {
-  if (keystrokes) {
-    await t.sendKeystrokes(content);
-    return;
-  }
-
-  const beforeInput = inputGuard(t.readScreen);
-  await pasteAndSubmitText({
-    paste: () => t.sendText(content, beforeInput),
-    submit: async () => {
-      await beforeInput?.();
-      await t.sendKey("Enter");
-    },
-  });
-  log(`Injected message via ${t.name}`);
-}
-
-// ── Terminal injection router ──────────────────────────────────────────────
-// Routes to the appropriate strategy based on TERM_PROGRAM.
-// AppleScript path (iTerm2/Terminal.app) is the default fallback for
-// unknown terminals — preserves existing behavior exactly.
-// `keystrokes: true` marks a payload that IS keys rather than text — the
-// permission approve/deny "\r"/"\x1b" senders. Verified clients receive message
-// text as a bracketed paste; unverified clients receive one flattened prompt. A
-// keystroke payload must never be bracketed, because wrapping a lone carriage
-// return would turn "approve" into a literal newline the TUI ignores.
-export async function injectViaTerminal(
-  tty: string,
-  content: string,
-  termProgram?: string,
-  opts: { keystrokes?: boolean; agentType?: AgentClientId; pid?: number } = {},
-): Promise<void> {
-  const keystrokes = opts.keystrokes ?? false;
-  const bracketed = clientAcceptsBracketedPaste(opts.agentType);
-  if (termProgram === "kitty") {
-    return injectViaKitty(tty, content, keystrokes, bracketed);
-  }
-  if (termProgram === "WezTerm") {
-    return injectViaWezTerm(tty, content, keystrokes, bracketed);
-  }
-  if (termProgram === "herdr") {
-    return injectViaHerdr(tty, content, keystrokes, bracketed);
-  }
-  if (termProgram === "ghostty") {
-    return injectViaGhostty(tty, content, keystrokes, bracketed);
-  }
-  if (termProgram === "Orca") {
-    const paneKey = opts.pid ? orcaPaneKeyOf(opts.pid) : undefined;
-    return injectThroughPane(
-      await orcaPane(paneKey, bracketed, log),
-      content,
-      keystrokes,
-    );
-  }
-  if (terminalLacksInjector(termProgram))
-    throw new TerminalHoldError(getTerminalLabel(termProgram));
-  // Apple_Terminal, iTerm.app, unnamed → existing AppleScript path
-  return injectViaAppleScript(tty, content, termProgram, keystrokes, bracketed);
-}
-
-// A message that can never reach its target, whatever we retry: the delivery
-// loop cancels the row instead of walking the retry ladder (and instead of
-// "undeliverable", which the server re-pends).
-class UndeliverableMessageError extends Error {}
-
-/** The Codex rollout for a session id, if one exists:
- *  ~/.codex/sessions/YYYY/MM/DD/<name>-<timestamp>-<sessionId>.jsonl
- *
- *  Separate from findSessionFile because the rollout is the AUTHORITY on whether
- *  a session is a Codex thread, while findSessionFile answers a different
- *  question — "which transcript should I read?" — and searches ~/.claude/projects
- *  first. Those diverge whenever materializeSession has written a Claude-shaped
- *  mirror under a Codex session id (it does: clientOwnsSessionStore excludes
- *  codex, so the regeneration skip never fires for it). See
- *  sessionProcessOwnership, which must never be answered by the mirror.
- *
- *  Answered from the codex-only half of the session-file index (built solely
- *  from ~/.codex/sessions, so the mirror cannot shadow it) instead of a
- *  recursive walk per call: undecided ownership deliberately re-asks every
- *  resource tick, and the per-call walk froze the loop for tens of seconds
- *  when the expiring negative memos re-asked in a batch on a saturated disk
- *  (2026-08-29, and the same shape on 2026-08-21).
- *
- */
-function findCodexRolloutPath(
-  sessionId: string,
-  opts?: { staleOk?: boolean },
-): string | null {
-  const hit = indexedSessionLookup(
-    () => codexRolloutIndex,
-    (p) => p,
-    codexRolloutKnownMisses,
-    sessionId,
-  );
-  if (hit || opts?.staleOk) return hit;
-  const recent = probeRecentCodexRollouts(sessionId);
-  if (recent) {
-    codexRolloutIndex?.set(sessionId, recent);
-    codexRolloutKnownMisses.delete(sessionId);
-  }
-  return recent;
-}
-
-// The rollout store is YYYY/MM/DD leaf dirs. Enumerate the (few dozen)
-// directories, but readdir only leaves whose mtime is at/after the last index
-// walk — steady state that is one or two active day dirs. Files sitting at a
-// non-leaf level are checked whenever their parent dir is fresh, matching the
-// old fully-recursive walk for anything recently added.
-function probeRecentCodexRollouts(sessionId: string): string | null {
-  return recentSessionObservation(sessionId, true)?.path ?? null;
 }
 
 function findSessionJsonlPath(sessionId: string): string | null {
@@ -24030,7 +20611,6 @@ export interface WarmCandidate {
   status: string; // last hook status for the session
   tsMs: number; // when that status was observed (ms epoch)
   agentAlive: boolean; // is a live agent already attached?
-  circuitOpen: boolean;
   fatal: boolean;
 }
 
@@ -24044,7 +20624,6 @@ export function selectSessionsToWarm(
     .filter((c) => WARM_POOL_ACTIVE_STATUSES.has(c.status))
     .filter((c) => nowMs - c.tsMs <= opts.recencyWindowMs)
     .filter((c) => !c.agentAlive) // already warm — nothing to do
-    .filter((c) => !c.circuitOpen) // already failing — don't pile on
     .filter((c) => !c.fatal) // unrecoverable — don't try
     .sort((a, b) => b.tsMs - a.tsMs) // most-recently-active first
     .slice(0, opts.cap)
@@ -24062,121 +20641,6 @@ const conversationResumeFailures = new Map<
 const CONVERSATION_RESUME_MAX_FAILURES = 3;
 const CONVERSATION_RESUME_COOLDOWN_MS = 5 * 60 * 1000; // 5 min cooldown after max failures
 
-// The circuit breaker is reason-aware. A FATAL failure (no conversation, retired
-// model, session JSONL truly gone) means "stop trying for a while" — the long
-// cooldown. A TRANSIENT failure (a resume we just launched died, a slow/raced
-// boot, a one-off SESSION_EXITED during inject) means "back off briefly, then
-// retry" — a short cooldown. Treating both the same is what turned a single
-// recoverable cold-boot into a 5-minute dead session: 3 quick transient give-ups
-// tripped the 300s breaker even though the identical resume succeeded moments
-// later. The cooldown is set by the MOST RECENT failure's severity.
-const sessionDeliveryFailures = new Map<
-  string,
-  { count: number; lastFailure: number; cooldownMs: number }
->();
-const SESSION_CIRCUIT_BREAKER_THRESHOLD = 3;
-const SESSION_CIRCUIT_BREAKER_COOLDOWN_MS = 300_000; // 5 minutes — fatal failures
-const SESSION_CIRCUIT_BREAKER_TRANSIENT_COOLDOWN_MS = 15_000; // 15s — transient (slow/raced boot)
-
-// ── Last-resort pane rebuild ────────────────────────────────────────────────
-// The classifier and the process probe together cover every failure we know how
-// to name, and that is exactly why this exists: it covers the ones we don't.
-//
-// The residual case is a pane that still HAS an agent process, so `panePresenceVerdict`
-// says nothing is wrong, whose UI we cannot classify — a hung TUI, a redraw we've
-// never seen, a future client's screen. Backing off and retrying into it produces
-// the same verdict forever, which is precisely the shape of the ct-48187 wedge:
-// three messages retried for forty minutes with no path that ever rebuilt.
-//
-// So deferral is made finite. After enough consecutive unresolvable attempts the
-// pane is torn down and the ordinary resume path builds a fresh one. Recovery
-// then no longer depends on recognizing the failure, which is the only way a
-// session can be recoverable from a state nobody anticipated.
-const PANE_REBUILD_THRESHOLD = 5;
-const PANE_REBUILD_WINDOW_MS = 10 * 60_000;
-// A booting pane fails this check several times per SECOND while its TUI paints,
-// and those are all one symptom, not five. Without a floor the threshold was
-// reachable in four seconds and tore down a pane that was merely slow to start
-// (observed on the first deploy, 2026-09-03). Counting at most one failure per
-// gap makes five counts mean roughly a minute of genuine failure.
-const PANE_REBUILD_MIN_GAP_MS = 15_000;
-const unresolvablePanes = new Map<string, { count: number; last: number }>();
-
-// Errors meaning "a pane is there but we could not act on it". SESSION_EXITED is
-// deliberately absent: it already terminates in a rebuild. So are the two
-// rethrown "payload not consumed yet" signals, which mean the pane is fine.
-const UNRESOLVABLE_PANE_ERRORS =
-  /^(AGENT_UNKNOWN_STATE|AGENT_NOT_READY|AGENT_STUCK_|AGENT_CAPTURE_FAILED)/;
-
-/** Record an unresolvable inject and report whether this pane has earned a rebuild. */
-export function noteUnresolvablePane(
-  sessionId: string,
-  errorMessage: string,
-  now = Date.now(),
-  store = unresolvablePanes,
-): boolean {
-  if (!UNRESOLVABLE_PANE_ERRORS.test(errorMessage)) return false;
-  return noteUnreachableAgent(sessionId, now, store);
-}
-
-/** The same streak for an agent outside tmux (iTerm, Kitty, WezTerm, herdr)
- *  whose terminal refused the message. Any failure counts: a terminal injector
- *  has no screen classifier to sort them by, and a live agent must never get a
- *  second copy started beside it, so the only ways out are a delivery that
- *  lands or a replacement once the streak is earned. */
-export function noteUnreachableAgent(
-  sessionId: string,
-  now = Date.now(),
-  store = unresolvablePanes,
-): boolean {
-  const prev = store.get(sessionId);
-  // Too soon after the last counted failure: same episode, already counted.
-  if (prev && now - prev.last < PANE_REBUILD_MIN_GAP_MS) return false;
-  // A gap longer than the window means the pane recovered in between; start over
-  // rather than accumulating unrelated failures into a teardown.
-  const count =
-    prev && now - prev.last <= PANE_REBUILD_WINDOW_MS ? prev.count + 1 : 1;
-  store.set(sessionId, { count, last: now });
-  return count >= PANE_REBUILD_THRESHOLD;
-}
-
-/** Any successful delivery clears the streak — the pane demonstrably works. */
-export function clearUnresolvablePane(
-  sessionId: string,
-  store = unresolvablePanes,
-): void {
-  store.delete(sessionId);
-}
-
-export function isSessionCircuitOpen(sessionId: string): boolean {
-  const entry = sessionDeliveryFailures.get(sessionId);
-  if (!entry) return false;
-  if (entry.count >= SESSION_CIRCUIT_BREAKER_THRESHOLD) {
-    if (Date.now() - entry.lastFailure < entry.cooldownMs) return true;
-    sessionDeliveryFailures.delete(sessionId);
-  }
-  return false;
-}
-
-export function recordSessionDeliveryFailure(
-  sessionId: string,
-  opts?: { transient?: boolean },
-): void {
-  const prev = sessionDeliveryFailures.get(sessionId);
-  const cooldownMs = opts?.transient
-    ? SESSION_CIRCUIT_BREAKER_TRANSIENT_COOLDOWN_MS
-    : SESSION_CIRCUIT_BREAKER_COOLDOWN_MS;
-  sessionDeliveryFailures.set(sessionId, {
-    count: (prev?.count ?? 0) + 1,
-    lastFailure: Date.now(),
-    cooldownMs,
-  });
-}
-
-export function resetSessionDeliveryFailures(sessionId: string): void {
-  sessionDeliveryFailures.delete(sessionId);
-}
-
 const UUID_JSONL_RE =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/;
 
@@ -24193,12 +20657,6 @@ export function shouldMaterializeFreshClaudeSession(
   reason: ResumeFatalReason | null | undefined,
 ): boolean {
   return reason === "missing_conversation" || reason === "session_not_found";
-}
-
-export function shouldStartBlankSessionAfterResumeFailure(
-  reason: ResumeFatalReason | null | undefined,
-): boolean {
-  return !shouldMaterializeFreshClaudeSession(reason);
 }
 
 function createHeartbeatFlushHost() {
@@ -27126,16 +23584,7 @@ const productionHibernationIo: HibernationPassIo = {
   canReapPidTree: async (sessionId) =>
     planSessionTeardown(await acquireSessionProcessOwnership(sessionId))
       .reapPidTree,
-  deliveryActive: (sessionId, conversationId) =>
-    resumeInFlight.has(sessionId) ||
-    (!!conversationId &&
-      (conversationDeliveryActive.has(conversationId) ||
-        [...messagesInFlight.values()].some(
-          (m) => m.conversationId === conversationId,
-        ) ||
-        [...injectedMessageTs.values()].some(
-          (m) => m.conversationId === conversationId && !m.confirmed,
-        ))),
+  deliveryActive: (sessionId) => resumeInFlight.has(sessionId),
   inspectTarget: inspectHibernationTarget,
   park: (sessionId, tmux, convId, idleHours, boundary) =>
     reapOneTerminal(sessionId, tmux, convId, idleHours, {
@@ -27445,7 +23894,6 @@ async function migrateLegacyPanesToFleet(
     hibernationRetryAt.delete(cand.sessionId);
     const resumed = await autoResumeSession(
       cand.sessionId,
-      "",
       readTitleCache(),
       undefined,
       cand.conversationId,
@@ -27925,11 +24373,7 @@ async function handleDeadSession(
   // been torn down, any "injected" messages on Convex were lost with it, and the
   // daemon's local dedup state now references a dead pane. Reset both so the
   // reconstituted session can replay pending work.
-  await clearConversationDeliveryAndResumeState(
-    conversationId,
-    sessionId,
-    "HEARTBEAT-HEALTH",
-  );
+  await clearConversationResumeState(conversationId, sessionId);
 
   // Died mid-turn: the turn claim continues it (turnClaims.ts), with its
   // attempt cap, rather than a restart that lands idle at the prompt and loses
@@ -27955,7 +24399,6 @@ async function handleDeadSession(
 
   const repaired = await repairAndResumeSession(
     sessionId,
-    "",
     readTitleCache(),
     undefined,
     conversationId,
@@ -28347,9 +24790,6 @@ async function discoverAndLinkSession(
     // turn, so a new session nobody has typed into has no transcript to find;
     // waiting on the file left every such session unbound after the timeout
     // (its card never left the unstarted state) while the agent sat ready.
-    // Binding still waits for the prompt on purpose: an early cache entry would
-    // let deliverMessage skip the readiness-gated started-tmux path and paste
-    // the first message into a still-booting prompt.
     if (entry.sessionId) {
       const probe = await probeStartedPane(entry);
       if (probe.state === "ready") {
@@ -29089,8 +25529,7 @@ interface ResolvedLiveSession {
  * (cc-<agent>-<convId>), an optional resume-named session, then a live OS process
  * (→ its tmux pane, or the bare process for non-tmux terminal injection). Read-only
  * apart from self-healing cache eviction (drops a cached entry whose tmux is gone or
- * whose agent has died). Both deliverMessage and autoResumeSession route through this
- * so the two delivery paths can never disagree about whether a session is already live.
+ * whose agent has died).
  */
 export async function resolveLiveTmuxTarget(
   conversationId: string | undefined,
@@ -29343,7 +25782,6 @@ async function resumeAllowed(
 
 async function autoResumeSession(
   sessionId: string,
-  content: string,
   titleCache: TitleCache,
   cwdOverride?: string,
   conversationId?: string,
@@ -29381,14 +25819,6 @@ async function autoResumeSession(
     if (!client) return false;
     sessionId = claudeSdkBackend.sessionFor(sdkConversation) ?? sessionId;
     ensureManagedSessionHeartbeat(sessionId);
-    // Without a message id, the content names the send, so a repeated resume does not send it twice.
-    if (content)
-      await claudeSdkBackend.deliver(
-        sdkConversation,
-        opts?.delivery?.messageId ??
-          `resume-${createHash("sha1").update(`${sessionId}\n${content}`).digest("hex").slice(0, 16)}`,
-        content,
-      );
     return true;
   }
   if (swapHeld(sessionId)) {
@@ -29418,19 +25848,7 @@ async function autoResumeSession(
             );
           }),
         ]);
-        if (result !== null) {
-          if (result && content) {
-            const tmuxSession = resumeSessionCache.get(sessionId);
-            if (tmuxSession)
-              await injectViaTmux(
-                tmuxSession + ":0.0",
-                content,
-                agentTypeHint,
-                { delivery: opts?.delivery },
-              );
-          }
-          return result;
-        }
+        if (result !== null) return result;
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -29441,7 +25859,6 @@ async function autoResumeSession(
     }
     return autoResumeSession(
       sessionId,
-      content,
       titleCache,
       cwdOverride,
       conversationId,
@@ -29503,7 +25920,6 @@ async function autoResumeSession(
     };
     const resumed = await (resumeInnerForTests ?? autoResumeSessionInner)(
       sessionId,
-      content,
       titleCache,
       cwdOverride,
       conversationId,
@@ -30053,7 +26469,6 @@ function resumeLaunchLine(a: {
 
 async function autoResumeSessionInner(
   sessionId: string,
-  content: string,
   titleCache: TitleCache,
   cwdOverride?: string,
   conversationId?: string,
@@ -30077,8 +26492,8 @@ async function autoResumeSessionInner(
     return false;
   }
 
-  // Reuse an already-live, identity-verified agent pane: cache it, inject the
-  // pending content, and make sure heartbeat/registration exist. Shared by the
+  // Reuse an already-live, identity-verified agent pane: cache it and make
+  // sure heartbeat/registration exist. Shared by the
   // cheap probe below and the full pre-recreate probe further down.
   const reuseLiveSession = async (
     live: ResolvedLiveSession,
@@ -30090,16 +26505,6 @@ async function autoResumeSessionInner(
       `Session ${resumeShortId(sessionId)} already alive in tmux=${live.tmuxTarget} (${live.source}), reusing`,
     );
     resumeSessionCache.set(sessionId, bareName);
-    if (content) {
-      await injectViaTmux(
-        live.tmuxTarget.includes(":")
-          ? live.tmuxTarget
-          : live.tmuxTarget + ":0.0",
-        content,
-        liveAgentType,
-        { delivery: opts?.delivery },
-      );
-    }
     // Ensure heartbeat + sync registration exist (may be missing after daemon restart)
     if (
       syncServiceRef &&
@@ -30126,12 +26531,6 @@ async function autoResumeSessionInner(
     logDelivery(
       `Not resuming ${resumeShortId(sessionId)}: pid=${live.proc!.pid} already runs it outside tmux`,
     );
-    // A delivery holds its message with the reason instead of failing it into the retry ladder.
-    if (opts?.delivery)
-      throw new SwapHeldError(
-        "the agent runs outside tmux and could not be reached",
-        15_000,
-      );
     return true;
   };
 
@@ -30167,10 +26566,9 @@ async function autoResumeSessionInner(
   // Another program's agent still running this session (another app's runner,
   // a person's terminal): a copy here would be a second writer on its
   // transcript (GitHub #88). Checked before any transcript repair below, which
-  // would rewrite the file under that writer. A delivery is held with the
-  // process on its card; "Send anyway", or a resume the person asked for,
+  // would rewrite the file under that writer. A resume the person asked for
   // goes ahead.
-  if (!opts?.userInitiated && !isForcedPastDialog(opts?.delivery?.messageId)) {
+  if (!opts?.userInitiated) {
     const rows = await _execFileAsync("ps", PS_ROWS_ARGS, {
       timeout: 5_000,
     }).then(
@@ -30182,11 +26580,6 @@ async function autoResumeSessionInner(
       logDelivery(
         `Not resuming ${resumeShortId(sessionId)}: pid=${writer.pid} outside Codecast already runs it (${writer.args.slice(0, 160)})`,
       );
-      if (opts?.delivery)
-        throw new ForeignWriterHoldError(
-          writer,
-          foreignWriterScreen(writer, rows),
-        );
       return false;
     }
   }
@@ -30671,7 +27064,7 @@ async function autoResumeSessionInner(
       cwd,
       providerSession,
       conversationId,
-      unattended: opts?.delivery ? isMachineDeliveredMessage(content) : false,
+      unattended: false,
     });
     const launchLine = resumeLaunchLine({
       agentType,
@@ -30767,23 +27160,6 @@ async function autoResumeSessionInner(
         ]);
         if (isCodexUpdateDialog(paneContent)) {
           await tmuxExec(["send-keys", "-t", tmuxSession, "Escape"]);
-          continue;
-        }
-        // A machine wake has nobody at the terminal: answer the idle-resume
-        // dialog itself. A person's resume still gets asked.
-        if (
-          agentType === "claude" &&
-          isMachineDeliveredMessage(content) &&
-          isClaudeIdleResumeDialog(paneContent) &&
-          (await selectHighlightedOption(
-            tmuxSession,
-            (line) => isIdleResumeOptionRow(line),
-            "the idle-resume dialog",
-          ))
-        ) {
-          logDelivery(
-            `Auto-resume ${shortId}: answered Claude's idle-resume dialog for a machine wake`,
-          );
           continue;
         }
         if (isAgentLoginScreen(paneContent))
@@ -30901,78 +27277,61 @@ async function autoResumeSessionInner(
 
     // Dismiss startup warnings (model mismatch, rate limit) before injection
     // These warnings block the prompt -- send Escape then Enter to clear them
-    if (ready || !content) {
-      try {
-        const { stdout: preInjectPane } = await tmuxExec([
-          "capture-pane",
-          "-p",
-          "-J",
-          "-t",
-          tmuxSession,
-          "-S",
-          "-15",
-        ]);
-        const warningPatterns =
-          /⚠|recorded with model|weekly limit|Update available|Press enter to continue/;
-        if (warningPatterns.test(preInjectPane)) {
-          await inputGuard(
-            async () =>
-              (
-                await tmuxExec([
-                  "capture-pane",
-                  "-p",
-                  "-J",
-                  "-t",
-                  tmuxSession,
-                  "-S",
-                  "-80",
-                ])
-              ).stdout,
-          )();
-          logDelivery(
-            `Clearing startup warnings for ${shortId} before injection`,
-          );
-          await tmuxExec(["send-keys", "-t", tmuxSession, "Escape"]);
-          await new Promise((resolve) => setTimeout(resolve, 300));
-          // Wait for the prompt to appear after clearing warnings
-          for (let w = 0; w < 20; w++) {
-            await new Promise((resolve) => setTimeout(resolve, 250));
-            try {
-              const { stdout: cleared } = await tmuxExec([
+    try {
+      const { stdout: preInjectPane } = await tmuxExec([
+        "capture-pane",
+        "-p",
+        "-J",
+        "-t",
+        tmuxSession,
+        "-S",
+        "-15",
+      ]);
+      const warningPatterns =
+        /⚠|recorded with model|weekly limit|Update available|Press enter to continue/;
+      if (warningPatterns.test(preInjectPane)) {
+        await inputGuard(
+          async () =>
+            (
+              await tmuxExec([
                 "capture-pane",
                 "-p",
                 "-J",
                 "-t",
                 tmuxSession,
                 "-S",
-                "-5",
-              ]);
-              if (promptPattern.test(cleared.split("\n").slice(-3).join("\n")))
-                break;
-            } catch {}
-          }
+                "-80",
+              ])
+            ).stdout,
+        )();
+        logDelivery(
+          `Clearing startup warnings for ${shortId} before injection`,
+        );
+        await tmuxExec(["send-keys", "-t", tmuxSession, "Escape"]);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        // Wait for the prompt to appear after clearing warnings
+        for (let w = 0; w < 20; w++) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          try {
+            const { stdout: cleared } = await tmuxExec([
+              "capture-pane",
+              "-p",
+              "-J",
+              "-t",
+              tmuxSession,
+              "-S",
+              "-5",
+            ]);
+            if (promptPattern.test(cleared.split("\n").slice(-3).join("\n")))
+              break;
+          } catch {}
         }
-      } catch (err) {
-        if (isDeliveryVerdict(err)) throw err;
       }
+    } catch (err) {
+      if (isDeliveryVerdict(err)) throw err;
     }
 
-    // Inject the message (skip if empty — resume-only mode)
-    if (content) {
-      // No agent held this session before the launch, so an earlier pane's
-      // receipt for this message has nothing left to echo: settle it now and
-      // let the transcript decide (receiptSettleMs 0), instead of holding the
-      // resume's message for the whole echo window.
-      await injectViaTmux(tmuxSession + ":0.0", content, agentType, {
-        delivery: opts?.delivery,
-        receiptSettleMs: 0,
-      });
-      log(`Injected message to auto-resumed ${agentType} session ${shortId}`);
-    } else {
-      log(
-        `Auto-resumed ${agentType} session ${shortId} (no message to inject)`,
-      );
-    }
+    log(`Auto-resumed ${agentType} session ${shortId}`);
 
     return true;
   } catch (err) {
@@ -31007,23 +27366,6 @@ export function clientOwnsSessionStore(
   agentType: AgentClientId | undefined | null,
 ): boolean {
   return agentType != null && agentType !== "claude" && agentType !== "codex";
-}
-
-// Materialization writes a CLAUDE transcript AND binds it to the conversation as
-// its session id, so the conversation's next resume launches claude. That is only
-// ever right for a conversation whose declared agent IS claude (or an unhinted one,
-// which defaults to claude downstream). Codex is excluded even though the daemon
-// can generate a codex JSONL: a codex conversation's live backend is its app-server
-// thread, its history lives in ~/.codex/sessions, and a fabricated claude session is
-// therefore not a recovery but a SECOND agent answering in the same thread. On
-// 2026-09-04 that put opus-5 and gpt-6-astra in one conversation, each briefing the
-// same fleet of seventeen sessions, and minted a duplicate conversation row for the
-// twin. This is the delivery twin of startFreshSessionForDelivery's cross-agent
-// refusal: a message left pending is recoverable, a wrong-agent backend is not.
-export function mayMaterializeClaudeTranscript(
-  agentType: AgentClientId | undefined | null,
-): boolean {
-  return agentType == null || agentType === "claude";
 }
 
 // Codex app-server delivery is only legal while the conversation's declared
@@ -31095,7 +27437,6 @@ export function mayReconstituteResumeTranscript(
 
 async function repairAndResumeSession(
   sessionId: string,
-  content: string,
   titleCache: TitleCache,
   cwdOverride?: string,
   conversationId?: string,
@@ -31152,7 +27493,6 @@ async function repairAndResumeSession(
     );
     return autoResumeSession(
       sessionId,
-      content,
       titleCache,
       cwdOverride,
       conversationId,
@@ -31269,7 +27609,6 @@ async function repairAndResumeSession(
 
           const resumed = await autoResumeSession(
             targetSessionId,
-            content,
             titleCache,
             cwdOverride || projectPath,
             convId,
@@ -31313,7 +27652,6 @@ async function repairAndResumeSession(
 
         const resumed = await autoResumeSession(
           sessionId,
-          content,
           titleCache,
           cwdOverride || projectPath,
           convId,
@@ -31382,7 +27720,6 @@ async function repairAndResumeSession(
 
           const resumed = await autoResumeSession(
             sessionId,
-            content,
             titleCache,
             cwdOverride,
             convId,
@@ -31420,120 +27757,7 @@ async function repairAndResumeSession(
   repairInFlight.set(sessionId, promise);
   return promise;
 }
-
-async function postDeliveryHealthCheck(
-  sessionId: string,
-  conversationId: string,
-  content: string,
-  messageId: string,
-  syncService: SyncService,
-  titleCache: TitleCache,
-  conversationCache: ConversationCache,
-): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 15000));
-
-  // Skip health check if a resume is already in flight (remote or auto)
-  if (resumeInFlight.has(sessionId)) {
-    log(
-      `Health check: skipping for ${sessionId.slice(0, 8)}, resume in flight`,
-    );
-    return;
-  }
-  const restartTs = restartingSessionIds.get(sessionId);
-  if (restartTs && Date.now() - restartTs < RESTART_GUARD_TTL_MS) {
-    log(
-      `Health check: skipping for ${sessionId.slice(0, 8)}, restart in progress`,
-    );
-    return;
-  }
-
-  const tmuxSession = resumeSessionCache.get(sessionId);
-  if (!tmuxSession) return;
-
-  try {
-    await tmuxExec(["has-session", "-t", tmuxSession]);
-  } catch {
-    log(
-      `Health check: tmux session ${tmuxSession} is dead after delivery for ${sessionId.slice(0, 8)}`,
-    );
-
-    const repaired = await repairAndResumeSession(
-      sessionId,
-      content,
-      titleCache,
-      undefined,
-      conversationId,
-      undefined,
-      { delivery: { messageId, conversationId } },
-    );
-    if (repaired) {
-      log(
-        `Health check: repaired and re-delivered message for ${sessionId.slice(0, 8)}`,
-      );
-      try {
-        await syncService.setSessionError(conversationId);
-      } catch {}
-    } else {
-      log(
-        `Health check: repair failed for ${sessionId.slice(0, 8)}, retrying message delivery`,
-      );
-      try {
-        await syncService.retryMessage(messageId);
-        await syncService.setSessionError(
-          conversationId,
-          "Session crashed — retrying message delivery",
-        );
-      } catch {}
-    }
-    return;
-  }
-
-  // Detection-only past this point. The tmux-session-missing branch above
-  // already covers the unambiguous death case (and reconstitutes the worker
-  // since there is nothing to kill). If the tmux is still listed we trust it
-  // — a missing agent process or empty pane is not enough signal to tear
-  // down a session out from under the user. They drive repair from the UI's
-  // Kill & restart action when something looks wrong.
-  const alive = await tmuxAgentLiveness(tmuxSession);
-  if (alive === true) {
-    log(`Health check: session ${sessionId.slice(0, 8)} is healthy`);
-    try {
-      await syncService.setSessionError(conversationId);
-    } catch {}
-  } else if (alive === null) {
-    log(
-      `Health check: session ${sessionId.slice(0, 8)} liveness unknown in ${tmuxSession}`,
-    );
-  } else {
-    log(
-      `Health check: session ${sessionId.slice(0, 8)} agent looks idle/missing in ${tmuxSession}; not auto-killing (use Kill & restart in UI if wedged)`,
-    );
-  }
-}
-
-const materializeFailures = new Map<string, number>();
-const materializeInFlight = new Map<string, Promise<string | null>>();
 const materializedSessions = new Set<string>();
-const MATERIALIZE_COOLDOWN_MS = 5 * 60 * 1000;
-
-// Pure selector: from a set of tmux sessions tagged with a conversation id,
-// pick a live one belonging to this conversation. Used to reuse an existing
-// managed session instead of spawning a duplicate when the in-memory
-// startedSessionTmux cache is stale (e.g. resurrected from disk across a
-// daemon restart, pointing at a session that was killed in a prior lifetime).
-export function pickReusableConversationTmux(
-  candidates: Array<{
-    tmuxSession: string;
-    conversationId: string | null;
-    alive: boolean;
-  }>,
-  conversationId: string,
-): string | null {
-  for (const c of candidates) {
-    if (c.alive && c.conversationId === conversationId) return c.tmuxSession;
-  }
-  return null;
-}
 
 // tmux is the durable source of truth for "is a session for this conversation
 // already running?" — unlike startedSessionTmux, which persists to disk and
@@ -31551,122 +27775,6 @@ async function tmuxSessionCreatedAtMs(tmuxSession: string): Promise<number> {
   ]).catch(() => ({ stdout: "" }));
   const seconds = Number(stdout.trim());
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : Date.now();
-}
-
-async function findLiveTmuxForConversation(
-  conversationId: string,
-): Promise<StartedSessionInfo | null> {
-  if (!hasTmux()) return null;
-  try {
-    const candidates: Array<{
-      tmuxSession: string;
-      conversationId: string | null;
-      alive: boolean;
-    }> = [];
-    const derivedPaneNames = (
-      await ensureSessionProcess()
-    ).derivedPaneNamesForConversation(conversationId);
-    for (const name of derivedPaneNames.filter((name) =>
-      hasSessionServer(name),
-    )) {
-      if (
-        (await matchesTmuxConversation(name, conversationId, tmuxExec)) &&
-        (await tmuxAgentLiveness(name)) !== false
-      ) {
-        candidates.push({ tmuxSession: name, conversationId, alive: true });
-        break;
-      }
-    }
-    const names = candidates.length
-      ? []
-      : (
-          await findTmuxSessionsById(conversationId, tmuxExec, "conversation")
-        ).filter(isManagedTmuxName);
-    for (const name of names) {
-      const alive = (await tmuxAgentLiveness(name)) !== false;
-      candidates.push({ tmuxSession: name, conversationId, alive });
-    }
-    const match = pickReusableConversationTmux(candidates, conversationId);
-    if (!match) return null;
-    const projectPath =
-      (await getTmuxSessionOption(match, "@codecast_project_path")) ||
-      process.env.HOME ||
-      "/tmp";
-    const agentType =
-      ((await getTmuxSessionOption(match, "@codecast_agent_type")) as
-        | StartedSessionInfo["agentType"]
-        | null) || "claude";
-    return {
-      tmuxSession: match,
-      projectPath,
-      startedAt: await tmuxSessionCreatedAtMs(match),
-      agentType,
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function recoverBlankCodexForDelivery(
-  conversationId: string,
-  data: Awaited<ReturnType<typeof fetchExport>>,
-  projectPath: string | null,
-  config: Config,
-): Promise<boolean> {
-  const server = await readyCodexAppServer();
-  const unavailable = () =>
-    !server?.running ||
-    pendingSessionStarts.has(conversationId) ||
-    appServerConversations.has(conversationId) ||
-    persistedAppServerThreads.has(conversationId);
-  if (unavailable()) return false;
-  const params = blankCodexRecoveryParams(
-    data,
-    projectPath,
-    codexApprovalSettings,
-  );
-  if (!params) return false;
-  const builtContext = await buildCodexStableContext(
-    config,
-    projectPath!,
-    {},
-    conversationId,
-  );
-  if (unavailable()) return false;
-  const response = await startCodexThreadThenRecordStableContext(
-    () =>
-      server!.threadStart({
-        ...params,
-        ...(builtContext ? { developerInstructions: builtContext.text } : {}),
-      }),
-    builtContext
-      ? () => {
-          void recordStableContext(config, {
-            conversation_id: conversationId,
-            data: builtContext.data,
-          });
-        }
-      : undefined,
-  );
-  const threadId = response.thread.id;
-  registerAppServerConversation(conversationId, threadId, {
-    cwd: projectPath!,
-    ...params,
-    persist: true,
-  });
-  await pushSessionIdBinding(conversationId, threadId, projectPath!);
-  syncServiceRef?.markSessionActive(conversationId).catch(logConvexFailure);
-  syncServiceRef
-    ?.registerManagedSession(threadId, process.pid, undefined, conversationId)
-    .catch(logConvexFailure);
-  syncServiceRef
-    ?.updateSessionAgentStatus(conversationId, "connected")
-    .catch(logConvexFailure);
-  ensureManagedSessionHeartbeat(threadId);
-  logDelivery(
-    `Recovered blank Codex session via app-server: conv=${conversationId.slice(0, 12)} thread=${threadId.slice(0, 8)}`,
-  );
-  return true;
 }
 
 /** The account a conversation's process launches on when it is started BLANK
@@ -31689,403 +27797,6 @@ async function blankLaunchAccount(
           ?.cc_account ?? undefined);
   }
   return launchAccountPrefix(pin, log);
-}
-
-/**
- * Whether a delivery may start a backend of its own for a conversation. A
- * start_session owns the launch: it carries the conversation's assigned
- * session id, its worktree and the waiting message as the launch prompt. A
- * delivery that starts a second process beside it takes the conversation's
- * session binding, and the real session's transcript then syncs into a new,
- * parentless conversation (a workflow station read its hand as empty,
- * 2026-10-12). So delivery reuses a session the start registered, holds while
- * one is running, and asks the server's queue before concluding there is none:
- * the poll runs a queued start to its end.
- */
-export async function freshDeliveryStartVerdict(
-  conversationId: string,
-  deps: {
-    started: (conversationId: string) => StartedSessionInfo | undefined;
-    startPending: (conversationId: string) => boolean;
-    pollCommands: () => Promise<void>;
-  } = {
-    started: (id) => startedSessionTmux.get(id),
-    startPending: (id) => pendingSessionStarts.has(id),
-    pollCommands: pollDaemonCommands,
-  },
-): Promise<
-  | { kind: "reuse"; entry: StartedSessionInfo }
-  | { kind: "held" }
-  | { kind: "start" }
-> {
-  const settled = () => {
-    const entry = deps.started(conversationId);
-    return entry
-      ? { kind: "reuse" as const, entry }
-      : deps.startPending(conversationId)
-        ? { kind: "held" as const }
-        : null;
-  };
-  const known = settled();
-  if (known) return known;
-  await deps.pollCommands().catch(() => {});
-  return settled() ?? { kind: "start" };
-}
-
-async function startFreshSessionForDelivery(
-  conversationId: string,
-): Promise<StartedSessionInfo | null> {
-  const verdict = await freshDeliveryStartVerdict(conversationId);
-  if (verdict.kind === "reuse") return verdict.entry;
-  if (verdict.kind === "held") {
-    logDelivery(
-      `Not starting a fresh session for conv=${conversationId.slice(0, 12)}: its start_session is still running`,
-    );
-    throw new PendingDeliveryHeldError();
-  }
-
-  // Before spawning ANOTHER blank session, consult tmux for a live one already
-  // tagged with this conversation. Guards against the double-start where the
-  // in-memory cache lost track of a running session (resume fallback, restart
-  // reload) and a redundant session would otherwise be created and the live one
-  // orphaned.
-  const reusable = await findLiveTmuxForConversation(conversationId);
-  if (reusable) {
-    startedSessionTmux.set(conversationId, reusable);
-    logDelivery(
-      `Reusing live tmux ${reusable.tmuxSession} for conv=${conversationId.slice(0, 12)} instead of starting fresh`,
-    );
-    return reusable;
-  }
-
-  const config = readConfig();
-  let projectPath: string | null = null;
-  let declaredAgentType: AgentClientId | null = null;
-  let exportData: Awaited<ReturnType<typeof fetchExport>> | undefined;
-
-  if (config?.convex_url && config?.auth_token) {
-    try {
-      const siteUrl = resolveSiteUrl(config);
-      exportData = await fetchExport(
-        siteUrl,
-        config.auth_token!,
-        conversationId,
-      );
-      declaredAgentType = fromConvexAgentType(
-        exportData.conversation?.agent_type,
-      );
-      // The recorded path may belong to another machine (a takeover after the
-      // owner looked offline): place it the way a resume is placed — by git
-      // remote, then by convention — never by a bare existence check.
-      projectPath = await regenerationCwd(exportData);
-    } catch (err) {
-      // Delivery must never invent a backend when it cannot resolve the durable
-      // conversation identity. Leaving the message pending is recoverable;
-      // silently attaching a Claude runtime to (for example) a Codex
-      // conversation is not.
-      logDelivery(
-        `Refusing fresh delivery fallback for conv=${conversationId.slice(0, 12)} — could not resolve declared agent: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      return null;
-    }
-  }
-
-  if (
-    config &&
-    exportData &&
-    (await recoverBlankCodexForDelivery(
-      conversationId,
-      exportData,
-      projectPath,
-      config,
-    ))
-  )
-    return null;
-
-  if (!hasTmux()) {
-    logDelivery(`Cannot start fresh session: tmux not available`);
-    return null;
-  }
-
-  // This legacy escape hatch predates multiple agent clients and can only
-  // construct Claude sessions. It must not cross the conversation's durable
-  // agent boundary when another runtime is merely late to register.
-  if (declaredAgentType !== "claude") {
-    logDelivery(
-      `Refusing cross-agent delivery fallback for conv=${conversationId.slice(0, 12)} — requested ${declaredAgentType ?? "unknown"}, fallback is claude`,
-    );
-    if (declaredAgentType) throw new BlankStartHoldError(declaredAgentType);
-    return null;
-  }
-
-  const placement = placeFreshDeliverySession({
-    resolvedCwd: projectPath,
-    conversation: exportData?.conversation,
-    isRemote: isRemoteDevice(),
-    home: process.env.HOME || "/tmp",
-  });
-  if (placement.kind === "refuse") {
-    if (placement.reason === "no_local_checkout") {
-      // The conversation names a repo this machine has no checkout of. Leave
-      // the message pending and put the same "clone it first" banner up that a
-      // resume would (owner check first; only a nameable remote earns it).
-      const recorded = exportData?.conversation.project_path ?? undefined;
-      logDelivery(
-        `Refusing fresh session for conv=${conversationId.slice(0, 12)} — no local checkout for ${recorded ?? "<no project path>"} (remote ${exportData?.conversation.git_remote_url ?? "<unknown>"}); leaving the message pending`,
-      );
-      await refuseResumeNoLocalCheckout(
-        exportData?.conversation.session_id || conversationId,
-        conversationId,
-        recorded,
-      );
-    } else {
-      logDelivery(
-        `Refusing fresh session for conv=${conversationId.slice(0, 12)} — remote device with no real project path`,
-      );
-    }
-    return null;
-  }
-  projectPath = placement.cwd;
-
-  const shortId = Math.random().toString(36).slice(2, 8);
-  const tmuxSession = `cc-claude-${shortId}`;
-  // Same permission-flag injection as start_session / auto-resume — a delivery
-  // that spawns a fresh agent must enter bypass, not the project's dontAsk
-  // default (which silently denies every tool until the user manually opens
-  // permissions). This is the path that strands "started without bypass" threads.
-  const blankSessionId = randomUUID();
-  const safeBlankArgs = sanitizeBinaryArgs(
-    buildBlankLaunchArgs("claude", config, blankSessionId),
-  );
-  // Same account rule as every other Claude launch (blankLaunchAccount).
-  const blankAccount = await blankLaunchAccount(conversationId);
-  const blankCmdText = `${blankAccount.prefix}${AGENT_ENV_SCRUB}${launchTokenEnv(launchTokenLedger().issue(tmuxSession, blankSessionId))} ${["claude", ...safeBlankArgs].join(" ")}`;
-
-  // The lookups above took time; a start_session that arrived during them owns the launch.
-  const raced = startedSessionTmux.get(conversationId);
-  if (raced) return raced;
-  if (pendingSessionStarts.has(conversationId))
-    throw new PendingDeliveryHeldError();
-
-  try {
-    await tmuxExec(
-      [
-        "new-session",
-        "-d",
-        ...TMUX_SIZE_ARGS,
-        "-s",
-        tmuxSession,
-        "-c",
-        projectPath,
-      ],
-      { timeout: 5000 },
-    );
-    await setTmuxSessionOption(
-      tmuxSession,
-      "@codecast_conversation_id",
-      conversationId,
-    ).catch(() => {});
-    await setTmuxSessionOption(
-      tmuxSession,
-      "@codecast_agent_type",
-      "claude",
-    ).catch(() => {});
-    await setTmuxSessionOption(
-      tmuxSession,
-      "@codecast_project_path",
-      projectPath,
-    ).catch(() => {});
-    if (blankAccount.account)
-      await setTmuxSessionOption(
-        tmuxSession,
-        "@codecast_cc_account",
-        blankAccount.account,
-      ).catch(() => {});
-    markClaudeSessionLive(tmuxSession, blankAccount.account);
-    await typeIntoPane(tmuxSession, blankCmdText);
-    const entry: StartedSessionInfo = {
-      tmuxSession,
-      projectPath,
-      startedAt: Date.now(),
-      agentType: "claude",
-      sessionId: blankSessionId,
-    };
-    startedSessionTmux.set(conversationId, entry);
-    if (syncServiceRef) {
-      syncServiceRef
-        .registerManagedSession(
-          tmuxSession,
-          process.pid,
-          tmuxSession,
-          conversationId as any,
-        )
-        .catch(logConvexFailure);
-      ensureManagedSessionHeartbeat(tmuxSession);
-    }
-    discoverAndLinkSession(conversationId, tmuxSession, projectPath).catch(
-      (err) => {
-        log(
-          `Session discovery failed for ${conversationId.slice(0, 12)}: ${err}`,
-        );
-      },
-    );
-    logDelivery(
-      `Started fresh session ${tmuxSession} for conv=${conversationId.slice(0, 12)} in ${projectPath}`,
-    );
-    return entry;
-  } catch (err) {
-    logDelivery(
-      `Failed to start fresh session for conv=${conversationId.slice(0, 12)}: ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return null;
-  }
-}
-
-async function materializeSession(
-  conversationId: string,
-  conversationCache: ConversationCache,
-  titleCache: TitleCache,
-  syncService?: SyncService,
-): Promise<string | null> {
-  const existing = materializeInFlight.get(conversationId);
-  if (existing) return existing;
-
-  const lastFail = materializeFailures.get(conversationId);
-  if (lastFail && Date.now() - lastFail < MATERIALIZE_COOLDOWN_MS) {
-    return null;
-  }
-
-  const config = readConfig();
-  if (!config?.convex_url || !config?.auth_token) {
-    logDelivery(`Cannot materialize: missing convex_url or auth_token`);
-    return null;
-  }
-
-  const siteUrl = resolveSiteUrl(config);
-
-  const promise = (async (): Promise<string | null> => {
-    try {
-      logDelivery(
-        `Materializing session for conv=${conversationId.slice(0, 12)}...`,
-      );
-      const exportData = await fetchExport(
-        siteUrl,
-        config.auth_token!,
-        conversationId,
-      );
-      if (!hasResumableMessages(exportData)) {
-        logDelivery(
-          `Materialization skipped for ${conversationId.slice(0, 12)}: no resumable messages (session_id=${exportData.conversation?.session_id?.slice(0, 8) || "none"})`,
-        );
-        return null;
-      }
-      // Only a claude (or unhinted) conversation may be materialized. A store-owned
-      // client (opencode/pi/cursor) has no Claude-JSONL transcript at all, and for
-      // opencode the write path corrupts the shared opencode.db (ct-39174/ct-39178);
-      // codex has its own live backend and would gain a second agent. Delivery falls
-      // back to the started-pane injection / re-resume instead.
-      const matAgentType = fromConvexAgentType(
-        exportData.conversation.agent_type,
-      );
-      const codex = matAgentType === "codex";
-      if (!codex && !mayMaterializeClaudeTranscript(matAgentType)) {
-        logDelivery(
-          `Materialization refused for ${conversationId.slice(0, 12)}: conversation is ${matAgentType}, a materialized session would attach a claude backend to it`,
-        );
-        return null;
-      }
-      // A codex conversation with an app-server thread on this machine (live,
-      // persisted for rehydration, or starting) is answered by that thread; a
-      // rollout resumed beside it would be a second codex in the same thread.
-      if (
-        codex &&
-        (appServerConversations.has(conversationId) ||
-          persistedAppServerThreads.has(conversationId) ||
-          pendingSessionStarts.has(conversationId))
-      ) {
-        logDelivery(
-          `Materialization refused for ${conversationId.slice(0, 12)}: its codex app-server thread owns delivery`,
-        );
-        return null;
-      }
-
-      const projectPath = await regenerationCwd(exportData);
-      if (!projectPath) {
-        logDelivery(
-          `Materialization refused for ${conversationId.slice(0, 12)}: no local checkout for ${exportData.conversation.project_path ?? "<no project path>"}`,
-        );
-        return null;
-      }
-      // Use the conversation's actual session_id so the JSONL matches Convex
-      const convSessionId = exportData.conversation.session_id || undefined;
-      // Codex gets a codex rollout under the same agent (what resume_session
-      // reconstitutes), never a claude transcript. A rollout already on disk
-      // is the real history: bind it rather than write a second one.
-      const tailMessages = codex
-        ? exportData.messages.length
-        : chooseClaudeTailMessagesForTokenBudget(
-            exportData,
-            CLAUDE_AUTO_TRIM_TARGET_TOKENS,
-          );
-      const onDisk =
-        codex && convSessionId ? findSessionFile(convSessionId) : null;
-      let sessionId: string;
-      if (onDisk?.agentType === "codex") {
-        sessionId = convSessionId!;
-      } else {
-        let matFilePath: string;
-        if (codex) {
-          let jsonl: string;
-          ({ jsonl, sessionId } = generateCodexJsonl(exportData, {
-            sessionId: convSessionId,
-            cwd: projectPath,
-          }));
-          ({ filePath: matFilePath } = writeCodexSession(jsonl, sessionId));
-        } else {
-          let jsonl: string;
-          ({ jsonl, sessionId } = generateClaudeCodeJsonl(exportData, {
-            tailMessages,
-            sessionId: convSessionId,
-            cwd: projectPath,
-          }));
-          ({ filePath: matFilePath } = writeClaudeCodeSession(
-            jsonl,
-            sessionId,
-            projectPath,
-          ));
-        }
-        setPosition(matFilePath, fs.statSync(matFilePath).size);
-      }
-
-      conversationCache[sessionId] = conversationId;
-      saveConversationCache(conversationCache);
-      materializedSessions.add(sessionId);
-      if (exportData.conversation.title) {
-        titleCache[sessionId] = exportData.conversation.title;
-        saveTitleCache(titleCache);
-      }
-
-      if (syncService) {
-        void pushSessionIdBinding(conversationId, sessionId);
-      }
-
-      logDelivery(
-        `Materialized session=${sessionId.slice(0, 8)} conv=${conversationId.slice(0, 12)} (${exportData.messages.length} msgs, tail=${tailMessages})`,
-      );
-      return sessionId;
-    } catch (err) {
-      logDelivery(
-        `Materialization FAILED for ${conversationId.slice(0, 12)}: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      materializeFailures.set(conversationId, Date.now());
-      return null;
-    } finally {
-      materializeInFlight.delete(conversationId);
-    }
-  })();
-
-  materializeInFlight.set(conversationId, promise);
-  return promise;
 }
 
 // Map a storage object's Content-Type to a file extension. The extension must
@@ -32156,1168 +27867,6 @@ async function readableImage(file: string, base: string): Promise<string> {
   if (!(await heicToJpeg(file, jpg))) return file;
   fs.rmSync(file, { force: true });
   return jpg;
-}
-
-// A delivery that overruns its 180s budget has, until now, left no trace of
-// WHICH step hung: the log went quiet between "Delivering to session" and the
-// timeout. Each awaited step reports itself when it takes longer than a pane
-// round trip should, so the next hang names its cause.
-const SLOW_DELIVERY_STEP_MS = 5_000;
-const launchPromptCarries = new Map<string, LaunchPromptCarry>();
-// How long a carry stands in for delivery. A boot under load takes minutes;
-// past this the message goes through the composer like any other.
-const LAUNCH_PROMPT_CARRY_MS = 10 * 60_000;
-// One delivery attempt's wait for the prompt to reach the transcript, well
-// inside the delivery budget.
-const LAUNCH_PROMPT_SETTLE_MS = 60_000;
-
-function launchPromptCarried(messageId: string): boolean {
-  const carry = launchPromptCarries.get(messageId);
-  if (!carry) return false;
-  if (Date.now() - carry.startedAt < LAUNCH_PROMPT_CARRY_MS) return true;
-  launchPromptCarries.delete(messageId);
-  return false;
-}
-
-/** The message waiting for a conversation that is about to start, shaped as
- *  the tail of its launch command. Null when nothing is waiting, when the
- *  message needs the composer, or when the lookup fails: the start then goes
- *  ahead bare and delivery pastes as before. */
-async function waitingLaunchPrompt(
-  conversationId: string,
-): Promise<{ messageId: string; fragment: string; text: string } | null> {
-  const config = readConfig();
-  if (!syncServiceRef || !config?.auth_token) return null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const rows = await Promise.race([
-      syncServiceRef
-        .getClient()
-        .query("pendingMessages:getPendingMessagesForDaemon" as any, {
-          api_token: config.auth_token,
-          device_id: deviceId(),
-        }),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("timed out")), 5000);
-      }),
-    ]);
-    const picked = Array.isArray(rows)
-      ? pickLaunchPrompt(rows, conversationId)
-      : null;
-    if (!picked) return null;
-    assertLegacyDeliveryEnvelope(picked.row);
-    return {
-      messageId: picked.row._id,
-      fragment: launchPromptFragment(
-        path.join(CONFIG_DIR, "launch-prompts"),
-        conversationId,
-        picked.text,
-      ),
-      text: picked.text,
-    };
-  } catch (err) {
-    log(
-      `Launch prompt lookup skipped for ${conversationId.slice(0, 12)}: ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return null;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
-/** Record that a launch command carries this message, and mark the row
- *  injected before the command is typed: the agent echoes the prompt within
- *  moments of booting, and the echo's ack needs a row to promote. */
-function carryLaunchPrompt(
-  messageId: string,
-  carry: Omit<LaunchPromptCarry, "startedAt">,
-  payload: string,
-): void {
-  for (const id of launchPromptCarries.keys()) launchPromptCarried(id);
-  launchPromptCarries.set(messageId, { ...carry, startedAt: Date.now() });
-  // The session's first prompt is this delivery: its echo carries the id.
-  deliveryEchoLedger().expect({
-    messageId,
-    conversationId: carry.conversationId,
-    payload,
-  });
-  if (syncServiceRef)
-    markInjectedBestEffort(syncServiceRef, messageId, undefined, {
-      conversationId: carry.conversationId,
-    });
-  logDelivery(
-    `msg=${messageId.slice(0, 8)} rides the launch command of ${carry.tmuxSession} as its prompt argument`,
-  );
-}
-
-/** Delivery's answer for a message a launch command carried: true once the
- *  transcript holds the prompt. A pane that died gives the message back to the
- *  ordinary path; one still booting holds it for the next attempt.
- *
- *  The transcript row is the agent's own echo, so the row is marked delivered
- *  from it here. Left "injected", it waited for that echo to reach the server
- *  through ingest; while ingest kept failing on the session, the healer re-pended
- *  it and the prompt was pasted a second time (jx74wc8, 2026-10-16). The carry is
- *  dropped only after the write lands, so a failed write retries here rather than
- *  falling through to a paste. */
-async function settleLaunchPrompt(
-  messageId: string,
-  syncService: Pick<SyncService, "updateMessageStatus">,
-): Promise<boolean> {
-  const carry = launchPromptCarries.get(messageId);
-  if (!carry) return false;
-  const pane: StartedSessionInfo = {
-    tmuxSession: carry.tmuxSession,
-    projectPath: carry.projectPath,
-    startedAt: carry.startedAt,
-    agentType: "claude",
-    sessionId: carry.sessionId,
-  };
-  const deadline = Date.now() + LAUNCH_PROMPT_SETTLE_MS;
-  for (;;) {
-    const jsonl = await fs.promises
-      .readFile(carry.transcript, "utf-8")
-      .catch(() => "");
-    if (transcriptHasUserPrompt(jsonl)) {
-      await syncService.updateMessageStatus({
-        messageId,
-        status: "delivered",
-        deliveredAt: Date.now(),
-      });
-      launchPromptCarries.delete(messageId);
-      logDelivery(
-        `msg=${messageId.slice(0, 8)} delivered as the launch prompt of ${carry.tmuxSession}`,
-      );
-      return true;
-    }
-    // The probe also answers the trust dialog a first launch in a folder shows.
-    const probe = await probeStartedPane(pane);
-    if (probe.state === "gone" || probe.state === "fatal") {
-      launchPromptCarries.delete(messageId);
-      logDelivery(
-        `msg=${messageId.slice(0, 8)} launch prompt lost: ${carry.tmuxSession} is ${probe.state}`,
-      );
-      return false;
-    }
-    if (Date.now() >= deadline) break;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  throw new Error(
-    `AGENT_STDIN_NOT_READY: ${carry.tmuxSession} has not taken its launch prompt yet`,
-  );
-}
-
-async function deliveryStep<T>(
-  messageId: string,
-  step: string,
-  run: () => Promise<T>,
-): Promise<T> {
-  const started = Date.now();
-  // Report while still pending: a step that never returns (the 180s delivery
-  // budget fires first) would otherwise leave no trace at all.
-  const pending = setInterval(() => {
-    logDelivery(
-      `[SLOW-DELIVERY] msg=${messageId.slice(0, 8)} step=${step} still running after ${Math.round((Date.now() - started) / 1000)}s`,
-    );
-  }, SLOW_DELIVERY_STEP_MS * 6);
-  try {
-    return await run();
-  } finally {
-    clearInterval(pending);
-    const took = Date.now() - started;
-    if (took >= SLOW_DELIVERY_STEP_MS)
-      logDelivery(
-        `[SLOW-DELIVERY] msg=${messageId.slice(0, 8)} step=${step} took ${Math.round(took / 1000)}s`,
-      );
-  }
-}
-
-async function deliverMessage(
-  ...args: Parameters<typeof deliverMessageIntoSession>
-): Promise<boolean> {
-  try {
-    return await deliverMessageIntoSession(...args);
-  } catch (err) {
-    if (!(err instanceof LaunchPromptCarriedError)) throw err;
-    return settleLaunchPrompt(args[4], args[3]);
-  }
-}
-
-class CodexDeliveryInDoubt extends PendingDeliveryHeldError {}
-async function deliverMessageIntoSession(
-  conversationId: string,
-  content: string,
-  conversationCache: ConversationCache,
-  syncService: SyncService,
-  messageId: string,
-  titleCache: TitleCache,
-  agentTypeHint?: AgentClientId,
-): Promise<boolean> {
-  logDelivery(
-    `deliverMessage called: conv=${conversationId.slice(0, 12)} msgId=${messageId.slice(0, 12)} content="${content.slice(0, 80)}"`,
-  );
-  const deliverySteps = stepTimer();
-  const admitPending = createDeliveryAdmission(
-    syncService,
-    messageId,
-    conversationId,
-  );
-  const owner = messagesInFlight.get(messageId)?.owner;
-  // Asked before every injection, so a delivery already under way when the
-  // session launched with this message can never put a second copy in front
-  // of the agent, and an attempt the scanner reclaimed never pastes beside
-  // the one that replaced it.
-  const admit = async (): Promise<void> => {
-    if (launchPromptCarried(messageId)) throw new LaunchPromptCarriedError();
-    if (owner && messagesInFlight.get(messageId)?.owner !== owner)
-      throw new PendingDeliveryHeldError();
-    await admitPending();
-  };
-  await deliveryStep(messageId, "admit_first", admit);
-  deliverySteps.mark("admit_first");
-  touchHostActivity();
-  // A slash command or a poll answer can open an interactive prompt in the
-  // pane it lands in: watch for one, longer after a poll answer.
-  const watchForPrompt = (
-    tmuxTarget: string | undefined,
-    sid: string,
-  ): void => {
-    if (!tmuxTarget || !content.trimStart().startsWith("/")) return;
-    checkForInteractivePrompt(
-      tmuxTarget,
-      sid,
-      conversationId,
-      syncService,
-      2000,
-    ).catch(() => {});
-  };
-
-  if (pendingAgentSwitches.has(conversationId)) {
-    logDelivery(
-      `[AGENT-SWITCH] Deferring msg=${messageId.slice(0, 8)} until conversation ${conversationId.slice(0, 12)} is rebound`,
-    );
-    return false;
-  }
-  // A backend switch is stopping one backend and starting the other: the message waits for the new one.
-  if (backendSwitchHeld(conversationId)) throw new BackendSwitchHoldError();
-  if (isRemoteDevice()) {
-    const runLimitHold = (
-      await import("./cloud/hostReadiness.js")
-    ).runLimitHold(Date.now(), undefined, logDelivery);
-    if (runLimitHold) throw runLimitHold;
-  }
-
-  const childConvId = planHandoffTarget(planHandoffChildren, conversationId);
-  if (childConvId) {
-    logDelivery(
-      `Redirecting message from plan parent ${conversationId.slice(0, 12)} to child ${childConvId.slice(0, 12)}`,
-    );
-    return deliverMessage(
-      childConvId,
-      content,
-      conversationCache,
-      syncService,
-      messageId,
-      titleCache,
-      agentTypeHint,
-    );
-  }
-
-  // Single-owner delivery guard (split-brain prevention). If a DIFFERENT device
-  // owns this conversation — a local peer, or a remote Mac it was moved to —
-  // that owner delivers, online or not; THIS daemon must not resume a local copy
-  // and answer in parallel. Checked unconditionally up front: sessionId is
-  // resolved from the conversation record below, so a known-but-stale local
-  // session id would sail past a `!sessionId`-only guard (the original
-  // split-brain after move-to-remote). A dead owner's session reaches this
-  // daemon only after a person reclaims it with the header chip, which restamps
-  // the owner first. Fail-open on any lookup error so a transient query failure
-  // never blocks sends.
-  try {
-    const ownerInfo = await deliveryStep(messageId, "owner_info", () =>
-      syncService.getConversationOwnerInfo(conversationId),
-    );
-    deliverySteps.mark("owner_info");
-    if (ownedByAnotherDevice(ownerInfo)) {
-      logDelivery(
-        `[OWNER] skipping delivery for ${conversationId.slice(0, 12)} — owned by device ${ownerInfo?.ownerDeviceId.slice(0, 8)}${ownerInfo?.ownerIsRemote ? " (remote)" : ""} (not ${deviceId().slice(0, 8)})`,
-      );
-      return false;
-    }
-    // A remote daemon serves ONLY conversations explicitly moved to it. An
-    // unowned conversation is the local fleet's to pick up when it wakes;
-    // adopting it here spawns a
-    // $HOME session on the cloud box (how blank iOS sessions landed on m1).
-    // ownerInfo is null on lookup failure too, so a remote fails CLOSED.
-    if (isRemoteDevice() && ownerInfo?.ownerDeviceId !== deviceId()) {
-      logDelivery(
-        `[OWNER] remote daemon skipping delivery for ${conversationId.slice(0, 12)} — owner=${ownerInfo?.ownerDeviceId?.slice(0, 8) ?? "unowned"} (this device ${deviceId().slice(0, 8)})`,
-      );
-      return false;
-    }
-  } catch {
-    // Fail-open for a local primary daemon (a transient query failure must not
-    // block sends); a remote must not act on a conversation it can't verify.
-    if (isRemoteDevice()) {
-      logDelivery(
-        `[OWNER] remote daemon skipping delivery for ${conversationId.slice(0, 12)} — ownership lookup failed (fail-closed)`,
-      );
-      return false;
-    }
-  }
-
-  const tryAppServerDelivery = async (): Promise<boolean> => {
-    if (agentTypeHint && !conversationUsesCodexAppServer(agentTypeHint)) {
-      const staleThreadId = appServerConversations.get(conversationId);
-      if (staleThreadId || persistedAppServerThreads.has(conversationId)) {
-        logDelivery(
-          `[AGENT-SWITCH] skipping app-server for conv=${conversationId.slice(0, 12)} — conversation is ${agentTypeHint}, not Codex`,
-        );
-        if (staleThreadId) {
-          removeAppServerThreadRegistration(
-            appServerThreads,
-            appServerConversations,
-            conversationId,
-            staleThreadId,
-          );
-        }
-        forgetPersistedAppServerConversation(conversationId);
-      }
-      return false;
-    }
-    const readyServer = await readyCodexAppServer(conversationId);
-    if (!readyServer) return false;
-    const appServerThreadId = appServerConversations.get(conversationId);
-    let state: "admitting" | "starting" | "accepted" = "admitting";
-    if (appServerThreadId) {
-      try {
-        await deliveryStep(messageId, "admit_app_server", admit);
-        state = "starting";
-        await readyServer.turnStart({
-          threadId: appServerThreadId,
-          input: [{ type: "text", text: content }],
-        });
-        state = "accepted";
-        const userTurn = buildCodexUserTurnMessage(
-          content,
-          messageId,
-          Date.now(),
-        );
-        deliveryEchoLedger().expect({
-          messageId,
-          conversationId,
-          payload: content,
-          exactUuid: userTurn.uuid,
-        });
-        markTurnStarted(appServerThreadId, Date.now());
-        if (retryQueueRef) {
-          await syncLiveMessages(
-            [userTurn],
-            conversationId,
-            syncService,
-            retryQueueRef,
-          );
-        }
-        await syncService.updateMessageStatus({
-          messageId,
-          status: "delivered",
-          deliveredAt: Date.now(),
-        });
-        logDelivery(
-          `[codex-app-server] delivered via app-server to thread ${appServerThreadId.slice(0, 8)}`,
-        );
-        return true;
-      } catch (err) {
-        if (state === "admitting") throw err;
-        if (state === "accepted" || !isAuthoritativeRefusal(err)) {
-          await markInjectedBestEffort(syncService, messageId, undefined, {
-            conversationId,
-            pasteVerified: true,
-          });
-          logDelivery(`[codex-app-server] delivery in doubt: ${String(err)}`);
-          throw new CodexDeliveryInDoubt();
-        }
-        if (
-          isCodexSafetyError(err as Parameters<typeof isCodexSafetyError>[0])
-        ) {
-          const errorMessage = codexTurnErrorMessage(
-            messageId,
-            err as Parameters<typeof codexTurnErrorMessage>[1],
-            Date.now(),
-          );
-          await syncService.setSessionError(
-            conversationId,
-            errorMessage.content,
-            { force: true },
-          );
-          throw new PendingDeliveryHeldError();
-        }
-        if (isMissingAppServerThreadError(err)) {
-          removeAppServerThreadRegistration(
-            appServerThreads,
-            appServerConversations,
-            conversationId,
-            appServerThreadId,
-          );
-          forgetPersistedAppServerConversation(conversationId);
-        }
-        logDelivery(`[codex-app-server] refused, trying tmux: ${err}`);
-      }
-    }
-    return false;
-  };
-
-  // A Claude conversation on the SDK backend: the message goes to its host,
-  // which resumes the saved session in a new host when the old one is gone. A
-  // failure throws, so the message is retried there, never pasted into a pane.
-  const trySdkDelivery = async (): Promise<boolean> => {
-    if (!claudeSdkBackend?.owns(conversationId)) return false;
-    // Bringing a dead host back is a resume and passes the resume gate inside the backend
-    // (a killed or completed conversation stays down). Refused, the message waits and retries, as on tmux.
-    deliverySteps.mark("to_sdk");
-    await deliveryStep(messageId, "admit_sdk", admit);
-    deliverySteps.mark("admit_sdk");
-    // Marked before the send for the reason the started-pane path marks first:
-    // Claude echoes the message to its JSONL at once, and the echo promotes the row.
-    markInjectedBestEffort(syncService, messageId, undefined, {
-      conversationId,
-    });
-    // Claude writes the user line under the uuid it is sent with, so the echo
-    // settles this send by id (deliveryEchoLedger), never by its words. Grok
-    // records no client id, so its echo pairs by the words, as from its pane.
-    const uuid = deliveryRecordUuid(messageId, "codecast-sdk");
-    const grok = claudeSdkBackend.specFor(conversationId)?.agent === "grok";
-    deliveryEchoLedger().expect({
-      messageId,
-      conversationId,
-      payload: content,
-      ...(grok ? {} : { exactUuid: uuid }),
-    });
-    const outcome = await claudeSdkBackend.deliver(
-      conversationId,
-      messageId,
-      content,
-      uuid,
-    );
-    deliverySteps.mark("host_send");
-    // A menu answer reaches Claude as a tool result, never as a user line to echo: it is delivered now (as the tmux path marks it).
-    if (outcome !== "sent")
-      await syncService.updateMessageStatus({
-        messageId,
-        status: "delivered",
-        deliveredAt: Date.now(),
-      });
-    // A host resumed by this delivery is live again.
-    const sdkSession = claudeSdkBackend.sessionFor(conversationId);
-    if (sdkSession) ensureManagedSessionHeartbeat(sdkSession);
-    syncService
-      .updateSessionAgentStatus(conversationId, "connected")
-      .catch(logConvexFailure);
-    logDelivery(
-      `[${grok ? "grok-direct" : "claude-sdk"}] delivered msg=${messageId.slice(0, 8)} to conv=${conversationId.slice(0, 12)} [DELIVERY-TIMING] ${deliverySteps.summary()}`,
-    );
-    return true;
-  };
-
-  // Backends that are not a pane: a Claude SDK host, a codex app-server thread, a cloud agent.
-  const tryBackendDelivery = async (): Promise<boolean> => {
-    if (await trySdkDelivery()) return true;
-    // A cloud agent first: a Codex Cloud task is a codex conversation, and
-    // must not start the local app-server on its way. A setup problem throws
-    // after its card is posted (the turn-stopped card; a credential one
-    // carries the connect control), and the message is held.
-    // Recorded before the send: the poll can bring the echo back before deliver returns.
-    deliveryEchoLedger().expect({
-      messageId,
-      conversationId,
-      payload: content,
-    });
-    let delivered: Awaited<ReturnType<typeof cloudAgents.deliver>>;
-    try {
-      delivered = await cloudAgents.deliver(conversationId, content);
-    } catch (err) {
-      deliveryEchoLedger().withdraw(conversationId, messageId);
-      throw err;
-    }
-    if (!delivered) {
-      deliveryEchoLedger().withdraw(conversationId, messageId);
-      return tryAppServerDelivery();
-    }
-    await syncService.updateMessageStatus({
-      messageId,
-      status: "delivered",
-      deliveredAt: Date.now(),
-    });
-    logDelivery(
-      `${cloudAgentLogTag(delivered.adapter)} delivered msg=${messageId.slice(0, 8)} to the cloud agent of conv=${conversationId.slice(0, 12)}`,
-    );
-    return true;
-  };
-
-  if (await deliveryStep(messageId, "app_server", tryBackendDelivery))
-    return true;
-
-  const reverseCache = buildReverseConversationCache(conversationCache);
-  let sessionId = reverseCache[conversationId];
-  if (sessionId && swapHeld(sessionId)) {
-    logDelivery(
-      `Holding msg=${messageId.slice(0, 8)}: a herdr take is swapping the agent of session=${sessionId.slice(0, 12)}`,
-    );
-    throw new SwapHeldError("a herdr take is moving the agent");
-  }
-
-  // A Claude Code cloud session has no local process to type into: the turn
-  // goes to the session's events API, and it syncs back through the cloud
-  // poll under the uuid it was sent with, which settles this pending row by id.
-  const cloud = sessionId
-    ? claudeCloudRef?.cloudSessionFor(sessionId)
-    : undefined;
-  if (cloud && claudeCloudRef) {
-    await deliveryStep(messageId, "admit_claude_cloud", admit);
-    try {
-      // The event goes in under a uuid derived from this delivery, and the
-      // cloud poll mirrors it back under that uuid: the echo names its delivery.
-      deliveryEchoLedger().expect({
-        messageId,
-        conversationId,
-        payload: content,
-        exactUuid: cloudEventUuid(messageId),
-      });
-      await deliveryStep(messageId, "claude_cloud", () =>
-        claudeCloudRef!.sendUserMessage(
-          cloud.cloudId,
-          content,
-          cloudEventUuid(messageId),
-        ),
-      );
-    } catch (err) {
-      logDelivery(
-        `[claude-cloud] send to ${cloud.cloudId} failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      return false;
-    }
-    await syncService.updateMessageStatus({
-      messageId,
-      status: "delivered",
-      deliveredAt: Date.now(),
-    });
-    logDelivery(
-      `[claude-cloud] delivered msg=${messageId.slice(0, 8)} to ${cloud.cloudId}`,
-    );
-    return true;
-  }
-
-  // This message reached delivery past the hold (a card answer, or the hold
-  // lapsed): whatever it does to the prompt, the next scan looks again.
-  releasePromptHold(conversationId);
-  if (!isMachineDeliveredMessage(content)) {
-    pendingInteractivePrompts.delete(sessionId || conversationId);
-    lastEmittedSyntheticPrompt.delete(sessionId || conversationId);
-  }
-
-  // Try delivering via a recently started tmux session (from start_session command)
-  const tryStartedTmux = async (
-    entry: StartedSessionInfo,
-  ): Promise<boolean> => {
-    try {
-      await tmuxExec(["has-session", "-t", entry.tmuxSession]);
-      let ready = false;
-      const startTime = Date.now();
-      for (let i = 0; i < 60; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 250));
-        // A card answer (a poll) answers the dialog; every other message is a paste the dialog would refuse.
-        const probe = await deliveryStep(messageId, "probe_started_pane", () =>
-          probeStartedPane(entry, assertPromptAbsent),
-        );
-        if (probe.state === "gone")
-          throw new Error(`tmux session ${entry.tmuxSession} is gone`);
-        if (probe.state === "fatal") {
-          log(
-            `Started session ${entry.tmuxSession} hit fatal error, falling through. Pane: ${probe.pane.slice(0, 200)}`,
-          );
-          deleteStartedSession(conversationId);
-          return false;
-        }
-        if (probe.state === "ready") {
-          log(
-            `Started session ${entry.tmuxSession} ready (prompt visible) after ${Date.now() - startTime}ms`,
-          );
-          ready = true;
-          break;
-        }
-      }
-      if (!ready) {
-        log(
-          `Started session ${entry.tmuxSession} startup timed out after ${Date.now() - startTime}ms, proceeding anyway`,
-        );
-      }
-      // Brief settle after the prompt paints. This is NOT the readiness
-      // guarantee — injectViaTmux gates Enter on the pasted payload actually
-      // rendering in the composer (awaitTmuxComposerPayload, ct-40212), so a
-      // slow input handler stalls the gate, not the submit. The 500ms just
-      // lets the freshly painted frame stop redrawing, and a client with no
-      // readiness entry of its own keeps exactly that.
-      const readiness = localAgentClient(entry.agentType).paneReadiness;
-      await new Promise((resolve) =>
-        setTimeout(resolve, readiness?.settleMs ?? 500),
-      );
-      const startedTmuxTarget = entry.tmuxSession + ":0.0";
-      // Mark "injected" best-effort (non-blocking) BEFORE the paste. The mark is fire-and-forget
-      // with an 8s timeout (markInjectedBestEffort), so it can never wedge delivery the way the
-      // old un-timed `await updateMessageStatus` did. Marking before the inject closes the
-      // doubled-message race: the inject makes Claude echo the message to JSONL within ms, and
-      // addMessages' echo ack only promotes an EXISTING "injected"/"pending" row to
-      // "delivered". If we marked after and the ack won the race it would find no row and the
-      // daemon's later mark would strand the row "injected", which the 120s retry cron re-pends
-      // → duplicate reply. Marking first guarantees the ack always has a row to promote.
-      await deliveryStep(messageId, "admit_started", admit);
-      markInjectedBestEffort(syncService, messageId, undefined, {
-        conversationId,
-      });
-      await deliveryStep(messageId, "inject_started", () =>
-        injectViaTmux(startedTmuxTarget, content, entry.agentType, {
-          delivery: { messageId, conversationId },
-        }),
-      );
-      syncService
-        .updateSessionAgentStatus(conversationId, "connected")
-        .catch(logConvexFailure);
-      log(
-        `Injected message to started session tmux ${entry.tmuxSession} for conversation ${conversationId.slice(0, 12)}`,
-      );
-      watchForPrompt(startedTmuxTarget, conversationId);
-      return true;
-    } catch (err) {
-      if (err instanceof PendingDeliveryHeldError) throw err;
-      const msg = err instanceof Error ? err.message : String(err);
-      // A deaf-but-painted composer (payload never rendered) or a paste that
-      // provably never reached the agent are conditions of THIS healthy,
-      // still-booting pane. Falling through would start a SECOND instance
-      // beside it (the incident's duplicated-backend shape) — rethrow so the
-      // delivery layer retries into the same pane after backoff instead.
-      if (isDeliveryVerdict(err)) throw err;
-      log(
-        `Started session tmux ${entry.tmuxSession} not reachable, falling through: ${msg}`,
-      );
-      // Only clear if session is old (>60s). Fresh sessions may just need more startup time.
-      if (Date.now() - entry.startedAt > 60_000) {
-        deleteStartedSession(conversationId);
-      }
-      return false;
-    }
-  };
-
-  // A blank agent for this conversation, with the message typed into it: the
-  // fallback for a conversation that has no session to reach or resume.
-  const deliverViaFreshStart = async (): Promise<boolean> => {
-    const freshEntry = await deliveryStep(messageId, "start_fresh", () =>
-      startFreshSessionForDelivery(conversationId),
-    );
-    if (
-      await deliveryStep(messageId, "app_server_recovered", tryBackendDelivery)
-    )
-      return true;
-    return !!freshEntry && (await tryStartedTmux(freshEntry));
-  };
-
-  if (!sessionId) {
-    const cacheKeys = Object.keys(conversationCache);
-    const reverseKeys = Object.keys(reverseCache);
-    logDelivery(
-      `No session in cache for conv=${conversationId.slice(0, 12)}, cache has ${cacheKeys.length} sessions/${reverseKeys.length} convs, startedTmux has ${startedSessionTmux.size} entries`,
-    );
-    const started = startedSessionTmux.get(conversationId);
-    if (started && (await tryStartedTmux(started))) return true;
-
-    const freshCache = readConversationCache();
-    const freshReverse = buildReverseConversationCache(freshCache);
-    sessionId = freshReverse[conversationId];
-
-    // (Cross-device ownership is enforced unconditionally at the top of
-    // deliverMessage — by here we've already established this daemon may serve.)
-
-    if (sessionId) {
-      conversationCache[sessionId] = conversationId;
-      log(
-        `Found session ${sessionId.slice(0, 8)} for conversation ${conversationId.slice(0, 12)} via disk cache refresh`,
-      );
-    } else if (!started) {
-      logDelivery(
-        `Waiting for start_session to register a session for conv=${conversationId.slice(0, 12)}`,
-      );
-      // A start this daemon is running (a worktree to create, a slow boot) is
-      // waited out however long it takes: it ends by registering the session
-      // or by failing, and either one ends this wait.
-      for (let i = 0; i < 24 || pendingSessionStarts.has(conversationId); i++) {
-        await new Promise((r) => setTimeout(r, 500));
-        // Codex app-server startup registers asynchronously and has no tmux or
-        // transcript-cache entry. Recheck its binding during the same readiness
-        // wait so a pending first message cannot race ahead and create Claude.
-        if (
-          await deliveryStep(messageId, "app_server_retry", tryBackendDelivery)
-        )
-          return true;
-        const justStarted = startedSessionTmux.get(conversationId);
-        if (justStarted) {
-          log(
-            `Found startedSessionTmux for ${conversationId.slice(0, 12)} after ${(i + 1) * 500}ms wait`,
-          );
-          if (await tryStartedTmux(justStarted)) return true;
-          break;
-        }
-        // Also check disk cache - session may have linked via watcher
-        const recheckCache = readConversationCache();
-        const recheckReverse = buildReverseConversationCache(recheckCache);
-        if (recheckReverse[conversationId]) {
-          sessionId = recheckReverse[conversationId];
-          conversationCache[sessionId!] = conversationId;
-          log(
-            `Found session ${sessionId!.slice(0, 8)} for ${conversationId.slice(0, 12)} via disk cache on wait iteration ${i + 1}`,
-          );
-          break;
-        }
-      }
-      if (!sessionId) {
-        log(
-          `No session_id in local cache for conversation ${conversationId}, attempting to materialize from server...`,
-        );
-        sessionId = (await deliveryStep(messageId, "materialize", () =>
-          materializeSession(
-            conversationId,
-            conversationCache,
-            titleCache,
-            syncService,
-          ),
-        ))!;
-        if (!sessionId) {
-          logDelivery(
-            `Materialization failed for conv=${conversationId.slice(0, 12)}, starting fresh session`,
-          );
-          if (await deliverViaFreshStart()) return true;
-          log(
-            `Cannot deliver: no local session, materialization failed, and fresh start failed for ${conversationId}`,
-          );
-          return false;
-        }
-        syncService
-          .updateSessionAgentStatus(conversationId, "resuming")
-          .catch(logConvexFailure);
-      }
-    } else {
-      log(
-        `No session_id in local cache for conversation ${conversationId}, attempting to materialize from server...`,
-      );
-      sessionId = (await deliveryStep(messageId, "materialize", () =>
-        materializeSession(
-          conversationId,
-          conversationCache,
-          titleCache,
-          syncService,
-        ),
-      ))!;
-      if (!sessionId) {
-        logDelivery(
-          `Materialization failed for conv=${conversationId.slice(0, 12)}, starting fresh session`,
-        );
-        if (await deliverViaFreshStart()) return true;
-        logDelivery(
-          `Cannot deliver: no local session, materialization failed, and fresh start failed for conv=${conversationId.slice(0, 12)}`,
-        );
-        return false;
-      }
-      syncService
-        .updateSessionAgentStatus(conversationId, "resuming")
-        .catch(logConvexFailure);
-    }
-  }
-
-  // Determine session type for process discovery and auto-resume
-  const isCursorSession = sessionId.startsWith("cursor-");
-  const isGeminiSession = sessionId.startsWith("session-");
-
-  // Cursor is an IDE, not a terminal process - can't inject
-  if (isCursorSession) {
-    logDelivery(
-      `Session ${sessionId.slice(0, 20)} is Cursor IDE, cannot inject - skipping`,
-    );
-    return false;
-  }
-
-  // Detect codex sessions by checking if the JSONL exists in codex paths
-  let detectedType: AgentClientId = isGeminiSession ? "gemini" : "claude";
-  if (!isGeminiSession) {
-    const sessionFile = await awaitRecentSessionFile(sessionId);
-    if (sessionFile) detectedType = sessionFile.agentType;
-  }
-  if (agentTypeHint) detectedType = agentTypeHint;
-
-  logDelivery(
-    `Delivering to session=${sessionId.slice(0, 12)} conv=${conversationId.slice(0, 12)} type=${detectedType}`,
-  );
-  // The agent has to redraw the paste for the Enter gate to see it: out of background priority first.
-  await holdForDelivery(sessionId);
-
-  // Find an already-live session (cached tmux / started session / live process pane) via the
-  // shared resolver, so this path and autoResumeSession agree on "is it live and where".
-  const live = await deliveryStep(messageId, "resolve_live_target", () =>
-    resolveLiveTmuxTarget(conversationId, sessionId, detectedType),
-  );
-  let agentDetectedDead = false;
-  if (live.tmuxTarget) {
-    // Bare names (cache/started) target the session's active pane via ":0.0"; a
-    // process-discovered pane ("cc-x:win.pane") is already fully qualified.
-    const injectTarget = live.tmuxTarget.includes(":")
-      ? live.tmuxTarget
-      : live.tmuxTarget + ":0.0";
-    const tmuxSessionName = injectTarget.split(":")[0];
-    try {
-      // Mark "injected" best-effort (non-blocking) BEFORE the paste. markInjectedBestEffort is
-      // fire-and-forget with an 8s timeout, so it can't wedge the paste the way the old un-timed
-      // `await updateMessageStatus` did. Marking first closes the doubled-message race: the paste
-      // makes Claude echo the message to JSONL within ms; addMessages' echo ack only
-      // promotes an EXISTING row to "delivered". If we marked after and the ack ran first it would
-      // find no row, the daemon's later mark would strand the row "injected", and the 120s retry
-      // cron would re-pend it → duplicate reply. Marking first guarantees the ack has a row.
-      await deliveryStep(messageId, "admit_live", admit);
-      markInjectedBestEffort(syncService, messageId, undefined, {
-        conversationId,
-      });
-      await deliveryStep(messageId, "inject_live", () =>
-        injectViaTmux(injectTarget, content, detectedType, {
-          delivery: { messageId, conversationId },
-        }),
-      );
-      if (live.source === "cache")
-        syncService.setSessionError(conversationId).catch(logConvexFailure);
-      clearUnresolvablePane(sessionId);
-      logDelivery(`Injected via tmux ${injectTarget} (source=${live.source})`);
-      watchForPrompt(injectTarget, sessionId);
-      return true;
-    } catch (err) {
-      if (err instanceof PendingDeliveryHeldError) throw err;
-      if (err instanceof InputBlockedError && err.screen)
-        surfaceHeldDialog(
-          injectTarget,
-          sessionId,
-          conversationId,
-          syncService,
-          err.screen,
-        );
-      const msg = err instanceof Error ? err.message : String(err);
-      // Same reasoning as tryStartedTmux: these two mean a live pane exists
-      // but hasn't consumed our payload yet. Fall-through would auto-resume a
-      // parallel instance beside it — rethrow and let the retry re-enter this
-      // same pane after backoff.
-      if (isDeliveryVerdict(err)) throw err;
-      logDelivery(`tmux injection failed for ${injectTarget}: ${msg}`);
-      if (noteUnresolvablePane(sessionId, msg)) {
-        if (
-          hasOpenBackgroundWork(sessionId) ||
-          subagentActiveAgoMs(sessionId) !== Infinity
-        ) {
-          // An unreadable pane is not a dead agent. Background work or a subagent
-          // running inside it dies with the tree, so the message waits instead.
-          logDelivery(
-            `[REBUILD] ${resumeShortId(sessionId)}: ${tmuxSessionName} unresolvable ${PANE_REBUILD_THRESHOLD}x but holds open background work — not rebuilding`,
-          );
-          clearUnresolvablePane(sessionId);
-        } else {
-          // Deferring again would just reproduce this verdict. Tear the pane down
-          // and let the resume below build a fresh one.
-          logDelivery(
-            `[REBUILD] ${resumeShortId(sessionId)}: ${tmuxSessionName} unresolvable ${PANE_REBUILD_THRESHOLD}x running — rebuilding the pane`,
-          );
-          await killTmuxSessionAndTree(tmuxSessionName);
-          resumeSessionCache.delete(sessionId);
-          sessionProcessCache.delete(sessionId);
-          clearUnresolvablePane(sessionId);
-          agentDetectedDead = true;
-        }
-      }
-    }
-  }
-
-  // Live agent process not inside tmux (or the tmux inject failed without a confirmed-dead
-  // agent): try direct terminal injection (AppleScript for iTerm2/Terminal.app/Ghostty,
-  // CLI for Kitty/WezTerm). Skipped when the agent was just detected dead — that goes to auto-resume.
-  if (live.proc && !agentDetectedDead) {
-    const termLabel = getTerminalLabel(live.proc.termProgram);
-    if (!live.proc.tty) {
-      // No terminal to address. The injectors below can only fail inside their
-      // capture, and for a machine message that failure reads as a held terminal
-      // (InputBlockedError), not an unreachable process — which is how
-      // every wake to one session retried into an empty osascript for hours on
-      // 2026-09-07. Fall through to the resume paths instead.
-      logDelivery(
-        `Live process pid=${live.proc.pid} has no tty — no terminal to inject into`,
-      );
-    } else if (terminalLacksInjector(live.proc.termProgram)) {
-      // Nothing can type into this window, and the agent is the person's own
-      // process: hold with a reason they can see (terminalHold.ts).
-      throw new TerminalHoldError(termLabel);
-    } else {
-      logDelivery(`Trying ${termLabel} injection for tty=${live.proc.tty}`);
-      let handedOver = false;
-      try {
-        // Mark "injected" best-effort (non-blocking) BEFORE the terminal paste — same ack-race
-        // reasoning and same wedge-safety (fire-and-forget 8s timeout) as the tmux paths above.
-        await deliveryStep(messageId, "admit_proc", admit);
-        markInjectedBestEffort(syncService, messageId, undefined, {
-          conversationId,
-        });
-        // Recorded before the keystrokes: the agent can echo it before they return.
-        deliveryEchoLedger().expect({
-          messageId,
-          conversationId,
-          payload: content,
-        });
-        handedOver = true;
-        await injectViaTerminal(live.proc.tty, content, live.proc.termProgram, {
-          agentType: detectedType,
-          pid: live.proc.pid,
-        });
-        logDelivery(`Injected via ${termLabel} tty=${live.proc.tty}`);
-        return true;
-      } catch (err) {
-        if (handedOver)
-          deliveryEchoLedger().withdraw(conversationId, messageId);
-        if (
-          err instanceof PendingDeliveryHeldError ||
-          err instanceof TerminalHoldError
-        )
-          throw err;
-        if (isDeliveryVerdict(err)) throw err;
-        logDelivery(
-          `${termLabel} injection failed for ${live.proc.tty}: ${err instanceof Error ? err.message : String(err)}`,
-        );
-        // The agent is alive, so a resume here would run a second copy beside it
-        // and fork the transcript (issue 57: a session resumed by hand in a herdr
-        // pane got a tmux twin on the next send). Hold the message while the
-        // failures are fresh; once they have lasted, stop this copy so the resume
-        // below replaces it rather than doubling it.
-        if (detectedType !== "codex") {
-          if (!noteUnreachableAgent(sessionId)) {
-            logDelivery(
-              `Live process pid=${live.proc.pid} unreachable; holding the message rather than resuming beside it`,
-            );
-            return false;
-          }
-          if (
-            hasOpenBackgroundWork(sessionId) ||
-            subagentActiveAgoMs(sessionId) !== Infinity
-          ) {
-            logDelivery(
-              `[REBUILD] ${resumeShortId(sessionId)}: pid=${live.proc.pid} unreachable ${PANE_REBUILD_THRESHOLD}x but holds open background work — not replacing`,
-            );
-            clearUnresolvablePane(sessionId);
-            return false;
-          }
-          if (
-            !planSessionTeardown(
-              await acquireSessionProcessOwnership(sessionId),
-            ).reapPidTree
-          ) {
-            logDelivery(
-              `[REBUILD] ${resumeShortId(sessionId)}: pid=${live.proc.pid} unreachable ${PANE_REBUILD_THRESHOLD}x but its ownership is unproven — not replacing`,
-            );
-            return false;
-          }
-          logDelivery(
-            `[REBUILD] ${resumeShortId(sessionId)}: pid=${live.proc.pid} on ${termLabel} unreachable ${PANE_REBUILD_THRESHOLD}x — stopping it so the resume replaces it`,
-          );
-          await reapPidTree(live.proc.pid);
-          sessionProcessCache.delete(sessionId);
-          clearUnresolvablePane(sessionId);
-          agentDetectedDead = true;
-        }
-      }
-    }
-    if (detectedType === "codex") {
-      // A live Codex TUI holds the rollout's writer lock, so `codex resume` of
-      // the same thread fails ("already has an active writer"): a tmux resume
-      // beside it can only die into a bare shell, and the auto-resume-failed →
-      // repair chain below would then regenerate the rollout over the live
-      // one. The tty lookup that failed here is transient (a slow ps snapshot
-      // drops the column); leave the message pending for the next scan.
-      logDelivery(
-        `Live Codex process pid=${live.proc.pid} could not be reached; not auto-resuming beside it (message stays pending)`,
-      );
-      return false;
-    }
-    logDelivery(
-      agentDetectedDead
-        ? `Stopped unreachable process pid=${live.proc.pid}, resuming in its place`
-        : `All injection methods failed for live process pid=${live.proc.pid}, falling back to auto-resume`,
-    );
-  } else if (!live.tmuxTarget && !live.proc) {
-    logDelivery(
-      `No running process found for session=${sessionId.slice(0, 12)} type=${detectedType}`,
-    );
-  }
-
-  // A Workflow-tool agent has no process to reach once its host's turn is
-  // over, and a standalone resume of it only spawns a copy that runs the brief
-  // again for nobody. Cancel the message rather than retry: no injection path
-  // can ever succeed for it.
-  const workflowAgentPath = await workflowAgentTranscriptPathFor(sessionId);
-  if (workflowAgentPath) {
-    logDelivery(
-      `Refusing to resume workflow agent ${sessionId.slice(0, 8)} for msg=${messageId.slice(0, 8)}: ${workflowAgentPath}`,
-    );
-    throw new UndeliverableMessageError(
-      `workflow agent transcript ${workflowAgentPath}`,
-    );
-  }
-
-  // Circuit breaker: skip auto-resume if this session has failed too many times recently.
-  // A leftover id from the previous agent after a switch is not this agent's
-  // failure history — reconstituting as the new agent must still run.
-  if (
-    isSessionCircuitOpen(sessionId) &&
-    !sessionFileStaleForAgent(
-      findSessionFile(sessionId)?.agentType,
-      agentTypeHint,
-    )
-  ) {
-    logDelivery(
-      `Circuit breaker OPEN for session=${sessionId.slice(0, 8)}, skipping auto-resume (cooldown ${SESSION_CIRCUIT_BREAKER_COOLDOWN_MS / 1000}s)`,
-    );
-    return false;
-  }
-
-  // A session last run by hand in the person's own terminal (herdr, Ghostty)
-  // that died with a reboot is brought back by that terminal. Resuming it here
-  // first gives it a tmux twin on the same transcript once the host
-  // reattaches, so for a short grace after boot the message stays pending
-  // (handHostGrace.ts).
-  const hostWait =
-    detectedType === "codex"
-      ? { wait: false as const }
-      : waitForHandHost({
-          claim:
-            deadClaims.get(sessionId) ?? registryRegistrationFor(sessionId),
-          bootAtMs: MACHINE_BOOTED_AT,
-          nowMs: Date.now(),
-        });
-  if (hostWait.wait) {
-    logDelivery(
-      `[HAND-HOST] ${sessionId.slice(0, 8)} last ran in ${hostWait.term}; msg=${messageId.slice(0, 8)} waits up to ${Math.ceil(hostWait.remainingMs / 1000)}s more for it to come back before a tmux resume`,
-    );
-    return false;
-  }
-
-  // Last resort: auto-resume in a new tmux session
-  const tmuxAvailable = hasTmux();
-  logDelivery(
-    `Attempting auto-resume: session=${sessionId.slice(0, 8)} tmux=${tmuxAvailable}`,
-  );
-  if (!tmuxAvailable) {
-    logDelivery(
-      `CANNOT auto-resume: tmux is not installed. Install with: brew install tmux`,
-    );
-  }
-  // Mark "injected" best-effort (non-blocking) before the resume. autoResumeSession spins up
-  // tmux + Claude and injects the content; the echo ack in addMessages flips the row
-  // to "delivered" when Claude echoes the message to JSONL, so this status write is not
-  // load-bearing. Keeping it non-blocking ensures a slow/stalled Convex mark can't wedge the
-  // resume+inject — the same failure mode fixed on the live-tmux path above.
-  await admit();
-  markInjectedBestEffort(syncService, messageId, undefined, { conversationId });
-  const outcome = await resumeOrRepair(
-    sessionId,
-    () =>
-      autoResumeSession(
-        sessionId,
-        content,
-        titleCache,
-        undefined,
-        conversationId,
-        agentTypeHint ?? detectedType,
-        { delivery: { messageId, conversationId } },
-      ),
-    () => {
-      logDelivery(
-        `Auto-resume failed for ${sessionId.slice(0, 8)}, attempting repair...`,
-      );
-      return repairAndResumeSession(
-        sessionId,
-        content,
-        titleCache,
-        undefined,
-        conversationId,
-        agentTypeHint ?? detectedType,
-        { delivery: { messageId, conversationId } },
-      );
-    },
-  );
-  // A resume that delivered: the session is healthy again, and its new pane
-  // gets the same prompt watch and health check a live delivery gets.
-  const resumedDelivery = (via: string, sid: string): true => {
-    resetSessionDeliveryFailures(sid);
-    materializedSessions.delete(sid);
-    logDelivery(`Injected via ${via} for session=${sid.slice(0, 8)}`);
-    const resumeTmux = resumeSessionCache.get(sid);
-    watchForPrompt(resumeTmux && `${resumeTmux}:0.0`, sid);
-    postDeliveryHealthCheck(
-      sid,
-      conversationId,
-      content,
-      messageId,
-      syncService,
-      titleCache,
-      conversationCache,
-    ).catch((err) => {
-      log(
-        `Health check error: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    });
-    return true;
-  };
-  if (outcome === "resumed") return resumedDelivery("auto-resume", sessionId);
-  if (outcome === "repaired")
-    return resumedDelivery("repair+resume", sessionId);
-  if (outcome === "cancelled") {
-    logDelivery(
-      `Not delivering to ${sessionId.slice(0, 8)} yet: its transcript transfer was cancelled`,
-    );
-    recordSessionDeliveryFailure(sessionId, { transient: true });
-    return false;
-  }
-
-  // Only a genuinely-unrecoverable resume (recorded in resumeFatalReasons: missing
-  // conversation, retired model, session truly gone) earns the long 5-min cooldown.
-  // Everything else — a resume we launched that died, a slow/raced cold boot, a
-  // one-off SESSION_EXITED during inject — is transient and gets the short backoff,
-  // so a recoverable hiccup can no longer masquerade as a dead session for minutes.
-  const fatal = resumeFatalReasons.has(sessionId);
-  recordSessionDeliveryFailure(sessionId, { transient: !fatal });
-  // The session cannot resume and its conversation holds nothing to rebuild it
-  // from, so every retry ends here: cancel instead of walking the retry ladder
-  // forever (worker reports into finished Line stations sat on retry 600+ for
-  // days, ~780 rows across the fleet on 2026-10-14, ct-56547).
-  if (fatal && unresumableConversations.has(conversationId)) {
-    throw new UndeliverableMessageError(
-      `session ${sessionId.slice(0, 8)} cannot resume (${resumeFatalReasons.get(sessionId)}) and its conversation has nothing to rebuild it from`,
-    );
-  }
-  // A session that died before its first message reached it (a reboot while
-  // its first delivery was still typing) left no transcript and its
-  // conversation holds nothing to rebuild one from, so no resume can ever
-  // succeed. Nothing is lost by starting it over: a blank agent with this
-  // message is exactly the session that was meant to exist.
-  if (
-    unresumableConversations.has(conversationId) &&
-    !findSessionFile(sessionId)
-  ) {
-    logDelivery(
-      `Session ${sessionId.slice(0, 8)} never started and has nothing to resume, starting fresh for conv=${conversationId.slice(0, 12)}`,
-    );
-    if (await deliverViaFreshStart()) return true;
-  }
-  logDelivery(
-    `DELIVERY FAILED: all methods exhausted for session=${sessionId.slice(0, 8)} conv=${conversationId.slice(0, 12)} (${fatal ? "fatal" : "transient"})`,
-  );
-  return false;
 }
 
 function isSyncPaused(): boolean {
@@ -35895,7 +30444,6 @@ async function prewarmRecentlyActiveSessions(
       status: p.status,
       tsMs: p.tsMs,
       agentAlive,
-      circuitOpen: isSessionCircuitOpen(p.sessionId),
       fatal: resumeFatalReasons.has(p.sessionId),
     });
   }
@@ -35918,7 +30466,6 @@ async function prewarmRecentlyActiveSessions(
       // Empty content = resume-only: spin up the agent, inject nothing.
       const ok = await autoResumeSession(
         sessionId,
-        "",
         deps.titleCache,
         undefined,
         convId,
@@ -37243,7 +31790,6 @@ async function main(): Promise<void> {
       ),
   });
   const boot: DaemonBootParts = {};
-  let unsubscribe: (() => void) | null = null;
   let commandUnsubscribe: (() => void) | null = null;
   let shutdownRun: Promise<void> | undefined;
   const bootStop = createBootStop(() => shutdownRun !== undefined, log);
@@ -37288,9 +31834,6 @@ async function main(): Promise<void> {
 
     saveDaemonState({ connected: false });
 
-    if (unsubscribe) {
-      unsubscribe();
-    }
     await boot.fencedRuntime?.stop();
     await (await transcriptUplink?.catch(() => undefined))?.close();
 
@@ -38949,60 +33492,6 @@ async function main(): Promise<void> {
         }
       }
 
-      // Post-compaction recovery: track compaction events and detect dropped messages.
-      // CC sometimes goes idle after compacting instead of continuing the user's turn.
-      if (data.status === "compacting") {
-        recentCompactionTs.set(sessionId, Date.now());
-      }
-      // Cancel pending recovery if session becomes active again
-      if (data.status !== "idle" && data.status !== "compacting") {
-        const recoveryTimer = postCompactionRecoveryTimers.get(sessionId);
-        if (recoveryTimer) {
-          clearTimeout(recoveryTimer);
-          postCompactionRecoveryTimers.delete(sessionId);
-          log(
-            `Post-compaction recovery cancelled: session ${sessionId.slice(0, 8)} is now ${data.status}`,
-          );
-        }
-      }
-      // Detect compaction -> idle pattern: schedule delayed re-injection
-      if (data.status === "idle" && statusChanged) {
-        const compactedAt = recentCompactionTs.get(sessionId);
-        const injection = recentSessionInjections.get(convId);
-        if (
-          compactedAt &&
-          Date.now() - compactedAt < 60_000 &&
-          injection &&
-          Date.now() - injection.ts < 120_000
-        ) {
-          log(
-            `Post-compaction idle: session ${sessionId.slice(0, 8)} compacted ${Math.round((Date.now() - compactedAt) / 1000)}s ago, scheduling message recovery in 5s`,
-          );
-          const timerId = setTimeout(() => {
-            postCompactionRecoveryTimers.delete(sessionId);
-            const currentStatus = lastHookStatus.get(sessionId);
-            if (currentStatus?.status !== "idle") {
-              log(
-                `Post-compaction recovery skipped: session ${sessionId.slice(0, 8)} is now ${currentStatus?.status}`,
-              );
-              return;
-            }
-            log(
-              `Post-compaction recovery: re-queuing message ${injection.messageId.slice(0, 8)} for session ${sessionId.slice(0, 8)}`,
-            );
-            compactionRedeliveryBypass.add(injection.messageId);
-            syncService.retryMessage(injection.messageId).catch((err) => {
-              log(
-                `Post-compaction retry failed: ${err instanceof Error ? err.message : String(err)}`,
-              );
-            });
-          }, 5000);
-          postCompactionRecoveryTimers.set(sessionId, timerId);
-        }
-        recentCompactionTs.delete(sessionId);
-        recentSessionInjections.delete(convId);
-      }
-
       publishHookStatus(
         syncService,
         convId,
@@ -39195,21 +33684,6 @@ async function main(): Promise<void> {
               `${sessionId}.jsonl`,
             ),
           ),
-    // Grok records no delivery uuid, so a resend after a host death is decided by the host's own message-id dedupe alone.
-    transcriptHas: async (sessionId, uuid) => {
-      const file = claudeTranscriptFor(sessionId);
-      if (!file) return false;
-      try {
-        // The tail, read off the loop: the message was sent minutes ago at most, and a whole
-        // transcript can run to hundreds of MB.
-        return transcriptRecordsSend(
-          await readFileTailAsync(file, 4 * 1024 * 1024),
-          uuid,
-        );
-      } catch {
-        return false;
-      }
-    },
     sessionChanged: (convId, _previous, next) => {
       const cwd = claudeSdkBackend?.specFor(convId)?.cwd;
       if (cwd)
@@ -40251,25 +34725,6 @@ async function main(): Promise<void> {
       trackTmuxSpawns,
       syncMessagesBatch: syncLiveMessages,
     },
-    tmux: {
-      sizeArgs: TMUX_SIZE_ARGS,
-      exec: tmuxExec,
-      setSessionOption: setTmuxSessionOption,
-      getSessionOption: getTmuxSessionOption,
-      typeIntoPane: typeIntoPane,
-      injectDelivery: ({ tmuxTarget, agent, text }) =>
-        injectViaTmux(tmuxTarget, text, agent),
-      killSessionAndTree: killTmuxSessionAndTree,
-    },
-    buildTmuxLaunchCommand(target, configuration) {
-      const agent = target.requestedAgent;
-      const args = terminalLaunchArgs(agent, config, configuration);
-      const unset = ["-u", "CLAUDECODE", "-u", "CLAUDE_CODE_ENTRYPOINT"];
-      return ["env", ...unset, launchBinary(agent, { warn: log })]
-        .concat(sanitizeBinaryArgs(args))
-        .map(shellEscapeForSh)
-        .join(" ");
-    },
     codexAppServer: codexAppServerInstance
       ? {
           client: codexAppServerInstance,
@@ -40433,671 +34888,6 @@ async function main(): Promise<void> {
   );
 
   const subscriptionClient = syncService.getSubscriptionClient();
-  const messageRetryTimers = new Set<string>();
-
-  function scheduleMessageRetry(
-    messageId: string,
-    retryCount: number,
-    conversationId: string,
-    messageContent: string,
-    holdReason?: string,
-    holdMs = 5000,
-    holdScreen?: string,
-  ) {
-    if (messageRetryTimers.has(messageId)) return;
-    const delays = [1000, 5000, 15000, 30000, 60000, 120000, 300000];
-    const delay = holdReason
-      ? holdMs
-      : delays[Math.min(retryCount, delays.length - 1)];
-    logDelivery(
-      `Scheduling retry ${retryCount + 1} for msg=${messageId.slice(0, 8)} in ${delay / 1000}s`,
-    );
-    messageRetryTimers.add(messageId);
-    setTimeout(async () => {
-      messageRetryTimers.delete(messageId);
-      try {
-        await rependAfterAttempt(
-          syncService,
-          messageId,
-          holdReason
-            ? { holdReason, ...(holdScreen ? { holdScreen } : {}) }
-            : undefined,
-        );
-        logDelivery(
-          `Retry ${retryCount + 1} triggered for msg=${messageId.slice(0, 8)}`,
-        );
-        // A hold re-pends the row unchanged (same retry count, same reason),
-        // so the subscription has nothing new to push: drive the scan now
-        // rather than wait for the minute poll.
-        if (holdReason) pollPendingNow();
-      } catch (err) {
-        const error = err instanceof Error ? err.message : String(err);
-        logDelivery(
-          `Retry trigger failed for msg=${messageId.slice(0, 8)}: ${error}`,
-        );
-        if (!error.includes("Message not found")) {
-          scheduleMessageRetry(
-            messageId,
-            retryCount + 1,
-            conversationId,
-            messageContent,
-            holdReason,
-            holdMs,
-            holdScreen,
-          );
-        }
-      }
-    }, delay);
-  }
-
-  // messagesInFlight / injectedMessageTs are module-scoped so kill_session can wipe a
-  // conversation's entries — otherwise a forced restart leaves the local dedup convinced
-  // the message just landed even though the tmux it landed in was just killed.
-  // Hard ceiling on a single deliverMessage attempt. Worst legitimate path is auto-resume
-  // of a large JSONL (~90s poll + tmux startup); 180s leaves margin without leaving the
-  // in-flight slot wedged forever if a tmux/Convex call hangs.
-  const DELIVERY_TIMEOUT_MS = 180_000;
-
-  // Shared by the reactive subscription and the poll fallback below. Feeding the
-  // same batch twice is safe: the server-side claim, messagesInFlight, the
-  // per-conversation serialization and the injection dedup window all gate re-entry.
-  const handlePendingMessageBatch = async (messages: any) => {
-    selfHealIfTimersStalled("convex");
-    if (!messages) {
-      return;
-    }
-
-    if (Array.isArray(messages)) {
-      if (messages.length > 0) {
-        logDelivery(
-          `Delivery scan: ${messages.length} pending message(s) received`,
-        );
-      }
-      for (const pendingMsg of messages) {
-        if (messageRetryTimers.has(pendingMsg._id)) continue;
-        try {
-          assertLegacyDeliveryEnvelope(pendingMsg);
-        } catch {
-          logDelivery(
-            `[FENCED-BYPASS-BLOCKED] msg=${String(pendingMsg?._id ?? "unknown").slice(0, 12)} reached legacy subscription`,
-          );
-          continue;
-        }
-        const claimed = await syncService.claimPendingMessageForDelivery(
-          pendingMsg._id,
-        );
-        if (!claimed) {
-          logDelivery(
-            `Skipping msg=${pendingMsg._id.slice(0, 8)} - not owned by this daemon`,
-          );
-          continue;
-        }
-        const msg = { ...pendingMsg, ...claimed };
-        const forced = msg.delivery_force === true;
-        setForcedPastDialog(msg._id, forced);
-        // The terminal is waiting for a human answer: a paste would answer it,
-        // so the conversation is skipped until the prompt closes or the hold
-        // window lapses (see pendingPromptHold). Not a retry, not an attempt.
-        // Only a card answer goes through: it is what closes the prompt, and a
-        // message the person chose to Send anyway past it.
-        const holdMs = forced ? 0 : promptHoldRemainingMs(msg.conversation_id);
-        if (holdMs > 0) {
-          logDelivery(
-            `Skipping msg=${msg._id.slice(0, 8)} - conv=${msg.conversation_id.slice(0, 12)} is waiting for a human answer (next try in ${Math.ceil(holdMs / 1000)}s)`,
-          );
-          continue;
-        }
-        const inFlight = messagesInFlight.get(msg._id);
-        if (inFlight !== undefined) {
-          const age = Date.now() - inFlight.ts;
-          const ttlMs = inFlight.ttlMs ?? IN_FLIGHT_HARD_TTL_MS;
-          if (age < ttlMs) {
-            logDelivery(
-              `Skipping msg=${msg._id.slice(0, 8)} - already in flight (age=${Math.round(age / 1000)}s)`,
-            );
-            continue;
-          }
-          logDelivery(
-            `Reclaiming msg=${msg._id.slice(0, 8)} - in-flight ${Math.round(age / 1000)}s exceeds ${ttlMs / 1000}s TTL, retrying`,
-          );
-          // The attempt that held this entry also holds its conversation's
-          // slot, and an attempt that never settles never gives it back: every
-          // later message to the session skipped as "delivery already active"
-          // for hours (jx77xjt, 2026-10-16). Abandon it here. Replacing the
-          // entry's owner fences it out of every later paste (admit) and release.
-          messagesInFlight.delete(msg._id);
-          conversationDeliveryActive.delete(inFlight.conversationId);
-        }
-        const owner = {};
-        messagesInFlight.set(msg._id, {
-          ts: Date.now(),
-          conversationId: msg.conversation_id,
-          owner,
-        });
-
-        // Per-conversation serialization: only one message delivers to a given tmux
-        // pane at a time. The subscription fires reactively when the first completes,
-        // giving the next message its turn.
-        if (conversationDeliveryActive.has(msg.conversation_id)) {
-          logDelivery(
-            `Skipping msg=${msg._id.slice(0, 8)} - delivery already active for conv=${msg.conversation_id.slice(0, 12)}`,
-          );
-          messagesInFlight.delete(msg._id);
-          continue;
-        }
-        conversationDeliveryActive.add(msg.conversation_id);
-        const ownsInFlight = () =>
-          messagesInFlight.get(msg._id)?.owner === owner;
-        const releaseInFlight = () => {
-          if (!ownsInFlight()) return;
-          messagesInFlight.delete(msg._id);
-          conversationDeliveryActive.delete(msg.conversation_id);
-        };
-
-        const imageIds =
-          msg.image_storage_ids ??
-          (msg.image_storage_id ? [msg.image_storage_id] : []);
-        logDelivery(
-          `Processing: msg=${msg._id.slice(0, 8)} conv=${msg.conversation_id.slice(0, 12)} content="${msg.content.slice(0, 80)}" images=${imageIds.length} retry=${msg.retry_count ?? 0}`,
-        );
-
-        let messageContent = msg.content;
-        if (imageIds.length > 0) {
-          // A fetch that fails in transit re-pends the message: delivering the
-          // text alone left the agent a bare "[Image 1]" while the daemon was
-          // stalled (jx765wt, 2026-10-09). Only an image the server reports
-          // gone (null) is dropped, so a deleted file cannot retry forever.
-          const imagePaths: string[] = [];
-          let fetchError: string | null = null;
-          for (const storageId of imageIds) {
-            try {
-              const imagePath = await downloadImage(storageId, syncService);
-              if (imagePath) {
-                imagePaths.push(imagePath);
-                log(`Downloaded image to ${imagePath}`);
-              }
-            } catch (err) {
-              fetchError = err instanceof Error ? err.message : String(err);
-              break;
-            }
-          }
-          if (fetchError !== null) {
-            logDelivery(
-              `Image fetch failed for msg=${msg._id.slice(0, 8)} (${fetchError}); re-pending instead of delivering without it`,
-            );
-            releaseInFlight();
-            scheduleMessageRetry(
-              msg._id,
-              msg.retry_count ?? 0,
-              msg.conversation_id,
-              msg.content,
-            );
-            continue;
-          }
-          if (imagePaths.length > 0) {
-            const realText = msg.content.replace(/^\[image\]$/i, "").trim();
-            const imageTags = imagePaths.map((p) => `[Image ${p}]`).join(" ");
-            messageContent = realText ? `${realText} ${imageTags}` : imageTags;
-          }
-        }
-
-        // Files attached in the web composer: each tag becomes the path the
-        // file was saved to here. A failed fetch re-pends, as for images.
-        try {
-          messageContent = await materializeFileTags(messageContent, (ref) =>
-            downloadAttachedFile(ref, (id) => syncService.getImageUrl(id), log),
-          );
-        } catch (err) {
-          logDelivery(
-            `File fetch failed for msg=${msg._id.slice(0, 8)} (${err instanceof Error ? err.message : String(err)}); re-pending instead of delivering without it`,
-          );
-          releaseInFlight();
-          scheduleMessageRetry(
-            msg._id,
-            msg.retry_count ?? 0,
-            msg.conversation_id,
-            msg.content,
-          );
-          continue;
-        }
-
-        // A screen recording the person sent: its tag becomes the timed lines
-        // and a keyframe at each (screenRecordingBrief).
-        if (messageContent.trimStart().startsWith("<screen-recording")) {
-          const { screenRecordingForDelivery } =
-            await import("./screenRecordingBrief.js");
-          const tag = `Screen recording msg=${msg._id.slice(0, 8)}`;
-          // Never awaited: the frames are cut in the background and the row
-          // waits as a hold (retry count untouched), so every other session's
-          // delivery goes on meanwhile.
-          const out = screenRecordingForDelivery(
-            msg._id,
-            messageContent,
-            msg.created_at ?? Date.now(),
-            {
-              conversationId: String(msg.conversation_id),
-              senderUserId: String(msg.from_user_id ?? ""),
-            },
-            { siteUrl: getSiteUrl(), apiToken: getAuthToken() },
-            (line) => logDelivery(`${tag} ${line}`),
-          );
-          if (out.wait) {
-            logDelivery(`HELD: ${tag} cutting frames or waiting on its words`);
-            releaseInFlight();
-            scheduleMessageRetry(
-              msg._id,
-              msg.retry_count ?? 0,
-              msg.conversation_id,
-              msg.content,
-              "preparing the screen recording",
-              3_000,
-            );
-            continue;
-          }
-          messageContent = out.content;
-        }
-
-        // If recently injected to tmux, skip re-delivery (prevents retry race causing duplicates).
-        // Confirmed entries expire on the short TTL so a genuinely lost injection is redelivered;
-        // unconfirmed entries (the "injected" mark never reached Convex, so this row is still
-        // "pending" and reappears on every scanner pass) hold much longer — until the mark's
-        // background retry confirms, the agent's echo promotes the row, or the hard cap lapses.
-        // Exception: compaction recovery bypass allows re-delivery of messages dropped during CC compaction.
-        const isCompactionRecovery = compactionRedeliveryBypass.delete(msg._id);
-        const lastInjected = injectedMessageTs.get(msg._id);
-        if (
-          lastInjected &&
-          Date.now() - lastInjected.ts < injectionDedupWindowMs(lastInjected) &&
-          !isCompactionRecovery
-        ) {
-          logDelivery(
-            `DEDUP: msg=${msg._id.slice(0, 8)} injected ${Math.round((Date.now() - lastInjected.ts) / 1000)}s ago${lastInjected.confirmed ? "" : " (unconfirmed)"}, updating status only`,
-          );
-          try {
-            await syncService.updateMessageStatus({
-              messageId: msg._id,
-              status: "injected",
-              ...(lastInjected.pasted ? { pasteVerified: true } : {}),
-            });
-            lastInjected.confirmed = true; // a served status write IS the confirmation
-          } catch {}
-          releaseInFlight();
-          continue;
-        }
-
-        // A recovery continue into a pane that holds its own credential (one
-        // launched before the fleet store, or pinned) would retry the account it
-        // parked on. Restart it first: the continue then resumes it onto the store.
-        if (
-          isRecoveryContinueClientId(msg.client_id) &&
-          fleetStoreLaunches() &&
-          paneFollowsFleet(msg.conversation_id) === false
-        ) {
-          logDelivery(
-            `[CC-FLEET] conv=${msg.conversation_id.slice(0, 12)} parked on a credential of its own; restarting it onto the fleet store before the continue`,
-          );
-          const restarted = await restartFleetParkedConversation({
-            conversationId: msg.conversation_id,
-            messageId: msg._id,
-            retryCount: msg.retry_count ?? 0,
-            messageContent,
-            killConversationBackends,
-            clearDedup: (messageId) => injectedMessageTs.delete(messageId),
-            releaseInFlight,
-            scheduleRetry: scheduleMessageRetry,
-            log: logDelivery,
-          });
-          if (!restarted) continue;
-        }
-
-        let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-        // The budget scales with the payload: a typed message runs minutes past
-        // the base. The in-flight entry outlives the budget by a grace, and on a
-        // timeout it is held until the attempt itself settles, so a retry never
-        // writes over a live attempt (five copies of one trigger prompt, 2026-10-05).
-        let timedOut = false;
-        let attempt: Promise<boolean> | undefined;
-        // The timeout already scheduled a retry, and the attempt went on to mark
-        // the row "injected" before it gave up: nothing would re-pend it, and the
-        // session sat until the server's stale-injected sweep (20 minutes for
-        // five revived sessions on 2026-10-06). A late success needs nothing.
-        // An attempt a reclaim abandoned leaves the message to the attempt that
-        // replaced it; it re-pends only when nothing else holds the message.
-        const settleLateAttempt = (outcome: unknown) => {
-          const abandoned = !ownsInFlight();
-          releaseInFlight();
-          if (abandoned && messagesInFlight.has(msg._id)) {
-            logDelivery(
-              `ABANDONED: msg=${msg._id.slice(0, 8)} reclaimed attempt ended ${outcome === true ? "delivered" : "undelivered"}; a newer attempt owns it`,
-            );
-            return;
-          }
-          if (outcome === true) {
-            logDelivery(
-              `LATE SUCCESS: msg=${msg._id.slice(0, 8)} delivered after its attempt timed out`,
-            );
-            return;
-          }
-          if (outcome instanceof CodexDeliveryInDoubt) return;
-          injectedMessageTs.delete(msg._id);
-          if (outcome instanceof PendingDeliveryHeldError) return;
-          logDelivery(
-            `LATE FAILURE: msg=${msg._id.slice(0, 8)} timed-out attempt ended ${outcome === false ? "undelivered" : `with ${outcome instanceof Error ? outcome.message : String(outcome)}`}; re-pending`,
-          );
-          scheduleMessageRetry(
-            msg._id,
-            msg.retry_count ?? 0,
-            msg.conversation_id,
-            messageContent,
-          );
-        };
-        try {
-          const rawAgent =
-            typeof msg.conversation_agent_type === "string"
-              ? msg.conversation_agent_type
-              : undefined;
-          const agentType = rawAgent
-            ? fromConvexAgentType(rawAgent)
-            : undefined;
-          const timeoutMs = deliveryTimeoutMsFor(
-            messageContent,
-            agentType,
-            DELIVERY_TIMEOUT_MS,
-          );
-          messagesInFlight.set(msg._id, {
-            ts: Date.now(),
-            conversationId: msg.conversation_id,
-            ttlMs: timeoutMs + IN_FLIGHT_GRACE_MS,
-            owner,
-          });
-          attempt = deliverMessage(
-            msg.conversation_id,
-            stampDeliveryId(messageContent, msg._id),
-            conversationCache,
-            syncService,
-            msg._id,
-            titleCache,
-            agentType,
-          );
-          const delivered = await Promise.race([
-            attempt,
-            new Promise<never>((_, reject) => {
-              timeoutHandle = setTimeout(() => {
-                timedOut = true;
-                reject(
-                  new Error(
-                    `deliverMessage timed out after ${timeoutMs / 1000}s`,
-                  ),
-                );
-              }, timeoutMs);
-            }),
-          ]);
-          if (delivered) {
-            logDelivery(
-              `SUCCESS: msg=${msg._id.slice(0, 8)} injected${isCompactionRecovery ? " (compaction recovery)" : ""}`,
-            );
-            // The daemon just put a prompt in front of the agent — report the
-            // turn start itself instead of waiting for the session's
-            // UserPromptSubmit hook, which is lossy under load (5s timeout,
-            // discarded output). A lost hook left the session looking
-            // dormant/idle for minutes after a successful injection, which is
-            // what kept the false "message hasn't reached the agent" banner
-            // up. sendAgentStatus updates lastSentAgentStatus so heartbeats
-            // carry the new status instead of stomping it; the pane
-            // reconcile corrects the rare case where the submit didn't take.
-            // Presumed, not observed: the server must not read this report as
-            // proof the paste landed (activeStatusAcksInjected) — the pending
-            // row stays "injected" until the JSONL echo or a hook-reported
-            // turn acks it, so a paste whose Enter never took is re-pended.
-            //
-            // The report is owed to a DELIVERED submit only. verifyTmuxSubmitAfterPaste
-            // files its verdict under the pane's session id; a stalled window or a
-            // permission/trust dialog leaves the prompt unsubmitted, and painting that
-            // as a running turn is the 2026-09-03 lie the presumed flag was added to
-            // stop — the row read as delivered and the stale-injected healer, which
-            // only revives a live+idle session, had nothing to work with (ct-49539).
-            const injectedSessionId =
-              buildReverseConversationCache(conversationCache)[
-                msg.conversation_id
-              ];
-            const submit = injectedSessionId
-              ? takeTmuxSubmitVerdict(injectedSessionId)
-              : null;
-            if (submit && submit.outcome !== "delivered") {
-              logDelivery(
-                `msg=${msg._id.slice(0, 8)} submit ${submit.outcome}, not reporting a turn`,
-              );
-            } else if (injectedSessionId) {
-              awaitDeliveryEcho(injectedSessionId);
-              sendAgentStatus(
-                syncService,
-                msg.conversation_id,
-                injectedSessionId,
-                "thinking",
-                undefined,
-                undefined,
-                true,
-              );
-            } else {
-              syncService
-                .updateSessionAgentStatus(
-                  msg.conversation_id,
-                  "thinking",
-                  undefined,
-                  undefined,
-                  undefined,
-                  true,
-                )
-                .catch(logConvexFailure);
-            }
-            // Restamp ts but keep the confirmed flag: markInjectedBestEffort registered the
-            // entry pre-paste and may have already confirmed the status write. The paste
-            // was seen and submitted, so the entry is now vouchable and the server row
-            // gets its paste_verified stamp (a status ack may terminalize it from here).
-            injectedMessageTs.set(msg._id, {
-              ts: Date.now(),
-              conversationId: msg.conversation_id,
-              confirmed: injectedMessageTs.get(msg._id)?.confirmed ?? false,
-              pasted: true,
-            });
-            markInjectedBestEffort(syncService, msg._id, undefined, {
-              conversationId: msg.conversation_id,
-              pasteVerified: true,
-            });
-            // Track for post-compaction recovery: if CC compacts and goes idle,
-            // we can re-inject this message. Skip on recovery re-injections to
-            // prevent infinite compaction->recovery loops.
-            if (!isCompactionRecovery) {
-              recentSessionInjections.set(msg.conversation_id, {
-                messageId: msg._id,
-                content: messageContent,
-                ts: Date.now(),
-              });
-            }
-            // GC: evict expired entries to prevent unbounded growth (per-entry window:
-            // confirmed = short TTL, unconfirmed = hard cap)
-            if (injectedMessageTs.size > 500) {
-              const now = Date.now();
-              for (const [id, entry] of injectedMessageTs) {
-                if (now - entry.ts > injectionDedupWindowMs(entry))
-                  injectedMessageTs.delete(id);
-              }
-            }
-          } else {
-            logDelivery(
-              `FAILED: msg=${msg._id.slice(0, 8)} delivery returned false, scheduling retry ${(msg.retry_count ?? 0) + 1}`,
-            );
-            // The pre-paste dedup entry must not survive a failed delivery — it would
-            // block the retry it just scheduled (and abort the mark's background retry,
-            // which is correct: an "injected" write for an undelivered message strands it).
-            injectedMessageTs.delete(msg._id);
-            scheduleMessageRetry(
-              msg._id,
-              msg.retry_count ?? 0,
-              msg.conversation_id,
-              messageContent,
-            );
-          }
-        } catch (err) {
-          const errMsg = err instanceof Error ? err.message : String(err);
-          if (err instanceof CodexDeliveryInDoubt) continue;
-          injectedMessageTs.delete(msg._id);
-          if (err instanceof PendingDeliveryHeldError) {
-            logDelivery(
-              `HELD: msg=${msg._id.slice(0, 8)} no longer admitted; preserving it without retry`,
-            );
-          } else if (
-            err instanceof InputBlockedError ||
-            /terminal is waiting for a human answer/.test(errMsg)
-          ) {
-            // Not a failed attempt: the pane shows a menu or confirmation a
-            // human must answer, and a paste would answer it. Re-pend without
-            // spending the retry budget, skip the conversation for a short
-            // hold, and re-drive when the prompt closes.
-            const hold =
-              err instanceof InputBlockedError
-                ? { holdReason: err.holdReason, holdScreen: err.screen }
-                : { holdReason: "waiting for a human answer in the terminal" };
-            logDelivery(
-              `HELD: msg=${msg._id.slice(0, 8)} ${hold.holdReason} in conv=${msg.conversation_id.slice(0, 12)}; retrying when the screen changes`,
-            );
-            holdConversationForPrompt(msg.conversation_id);
-            rependAfterAttempt(syncService, msg._id, hold).catch(
-              logConvexFailure,
-            );
-          } else if (
-            err instanceof CloudAgentHoldError ||
-            err instanceof SwapHeldError ||
-            err instanceof RunLimitHoldError ||
-            err instanceof ForeignWriterHoldError ||
-            err instanceof BlankStartHoldError ||
-            err instanceof TerminalHoldError ||
-            err instanceof BackendSwitchHoldError
-          ) {
-            // A cloud agent that cannot take the message yet (its setup is
-            // missing, or a turn is still running): held with its reason,
-            // never spending the retry budget, and tried again at the error's
-            // own pace.
-            logDelivery(
-              `HELD: msg=${msg._id.slice(0, 8)} ${err.holdReason}: ${errMsg}`,
-            );
-            scheduleMessageRetry(
-              msg._id,
-              msg.retry_count ?? 0,
-              msg.conversation_id,
-              msg.content,
-              err.holdReason,
-              err.recheckMs,
-              err instanceof ForeignWriterHoldError
-                ? err.holdScreen
-                : undefined,
-            );
-          } else if (err instanceof TmuxDeliveryExhaustedError) {
-            // The pane took this payload TMUX_PASTE_WRITE_CAP times with no
-            // exact echo. A submitted write may have run (a client that
-            // rewrites what it echoes), so a further write is harm, not
-            // recovery; writes that never got an Enter never reached the agent.
-            // Terminal on the server (cancelled never re-pends), and said in
-            // the conversation with the whole message, so the person reading
-            // the session can send it again.
-            logDelivery(
-              `EXHAUSTED: msg=${msg._id.slice(0, 8)} conv=${msg.conversation_id.slice(0, 12)} submitted=${err.submitted} ${errMsg}`,
-            );
-            // Given up on: an open record would take a later send's echo with the same words.
-            deliveryEchoLedger().forget(msg.conversation_id, msg._id);
-            // Never submitted: the pane is deaf, and the server may restart an
-            // unattended seat and queue the message again as a new row.
-            const refused = err.submitted
-              ? syncService
-                  .cancelPendingMessage(msg._id)
-                  .catch(logConvexFailure)
-                  .then(() => ({ recovered: false }))
-              : syncService.reportPaneRefused(msg._id);
-            refused
-              .then(({ recovered }) => {
-                if (recovered) {
-                  logDelivery(
-                    `RECOVER: msg=${msg._id.slice(0, 8)} conv=${msg.conversation_id.slice(0, 12)} pane refused input; restarting the session and sending it again`,
-                  );
-                  return;
-                }
-                return syncService.addMessage({
-                  conversationId: msg.conversation_id,
-                  role: "system",
-                  subtype: DELIVERY_FAILED_SUBTYPE,
-                  timestamp: Date.now(),
-                  content: formatDeliveryFailedNotice({
-                    writes: err.writes,
-                    submitted: err.submitted,
-                    message: messageContent,
-                  }),
-                });
-              })
-              .catch(logConvexFailure);
-          } else if (
-            err instanceof TmuxDeliveryUncertainError ||
-            /^(AGENT_STDIN_NOT_READY|TMUX_SERVER_BUSY|INJECT_UNVERIFIED):/.test(
-              errMsg,
-            )
-          ) {
-            logDelivery(
-              `HELD: msg=${msg._id.slice(0, 8)} awaiting terminal input confirmation: ${errMsg}`,
-            );
-            const hold = err instanceof TmuxDeliveryUncertainError ? err : null;
-            scheduleMessageRetry(
-              msg._id,
-              msg.retry_count ?? 0,
-              msg.conversation_id,
-              msg.content,
-              hold?.holdReason ?? "waiting for terminal input confirmation",
-              undefined,
-              hold?.screen,
-            );
-          } else if (
-            err instanceof UndeliverableMessageError ||
-            err instanceof CloudAgentUnsentError
-          ) {
-            // Terminal by construction: cancel (a status the server never
-            // re-pends) instead of burning the retry ladder. A cloud agent
-            // that may have started from it is never sent it a second time.
-            logDelivery(
-              `CANCELLED: msg=${msg._id.slice(0, 8)} can never be delivered: ${errMsg}`,
-            );
-            syncService.cancelPendingMessage(msg._id).catch(logConvexFailure);
-          } else {
-            logDelivery(
-              `ERROR: msg=${msg._id.slice(0, 8)} exception: ${errMsg}`,
-            );
-            scheduleMessageRetry(
-              msg._id,
-              msg.retry_count ?? 0,
-              msg.conversation_id,
-              msg.content,
-            );
-          }
-        } finally {
-          if (timeoutHandle) clearTimeout(timeoutHandle);
-          // A timed-out attempt is still running in the pane: keep its slot
-          // until it settles (the entry's ttl reclaims one that never does).
-          if (timedOut && attempt)
-            attempt.then(settleLateAttempt, settleLateAttempt);
-          else releaseInFlight();
-        }
-      }
-    } else {
-      log(`Received non-array: ${typeof messages}`);
-    }
-
-    resetReconnectDelay();
-  };
-
-  const handlePendingMessagesUpdate = createPendingDeliveryBatches<{
-    conversation_id: string;
-    content: string;
-  }>(
-    handlePendingMessageBatch,
-    (msg) => !isMachineDeliveredMessage(msg.content),
-  );
 
   // A subscribed query that errors SERVER-SIDE (e.g. "timed out performing too
   // many system operations" during a backend brownout) becomes a zombie: the
@@ -41129,106 +34919,6 @@ async function main(): Promise<void> {
       }, delay);
     };
   };
-
-  const setupSubscription = () => {
-    try {
-      logDelivery("Setting up pending messages subscription");
-      unsubscribe = subscriptionClient.onUpdate(
-        "pendingMessages:getPendingMessagesForDaemon" as any,
-        { api_token: config.auth_token, device_id: deviceId() },
-        handlePendingMessagesUpdate,
-        makeSubscriptionErrorHandler(
-          "Pending messages",
-          () => {
-            if (unsubscribe) {
-              unsubscribe();
-              unsubscribe = null;
-            }
-          },
-          () => setupSubscription(),
-        ),
-      );
-      logDelivery("Pending messages subscription established");
-      // Registering a subscription does NOT prove the WebSocket is up:
-      // onUpdate() returns synchronously and silently queues on a dead socket,
-      // so asserting connected:true here lies whenever the socket later dies
-      // mid-run (e.g. after a sleep). The persisted flag is driven at boot by
-      // bindConvexConnectionState off the live WebSocket state instead.
-      if (reconnectAttempt > 0) {
-        sendLogImmediate(
-          "info",
-          `[LIFECYCLE] connection_restored: after ${reconnectAttempt} attempts`,
-          { error_code: "connection_restored" },
-        );
-      }
-      resetReconnectDelay();
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      logError("Subscription error", error);
-      if (unsubscribe) {
-        unsubscribe();
-        unsubscribe = null;
-      }
-
-      const delay = getReconnectDelay();
-      logWarn(
-        `Connection lost, reconnecting in ${delay}ms (attempt ${reconnectAttempt})`,
-      );
-      if (reconnectAttempt <= 3 || reconnectAttempt % 10 === 0) {
-        sendLogImmediate(
-          "warn",
-          `Connection lost, attempt ${reconnectAttempt}: ${error.message}`,
-          {
-            error_code: "connection_lost",
-            stack: error.stack?.slice(0, 500),
-          },
-        );
-      }
-      setTimeout(() => {
-        setupSubscription();
-      }, delay);
-    }
-  };
-
-  setupSubscription();
-
-  // Belt and suspenders for the rail above: a reactive subscription can die in
-  // ways the onError path never sees (silent half-open socket, a server error
-  // state with no read set left to invalidate it). The poll asks the same query
-  // directly, so any silent subscription death stalls delivery by at most one
-  // interval instead of until the next daemon restart. Duplicate feeds are safe
-  // (see handlePendingMessagesUpdate).
-  const PENDING_POLL_INTERVAL_MS = 60_000;
-  let pendingPollInFlight = false;
-  const pollPendingNow = () => {
-    if (pendingPollInFlight) return;
-    pendingPollInFlight = true;
-    (async () => {
-      const messages = await syncService
-        .getClient()
-        .query("pendingMessages:getPendingMessagesForDaemon" as any, {
-          api_token: config.auth_token,
-          device_id: deviceId(),
-        });
-      if (Array.isArray(messages) && messages.length > 0) {
-        logDelivery(
-          `Poll: ${messages.length} pending message(s) found by fallback scan`,
-        );
-        await handlePendingMessagesUpdate(messages);
-      }
-    })()
-      .catch((err) => {
-        log(
-          `Pending poll fallback failed: ${err instanceof Error ? err.message : String(err)}`,
-        );
-      })
-      .finally(() => {
-        pendingPollInFlight = false;
-      });
-  };
-  setInterval(pollPendingNow, PENDING_POLL_INTERVAL_MS);
-  // A closed human prompt re-drives held messages through the same scan.
-  setPendingRedrive(pollPendingNow);
 
   // On-demand repository reads: a page asked for a file, a deeper tree, an
   // older history page, a blame, a compare or a commit's diff in a repository
@@ -41810,11 +35500,10 @@ const daemonCommandDeps: DaemonCommandDeps = {
   buildCodexStableContext,
   buildReverseConversationCache,
   captureTmuxLiveState,
-  carryLaunchPrompt,
   get claudeSdkBackend() {
     return claudeSdkBackend;
   },
-  clearConversationDeliveryAndResumeState,
+  clearConversationResumeState,
   cloneCheckout,
   cloudAgents,
   cloudSpawnInFlight,
@@ -41869,7 +35558,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   killLocalPanesForConversation,
   killTmuxSessionAndTree,
   lastHookStatus,
-  latestInjectionTsFor,
   launchWorkflowRun,
   liveSyncJobs,
   log,
@@ -41975,7 +35663,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   USER_RESUME,
   validatePath,
   verifyProviderKey,
-  waitingLaunchPrompt,
   withPanePermissionModeLock,
   writeGrokStableRulesFile,
   writeRebuiltDeltaTranscript,

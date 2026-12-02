@@ -1,26 +1,3 @@
-/**
- * Claude Code cloud sessions (claude.ai/code) as a transcript source.
- *
- * A cloud session runs Claude Code in Anthropic's sandbox, so no transcript
- * ever lands in ~/.claude/projects. Its history is served by the same API
- * `claude --teleport` reads: GET /v1/code/sessions lists the account's
- * sessions, GET /v1/code/sessions/<id>/events returns its events, each
- * carrying one stream-json message (the same user/assistant entries a local
- * transcript holds) and a monotonic sequence_num.
- *
- * The watcher mirrors each cloud session into an ordinary Claude JSONL file
- * under ~/.codecast/claude-cloud/<project dir>/<session uuid>.jsonl and emits
- * the same `session` event SessionWatcher does, so the whole Claude pipeline
- * (offsets, parser, conversation create, message sync) runs unchanged.
- *
- * It only reads the login Claude Code keeps: it never refreshes the token
- * (the daemon must not rotate a credential a live claude holds, see
- * ccLiveGate.ts). An expired token skips the poll until claude refreshes it.
- *
- * Bridge sessions (environment_kind "bridge") are remote-control mirrors of
- * local sessions whose transcripts already sync from disk; they are skipped.
- */
-import { deliveryRecordUuid } from "./deliveryEchoLedger.js";
 import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as path from "path";
@@ -215,12 +192,6 @@ export function buildTranscriptLines(
     parentUuid = line.uuid as string;
   }
   return { lines, consumed: holdFrom, parentUuid };
-}
-
-/** A stable event uuid for a codecast message, so a retried delivery is a
- *  server-side duplicate rather than a second turn. */
-export function cloudEventUuid(messageId: string): string {
-  return deliveryRecordUuid(messageId, "codecast-cloud");
 }
 
 export interface ClaudeCloudWatcherOptions {

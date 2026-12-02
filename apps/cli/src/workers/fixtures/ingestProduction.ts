@@ -128,7 +128,7 @@ if (
     ].includes(process.argv[3])
   ) {
     source +=
-      "\nexport const fixtureCustody={acceptedPending,acceptedPendingOwners,injectedMessageTs,geminiSyncedCounts,opencodeSyncedCounts,transcriptRetryOwners,reserveTranscriptReceipts,ingestStat,receiptAccounting:()=>({count:acceptedPendingCount,bytes:acceptedPendingBytes,reserved:acceptedPendingReserved,reservedBytes:acceptedPendingReservedBytes})};\n";
+      "\nexport const fixtureCustody={acceptedPending,acceptedPendingOwners,geminiSyncedCounts,opencodeSyncedCounts,transcriptRetryOwners,reserveTranscriptReceipts,ingestStat,receiptAccounting:()=>({count:acceptedPendingCount,bytes:acceptedPendingBytes,reserved:acceptedPendingReserved,reservedBytes:acceptedPendingReservedBytes})};\n";
     if (process.argv[3] === "core-review")
       source +=
         "\nexport const fixtureCore={publishPendingTranscript,retainedPendingWeights,pruneAcceptedTranscript,saveDaemonState,handleAuthFailure,resetAuthFailureCount,piSyncedSigs};\n";

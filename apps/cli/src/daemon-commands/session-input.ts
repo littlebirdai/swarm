@@ -25,7 +25,6 @@ export async function handleSessionInputCommand(
     | "findActiveTurnForThread"
     | "interruptOwnedSession"
     | "lastHookStatus"
-    | "latestInjectionTsFor"
     | "log"
     | "logConvexFailure"
     | "observeSessionInput"
@@ -54,7 +53,6 @@ export async function handleSessionInputCommand(
     detectSessionAgentType,
     findActiveTurnForThread,
     lastHookStatus,
-    latestInjectionTsFor,
     log,
     logConvexFailure,
     observeSessionInput,
@@ -82,7 +80,6 @@ export async function handleSessionInputCommand(
       // this handler holds the facts (see escapeInterrupt.ts) and decides.
       const pressedAt =
         typeof parsed.pressed_at === "number" ? parsed.pressed_at : null;
-      const lastInjectedAt = latestInjectionTsFor(conversationId);
       // A "stop and send" (release_queued) left its message queued for the
       // end of the turn the Escape stops. When there is no turn to stop, no
       // settle will come to release it, so it goes now. A turn a newer
@@ -101,7 +98,7 @@ export async function handleSessionInputCommand(
           releaseStopAndSend();
         commandOutcome.result = `escape_${verdict.reason}`;
         log(
-          `[REMOTE] Escape skipped for ${conversationId.slice(0, 12)} (${where}): ${verdict.reason}${pressedAt ? ` pressed ${Date.now() - pressedAt}ms ago` : ""}${lastInjectedAt ? `, last injection ${Date.now() - lastInjectedAt}ms ago` : ""}`,
+          `[REMOTE] Escape skipped for ${conversationId.slice(0, 12)} (${where}): ${verdict.reason}${pressedAt ? ` pressed ${Date.now() - pressedAt}ms ago` : ""}`,
         );
       };
 
@@ -110,7 +107,6 @@ export async function handleSessionInputCommand(
         daemon.interruptOwnedSession ?? interruptProcessExecutionConversation
       )(conversationId, {
         pressedAt,
-        lastInjectedAt,
         run: fencedEscape ? parsed.run : undefined,
         fencingToken:
           typeof parsed.fencing_token === "string" ||
@@ -210,8 +206,7 @@ export async function handleSessionInputCommand(
         const verdict = decideEscape({
           pressedAt,
           now: Date.now(),
-          lastInjectedAt:
-            Math.max(lastInjectedAt ?? 0, turnStartedAt ?? 0) || null,
+          lastInjectedAt: turnStartedAt,
           turnActive:
             !!activeTurnId && !!daemon.codexAppServerInstance?.running,
         });
@@ -268,7 +263,7 @@ export async function handleSessionInputCommand(
       const verdict = decideEscape({
         pressedAt,
         now: Date.now(),
-        lastInjectedAt,
+        lastInjectedAt: null,
         turnActive: turnLooksActive(hookStatus, paneState),
       });
       if (verdict.action === "skip") {

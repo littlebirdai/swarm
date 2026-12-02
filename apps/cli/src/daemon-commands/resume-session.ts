@@ -40,7 +40,7 @@ export async function handleResumeSessionCommand(
     | "buildBlankLaunchArgs"
     | "buildReverseConversationCache"
     | "claudeSdkBackend"
-    | "clearConversationDeliveryAndResumeState"
+    | "clearConversationResumeState"
     | "cloudAgents"
     | "conversationCacheRef"
     | "conversationResumeFailures"
@@ -102,7 +102,7 @@ export async function handleResumeSessionCommand(
     autoResumeSession,
     bindSdkSession,
     buildReverseConversationCache,
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     cloudAgents,
     conversationResumeFailures,
     ensureOpencodeServer,
@@ -173,11 +173,7 @@ export async function handleResumeSessionCommand(
       // blank local pane would hijack it): its messages go to the provider,
       // and a held one is tried again on its own.
       if (conversationId && cloudAgents.forConversation(conversationId)) {
-        await clearConversationDeliveryAndResumeState(
-          conversationId,
-          sessionId,
-          "resume_session_cloud",
-        );
+        await clearConversationResumeState(conversationId, sessionId);
         commandOutcome.result = JSON.stringify({ cloud_agent: true });
         break;
       }
@@ -407,7 +403,6 @@ export async function handleResumeSessionCommand(
                 );
                 const resumed = await autoResumeSession(
                   newSessionId,
-                  "",
                   readTitleCache(),
                   cwd,
                   conversationId,
@@ -422,10 +417,9 @@ export async function handleResumeSessionCommand(
                     ?.markSessionActive(conversationId)
                     .catch(logConvexFailure);
                   conversationResumeFailures.delete(conversationId);
-                  await clearConversationDeliveryAndResumeState(
+                  await clearConversationResumeState(
                     conversationId,
                     newSessionId,
-                    "agent_switch",
                   );
                   commandOutcome.result = JSON.stringify({
                     switched: true,
@@ -535,7 +529,6 @@ export async function handleResumeSessionCommand(
           restartingSessionIds.set(realForkId, Date.now());
           const resumed = await autoResumeSession(
             realForkId,
-            "",
             readTitleCache(),
             projectPath,
             conversationId,
@@ -548,11 +541,7 @@ export async function handleResumeSessionCommand(
               ?.markSessionActive(conversationId)
               .catch(logConvexFailure);
             conversationResumeFailures.delete(conversationId);
-            await clearConversationDeliveryAndResumeState(
-              conversationId,
-              realForkId,
-              "opencode_fork",
-            );
+            await clearConversationResumeState(conversationId, realForkId);
             commandOutcome.result = JSON.stringify({
               forked: true,
               session_id: realForkId,

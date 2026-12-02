@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Config } from "../config/types.js";
 import { AccountLifecycleGate } from "../accountLifecycleGate.js";
-import { restartFleetParkedConversation } from "../daemon.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { handleCloudCommand } from "./cloud.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
@@ -29,7 +28,7 @@ describe("teardown error propagation", () => {
       stopLocalSessionBackends: async () => {
         throw new Error("stopLocal boom");
       },
-      clearConversationDeliveryAndResumeState: async (convId) => {
+      clearConversationResumeState: async (convId) => {
         cleared.push(convId);
       },
     });
@@ -70,7 +69,7 @@ describe("teardown error propagation", () => {
       stopLocalSessionBackends: async () => {
         throw new Error("local stop failed");
       },
-      clearConversationDeliveryAndResumeState: async () => {},
+      clearConversationResumeState: async () => {},
       log: (msg) => logs.push(msg),
     });
 
@@ -162,7 +161,7 @@ describe("teardown error propagation", () => {
         localKillCalled = false;
         throw new Error("pane sweep bus error");
       },
-      clearConversationDeliveryAndResumeState: async (convId) => {
+      clearConversationResumeState: async (convId) => {
         cleared.push(convId);
       },
       discardPrimedClaim: (cmdId) => {
@@ -192,54 +191,5 @@ describe("teardown error propagation", () => {
     expect(cleared).toEqual(["conv_remote_owned"]);
     expect(discarded).toEqual(["cmd_kill_non_owner"]);
     expect(logs.some((l) => l.includes("pane sweep bus error"))).toBe(true);
-  });
-
-  test("fleet credential recovery re-pends continue when teardown returns an error or rejects", async () => {
-    const events: string[] = [];
-    const logs: string[] = [];
-
-    const outErrProceed = await restartFleetParkedConversation({
-      conversationId: "conv_fleet_err",
-      messageId: "msg_1",
-      retryCount: 2,
-      messageContent: "continue",
-      killConversationBackends: async () => ({ error: "teardown busy" }),
-      clearDedup: (id) => events.push(`dedup:${id}`),
-      releaseInFlight: () => events.push("release"),
-      scheduleRetry: (id, count, conv, content) =>
-        events.push(`retry:${id}:${count}:${conv}:${content}`),
-      log: (msg) => logs.push(msg),
-    });
-    expect(outErrProceed).toBe(false);
-    expect(events).toEqual([
-      "dedup:msg_1",
-      "release",
-      "retry:msg_1:2:conv_fleet_err:continue",
-    ]);
-    expect(logs.some((l) => l.includes("teardown busy"))).toBe(true);
-
-    events.length = 0;
-    logs.length = 0;
-    const rejectProceed = await restartFleetParkedConversation({
-      conversationId: "conv_fleet_throw",
-      messageId: "msg_2",
-      retryCount: 1,
-      messageContent: "continue",
-      killConversationBackends: async () => {
-        throw new Error("teardown crashed");
-      },
-      clearDedup: (id) => events.push(`dedup:${id}`),
-      releaseInFlight: () => events.push("release"),
-      scheduleRetry: (id, count, conv, content) =>
-        events.push(`retry:${id}:${count}:${conv}:${content}`),
-      log: (msg) => logs.push(msg),
-    });
-    expect(rejectProceed).toBe(false);
-    expect(events).toEqual([
-      "dedup:msg_2",
-      "release",
-      "retry:msg_2:1:conv_fleet_throw:continue",
-    ]);
-    expect(logs.some((l) => l.includes("teardown crashed"))).toBe(true);
   });
 });

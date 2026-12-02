@@ -572,7 +572,6 @@ export async function custodyReview(f: any) {
   } finally {
     if (timer) clearInterval(timer);
     owner.stop();
-    internal.injectedMessageTs.clear();
   }
   return {
     lateAcceptance: 6,

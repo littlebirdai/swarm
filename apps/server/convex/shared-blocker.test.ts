@@ -1,4 +1,12 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import type { Id } from "./_generated/dataModel";
+import {
+  fenceOwnedConversation,
+  fencedSeed,
+} from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { makeFakeDb } from "./testDb";
@@ -31,20 +39,23 @@ const PARENTS = [0, 1, 2, 3].map((n) => ({
 }));
 
 function world() {
-  const db = makeFakeDb({
-    users: [{ _id: OWNER }],
-    conversations: PARENTS.map((p) => ({ ...p })),
-    devices: [remoteLaunchDevice(OWNER, "mac")],
-    machine_resources: [
-      {
-        user_id: OWNER,
-        device_id: "mac",
-        received_at: Date.now(),
-        snapshot: { sample: { memoryTotal: 1024 * 1024 ** 3 } },
-        history: [],
-      },
-    ],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [{ _id: OWNER }],
+      conversations: PARENTS.map((p) => ({ ...p })),
+      devices: [remoteLaunchDevice(OWNER, "mac")],
+      execution_daemon_boots: [ownedBootRow(OWNER, "mac")],
+      machine_resources: [
+        {
+          user_id: OWNER,
+          device_id: "mac",
+          received_at: Date.now(),
+          snapshot: { sample: { memoryTotal: 1024 * 1024 ** 3 } },
+          history: [],
+        },
+      ],
+    }),
+  );
   const scheduled: { fn: string; delay: number; args: any }[] = [];
   const ctx = {
     db,
@@ -157,11 +168,13 @@ describe("the shared blocker card", () => {
     const ids = await w.workers(5, { per_session: 2 });
     for (const id of ids) {
       const row = await w.db.get(id);
-      if (row.subagent_slot === "queued")
+      if (row.subagent_slot === "queued") {
         await w.db.patch(id, {
           subagent_slot: undefined,
           subagent_queued_start: undefined,
         });
+        await fenceOwnedConversation(w.db, id as Id<"conversations">);
+      }
     }
     for (const id of ids) await w.block(id, "You hit your usage limit");
     const [card] = await w.cards();

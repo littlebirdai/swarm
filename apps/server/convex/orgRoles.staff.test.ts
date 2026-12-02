@@ -1,4 +1,11 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import {
+  fencedSeed,
+  pushFenced,
+} from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { HEAD_INBOX_TITLE } from "./lib/orgRoutine";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
@@ -110,6 +117,7 @@ function world(extra: Record<string, any[]> = {}) {
     messages: [],
     user_presence: [],
     devices: [remoteLaunchDevice(ME)],
+    execution_daemon_boots: [ownedBootRow(ME)],
     docs: [],
     projects: [],
     plans: [],
@@ -117,7 +125,7 @@ function world(extra: Record<string, any[]> = {}) {
     session_decisions: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const scheduled: any[] = [];
   const ctx: any = {
     db,
@@ -232,7 +240,7 @@ describe("orgRoles.staff", () => {
         },
       ],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -377,7 +385,7 @@ describe("orgRoles.staff", () => {
         },
       ],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -518,7 +526,7 @@ describe("orgRoles.staff", () => {
       anchor_channels: [],
       session_commands: [],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -623,7 +631,7 @@ describe("orgRoles.staff", () => {
       anchor_channels: [],
       session_commands: [],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -684,7 +692,7 @@ describe("orgRoles.staff", () => {
       anchor_channels: [],
       session_commands: [],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -780,7 +788,7 @@ describe("orgRoles.staff", () => {
         },
       ],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -913,7 +921,7 @@ describe("orgRoles.staff", () => {
       anchor_channels: [],
       session_commands: [],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -985,7 +993,7 @@ describe("orgRoles.staff", () => {
       anchor_channels: [],
       session_commands: [],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,
@@ -1104,7 +1112,7 @@ describe("orgRoles.staff", () => {
       anchor_channels: [],
       session_commands: [],
     });
-    tables.conversations.push({
+    pushFenced(tables, {
       _id: "anchor-conv",
       user_id: ME,
       acting_user_id: BOT,

@@ -10,7 +10,7 @@ import {
   type SharedBlockerCause,
   type SharedBlockerOutcome,
 } from "@codecast/sessions/shared-blocker";
-import { enqueuePendingMessage } from "./pendingMessages";
+import { enqueueServerMessage } from "./pendingMessages";
 import { drainFleet, releaseSubagentSlot } from "./subagentFleet";
 import { isCounted } from "./lib/session-nesting.rules";
 import { hasOwnerStanding } from "./lib/participant-access.rules";
@@ -37,7 +37,7 @@ async function wakeOrRequeue(
   if (!isCounted(conv)) return false;
   await clearSharedBlockerWait(ctx, conv);
   if (!conv.parent_conversation_id) {
-    await enqueuePendingMessage(ctx, conv, conv.user_id, {
+    await enqueueServerMessage(ctx, conv, conv.user_id, {
       content: note,
       client_id: `resume:${conv._id}:${at}`,
     });

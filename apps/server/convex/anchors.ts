@@ -12,7 +12,9 @@ import { enqueueFreshLocalSession } from "./lib/fenced-session-launch.state";
 import { fromConvexAgentType } from "@codecast/agent-clients/agentClients";
 import { killConversation } from "./lib/sessionRestartHelpers";
 import {
-  enqueuePendingMessage,
+  enqueueFromSender,
+  enqueueServerMessage,
+  type MessageSender,
   formatSessionMessage,
   getAuthenticatedUserId,
 } from "./pendingMessages";
@@ -325,7 +327,7 @@ export async function announceSeating(
   if (!announce) return;
   const host = await ctx.db.get(hostUserId);
   const conversation = await ctx.db.get(conversationId);
-  await enqueuePendingMessage(ctx, conversation, hostUserId, {
+  await enqueueServerMessage(ctx, conversation, hostUserId, {
     content: formatSessionMessage("unknown", announce, {
       name:
         host?.name ||
@@ -449,7 +451,7 @@ export async function provisionStandingAgent(
       args.role!.announce,
     );
     if (args.bootstrap !== false) {
-      await enqueuePendingMessage(
+      await enqueueServerMessage(
         ctx,
         await ctx.db.get(args.role!.adopt._id),
         hostUserId,
@@ -614,7 +616,7 @@ export async function provisionStandingAgent(
   if (args.bootstrap !== false) {
     const conversation = await ctx.db.get(conversationId);
     if (conversation?.status !== "completed")
-      await enqueuePendingMessage(ctx, conversation, hostUserId, {
+      await enqueueServerMessage(ctx, conversation, hostUserId, {
         client_id: `anchor-bootstrap:${args.role?._id ?? anchorId}:${conversationId}`,
         content: bootstrapMessage({
           name,
@@ -662,6 +664,7 @@ export async function deliverToAnchor(
   anchorId: Id<"anchors">,
   message: string,
   clientId?: string,
+  sender: MessageSender = "server",
 ) {
   const anchor = await ctx.db.get(anchorId);
   if (!anchor) throw new Error("No workspace agent found");
@@ -672,11 +675,14 @@ export async function deliverToAnchor(
   const conversation = await ctx.db.get(anchor.conversation_id);
   if (!conversation)
     throw new Error("The workspace agent's session is missing");
-  await enqueuePendingMessage(ctx, conversation, conversation.user_id, {
-    content: message,
-    client_id: clientId,
-  });
-  return { conversation_id: anchor.conversation_id, woke: true };
+  const queued = await enqueueFromSender(
+    ctx,
+    conversation,
+    conversation.user_id,
+    { content: message, client_id: clientId },
+    sender,
+  );
+  return { conversation_id: anchor.conversation_id, woke: queued !== null };
 }
 
 // wakeAnchor — auth'd entry (CLI / web): a human or their session pokes the anchor.
@@ -703,6 +709,7 @@ export const wakeAnchor = mutation({
       args.client_id?.trim()
         ? `anchor-wake:${userId}:${args.client_id.trim()}`
         : undefined,
+      "person",
     );
   },
 });
@@ -769,6 +776,7 @@ export const rebriefAnchor = mutation({
       args.anchor_id,
       briefing,
       `anchor-brief:${Date.now()}`,
+      "person",
     );
   },
 });

@@ -38,11 +38,6 @@ export interface ActorLogEntry {
 
 const SIM_ERROR = /^sim (client|server|ctx|world|realm|net)\b/;
 
-// A pasted line as Claude Code 2.1.277+ writes it into the transcript (the
-// tag's id is the paste's own short token).
-const pastedEcho = (pendingId: string, text: string) =>
-  `<pasted_content id="${pendingId.slice(0, 4)}">\n${text}\n</pasted_content>`;
-
 export interface HumanActor {
   kill(session: string): number;
   stash(session: string): number;
@@ -210,6 +205,7 @@ export function makeActors(world: ActorWorld): Actors {
     const claimed = new Map<string, string[]>();
     // What each claimed row says: the text the paste puts in the pane, and so what the transcript echoes.
     const pasted = new Map<string, string>();
+    const permits = new Map<string, unknown>();
     const leases: string[] = [];
     const d: DaemonActor = {
       claimed,
@@ -248,49 +244,64 @@ export function makeActors(world: ActorWorld): Actors {
           }
           return out;
         }),
-      // The delivery poll: every message waiting for this device, claimed one by one.
+      // The fenced claim: the head message of each session this daemon runs.
       claimPending: (session) =>
         verb(actor, "claimPending", session ?? "", async () => {
-          const only = session ? world.idOf(session) : undefined;
-          const pending: any[] = await cli().query(
-            "pendingMessages:getPendingMessagesForDaemon",
-            { device_id },
-          );
+          const targets = session
+            ? [world.idOf(session)]
+            : world.labels
+                .entries()
+                .filter(([, label]) => label.startsWith(`${user}/`))
+                .map(([id]) => id);
           const got = [];
-          for (const msg of pending) {
-            const conv = String(msg.conversation_id);
-            if (only && conv !== only) continue;
-            const row = await cli().mutation(
-              "pendingMessages:claimPendingMessageForDelivery",
+          for (const conv of targets) {
+            if (claimed.has(conv)) continue;
+            const out: any = await cli().mutation(
+              "executionBindings:claimNextDelivery",
               {
-                message_id: msg._id,
                 conversation_id: conv,
-                device_id,
+                execution_epoch: 1,
+                configuration_revision: 1,
+                owner_device_id: device_id,
+                daemon_boot_id: `${device_id}-boot`,
+                runtime_id: `fenced-runtime-${conv}`,
               },
             );
-            if (!row) continue;
-            pasted.set(String(msg._id), String(row.content ?? ""));
-            claimed.set(conv, [...(claimed.get(conv) ?? []), String(msg._id)]);
-            got.push(String(msg._id));
+            if (out?.state !== "claimed" || !out.message) continue;
+            const id = String(out.message._id);
+            pasted.set(id, String(out.message.content ?? ""));
+            const p = out.permit;
+            permits.set(id, {
+              message_id: p.messageId,
+              delivery_id: p.deliveryId,
+              conversation_sequence: p.conversationSequence,
+              attempt_id: p.attemptId,
+              conversation_id: p.conversationId,
+              execution_epoch: p.executionEpoch,
+              configuration_revision: p.configurationRevision,
+              owner_device_id: p.ownerDeviceId,
+              daemon_boot_id: p.daemonBootId,
+              runtime_id: p.runtimeId,
+            });
+            claimed.set(conv, [...(claimed.get(conv) ?? []), id]);
+            got.push(id);
           }
           return got;
         }),
-      // The paste landed: each claimed row goes to injected (paste verified),
-      // and the transcript sync uploads the user line it echoed, wrapped in
-      // <pasted_content> as Claude Code 2.1.277+ writes every paste, stamped
-      // with the delivery it echoes as the daemon's ledger stamps it
-      // (deliveryEchoLedger), so the server settles that row by id.
+      // The provider took the turn: each claimed delivery starts and
+      // completes on the fenced rail, and the transcript sync uploads the
+      // user line it echoed, named by its delivery.
       ack: (session) =>
         verb(actor, "ack", session, async () => {
           const conversation_id = world.idOf(session);
           const ids = claimed.get(conversation_id) ?? [];
           claimed.delete(conversation_id);
           for (const message_id of ids) {
-            await cli().mutation("pendingMessages:updateMessageStatus", {
-              message_id,
-              status: "injected",
-              paste_verified: true,
-              device_id,
+            const permit = permits.get(message_id);
+            permits.delete(message_id);
+            await cli().mutation("executionBindings:startDelivery", { permit });
+            await cli().mutation("executionBindings:completeDelivery", {
+              permit,
             });
           }
           return cli().mutation("messages:addMessages", {
@@ -299,7 +310,7 @@ export function makeActors(world: ActorWorld): Actors {
             messages: ids.map((id) => ({
               message_uuid: `sim-echo-${id}`,
               role: "user",
-              content: pastedEcho(id, pasted.get(id) ?? ""),
+              content: pasted.get(id) ?? "",
               timestamp: world.realm.now(),
               delivery_ids: [id],
             })),

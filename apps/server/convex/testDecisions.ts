@@ -1,3 +1,7 @@
+import {
+  fenceOwnedConversation,
+  fencedSeed,
+} from "../test-helpers/fenced-conversation.testkit";
 // The world sessionDecisions tests run against: the team, its roles and
 // reporting line, the asking sessions, and helpers that ask or seat roles.
 import { makeFakeDb } from "./testDb";
@@ -165,7 +169,7 @@ export function seed(extra: Record<string, any[]> = {}) {
     pending_messages: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   // Jobs the code schedules, recorded rather than run: a test runs one by
   // calling its core.
   const scheduled: { ms: number; args: any }[] = [];
@@ -230,6 +234,7 @@ export async function seated() {
     standing_role_id: "org_roles_head",
     anchor_id: "anchors_head",
   });
+  await fenceOwnedConversation(ctx.db, "conversations_head" as any);
   return world;
 }
 export const linesIn = (tables: Record<string, any[]>, conv: string) =>

@@ -2,7 +2,15 @@ export const MIN_PROVIDER_VERSIONS = {
   claude: "2.1.319",
   codex: "0.153.4",
   grok: "1.0.13",
+  antigravity: "1.5.21",
 } as const;
+
+export const ACP_PROVIDER_AGENTS = ["grok", "antigravity"] as const;
+export type AcpProviderAgent = (typeof ACP_PROVIDER_AGENTS)[number];
+
+export function isAcpProviderAgent(agent: string): agent is AcpProviderAgent {
+  return (ACP_PROVIDER_AGENTS as readonly string[]).includes(agent);
+}
 
 export const MAX_EXCLUSIVE_PROVIDER_VERSIONS = {
   claude: "3.0.0",
@@ -99,7 +107,8 @@ export function isSupportedProviderVersion(
   agent: string,
   version: string,
 ): boolean {
-  if (agent === "grok") return version === MIN_PROVIDER_VERSIONS.grok;
+  if (isAcpProviderAgent(agent))
+    return version === MIN_PROVIDER_VERSIONS[agent];
   if (agent === "claude" || agent === "codex")
     return checkProviderVersion(agent, version) === "supported";
   return false;

@@ -25,7 +25,7 @@ export async function resumeForks(
     | "autoResumeSession"
     | "blankLaunchAccount"
     | "buildBlankLaunchArgs"
-    | "clearConversationDeliveryAndResumeState"
+    | "clearConversationResumeState"
     | "conversationCacheRef"
     | "conversationResumeFailures"
     | "discoverAndLinkSession"
@@ -79,7 +79,7 @@ export async function resumeForks(
   resumeOptions: ResumeOptions,
 ): Promise<void> {
   const {
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     conversationResumeFailures,
     ensureManagedSessionHeartbeat,
     ensureReparentedCheckout,
@@ -240,11 +240,7 @@ export async function resumeForks(
       ensureManagedSessionHeartbeat(realThreadId);
       conversationResumeFailures.delete(conversationId);
       const switchingAgent = parsed.switch_agent === true;
-      await clearConversationDeliveryAndResumeState(
-        conversationId,
-        sessionId,
-        switchingAgent ? "codex_app_server_switch" : "codex_app_server_fork",
-      );
+      await clearConversationResumeState(conversationId, sessionId);
       commandOutcome.result = JSON.stringify({
         ...(switchingAgent ? { switched: true } : { forked: true }),
         session_id: realThreadId,

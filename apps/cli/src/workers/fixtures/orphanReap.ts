@@ -176,7 +176,6 @@ try {
       hibernationConcurrencyForTests.setResumeInner(async () => false);
       moved = hibernationConcurrencyForTests.autoResumeSession(
         a.id,
-        "",
         {},
         undefined,
         undefined,

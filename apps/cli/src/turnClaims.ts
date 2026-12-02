@@ -22,7 +22,7 @@ import {
   authorizesTeardown,
   type LivenessVerdict,
 } from "@codecast/sessions/liveness";
-import type { PendingMessageOutcome } from "./tmuxDeliveryJournal.js";
+import type { PendingMessageOutcome } from "./pending-message-outcome.js";
 import {
   REVIVE_BUDGET,
   REVIVE_BUDGET_WINDOW_MS,

@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { enqueuePendingMessage } from "./pendingMessages";
@@ -29,7 +30,7 @@ function world(conv: Record<string, any>) {
     session_owners: [],
     managed_sessions: [],
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   return { ctx: { db }, tables, conv: tables.conversations[0] };
 }
 
@@ -37,6 +38,7 @@ describe("stash wake rules at enqueue", () => {
   test("a trigger wake clears a plain stash — the row pops back", async () => {
     const { ctx, conv } = world({ inbox_stashed_at: 100 });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "tick",
       origin: "scheduler",
     });
@@ -49,6 +51,7 @@ describe("stash wake rules at enqueue", () => {
       inbox_stash_hidden: true,
     });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "tick",
       origin: "scheduler",
     });
@@ -62,6 +65,7 @@ describe("stash wake rules at enqueue", () => {
       inbox_stash_hidden: true,
     });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "hey",
     });
     expect(conv.inbox_stashed_at).toBeUndefined();
@@ -72,6 +76,7 @@ describe("stash wake rules at enqueue", () => {
     // this row would rewrite it, so a leftover `true` must not hide anything.
     const { ctx, conv } = world({ inbox_stash_hidden: true });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "tick",
       origin: "scheduler",
     });
@@ -88,6 +93,7 @@ describe("stash wake rules at enqueue", () => {
       status: "completed",
     });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "tick",
       origin: "scheduler",
     });
@@ -109,6 +115,7 @@ describe("the pinned thread state at enqueue", () => {
   test("a human send takes the pin down — all four fields", async () => {
     const { ctx, conv } = world(pinned);
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "one more thing",
       human: true,
     });
@@ -122,6 +129,7 @@ describe("the pinned thread state at enqueue", () => {
   test("a trigger wake leaves the pin standing", async () => {
     const { ctx, conv } = world(pinned);
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "tick",
       origin: "scheduler",
     });
@@ -134,6 +142,7 @@ describe("the pinned thread state at enqueue", () => {
     // flag is positive, so an unmarked path keeps the pin.
     const { ctx, conv } = world(pinned);
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: '<session-message from="jx2">done</session-message>',
     });
     expect(conv.thread_state).toBe(pinned.thread_state);
@@ -143,6 +152,7 @@ describe("the pinned thread state at enqueue", () => {
   test("a human send into a row with no pin writes nothing about it", async () => {
     const { ctx, conv } = world({});
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "hi",
       human: true,
     });
@@ -183,7 +193,7 @@ describe("a person writing into a nested session", () => {
       managed_sessions: [],
     };
     return {
-      ctx: { db: makeFakeDb(tables) },
+      ctx: { db: makeFakeDb(fencedSeed(tables)) },
       parent: tables.conversations[0],
       conv: tables.conversations[1],
     };
@@ -192,6 +202,7 @@ describe("a person writing into a nested session", () => {
   test("a human send restores a stashed parent", async () => {
     const { ctx, parent, conv } = nested({ inbox_stashed_at: 100 });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "why this one?",
       human: true,
     });
@@ -204,6 +215,7 @@ describe("a person writing into a nested session", () => {
       { is_subagent: undefined, is_workflow_sub: true },
     );
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "why this one?",
       human: true,
     });
@@ -216,6 +228,7 @@ describe("a person writing into a nested session", () => {
       inbox_killed_at: 200,
     });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "hi",
       human: true,
     });
@@ -226,10 +239,12 @@ describe("a person writing into a nested session", () => {
   test("a session relay or a trigger leaves the parent hidden", async () => {
     const { ctx, parent, conv } = nested({ inbox_stashed_at: 100 });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "tick",
       origin: "scheduler",
     });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: '<session-message from="jx2">done</session-message>',
     });
     expect(parent.inbox_stashed_at).toBe(100);
@@ -241,6 +256,7 @@ describe("a person writing into a nested session", () => {
       { is_subagent: undefined, parent_message_uuid: "plan-handoff" },
     );
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {
+      client_id: crypto.randomUUID(),
       content: "hi",
       human: true,
     });

@@ -12,7 +12,6 @@ import { internalMutation, mutation } from "./functions";
 import { resolveDefinitionFor } from "./agentDefinitions";
 import { verifyApiToken } from "./apiTokens";
 import { addConversationToWorkItem } from "./conversationLinks";
-import { enqueueLegacyStartSession } from "./devices";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { resolveTeamForPath } from "./privacy";
 import { resolveSpawnDefinition, resolveTaskSpawnDevice } from "./spawn";
@@ -218,7 +217,7 @@ export async function spawnSessionForTask(
     callerUserId: opts.caller_user_id,
   };
 
-  const { outcome: enrollment, route } = await enrollLocalOwnedLaunch(
+  const { outcome: enrollment } = await enrollLocalOwnedLaunch(
     ctx,
     userId,
     start,
@@ -239,14 +238,6 @@ export async function spawnSessionForTask(
     content,
     client_id: launchPromptId(taskConversation, "task"),
   });
-
-  if (enrollment === "skipped")
-    await enqueueLegacyStartSession(
-      ctx,
-      userId,
-      { ...start, route },
-      taskConversation,
-    );
 
   // S7: tell the provider issue that a session took it, exactly once per
   // spawn. Written as a normal task comment and pushed outward by the same

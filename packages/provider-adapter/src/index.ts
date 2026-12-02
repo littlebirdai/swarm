@@ -19,16 +19,25 @@ export type {
   ProviderAdapterOptions,
   RawProviderFrame,
 } from "./options";
-export { GROK_ACP_PROFILE, type AcpProfile } from "./acp-profile";
+export {
+  ACP_PROFILES,
+  ANTIGRAVITY_ACP_PROFILE,
+  GROK_ACP_PROFILE,
+  acpCommand,
+  type AcpProfile,
+} from "./acp-profile";
 export { claudeSendUuid } from "./claude-sdk-send-uuid";
 export {
   MAX_EXCLUSIVE_PROVIDER_VERSIONS,
+  ACP_PROVIDER_AGENTS,
   MIN_PROVIDER_VERSIONS,
   checkProviderVersion,
+  isAcpProviderAgent,
   compareSemver,
   isSupportedProviderVersion,
   meetsMinVersion,
   parseSemver,
+  type AcpProviderAgent,
   type SupportedProviderAgent,
   type VersionRangeResult,
 } from "./version";

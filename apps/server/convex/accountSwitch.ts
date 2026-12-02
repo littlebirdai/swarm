@@ -17,7 +17,7 @@ import { Id, Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import {
   getAuthenticatedUserId,
-  enqueuePendingMessage,
+  enqueueServerMessage,
 } from "./pendingMessages";
 import { findSessionCommandByRequest } from "./daemonCommandUtils";
 import {
@@ -739,10 +739,10 @@ export const enqueueSwitchContinue = internalMutation({
       args.client_ids?.[conversationId] ??
       `acct-switch-${args.command_id}-${conversationId}`;
     // A continue already waiting is the retry. One already delivered under
-    // this client id comes back from the dedupe inside enqueuePendingMessage,
+    // this client id comes back from the dedupe inside enqueueServerMessage,
     // so a daemon that did enqueue and a server backup do not double.
     if (conv && !(await hasUndeliveredContinue(ctx, conv._id))) {
-      await enqueuePendingMessage(ctx, conv, args.user_id, {
+      await enqueueServerMessage(ctx, conv, args.user_id, {
         content: "continue",
         client_id: clientId,
       });

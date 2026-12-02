@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 // The hosted assistant's foundation under convex-test (plan pl-840,
 // docs/architecture/hosted-assistant.md): a hosted conversation starts as an
 // ordinary row no daemon claims, every input path wakes its turn engine
@@ -24,10 +25,7 @@ import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { hashToken } from "./apiTokens";
-import {
-  canDaemonSeePendingMessage,
-  enqueuePendingMessage,
-} from "./pendingMessages";
+import { enqueuePendingMessage } from "./pendingMessages";
 import { applyPause, insertTask, settleRunConversation } from "./agentTasks";
 import { ensureHostedManagedSession } from "./lib/sessionStatusWriter";
 import { performListActiveSessions } from "./managedSessionsList";
@@ -291,8 +289,8 @@ describe("the wake hook in enqueuePendingMessage", () => {
       api.assistant.entry.startConversation,
       {},
     );
-    const daemonConv = await t.run((ctx) =>
-      ctx.db.insert("conversations", {
+    const daemonConv = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("conversations", {
         user_id: user,
         agent_type: "claude_code",
         session_id: "local",
@@ -301,8 +299,10 @@ describe("the wake hook in enqueuePendingMessage", () => {
         started_at: Date.now(),
         updated_at: Date.now(),
         is_private: true,
-      }),
-    );
+      });
+      await fenceOwnedConversation(ctx.db, id);
+      return id;
+    });
 
     await t.run(async (ctx) => {
       const hosted = (await ctx.db.get(started.conversation_id))!;
@@ -321,6 +321,7 @@ describe("the wake hook in enqueuePendingMessage", () => {
       });
       await enqueuePendingMessage(ctx, (await ctx.db.get(daemonConv))!, user, {
         content: "hello daemon",
+        client_id: "hello-daemon",
       });
     });
 
@@ -328,27 +329,6 @@ describe("the wake hook in enqueuePendingMessage", () => {
       [started.conversation_id, "routine"],
       [started.conversation_id, "approval"],
     ]);
-  });
-
-  test("a daemon never sees a hosted conversation's pending row", async () => {
-    const { t, user, authed } = await setup();
-    const started = await authed.mutation(
-      api.assistant.entry.startConversation,
-      { firstMessage: "hi" },
-    );
-    const { row, conv } = await t.run(async (ctx) => ({
-      row: (await ctx.db.query("pending_messages").first())!,
-      conv: (await ctx.db.get(started.conversation_id))!,
-    }));
-    expect(canDaemonSeePendingMessage(row, conv, user, "laptop")).toBe(false);
-    expect(
-      canDaemonSeePendingMessage(
-        row,
-        { ...conv, agent_type: "claude_code" },
-        user,
-        "laptop",
-      ),
-    ).toBe(true);
   });
 });
 
@@ -598,41 +578,6 @@ describe("client writers refuse a hosted conversation", () => {
     expect(messages).toHaveLength(0);
     expect(managed[0].agent_status).toBe("idle");
     expect(managed[0].last_heartbeat).toBe(0);
-  });
-
-  test("the owner's token cannot settle a hosted conversation's queued input", async () => {
-    const { t, authed } = await setup();
-    const started = await authed.mutation(
-      api.assistant.entry.startConversation,
-      { firstMessage: "Draft a reply to Ada." },
-    );
-    const [row] = await t.run((ctx) =>
-      ctx.db.query("pending_messages").collect(),
-    );
-    for (const status of [
-      "delivered",
-      "injected",
-      "failed",
-      "undeliverable",
-    ] as const) {
-      await expect(
-        t.mutation(api.pendingMessages.updateMessageStatus, {
-          message_id: row._id,
-          status,
-          api_token: TOKEN,
-        }),
-      ).rejects.toThrow(/settled by its turn engine/);
-      await expect(
-        t.mutation(api.pendingMessages.updateMessageStatus, {
-          message_id: row._id,
-          status,
-          api_token: TOKEN,
-          device_id: "dev",
-        }),
-      ).rejects.toThrow(/settled by its turn engine/);
-    }
-    expect((await t.run((ctx) => ctx.db.get(row._id)))?.status).toBe("pending");
-    expect(row.conversation_id).toBe(started.conversation_id);
   });
 });
 
@@ -894,8 +839,8 @@ describe("plan routine limits", () => {
       ),
     ).rejects.toThrow(/at most once every day/);
 
-    const daemonConv = await t.run((ctx) =>
-      ctx.db.insert("conversations", {
+    const daemonConv = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("conversations", {
         user_id: user,
         agent_type: "claude_code",
         session_id: "local",
@@ -904,8 +849,10 @@ describe("plan routine limits", () => {
         started_at: Date.now(),
         updated_at: Date.now(),
         is_private: true,
-      }),
-    );
+      });
+      await fenceOwnedConversation(ctx.db, id);
+      return id;
+    });
     await t.run((ctx) =>
       insertTask(ctx as any, user, routine(daemonConv, 60_000)),
     );

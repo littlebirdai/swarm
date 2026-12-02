@@ -1,3 +1,8 @@
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { dispatch } from "./dispatch";
@@ -11,62 +16,74 @@ const OTHER_TEAM = "team-other" as any;
 const CHANNEL = "chat_channels_1" as any;
 
 function seed(extra: Record<string, any[]> = {}) {
-  return makeFakeDb({
-    users: [
-      { _id: ALICE, name: "Alice", email: "[email protected]" },
-      { _id: BOB, name: "Bob", email: "[email protected]" },
-      { _id: OUTSIDER, name: "Outsider", email: "[email protected]" },
-    ],
-    teams: [
-      {
-        _id: TEAM,
-        name: "Main",
-        invite_code: "MAIN",
-        created_at: 1,
-        features: { chat: true },
-      },
-      { _id: OTHER_TEAM, name: "Other", invite_code: "OTHER", created_at: 1 },
-    ],
-    team_memberships: [
-      { _id: "m-alice", user_id: ALICE, team_id: TEAM, role: "member" },
-      { _id: "m-bob", user_id: BOB, team_id: TEAM, role: "member" },
-      { _id: "m-out", user_id: OUTSIDER, team_id: OTHER_TEAM, role: "member" },
-    ],
-    chat_channels: [
-      {
-        _id: CHANNEL,
-        team_id: TEAM,
-        workspace: `team:${TEAM}`,
-        name: "general",
-        created_by: ALICE,
-        created_at: 1_000,
-        updated_at: 1_000,
-      },
-    ],
-    chat_messages: [],
-    chat_reactions: [],
-    chat_reads: [],
-    chat_channel_members: [],
-    chat_channel_agents: [],
-    rate_limits: [],
-    notifications: [],
-    push_outbox: [],
-    entity_subscriptions: [],
-    user_presence: [],
-    anchors: [],
-    anchor_channels: [],
-    pending_messages: [],
-    conversations: [],
-    session_owners: [],
-    directory_team_mappings: [],
-    devices: [],
-    daemon_commands: [],
-    local_view_heads: [],
-    docs: [],
-    plans: [],
-    tasks: [],
-    ...extra,
-  });
+  return makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: ALICE, name: "Alice", email: "[email protected]" },
+        { _id: BOB, name: "Bob", email: "[email protected]" },
+        { _id: OUTSIDER, name: "Outsider", email: "[email protected]" },
+      ],
+      teams: [
+        {
+          _id: TEAM,
+          name: "Main",
+          invite_code: "MAIN",
+          created_at: 1,
+          features: { chat: true },
+        },
+        { _id: OTHER_TEAM, name: "Other", invite_code: "OTHER", created_at: 1 },
+      ],
+      team_memberships: [
+        { _id: "m-alice", user_id: ALICE, team_id: TEAM, role: "member" },
+        { _id: "m-bob", user_id: BOB, team_id: TEAM, role: "member" },
+        {
+          _id: "m-out",
+          user_id: OUTSIDER,
+          team_id: OTHER_TEAM,
+          role: "member",
+        },
+      ],
+      chat_channels: [
+        {
+          _id: CHANNEL,
+          team_id: TEAM,
+          workspace: `team:${TEAM}`,
+          name: "general",
+          created_by: ALICE,
+          created_at: 1_000,
+          updated_at: 1_000,
+        },
+      ],
+      chat_messages: [],
+      chat_reactions: [],
+      chat_reads: [],
+      chat_channel_members: [],
+      chat_channel_agents: [],
+      rate_limits: [],
+      notifications: [],
+      push_outbox: [],
+      entity_subscriptions: [],
+      user_presence: [],
+      anchors: [],
+      anchor_channels: [],
+      pending_messages: [],
+      conversations: [],
+      session_owners: [],
+      directory_team_mappings: [],
+      devices: [ALICE, BOB, OUTSIDER].map((user) =>
+        remoteLaunchDevice(user, `${user}-machine`),
+      ),
+      execution_daemon_boots: [ALICE, BOB, OUTSIDER].map((user) =>
+        ownedBootRow(user, `${user}-machine`),
+      ),
+      daemon_commands: [],
+      local_view_heads: [],
+      docs: [],
+      plans: [],
+      tasks: [],
+      ...extra,
+    }),
+  );
 }
 
 function ctxAs(db: any, userId: string | null) {
@@ -163,9 +180,11 @@ describe("hand a chat thread to a new agent", () => {
     const convId = await hand(db, ALICE, root.message_id);
     const conv = convFor(db, "stub-hand-1");
     expect(String(conv._id)).toBe(String(convId));
+    expect(conv.execution_protocol_state).toBe("fenced");
+    expect(db._tables.daemon_commands).toEqual([]);
     expect(
-      db._tables.daemon_commands.some(
-        (c: any) => c.command === "start_session",
+      db._tables.execution_bindings.some(
+        (binding: any) => binding.conversation_id === conv._id,
       ),
     ).toBe(true);
 

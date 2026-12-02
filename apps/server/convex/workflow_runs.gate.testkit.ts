@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 // Fixtures for the workflow gate tests: a run on a task, its spawner and primary sessions, and the gate's call.
 import { makeFakeDb } from "./testDb";
 import { pauseAtGateCore } from "./workflow_runs";
@@ -138,7 +139,7 @@ export async function seed(extra: Record<string, any[]> = {}) {
     daemon_commands: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const ctx = {
     db,
     scheduler: { runAfter: async () => null },

@@ -399,15 +399,6 @@ const FRAME_SPAN = new RegExp(
   "g",
 );
 
-export function stampDeliveryId(content: string, messageId: string): string {
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(messageId)) return content;
-  return content.replace(
-    FRAME_OPEN,
-    (_, lead: string, tag: string, attrs: string) =>
-      `${lead}${tag}${attrs.replace(/\s+delivery="[^"]*"/g, "")} delivery="${messageId}">`,
-  );
-}
-
 export function deliveryIdsOf(content: string | undefined): string[] {
   return content?.includes(' delivery="')
     ? [...content.matchAll(FRAME_DELIVERY)].map((m) => m[3])

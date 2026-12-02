@@ -4,7 +4,7 @@
 
 import { Id, Doc } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
-import { enqueuePendingMessage } from "../pendingMessages";
+import { enqueueServerMessage } from "../pendingMessages";
 import { blockedContinueClientId } from "../inboxFilters";
 import {
   resolveDeviceProfile,
@@ -104,7 +104,7 @@ export async function insertSwitchCommands(
     // id per minute; that must not bypass this check or the same backlog
     // comes back through the limit path.
     if (await hasUndeliveredContinue(ctx, conv._id)) return;
-    await enqueuePendingMessage(ctx, conv, userId, {
+    await enqueueServerMessage(ctx, conv, userId, {
       content: "continue",
       client_id:
         opts.continueClientIds?.[conv._id] ??

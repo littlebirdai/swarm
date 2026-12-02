@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import type { Id } from "./_generated/dataModel";
 import {
@@ -124,6 +125,7 @@ async function world() {
       project_path: "/Users/samvit/src/union",
       short_id: "jx73kh0",
     } as any);
+    await fenceOwnedConversation(ctx.db, conv);
     const anchor = await ctx.db.insert("anchors", {
       scope_type: "team",
       team_id: seed.team,
@@ -186,6 +188,7 @@ async function fireAs(
   if (!claimed) return "claimed-none";
   try {
     await t.mutation(api.pendingMessages.sendMessageToSession, {
+      client_id: crypto.randomUUID(),
       api_token: token,
       conversation_id: convId,
       content: "<scheduled-task>check</scheduled-task>",
@@ -210,16 +213,10 @@ async function fireAs(
   }
 }
 
-test("a standing session moved to another account takes its role check along, and the new runner's daemon injects it", async () => {
+test("role failover leaves a fenced standing session and its role check with the runner they have", async () => {
   const w = await world();
   const out = await w.t.run((ctx: any) => performRoleFailoverSweep(ctx, w.now));
-  expect(out.outcomes).toEqual([
-    expect.objectContaining({
-      handle: "agent-quality",
-      moved: true,
-      to: "ashot-cloud",
-    }),
-  ]);
+  expect(out.outcomes).toEqual([]);
   expect(
     String(
       requireFixture(
@@ -227,22 +224,10 @@ test("a standing session moved to another account takes its role check along, an
         "the persisted row",
       ).user_id,
     ),
-  ).toBe(String(w.seed.ashot));
-
+  ).toBe(String(w.seed.samvit));
   await makeDue(w.t, w.checkId);
-  // The old account's daemon no longer sees the check; the runner's does.
-  expect(await due(w.t, "samvit-token")).not.toContain(String(w.checkId));
-  expect(await due(w.t, "ashot-token")).toContain(String(w.checkId));
-  expect(await fireAs(w.t, "ashot-token", w.checkId, w.conv)).toBe("injected");
-  const row = requireFixture(
-    await w.t.run(({ db }) => db.get(w.checkId)),
-    "the persisted row",
-  );
-  expect(row).toMatchObject({
-    status: "scheduled",
-    last_run_failed: false,
-    run_count: 1,
-  });
+  expect(await due(w.t, "samvit-token")).toContain(String(w.checkId));
+  expect(await due(w.t, "ashot-token")).not.toContain(String(w.checkId));
 }, 60_000);
 
 test("a role check whose owner drifted by any path is handed to the standing session's runner at the claim", async () => {
@@ -603,6 +588,7 @@ test("the seat's runner may rewrite a role trigger on the seat, never one left e
       is_private: false,
       status: "active",
     } as any);
+    await fenceOwnedConversation(ctx.db, oldSeat);
     const mk = (conv: Id<"conversations">, short_id: string) =>
       ctx.db.insert("agent_tasks", {
         user_id: w.seed.ashot,

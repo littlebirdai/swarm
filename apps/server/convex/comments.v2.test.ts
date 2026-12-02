@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { commentRow, storedComments } from "./testComments";
@@ -87,20 +88,26 @@ function context(
   // Conversation comments are seeded in the `comments` shape and stored as
   // the review_comments rows they live in (testComments).
   const { comments: seededComments = [], ...rest } = seed;
-  const db = makeFakeDb({
-    users: [user(OWNER, "Owner"), user(MEMBER, "Member"), user(OTHER, "Other")],
-    conversations: [],
-    review_comments: seededComments.map(commentRow),
-    messages: [],
-    pull_requests: [],
-    team_memberships: [],
-    local_view_heads: [],
-    local_command_receipts: [],
-    pending_messages: [],
-    conversation_execution_heads: [],
-    execution_bindings: [],
-    ...rest,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [
+        user(OWNER, "Owner"),
+        user(MEMBER, "Member"),
+        user(OTHER, "Other"),
+      ],
+      conversations: [],
+      review_comments: seededComments.map(commentRow),
+      messages: [],
+      pull_requests: [],
+      team_memberships: [],
+      local_view_heads: [],
+      local_command_receipts: [],
+      pending_messages: [],
+      conversation_execution_heads: [],
+      execution_bindings: [],
+      ...rest,
+    }),
+  );
   const mutationCalls: Array<{ reference: unknown; args: unknown }> = [];
   const scheduledCalls: Array<{
     delay: number;
@@ -1325,7 +1332,9 @@ describe("comments write-choke coverage", () => {
         user(OTHER, "Duplicate", { email: "same@example.test" }),
         user(surviving, "Survivor", { email: "same@example.test" }),
       ],
-      conversations: [conversation(CONVERSATION, OTHER)],
+      conversations: [
+        { ...conversation(CONVERSATION, OTHER), agent_type: "codecast" },
+      ],
       local_view_heads: [
         {
           _id: "head-comments-from",

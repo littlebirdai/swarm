@@ -33,42 +33,18 @@ describe("backend switch hold in the daemon", () => {
     const fn = block("async function switchConversationBackend(");
     expect(fn).toContain("holdKeys: [conversationId, sessionId]");
     expect(fn).toContain("duringBackendSwitch: true");
-    // Messages go back to pending through the requeue step, never from stop.
     const stop = fn.slice(fn.indexOf("stop: async"), fn.indexOf("startSdk:"));
-    expect(stop).not.toContain("clearConversationDeliveryAndResumeState");
-    expect(fn).toContain(
-      'requeue: () =>\n        clearConversationDeliveryAndResumeState(\n          conversationId,\n          sessionId,\n          "BACKEND-SWITCH",\n        )',
+    expect(stop).not.toContain("clearConversationResumeState");
+    expect(fn).toMatch(
+      /requeue: \(\) =>\s*clearConversationResumeState\(\s*conversationId,\s*sessionId,?\s*\)/,
     );
   });
 
-  test("delivery defers and repair stands down while a switch holds the conversation", () => {
-    expect(block("async function deliverMessageIntoSession(")).toContain(
-      "if (backendSwitchHeld(conversationId)) throw new BackendSwitchHoldError();",
-    );
-    // Held, not failed: retried at its own pace without spending the retry budget.
-    expect(src).toMatch(
-      /err instanceof TerminalHoldError \|\|\s*err instanceof BackendSwitchHoldError\s*\) \{/,
-    );
+  test("repair stands down while a switch holds the conversation", () => {
     const repair = block("async function repairAndResumeSession(");
     expect(
       repair.indexOf("backendSwitchHeld(sessionId, conversationId)"),
     ).toBeLessThan(repair.indexOf("repairInFlight.get(sessionId)"));
-  });
-
-  test("delivery on a cloud host near its run limit is held, not failed, ahead of every fallback", () => {
-    const fn = block("async function deliverMessageIntoSession(");
-    const hold = fn.search(
-      /if \(isRemoteDevice\(\)\) \{\s*const runLimitHold = \(\s*await import\("\.\/cloud\/hostReadiness\.js"\)\s*\)\.runLimitHold\(Date\.now\(\), undefined, logDelivery\);\s*if \(runLimitHold\) throw runLimitHold;/,
-    );
-    expect(hold).toBeGreaterThan(
-      fn.indexOf("if (backendSwitchHeld(conversationId)) throw"),
-    );
-    expect(hold).toBeLessThan(
-      fn.indexOf("planHandoffTarget(planHandoffChildren, conversationId)"),
-    );
-    expect(src).toMatch(
-      /err instanceof SwapHeldError \|\|\s*err instanceof RunLimitHoldError \|\|\s*err instanceof ForeignWriterHoldError/,
-    );
   });
 
   test("a kill cancels a switch in progress and waits for it to let go; a park is refused during one", () => {

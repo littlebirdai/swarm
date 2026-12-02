@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, expect, jest, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { api, internal } from "./_generated/api";
@@ -185,6 +186,7 @@ test("an idle Drive rung falls back to the default rung and ends the baton", asy
 
 test("a sent message keeps a Drive rung for one more idle time", async () => {
   const w = await world();
+  await w.t.run(({ db }) => fenceOwnedConversation(db, w.ids.conversation));
   await w.grant(w.ids.guest, "drive");
   w.at(10 * MINUTE);
   expect(
@@ -389,6 +391,7 @@ test("a live terminal watch keeps a Type rung, and its end starts the idle time"
 
 test("a send counts however many other sends came after it", async () => {
   const w = await world();
+  await w.t.run(({ db }) => fenceOwnedConversation(db, w.ids.conversation));
   await w.grant(w.ids.guest, "drive");
   w.at(10 * MINUTE);
   await w.as(w.ids.guest).mutation(api.pendingMessages.sendMessageV2, {

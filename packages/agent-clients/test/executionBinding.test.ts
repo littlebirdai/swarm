@@ -101,6 +101,9 @@ describe("owned runtimes", () => {
     expect(ownedRuntimeTarget("claude", "tmux")).toBeUndefined();
     expect(ownedRuntimeTarget("codex", "sdk")).toBeUndefined();
     expect(ownedRuntimeTarget("grok", "sdk")).toBeUndefined();
+    expect(ownedRuntimeTarget("grok", "acp")).toBe("grok");
+    expect(ownedRuntimeTarget("antigravity", "acp")).toBe("antigravity");
+    expect(ownedRuntimeTarget("gemini", "acp")).toBeUndefined();
     expect(ownedRuntimeTarget("toString", "sdk")).toBeUndefined();
     expect(
       ownedRuntimeHandle(
@@ -123,8 +126,8 @@ describe("owned runtimes", () => {
 
   it("keeps only known owned agents, once each, in a stable order", () => {
     expect(
-      normalizedOwnedAgents(["claude", "grok", "codex", "claude"]),
-    ).toEqual(["codex", "claude"]);
+      normalizedOwnedAgents(["claude", "pi", "grok", "codex", "claude"]),
+    ).toEqual(["codex", "claude", "grok"]);
     expect(normalizedOwnedAgents(undefined)).toEqual([]);
   });
 });

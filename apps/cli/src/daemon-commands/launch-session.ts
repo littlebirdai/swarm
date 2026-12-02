@@ -4,13 +4,11 @@ import { type AgentClientId } from "@codecast/agent-clients/agentClients";
 import { type StableLaunchPrefs } from "@codecast/snippets/stableContext";
 import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
 import { CODEX_EFFORT_LEVELS } from "@codecast/agent-clients/modelOptions";
-import * as path from "path";
 import { markClaudeSessionLive } from "../ccLiveGate.js";
 import { type WorktreeResult } from "../worktreeLegacy.js";
 import { hasTmux } from "../tmux.js";
 import { TMUX_SIZE_ARGS } from "../terminal/daemon-bridge.js";
 import { recordStableContext } from "../stableContext.js";
-import { claudeProjectDirName } from "../projectPathResolver.js";
 import { codexApprovalSettings } from "../codexTurnRecovery.js";
 import { type Config } from "../config/types.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
@@ -21,7 +19,6 @@ export async function launchSession(
     DaemonCommandDeps,
     | "activeConfig"
     | "buildCodexStableContext"
-    | "carryLaunchPrompt"
     | "claudeSdkBackend"
     | "discoverAndLinkSession"
     | "ensureManagedSessionHeartbeat"
@@ -42,7 +39,6 @@ export async function launchSession(
     | "touchHostActivity"
     | "turnClaims"
     | "typeIntoPane"
-    | "waitingLaunchPrompt"
   >,
   commandOutcome: CommandOutcome,
   config: Config,
@@ -70,7 +66,6 @@ export async function launchSession(
 ): Promise<void> {
   const {
     buildCodexStableContext,
-    carryLaunchPrompt,
     discoverAndLinkSession,
     ensureManagedSessionHeartbeat,
     getInitialManagedSessionId,
@@ -89,7 +84,6 @@ export async function launchSession(
     touchHostActivity,
     turnClaims,
     typeIntoPane,
-    waitingLaunchPrompt,
   } = daemon;
 
   let codexThreadId: string | null = null;
@@ -332,16 +326,6 @@ export async function launchSession(
     : "";
   cmdText = `${commandPrefix}${approval.approvalEnv} ${cmdText}${approvedArgs}`;
 
-  // A message already waiting for this conversation (a spawn's brief)
-  // rides the launch command as claude's prompt argument. Pasted into
-  // the composer it would reach the model wrapped as third party text,
-  // which a fresh worker may decline to act on (launchPrompt.ts).
-  const launchPrompt =
-    agentType === "claude" && conversationId
-      ? await waitingLaunchPrompt(conversationId)
-      : null;
-  if (launchPrompt) cmdText += launchPrompt.fragment;
-
   try {
     // Kill-before-create makes start_session idempotent: clicking the folder
     // switcher repeatedly just keeps respawning into the latest cwd.
@@ -391,25 +375,6 @@ export async function launchSession(
       markClaudeSessionLive(tmuxSession, launchedAccount);
     }
     await stampCodexPaneAccount(agentType, tmuxSession, conversationId);
-    if (launchPrompt && conversationId && assignedClaudeSessionId) {
-      carryLaunchPrompt(
-        launchPrompt.messageId,
-        {
-          conversationId,
-          tmuxSession,
-          projectPath: cwd,
-          sessionId: assignedClaudeSessionId,
-          transcript: path.join(
-            process.env.HOME || "",
-            ".claude",
-            "projects",
-            claudeProjectDirName(cwd),
-            `${assignedClaudeSessionId}.jsonl`,
-          ),
-        },
-        launchPrompt.text,
-      );
-    }
     await typeIntoPane(tmuxSession, cmdText);
     const resultObj: Record<string, any> = {
       tmux_session: tmuxSession,

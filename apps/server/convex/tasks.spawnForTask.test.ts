@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
@@ -47,7 +48,7 @@ async function setup(legacyHost = false) {
         : {}),
       label: "Linux - box",
       platform: "linux",
-      last_seen: legacyHost ? Date.now() : T0,
+      last_seen: Date.now(),
     } as any);
     await insertDevice(ctx.db, {
       user_id: owner,
@@ -55,8 +56,22 @@ async function setup(legacyHost = false) {
       ...(legacyHost ? { is_remote: true } : {}),
       label: "macOS - mbp",
       platform: "darwin",
-      last_seen: legacyHost ? Date.now() : T0,
+      last_seen: Date.now(),
     } as any);
+    for (const device_id of ["dev_linux", "dev_mac"])
+      await ctx.db.insert("execution_daemon_boots", {
+        user_id: owner,
+        owner_device_id: device_id,
+        daemon_boot_id: `${device_id}-boot`,
+        boot_number: 1,
+        registration_seq: 1,
+        registered_at: T0,
+        reconciled_at: T0,
+        agent_statuses: [
+          { agent: "claude", status: "owned" },
+          { agent: "codex", status: "owned" },
+        ],
+      });
     const bot = await ctx.db.insert("users", {
       name: "Team box",
       is_bot: true,
@@ -131,10 +146,20 @@ async function setup(legacyHost = false) {
 
 const startRows = (t: any) =>
   t.run(async (ctx: any) => {
-    const rows = await ctx.db.query("daemon_commands").collect();
+    const rows = await ctx.db.query("execution_bindings").collect();
     return rows
-      .filter((r: any) => r.command === "start_session")
-      .map((r: any) => ({ ...r, args: JSON.parse(r.args) }));
+      .filter((binding: any) => binding.state !== "ready")
+      .map((binding: any) => ({
+        target_device_id: binding.owner_device_id,
+        args: {
+          conversation_id: binding.conversation_id,
+          agent_type: binding.requested_agent,
+          model: binding.model,
+          effort: binding.effort,
+          isolated: binding.isolation?.isolated,
+          worktree_name: binding.isolation?.worktree_name,
+        },
+      }));
   });
 const commentsOn = (t: any, task: any) =>
   t.run(async (ctx: any) =>
@@ -169,7 +194,7 @@ describe("worktreeNameFor", () => {
 });
 
 describe("spawnSessionForTaskInternal", () => {
-  test("isolation, device and definition ride the start_session row", async () => {
+  test("isolation, device and the definition's model ride the owned binding", async () => {
     const { t, task, owner } = await setup();
     await t.mutation(internal.taskSpawn.spawnSessionForTaskInternal, {
       task_id: task,
@@ -182,7 +207,6 @@ describe("spawnSessionForTaskInternal", () => {
     expect(row.target_device_id).toBe("dev_mac");
     expect(row.args.isolated).toBe(true);
     expect(row.args.worktree_name).toBe("eng-123");
-    expect(row.args.definition.name).toBe("reviewer");
     expect(row.args.model).toBe("opus");
   });
 
@@ -195,7 +219,6 @@ describe("spawnSessionForTaskInternal", () => {
     const [row] = await startRows(t);
     expect(row.args.isolated).toBeUndefined();
     expect(row.args.worktree_name).toBeUndefined();
-    expect(row.args.definition).toBeUndefined();
   });
 
   test("an explicit worktree name wins over the identifier", async () => {
@@ -245,7 +268,6 @@ describe("spawnForTask", () => {
     const [row] = await startRows(t);
     expect(row.target_device_id).toBe("dev_linux");
     expect(row.args.isolated).toBe(true);
-    expect(row.args.definition.name).toBe("reviewer");
   });
 
   test("--device naming the caller's own cloud host parks the session for placement", async () => {
@@ -522,7 +544,7 @@ test("a fresh standalone task counts on a full selected machine without being re
       await db.insert("conversations", {
         user_id: owner,
         session_id: `busy-${index}`,
-        agent_type: "opencode",
+        agent_type: "codex",
         started_at: T0,
         updated_at: T0,
         status: "active",
@@ -536,7 +558,7 @@ test("a fresh standalone task counts on a full selected machine without being re
     task_id: task,
     user_id: owner,
     target_device_id: "dev_mac",
-    agent_type: "opencode",
+    agent_type: "codex",
   });
   expect(await startRows(t)).toMatchObject([{ target_device_id: "dev_mac" }]);
 });
@@ -549,7 +571,7 @@ test("a plan's task inherits its parent seat and refuses a different machine", a
     const parent = await db.insert("conversations", {
       user_id: owner,
       session_id: "orchestrator",
-      agent_type: "opencode",
+      agent_type: "codex",
       started_at: T0,
       updated_at: T0,
       status: "active",
@@ -560,12 +582,14 @@ test("a plan's task inherits its parent seat and refuses a different machine", a
       owner_device_id: "dev_mac",
       live_device_id: "dev_mac",
     });
+    await fenceOwnedConversation(db, parent);
     const parentRow = (await db.get(parent))!;
     const { _id, _creationTime, ...fields } = parentRow;
     const occupant = await db.insert("conversations", {
       ...fields,
       session_id: "other-work",
     });
+    await fenceOwnedConversation(db, occupant);
     const plan = await db.insert("plans", {
       user_id: owner,
       title: "Release plan",
@@ -586,7 +610,7 @@ test("a plan's task inherits its parent seat and refuses a different machine", a
       task_id: task,
       user_id: owner,
       target_device_id,
-      agent_type: "opencode",
+      agent_type: "codex",
     });
   await expect(spawn("dev_linux")).rejects.toThrow("SESSION_NESTING_NO_DEVICE");
   expect(await startRows(t)).toEqual([]);

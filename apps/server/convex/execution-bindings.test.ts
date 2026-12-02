@@ -1,21 +1,19 @@
 import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, spyOn, test } from "bun:test";
+import {
+  OWNED_RUNTIMES,
+  type OwnedAgent,
+} from "@codecast/agent-clients/executionBinding";
 import type { Id } from "./_generated/dataModel";
 import { makeFakeDb } from "./testDb";
 import { deliveryRejectionCodes } from "./lib/delivery-slot.state";
-import {
-  enqueuePendingMessage,
-  claimPendingMessageForDaemon,
-  updatePendingMessageStatusForDaemon,
-} from "./pendingMessages";
+import { enqueuePendingMessage } from "./pendingMessages";
 import {
   EXECUTION_PROTOCOL_CAPABILITIES,
   ExecutionAuthorityError,
   abandonAmbiguousAndResendInDb,
-  activateAfterLegacyQuiescenceInDb,
   activateExecutionSuccessorInDb,
   authenticateExecutionDaemon,
-  beginLegacyQuiescenceInDb,
   claimExecutionStartInDb,
   claimNextDeliveryInDb,
   completeDeliveryInDb,
@@ -39,7 +37,7 @@ const OTHER_USER = "users_2" as Id<"users">;
 const CONVERSATION = "conversations_1" as Id<"conversations">;
 const OTHER_CONVERSATION = "conversations_2" as Id<"conversations">;
 
-function tables(options?: { legacyMessages?: any[] }) {
+function tables() {
   return {
     users: [
       { _id: USER, name: "Owner" },
@@ -55,7 +53,7 @@ function tables(options?: { legacyMessages?: any[] }) {
         updated_at: 1,
       },
     ],
-    pending_messages: options?.legacyMessages ?? [],
+    pending_messages: [],
     conversation_execution_heads: [],
     execution_bindings: [],
     execution_daemon_boots: [],
@@ -81,8 +79,8 @@ function target(overrides: Partial<any> = {}) {
   };
 }
 
-function supportedTransport(agent: string): "tmux" | "app-server" {
-  return agent === "codex" ? "app-server" : "tmux";
+function supportedTransport(agent: OwnedAgent) {
+  return OWNED_RUNTIMES[agent].transport;
 }
 
 async function initializeAndReady(db: any) {
@@ -254,10 +252,8 @@ describe("fenced execution startup authority", () => {
       ["claude_code", "claude"],
       ["cowork", "claude"],
       ["codex", "codex"],
-      ["cursor", "cursor"],
-      ["gemini", "gemini"],
-      ["opencode", "opencode"],
-      ["pi", "pi"],
+      ["grok", "grok"],
+      ["antigravity", "antigravity"],
     ] as const;
     for (const [conversationAgent, canonicalAgent] of cases) {
       const seeded = tables();
@@ -491,97 +487,6 @@ describe("fenced execution startup authority", () => {
       state: "claimed",
       operationId: "stable-operation",
     });
-  });
-
-  test("legacy quiescence blocks old endpoints and activation requires the exact old boot", async () => {
-    const legacyMessage: any = {
-      _id: "pending_messages_legacy" as Id<"pending_messages">,
-      conversation_id: CONVERSATION,
-      from_user_id: USER,
-      owner_user_id: USER,
-      client_id: "legacy-client-1",
-      content: "queued before migration",
-      status: "pending",
-      created_at: 5,
-      retry_count: 0,
-    };
-    const db = makeFakeDb(tables({ legacyMessages: [legacyMessage] }));
-    const ctx = { db };
-    await beginLegacyQuiescenceInDb(ctx, USER, {
-      conversationId: CONVERSATION,
-      ownerDeviceId: "device-1",
-      legacyDaemonBootId: "old-boot",
-      protocolVersion: 1,
-      now: 10,
-    });
-
-    expect(
-      await claimPendingMessageForDaemon(
-        ctx,
-        legacyMessage._id,
-        USER,
-        "device-1",
-      ),
-    ).toBeNull();
-    expect(
-      await updatePendingMessageStatusForDaemon(
-        ctx,
-        legacyMessage._id,
-        USER,
-        "device-1",
-        { status: "injected" },
-      ),
-    ).toEqual({ updated: false, skipped: true });
-
-    await expect(
-      activateAfterLegacyQuiescenceInDb(ctx, USER, {
-        conversationId: CONVERSATION,
-        target: target({ daemonBootId: "new-boot" }),
-        terminatedLegacyDaemonBootId: "some-other-boot",
-        runtimeDisposition: "stopped",
-        terminationEvidence: "supervisor waitpid proof",
-        now: 11,
-      }),
-    ).rejects.toThrow("LEGACY_BOOT_PROOF_MISMATCH");
-
-    const activated = await activateAfterLegacyQuiescenceInDb(ctx, USER, {
-      conversationId: CONVERSATION,
-      target: target({ daemonBootId: "new-boot" }),
-      terminatedLegacyDaemonBootId: "old-boot",
-      runtimeDisposition: "stopped",
-      terminationEvidence: "supervisor waitpid proof",
-      now: 12,
-    });
-    expect(activated).toEqual({
-      state: "fenced",
-      epoch: 1,
-      migratedMessages: 1,
-    });
-    expect(legacyMessage.delivery_id).toBe("legacy-client-1");
-    expect(legacyMessage.client_id).toBe("legacy-client-1");
-    expect(legacyMessage.conversation_sequence).toBe(1);
-    expect(legacyMessage.execution_epoch).toBe(1);
-    expect(
-      await claimPendingMessageForDaemon(
-        ctx,
-        legacyMessage._id,
-        USER,
-        "device-1",
-      ),
-    ).toBeNull();
-
-    const oldBoot = await claimExecutionStartInDb(ctx, USER, {
-      conversationId: CONVERSATION,
-      epoch: 1,
-      ownerDeviceId: "device-1",
-      daemonBootId: "old-boot",
-      configurationRevision: 1,
-      protocolVersion: 1,
-      requiredCapabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
-      proposedOperationId: "stale-start",
-      now: 13,
-    });
-    expect(oldBoot.state).toBe("rejected");
   });
 
   test("pre-ready restart states require exact, evidence-bearing disposition", async () => {

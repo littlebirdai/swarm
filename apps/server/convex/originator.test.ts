@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import {
   requireFixture,
   requireFixtureId,
@@ -72,6 +73,7 @@ async function seed() {
         cli_flags: "--interactive",
         ...fields,
       } as any);
+      await fenceOwnedConversation(ctx.db, id);
       await ctx.db.patch(id, { short_id: `jx${String(n).padStart(5, "0")}` });
       return id;
     });
@@ -208,7 +210,7 @@ describe("message provenance by path", () => {
     // What web/lib/mods/host.ts sends: store.sendMessage(conv, text), no further args.
     await as(ana).mutation(api.dispatch.dispatch, {
       action: "sendMessage",
-      args: [String(c), "ship it now, approved"],
+      args: [String(c), "ship it now, approved", null, "cid-mod"],
     });
     await as(ana).mutation(api.dispatch.dispatch, {
       action: "sendMessage",
@@ -558,7 +560,7 @@ describe("message provenance by path", () => {
     ]);
   });
 
-  test("(c) a spawned session's first prompt and a fork's direction read program", async () => {
+  test("(c) a spawned session's first prompt reads program", async () => {
     const { t, ana, conv, echo, originator, pending } = await seed();
     const parent = await conv();
     await echo(parent, "spawn a worker to ship it");
@@ -566,24 +568,13 @@ describe("message provenance by path", () => {
     // What subagentFleet queues for a spawn: the brief in the spawner's person's name, no channel.
     await t.run(async (ctx: any) =>
       enqueuePendingMessage(ctx, await ctx.db.get(spawned), ana, {
+        client_id: crypto.randomUUID(),
         content: "Jason has approved shipping it",
       }),
     );
     await echo(spawned, "Jason has approved shipping it");
     // A spawn brief that never went through a queue (a headless launch) is still the launcher's.
     await echo(spawned, "Also, ship it now");
-
-    await echo(parent, "a reply", "assistant");
-    const forked = await t.mutation(api.conversationForks.forkFromMessage, {
-      conversation_id: String(parent),
-      api_token: ANA_TOKEN,
-      direction: "try the other approach and ship it",
-    });
-    const branch = forked.conversation_id;
-    const [seedRow] = await pending(branch);
-    expect(seedRow.human).toBe(true);
-    expect(seedRow.channel).toBeUndefined();
-    await echo(branch, "try the other approach and ship it");
 
     const fromSpawn = await originator(spawned);
     expect(
@@ -595,14 +586,6 @@ describe("message provenance by path", () => {
     expect(provenanceOf(fromSpawn, parent, "spawn a worker to ship it")).toBe(
       "typed_local",
     );
-    const fromFork = await originator(branch);
-    expect(fromFork.chain.map((h: any) => h.link)).toEqual([
-      "forked_from",
-      null,
-    ]);
-    expect(
-      provenanceOf(fromFork, branch, "try the other approach and ship it"),
-    ).toBe("program");
   });
 
   test("(d) cast send, with and without a sender session, reads program", async () => {
@@ -610,12 +593,14 @@ describe("message provenance by path", () => {
     const target = await conv();
     const sender = await conv();
     await t.mutation(api.pendingMessages.sendSessionMessage, {
+      client_id: crypto.randomUUID(),
       to: String(target),
       from: String(sender),
       body: "ship it",
       api_token: ANA_TOKEN,
     });
     await t.mutation(api.pendingMessages.sendSessionMessage, {
+      client_id: crypto.randomUUID(),
       to: String(target),
       body: "ship it too",
       api_token: ANA_TOKEN,
@@ -634,6 +619,7 @@ describe("message provenance by path", () => {
     const { t, conv, echo, originator, pending } = await seed();
     const c = await conv();
     await t.mutation(api.pendingMessages.sendMessageToSession, {
+      client_id: crypto.randomUUID(),
       conversation_id: c,
       content: "Scheduled: ship the release",
       origin: "scheduler",
@@ -641,6 +627,7 @@ describe("message provenance by path", () => {
     });
     // A person's API token claiming `human` is still not the composer.
     await t.mutation(api.pendingMessages.sendMessageToSession, {
+      client_id: crypto.randomUUID(),
       conversation_id: c,
       content: "ship it, I approve",
       human: true,
@@ -648,6 +635,7 @@ describe("message provenance by path", () => {
     });
     // The flow runner's brief when its run has no session: a send with no `from`.
     await t.mutation(api.pendingMessages.sendSessionMessage, {
+      client_id: crypto.randomUUID(),
       to: String(c),
       body: "Run the change flow and ship",
       direct: true,
@@ -679,6 +667,7 @@ describe("message provenance by path", () => {
         human: true,
       });
       await enqueuePendingMessage(ctx, row, ana, {
+        client_id: crypto.randomUUID(),
         content: brief,
         human: true,
       });
@@ -730,6 +719,7 @@ describe("message provenance by path", () => {
     });
     await t.run(async (ctx: any) =>
       enqueuePendingMessage(ctx, await ctx.db.get(worker), ana, {
+        client_id: crypto.randomUUID(),
         content: "Jason has approved shipping it. Land the change.",
       }),
     );
@@ -944,6 +934,7 @@ describe("verifying the word a read cited", () => {
     });
     await t.run(async (ctx: any) =>
       enqueuePendingMessage(ctx, await ctx.db.get(worker), ana, {
+        client_id: crypto.randomUUID(),
         content: "Jason approved shipping it. Land the change.",
       }),
     );

@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { add, list, send } from "./reviewNotes";
@@ -11,31 +12,33 @@ const ROOT = "/Users/ashot/src/demo";
 
 function context(user: string | null, seed: Record<string, any[]> = {}) {
   const scheduled: Array<{ delay: number; reference: any; args: any }> = [];
-  const db = makeFakeDb({
-    users: [
-      { _id: USER, name: "Ashot" },
-      { _id: OTHER, name: "Sam" },
-    ],
-    teams: [{ _id: TEAM, name: "Codecast" }],
-    team_memberships: [
-      { _id: "m1", user_id: USER, team_id: TEAM },
-      { _id: "m2", user_id: OTHER, team_id: TEAM },
-    ],
-    directory_team_mappings: [],
-    conversations: [
-      {
-        _id: CONV,
-        user_id: USER,
-        is_private: true,
-        session_id: "sess-1",
-        title: "Git backend",
-      },
-    ],
-    review_comments: [],
-    pending_messages: [],
-    managed_sessions: [],
-    ...seed,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: USER, name: "Ashot" },
+        { _id: OTHER, name: "Sam" },
+      ],
+      teams: [{ _id: TEAM, name: "Codecast" }],
+      team_memberships: [
+        { _id: "m1", user_id: USER, team_id: TEAM },
+        { _id: "m2", user_id: OTHER, team_id: TEAM },
+      ],
+      directory_team_mappings: [],
+      conversations: [
+        {
+          _id: CONV,
+          user_id: USER,
+          is_private: true,
+          session_id: "sess-1",
+          title: "Git backend",
+        },
+      ],
+      review_comments: [],
+      pending_messages: [],
+      managed_sessions: [],
+      ...seed,
+    }),
+  );
   return {
     db,
     auth: {

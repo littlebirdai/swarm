@@ -11,7 +11,6 @@ import {
   clearHibernationPark,
   flushHibernationStamps,
   hibernateSessionNow,
-  injectViaTmux,
   inspectHibernationTarget,
   noteSubagentActivity,
   resetSubagentActivityForTests,
@@ -35,7 +34,6 @@ import {
   perSessionServersEnabled,
   routeTmuxArgs,
   sessionSocketName,
-  withTmuxSession,
 } from "./tmuxRoute.js";
 import type { SyncService } from "./syncService.js";
 
@@ -406,49 +404,6 @@ for (const mode of ["pass", "command"] as const)
           await refused(f);
           expect(injected).toBe(true);
         }, 30000);
-
-      test("local injection cancels parking under the exact pane lock", async () => {
-        const f = await fixture();
-        let captured!: () => void;
-        let release!: () => void;
-        const reached = new Promise<void>((r) => {
-          captured = r;
-        });
-        const gate = new Promise<void>((r) => {
-          release = r;
-        });
-        let paneId = "";
-        f.io.terminal = async (args) => {
-          const result = await terminal(args);
-          if (args[0] === "capture-pane") {
-            paneId = args[4];
-            captured();
-            await gate;
-          }
-          return result;
-        };
-        const park =
-          mode === "pass"
-            ? runHibernationPass(f.io)
-            : hibernateSessionNow(f.h.sessionId, undefined, f.io);
-        await reached;
-        // A pane id names a pane on one server only: run it scoped to the session's.
-        const injection = withTmuxSession(f.h.tmuxSession, () =>
-          injectViaTmux(paneId, "e1-lock-message", "claude"),
-        );
-        release();
-        const outcome = await park;
-        expect(
-          mode === "pass"
-            ? outcome === 0
-            : (outcome as { result: string }).result.startsWith("skipped_"),
-        ).toBe(true);
-        await injection;
-        expect(alive(f.h)).toBe(true);
-        expect(fs.readFileSync(f.h.jsonlPath, "utf8")).toContain(
-          "e1-lock-message",
-        );
-      }, 30000);
 
       test("failed kill command preserves the live pane and publishes no park", async () => {
         const f = await fixture();

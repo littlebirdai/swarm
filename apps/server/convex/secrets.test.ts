@@ -1,3 +1,5 @@
+import { insertOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 // Vault: metadata reads never carry a value, a secret is readable only inside
 // the workspaces the caller holds, a ciphertext is bound to its workspace, an
@@ -114,6 +116,7 @@ async function seed() {
       status: "active",
       project_path: "/repo",
     } as any);
+    await fenceOwnedConversation(ctx.db, conv);
     return { acme, beta, ana, ben, cat, conv };
   });
   const as = (u: string) => t.withIdentity({ subject: `${u}|test` });
@@ -920,6 +923,7 @@ test("a session run by a bot account is approved by its owner, the person the ca
       status: "active",
       project_path: "/repo",
     } as any);
+    await fenceOwnedConversation(ctx.db, conv);
     await ctx.db.insert("session_owners", {
       conversation_id: conv,
       user_id: ana,
@@ -1611,7 +1615,7 @@ test("a metadata edit does not make a sign-in's write-back stale; a new value do
 test("every session that asked for a secret is woken when it is filled; a later ask without a session keeps them", async () => {
   const { t, as, ana, ben, acme, conv } = await seed();
   const conv2 = await t.run(async (ctx: any) =>
-    ctx.db.insert("conversations", {
+    insertOwnedConversation(ctx.db, {
       user_id: ana,
       team_id: acme,
       agent_type: "claude_code",
@@ -2199,7 +2203,7 @@ test("refresh takes only a ready sign-in, and only with the version it read", as
 test("a request and a read name only the caller's own session, never a teammate's they can view", async () => {
   const { t, as, ana, ben, acme } = await seed();
   const benConv = await t.run(async (ctx: any) =>
-    ctx.db.insert("conversations", {
+    insertOwnedConversation(ctx.db, {
       user_id: ben,
       team_id: acme,
       agent_type: "claude_code",

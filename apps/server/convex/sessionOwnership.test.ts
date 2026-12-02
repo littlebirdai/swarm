@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -22,52 +23,54 @@ const SAMVIT = "users_samvit";
 const OUTSIDER = "users_outsider";
 
 function fixtures() {
-  return makeFakeDb({
-    users: [
-      { _id: BOT, name: "Mr Bot", email: "bot@union.ai", is_bot: true },
-      { _id: JASON, name: "Jason Benn", email: "jason@union.ai" },
-      { _id: ASHOT, name: "Ashot P", email: "ashot@union.ai" },
-      { _id: SAMVIT, name: "Samvit R", email: "samvit@other.ai" },
-      { _id: OUTSIDER, name: "Stranger", email: "stranger@example.com" },
-    ],
-    team_memberships: [
-      { _id: "tm_1", user_id: BOT, team_id: TEAM, visibility: "full" },
-      { _id: "tm_2", user_id: JASON, team_id: TEAM, visibility: "full" },
-      { _id: "tm_3", user_id: ASHOT, team_id: TEAM, visibility: "full" },
-      { _id: "tm_4", user_id: SAMVIT, team_id: TEAM2, visibility: "full" },
-      { _id: "tm_5", user_id: ASHOT, team_id: TEAM2, visibility: "full" },
-    ],
-    conversations: [
-      {
-        _id: "jx1abcd_convex_id",
-        short_id: "jx1abcd",
-        session_id: "sess-uuid-1",
-        user_id: BOT,
-        team_id: TEAM,
-        is_private: false,
-        status: "active",
-      },
-      {
-        _id: "jx2abcd_convex_id",
-        short_id: "jx2abcd",
-        session_id: "sess-uuid-2",
-        user_id: BOT,
-        team_id: undefined,
-        is_private: true,
-        status: "active",
-      },
-      {
-        _id: "jx3abcd_convex_id",
-        short_id: "jx3abcd",
-        session_id: "sess-uuid-3",
-        user_id: ASHOT,
-        team_id: TEAM2,
-        is_private: false,
-        status: "active",
-      },
-    ],
-    managed_sessions: [],
-  });
+  return makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: BOT, name: "Mr Bot", email: "bot@union.ai", is_bot: true },
+        { _id: JASON, name: "Jason Benn", email: "jason@union.ai" },
+        { _id: ASHOT, name: "Ashot P", email: "ashot@union.ai" },
+        { _id: SAMVIT, name: "Samvit R", email: "samvit@other.ai" },
+        { _id: OUTSIDER, name: "Stranger", email: "stranger@example.com" },
+      ],
+      team_memberships: [
+        { _id: "tm_1", user_id: BOT, team_id: TEAM, visibility: "full" },
+        { _id: "tm_2", user_id: JASON, team_id: TEAM, visibility: "full" },
+        { _id: "tm_3", user_id: ASHOT, team_id: TEAM, visibility: "full" },
+        { _id: "tm_4", user_id: SAMVIT, team_id: TEAM2, visibility: "full" },
+        { _id: "tm_5", user_id: ASHOT, team_id: TEAM2, visibility: "full" },
+      ],
+      conversations: [
+        {
+          _id: "jx1abcd_convex_id",
+          short_id: "jx1abcd",
+          session_id: "sess-uuid-1",
+          user_id: BOT,
+          team_id: TEAM,
+          is_private: false,
+          status: "active",
+        },
+        {
+          _id: "jx2abcd_convex_id",
+          short_id: "jx2abcd",
+          session_id: "sess-uuid-2",
+          user_id: BOT,
+          team_id: undefined,
+          is_private: true,
+          status: "active",
+        },
+        {
+          _id: "jx3abcd_convex_id",
+          short_id: "jx3abcd",
+          session_id: "sess-uuid-3",
+          user_id: ASHOT,
+          team_id: TEAM2,
+          is_private: false,
+          status: "active",
+        },
+      ],
+      managed_sessions: [],
+    }),
+  );
 }
 
 describe("performSetSessionOwner", () => {
@@ -500,38 +503,40 @@ describe("owner ref resolution by user id", () => {
   const MATE = "b".repeat(32);
   const OUTSIDER = "c".repeat(32);
   const idDb = () =>
-    makeFakeDb({
-      users: [
-        { _id: RUNNER, name: "Runner", email: "runner@x.ai" },
-        { _id: MATE, name: "Mate", email: "mate@x.ai" },
-        { _id: OUTSIDER, name: "Outsider", email: "out@x.ai" },
-      ],
-      team_memberships: [
-        { _id: "mx1", user_id: RUNNER, team_id: XTEAM, visibility: "full" },
-        { _id: "mx2", user_id: MATE, team_id: XTEAM, visibility: "full" },
-      ],
-      conversations: [
-        {
-          _id: "conv_team",
-          short_id: "team1",
-          session_id: "s-team",
-          user_id: RUNNER,
-          team_id: XTEAM,
-          is_private: false,
-          status: "active",
-        },
-        {
-          _id: "conv_solo",
-          short_id: "solo1",
-          session_id: "s-solo",
-          user_id: RUNNER,
-          team_id: undefined,
-          is_private: true,
-          status: "active",
-        },
-      ],
-      session_owners: [],
-    });
+    makeFakeDb(
+      fencedSeed({
+        users: [
+          { _id: RUNNER, name: "Runner", email: "runner@x.ai" },
+          { _id: MATE, name: "Mate", email: "mate@x.ai" },
+          { _id: OUTSIDER, name: "Outsider", email: "out@x.ai" },
+        ],
+        team_memberships: [
+          { _id: "mx1", user_id: RUNNER, team_id: XTEAM, visibility: "full" },
+          { _id: "mx2", user_id: MATE, team_id: XTEAM, visibility: "full" },
+        ],
+        conversations: [
+          {
+            _id: "conv_team",
+            short_id: "team1",
+            session_id: "s-team",
+            user_id: RUNNER,
+            team_id: XTEAM,
+            is_private: false,
+            status: "active",
+          },
+          {
+            _id: "conv_solo",
+            short_id: "solo1",
+            session_id: "s-solo",
+            user_id: RUNNER,
+            team_id: undefined,
+            is_private: true,
+            status: "active",
+          },
+        ],
+        session_owners: [],
+      }),
+    );
   const owners = (db: any) =>
     (db._tables.session_owners ?? []).map((r: any) => r.user_id);
 

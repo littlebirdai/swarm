@@ -26,7 +26,7 @@ async function setup(fields: Partial<NewRow<"conversations">> = {}) {
   const { user, conversation } = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "conversation cleanup");
     const user = await rows.user();
-    const conversation = await rows.conversation(user, {
+    const conversation = await rows.ownedConversation(user, {
       session_id: "s-1",
       ...fields,
     });
@@ -304,27 +304,27 @@ describe("cascadeHideToNestedChildren", () => {
     });
     const group = await c.t.run(async ({ db }) => {
       const rows = fixtureRows(db, "nested conversations");
-      const sub = await rows.conversation(c.user, {
+      const sub = await rows.ownedConversation(c.user, {
         parent_conversation_id: c.conversation,
         is_subagent: true,
         message_count: 5,
       });
-      const mate = await rows.conversation(c.user, {
+      const mate = await rows.ownedConversation(c.user, {
         spawned_by_conversation_id: c.conversation,
         agent_team_name: "session-team",
         agent_name: "review-worker",
         message_count: 5,
       });
-      const spawn = await rows.conversation(c.user, {
+      const spawn = await rows.ownedConversation(c.user, {
         spawned_by_conversation_id: c.conversation,
         message_count: 5,
       });
-      const fork = await rows.conversation(c.user, {
+      const fork = await rows.ownedConversation(c.user, {
         forked_from: c.conversation,
         message_count: 5,
       });
       for (let i = 0; i < additional; i++)
-        await rows.conversation(c.user, {
+        await rows.ownedConversation(c.user, {
           parent_conversation_id: c.conversation,
           is_subagent: true,
           message_count: 5,
@@ -468,7 +468,7 @@ describe("applyHideTransition — explicit kill forces teardown", () => {
       has_pending_messages: true,
     });
     const foreign = await c.t.run(({ db }) =>
-      fixtureRows(db, "unrelated queued session").conversation(c.user),
+      fixtureRows(db, "unrelated queued session").ownedConversation(c.user),
     );
     const later = await c.message({ kill_generation: 2 });
     const legacy = await c.message();
@@ -630,6 +630,7 @@ describe("applyHideTransition — explicit kill forces teardown", () => {
     );
     const id = await c.t.mutation(async (ctx) =>
       enqueuePendingMessage(ctx, (await ctx.db.get(c.conversation))!, c.user, {
+        client_id: crypto.randomUUID(),
         content: "back to work",
       }),
     );

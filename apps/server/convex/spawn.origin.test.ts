@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
@@ -24,25 +28,29 @@ const FOREIGN = {
 };
 
 async function spawn(args: Record<string, unknown>) {
-  const db = makeFakeDb({
-    devices: [remoteLaunchDevice(OWNER, "nesting-machine")],
-    users: [{ _id: OWNER }],
-    conversations: [PARENT, FOREIGN],
-    managed_sessions: [
-      {
-        _id: "managed-codex",
-        user_id: OWNER,
-        session_id: "codex-uuid",
-        conversation_id: PARENT._id,
-      },
-    ],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      devices: [remoteLaunchDevice(OWNER, "nesting-machine")],
+      execution_daemon_boots: [ownedBootRow(OWNER, "nesting-machine")],
+      users: [{ _id: OWNER }],
+      conversations: [PARENT, FOREIGN],
+      managed_sessions: [
+        {
+          _id: "managed-codex",
+          user_id: OWNER,
+          session_id: "codex-uuid",
+          conversation_id: PARENT._id,
+        },
+      ],
+    }),
+  );
   const ctx = {
     db,
     auth: { getUserIdentity: async () => ({ subject: `${OWNER}|session` }) },
   };
   const result = await (createSessionFromCli as any)._handler(ctx, {
     agent_type: "codex",
+    project_path: "/repo",
     ...args,
   });
   return { db, result, row: await db.get(result.conversation_id) };
@@ -59,7 +67,7 @@ describe("plain spawn origin", () => {
       expect(rollupParentIdOf(row)).toBeNull();
       expect(result.parent_short_id).toBeUndefined();
       expect(
-        db._inserted.some((entry: any) => entry.table === "daemon_commands"),
+        db._inserted.some((entry: any) => entry.table === "execution_bindings"),
       ).toBe(true);
     },
   );
@@ -113,11 +121,13 @@ describe("plain spawn origin", () => {
 
 describe("a shared cloud park from the CLI", () => {
   const park = async (devices: any[], cloud_device_id = "box") => {
-    const db = makeFakeDb({
-      users: [{ _id: OWNER }],
-      conversations: [],
-      devices,
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        users: [{ _id: OWNER }],
+        conversations: [],
+        devices,
+      }),
+    );
     const ctx = {
       db,
       auth: { getUserIdentity: async () => ({ subject: `${OWNER}|session` }) },
@@ -167,31 +177,37 @@ describe("a handoff starts on the source's machine", () => {
   test("even when another online machine claims the same path", async () => {
     const now = Date.now();
     const path = "/home/ubuntu/src/union-mobile";
-    const db = makeFakeDb({
-      users: [{ _id: OWNER }],
-      conversations: [
-        { ...PARENT, project_path: path, owner_device_id: "source-box" },
-      ],
-      devices: [
-        {
-          _id: "d1",
-          user_id: OWNER,
-          device_id: "source-box",
-          is_remote: true,
-          platform: "linux",
-          last_seen: now - 10 * 60_000,
-          local_project_roots: [path],
-        },
-        {
-          _id: "d2",
-          user_id: OWNER,
-          device_id: "other-vm",
-          platform: "linux",
-          last_seen: now,
-          local_project_roots: ["/home/ubuntu/src"],
-        },
-      ],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        users: [{ _id: OWNER }],
+        conversations: [
+          { ...PARENT, project_path: path, owner_device_id: "source-box" },
+        ],
+        devices: [
+          {
+            _id: "d1",
+            user_id: OWNER,
+            device_id: "source-box",
+            is_remote: true,
+            platform: "linux",
+            last_seen: now - 10 * 60_000,
+            local_project_roots: [path],
+          },
+          {
+            _id: "d2",
+            user_id: OWNER,
+            device_id: "other-vm",
+            platform: "linux",
+            last_seen: now,
+            local_project_roots: ["/home/ubuntu/src"],
+          },
+        ],
+        execution_daemon_boots: [
+          ownedBootRow(OWNER, "source-box"),
+          ownedBootRow(OWNER, "other-vm"),
+        ],
+      }),
+    );
     const ctx = {
       db,
       scheduler: { runAfter: async () => {} },
@@ -206,20 +222,24 @@ describe("a handoff starts on the source's machine", () => {
     });
     const child = await db.get(result.conversation_id);
     const start = db._inserted.find(
-      (e: any) => e.table === "daemon_commands",
+      (e: any) => e.table === "execution_bindings",
     )?.doc;
     expect(child.owner_device_id).toBe("source-box");
-    expect(start?.target_device_id).toBe("source-box");
+    expect(start?.owner_device_id).toBe("source-box");
   });
 });
 
 describe("who a session's spawn brief is from", () => {
   const TEAMMATE = "teammate";
   const briefSender = async (spawner: Record<string, unknown>) => {
-    const db = makeFakeDb({
-      users: [{ _id: OWNER }, { _id: TEAMMATE }],
-      conversations: [{ ...PARENT, ...spawner }, FOREIGN],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        users: [{ _id: OWNER }, { _id: TEAMMATE }],
+        conversations: [{ ...PARENT, ...spawner }, FOREIGN],
+        devices: [remoteLaunchDevice(OWNER, "nesting-machine")],
+        execution_daemon_boots: [ownedBootRow(OWNER, "nesting-machine")],
+      }),
+    );
     const ctx = {
       db,
       auth: { getUserIdentity: async () => ({ subject: `${OWNER}|session` }) },
@@ -227,6 +247,7 @@ describe("who a session's spawn brief is from", () => {
     await (createSessionFromCli as any)._handler(ctx, {
       agent_type: "codex",
       spawner_session: spawner._id ?? PARENT.session_id,
+      project_path: "/repo",
       prompt: "Investigate this for me",
     });
     const brief = db._inserted.find(

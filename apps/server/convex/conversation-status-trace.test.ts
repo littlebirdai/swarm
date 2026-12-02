@@ -96,7 +96,7 @@ const legacy = {
     },
   },
   "restart ghost": {
-    counts: [23, 12, 42],
+    counts: [22, 11, 42],
     jobs: movedJobs,
     state: {
       commands: ["kill_session", "resume_session"],
@@ -141,17 +141,27 @@ const legacy = {
     },
   },
   "quick start": {
-    counts: [11, 8, 17],
-    state: { commands: ["start_session"], originalStatus: "active" },
+    counts: [39, 17, 52],
+    jobs: movedJobs,
+    state: {
+      originalStatus: "active",
+      ownerDeviceId: "start-device",
+      liveDeviceId: "start-device",
+    },
   },
   "web start": {
-    counts: [12, 8, 21],
-    state: { commands: ["start_session"], originalStatus: "active" },
+    counts: [39, 17, 55],
+    jobs: movedJobs,
+    state: {
+      originalStatus: "active",
+      ownerDeviceId: "start-device",
+      liveDeviceId: "start-device",
+    },
   },
   spawn: {
-    counts: [4, 3, 7],
+    counts: [15, 9, 18],
     jobs: [],
-    state: { commands: ["start_session"], originalStatus: "active" },
+    state: { originalStatus: "active", ownerDeviceId: "start-device" },
   },
   "shared fork": {
     counts: [20, 10, 24],
@@ -186,6 +196,26 @@ async function observe(scenario: Scenario) {
         device_id: "restart-device",
         last_seen: Date.now(),
       });
+    if (["quick start", "web start", "spawn"].includes(scenario)) {
+      await rows.device(user, {
+        device_id: "start-device",
+        last_seen: Date.now(),
+        local_project_roots: ["/work/repo"],
+      });
+      await db.insert("execution_daemon_boots", {
+        user_id: user,
+        owner_device_id: "start-device",
+        daemon_boot_id: "start-boot",
+        boot_number: 1,
+        registration_seq: 1,
+        registered_at: Date.now(),
+        reconciled_at: Date.now(),
+        agent_statuses: [
+          { agent: "claude", status: "owned" },
+          { agent: "codex", status: "owned" },
+        ],
+      });
+    }
     const revive = [
       "restore",
       "web restore",

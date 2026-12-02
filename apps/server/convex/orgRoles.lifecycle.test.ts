@@ -1,3 +1,8 @@
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
+import {
+  fencedSeed,
+  pushFenced,
+} from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { applyCancel, applyPause } from "./agentTasks";
@@ -52,8 +57,10 @@ function world(extra: Record<string, any[]> = {}) {
         user_id: ME,
         device_id: "host-mac",
         last_seen: Date.now(),
+        local_project_roots: ["/repo"],
       },
     ],
+    execution_daemon_boots: [ownedBootRow(ME, "host-mac")],
     users: [
       { _id: ME, name: "Me", email: "me@x.ai" },
       { _id: PEER, name: "Peer", email: "peer@x.ai" },
@@ -113,7 +120,7 @@ function world(extra: Record<string, any[]> = {}) {
     decision_grants: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const scheduled: any[] = [];
   const ctx: any = {
     db,
@@ -548,7 +555,8 @@ describe("a role's own session is retired, never killed (S16)", () => {
 describe("a wake reaches the role the way cast send does", () => {
   test("from a session it names that session, so the role can answer with cast send", async () => {
     const { ctx, tables } = world({ conversations: [] });
-    tables.conversations.push(
+    pushFenced(
+      tables,
       {
         _id: "mine",
         user_id: ME,
@@ -578,6 +586,7 @@ describe("a wake reaches the role the way cast send does", () => {
     const res = await performWakeRole(ctx, PEER as any, {
       role_id: String(role._id),
       message: "send me only what needs Ashot",
+      client_id: "wake-from-session",
       from_session: "s-peer",
     });
     const row = tables.pending_messages.find(
@@ -598,6 +607,7 @@ describe("a wake reaches the role the way cast send does", () => {
     const res = await performWakeRole(ctx, PEER as any, {
       role_id: String(role._id),
       message: "how is infra?",
+      client_id: "wake-from-terminal",
     });
     const row = tables.pending_messages.find(
       (m) => String(m._id) === String(res.pending_message_id),

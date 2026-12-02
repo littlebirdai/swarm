@@ -26,7 +26,12 @@ export type AgentClientId =
   | "muse"
   | "antigravity";
 
-export type RuntimeTransport = "tmux" | "app-server" | "sdk" | "external";
+export type RuntimeTransport =
+  | "tmux"
+  | "app-server"
+  | "sdk"
+  | "acp"
+  | "external";
 
 export type RuntimeCapability =
   | (typeof EXECUTION_PROTOCOL_CAPABILITIES)[number]
@@ -254,6 +259,7 @@ export const transportValidator = v.union(
   v.literal("tmux"),
   v.literal("app-server"),
   v.literal("sdk"),
+  v.literal("acp"),
   v.literal("external"),
 );
 

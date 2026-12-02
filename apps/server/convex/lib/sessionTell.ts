@@ -16,10 +16,7 @@ import {
 import { hasOwnerStanding } from "./participant-access.rules";
 import { isNestingChild } from "./session-nesting.rules";
 import { effectiveMembershipVisibility } from "../teamVisibility";
-import {
-  enqueuePendingMessage,
-  formatSessionMessage,
-} from "../pendingMessages";
+import { enqueueServerMessage, formatSessionMessage } from "../pendingMessages";
 import { wakeCost, wakeFieldsOf } from "../wakeCost";
 
 // Runner-or-team, exactly cast send's access rule: the running account may
@@ -101,7 +98,7 @@ export async function tellSession(
   fromSession: string | undefined,
   moveKey: string,
   batch?: { actor: any; sender: any | null },
-): Promise<"told" | "deferred"> {
+): Promise<"told" | "deferred" | "skipped"> {
   const actor = batch ? batch.actor : await ctx.db.get(authUserId);
   const fromRef = fromSession?.trim();
   const sender = batch
@@ -138,7 +135,7 @@ export async function sayIntoSession(
     human: boolean;
     hold?: boolean;
   },
-): Promise<"told" | "deferred"> {
+): Promise<"told" | "deferred" | "skipped"> {
   const crossUser = conversation.user_id.toString() !== authUserId.toString();
   const cost = wakeCost(
     { ...conversation, ...wakeFieldsOf(conversation) },
@@ -149,7 +146,7 @@ export async function sayIntoSession(
   // A closed session (its seat included) is not woken for a product line: the
   // line is held and rides its next turn (closedSession.ts, machine notices).
   const hold = line.hold || isClosedSession(conversation);
-  await enqueuePendingMessage(ctx, conversation, authUserId, {
+  const queued = await enqueueServerMessage(ctx, conversation, authUserId, {
     content: line.content,
     client_id: line.client_id,
     from_conversation_id:
@@ -158,6 +155,7 @@ export async function sayIntoSession(
     defer,
     hold,
   });
+  if (!queued) return "skipped";
   return defer || hold ? "deferred" : "told";
 }
 

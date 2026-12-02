@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 // A role's hand is a worker of the session that started it: nested under that
 // session (so its settle wakes it), started on the brief exactly as written,
 // filed under the role and marked unattended. A workflow station keeps its
@@ -12,7 +16,13 @@ const ROLE = "org_roles_r";
 
 function fixture() {
   const tables: Record<string, any[]> = {
-    devices: [remoteLaunchDevice(OWNER, "nesting-machine")],
+    devices: [
+      {
+        ...remoteLaunchDevice(OWNER, "nesting-machine"),
+        local_project_roots: ["/repo"],
+      },
+    ],
+    execution_daemon_boots: [ownedBootRow(OWNER, "nesting-machine")],
     users: [{ _id: OWNER, name: "Owner" }],
     org_roles: [
       {
@@ -80,7 +90,7 @@ function fixture() {
     ],
     managed_sessions: [],
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const ctx = {
     db,
     auth: { getUserIdentity: async () => ({ subject: `${OWNER}|session` }) },

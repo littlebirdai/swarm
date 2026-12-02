@@ -1,4 +1,3 @@
-import { enqueueLegacyStartSession } from "./devices";
 import { describe, expect, test } from "bun:test";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { enqueueStartSession, planConversationOwnershipClaim } from "./devices";
@@ -110,42 +109,6 @@ describe("enqueueStartSession execution-protocol gate", () => {
     project_path: "/work/project",
     ...(execution_protocol_state ? { execution_protocol_state } : {}),
   });
-
-  test.each(["fenced", "legacy-quiescing"])(
-    "refuses to emit a legacy start for a %s conversation",
-    async (state) => {
-      const db = makeFakeDb({
-        conversations: [conversation(state)],
-        devices: [
-          { device_id: "legacy-device", user_id: USER, last_seen: Date.now() },
-        ],
-        daemon_commands: [],
-      });
-      await expect(
-        enqueueLegacyStartSession({ db } as any, USER, {
-          conversationId: CONVERSATION,
-          agentType: "claude",
-        }),
-      ).rejects.toThrow("EXECUTION_PROTOCOL_LEGACY_START_REFUSED");
-      expect(db._tables.daemon_commands).toEqual([]);
-    },
-  );
-
-  test("still emits for a legacy conversation", async () => {
-    const db = makeFakeDb({
-      conversations: [conversation()],
-      devices: [
-        { device_id: "legacy-device", user_id: USER, last_seen: Date.now() },
-      ],
-      daemon_commands: [],
-    });
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-    expect(db._tables.daemon_commands).toHaveLength(1);
-    expect(db._tables.daemon_commands[0].command).toBe("start_session");
-  });
 });
 
 describe("enqueueStartSession codecast default model", () => {
@@ -174,67 +137,6 @@ describe("enqueueStartSession codecast default model", () => {
 
   const commandModel = (db: any) =>
     JSON.parse(db._tables.daemon_commands[0].args).model;
-
-  test("no explicit model → user default rides the command and stamps the badge", async () => {
-    const db = seed({ default_models: { claude: "fable" } });
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-    expect(commandModel(db)).toBe("fable");
-    expect(db._tables.conversations[0].model).toBe("claude-fable");
-  });
-
-  test("explicit per-session model wins over the default", async () => {
-    const db = seed({ default_models: { claude: "fable" } });
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-      model: "sonnet",
-    });
-    expect(commandModel(db)).toBe("sonnet");
-  });
-
-  test("a conversation with a known model keeps its badge", async () => {
-    const db = seed(
-      { default_models: { claude: "fable" } },
-      { model: "claude-sonnet" },
-    );
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-    expect(commandModel(db)).toBe("fable");
-    expect(db._tables.conversations[0].model).toBe("claude-sonnet");
-  });
-
-  test("no default → no model on the command (agent's own default decides)", async () => {
-    const db = seed({});
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-    expect(commandModel(db)).toBeUndefined();
-    expect(db._tables.conversations[0].model).toBeUndefined();
-  });
-
-  test("unlaunchable default (menu key) is ignored", async () => {
-    const db = seed({ default_models: { claude: "menu:Sonnet (1M context)" } });
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-    expect(commandModel(db)).toBeUndefined();
-  });
-
-  test("default is per client: codex default doesn't leak onto a claude launch", async () => {
-    const db = seed({ default_models: { codex: "gpt-5.5" } });
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-    expect(commandModel(db)).toBeUndefined();
-  });
 });
 
 describe("enqueueStartSession Claude account token", () => {
@@ -266,40 +168,6 @@ describe("enqueueStartSession Claude account token", () => {
       ],
       daemon_commands: [],
     });
-
-  test("pins a new Claude session whenever the active account has a live token", async () => {
-    const db = seed([
-      {
-        name: "account-a",
-        email: "a@x.com",
-        token: { stored_at: 1, expires_at: Date.now() + 60_000 },
-      },
-    ]);
-
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-
-    expect(JSON.parse(db._tables.daemon_commands[0].args).cc_account).toBe(
-      "account-a",
-    );
-    expect(db._tables.conversations[0].cc_account).toBe("account-a");
-  });
-
-  test("falls back to the keychain when the active account has no live token", async () => {
-    const db = seed([{ name: "account-a", email: "a@x.com" }]);
-
-    await enqueueLegacyStartSession({ db } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-    });
-
-    expect(
-      JSON.parse(db._tables.daemon_commands[0].args).cc_account,
-    ).toBeUndefined();
-    expect(db._tables.conversations[0].cc_account).toBeUndefined();
-  });
 });
 
 describe("resolveOwnerDeviceView", () => {
@@ -426,138 +294,6 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
     makeFakeDb({ users, conversations: [conv], devices, daemon_commands: [] });
   const commands = (d: any) =>
     d._tables.daemon_commands.map((c: any) => c.command);
-
-  test("a pending row gets no start_session and its owner stays untouched", async () => {
-    const d = db(
-      row({
-        owner_device_id: `host-${USER}`,
-        cloud_placement: "pending",
-        cloud_placement_token: "t",
-      }),
-    );
-    expect(
-      await enqueueLegacyStartSession({ db: d } as any, USER, {
-        conversationId: CONVERSATION,
-        agentType: "claude",
-        model: "opus",
-      }),
-    ).toBeNull();
-    expect(d._tables.daemon_commands).toEqual([]);
-    expect((await d.get(CONVERSATION)).owner_device_id).toBe(`host-${USER}`);
-  });
-
-  test("caller=runner + own cloud host + a laptop folder → parked with a cloud_spawn, no start", async () => {
-    const d = db(row());
-    const id = await enqueueLegacyStartSession({ db: d } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-      targetDeviceId: `host-${USER}`,
-      callerUserId: USER,
-    });
-    expect(id).toBeTruthy();
-    expect(commands(d)).toEqual(["cloud_spawn", "release_session"]);
-    expect(await d.get(CONVERSATION)).toMatchObject({
-      owner_device_id: `host-${USER}`,
-      cloud_placement: "pending",
-    });
-  });
-
-  test("a row already holding a worktree starts plainly at the host", async () => {
-    const d = db(
-      row({
-        owner_device_id: `host-${USER}`,
-        project_path: "/home/ubuntu/work/app/.codecast/worktrees/x",
-        git_root: "/home/ubuntu/work/app/.codecast/worktrees/x",
-        worktree_path: "/home/ubuntu/work/app/.codecast/worktrees/x",
-      }),
-    );
-    await enqueueLegacyStartSession({ db: d } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-      targetDeviceId: `host-${USER}`,
-      callerUserId: USER,
-    });
-    expect(commands(d)).toEqual(["start_session"]);
-    expect(d._tables.daemon_commands[0].target_device_id).toBe(`host-${USER}`);
-  });
-
-  test("no callerUserId (a relaunch path) keeps the plain start", async () => {
-    const d = db(row());
-    await enqueueLegacyStartSession({ db: d } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-      targetDeviceId: `host-${USER}`,
-    });
-    expect(commands(d)).toEqual(["start_session"]);
-    expect((await d.get(CONVERSATION)).cloud_placement).toBeUndefined();
-  });
-
-  test("a start into the host's own checkout is refused while another session holds it", async () => {
-    const held = {
-      _id: "conv_holder",
-      user_id: USER,
-      session_id: "held",
-      short_id: "holder1",
-      title: "shared",
-      owner_device_id: `host-${USER}`,
-      project_path: "/home/ubuntu/work/app",
-      cloud_workspace: "shared",
-      cloud_checkout_path: "/home/ubuntu/work/app",
-      status: "active",
-    };
-    const native = row({
-      owner_device_id: `host-${USER}`,
-      project_path: "/home/ubuntu/work/app",
-      git_root: "/home/ubuntu/work/app",
-    });
-    const d = makeFakeDb({
-      users: [{ _id: USER }],
-      conversations: [native, held],
-      devices: [host(), laptop()],
-      daemon_commands: [],
-    });
-    expect(
-      await enqueueLegacyStartSession({ db: d } as any, USER, {
-        conversationId: CONVERSATION,
-        agentType: "claude",
-        targetDeviceId: `host-${USER}`,
-        callerUserId: USER,
-      }),
-    ).toBeNull();
-    expect(commands(d)).toEqual([]);
-    expect((await d.get(CONVERSATION)).session_error).toContain(
-      "is in use by session holder1",
-    );
-    // The same start with nobody else in the checkout runs plainly.
-    const free = makeFakeDb({
-      users: [{ _id: USER }],
-      conversations: [native],
-      devices: [host(), laptop()],
-      daemon_commands: [],
-    });
-    await enqueueLegacyStartSession({ db: free } as any, USER, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-      targetDeviceId: `host-${USER}`,
-      callerUserId: USER,
-    });
-    expect(commands(free)).toEqual(["start_session"]);
-  });
-
-  test("a bot runner never parks", async () => {
-    const d = db(
-      row({ user_id: BOT, owner_device_id: `laptop-${BOT}` }),
-      [host(BOT), laptop(BOT)],
-      [{ _id: BOT, is_bot: true }],
-    );
-    await enqueueLegacyStartSession({ db: d } as any, BOT, {
-      conversationId: CONVERSATION,
-      agentType: "claude",
-      targetDeviceId: `host-${BOT}`,
-      callerUserId: BOT,
-    });
-    expect(commands(d)).toEqual(["start_session"]);
-  });
 });
 
 // The laptop offline→online re-issue of stranded cloud_spawns lives in

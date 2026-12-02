@@ -3,13 +3,13 @@ import {
   admitLiveOnDevice,
   insertAdmittedStartCommand,
   isAdmissionRefusal,
-  type AdmissionGrant,
-  type AdmissionRoute,
 } from "./lib/session-admission.state";
 import { isNestingChild } from "./lib/session-nesting.rules";
 import {
   enrollLocalOwnedLaunch,
   launchFencedSuccessor,
+  type FreshLaunch,
+  type OwnedEnrollmentOutcome,
 } from "./lib/fenced-session-launch.state";
 import { workerHealthFields } from "@codecast/machines/worker-health";
 import { selectWorkerHealth } from "./lib/worker-health.validators";
@@ -38,8 +38,6 @@ import {
 import { selfUpdateBlocked } from "./lib/deviceUpdate";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import type { AgentClientId } from "@codecast/agent-clients/agentClients";
-import type { AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
 import { isClosedSession } from "@codecast/inbox/closedSession";
 import {
   cloudAgentProviderOfSession,
@@ -73,8 +71,7 @@ import {
   findSessionCommandByRequest,
 } from "./daemonCommandUtils";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
-import { DEVICE_ONLINE_MS, pathUnderRoot } from "./deviceRouting";
-import { activeTokenProfile } from "./ccAccountsShared";
+import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { bucketTs } from "./presenceState";
 import {
   checkConversationAccess,
@@ -84,10 +81,7 @@ import {
 } from "./privacy";
 import { isSessionOwner } from "./sessionOwners";
 import { navPromptField } from "./userMessagesFilter";
-import {
-  localAgentTypeOf,
-  findModelOption,
-} from "@codecast/agent-clients/agentClients";
+import { localAgentTypeOf } from "@codecast/agent-clients/agentClients";
 import {
   deviceDisplayName,
   type DeviceNameSource,
@@ -97,7 +91,6 @@ import {
   checkoutInUseMessage,
   posixRepoBasename,
 } from "@codecast/cloud-hosts/cloudWorkspace";
-import { deviceWakesOnUse } from "@codecast/cloud-hosts/cloudPlacement";
 import {
   isTeamMachineFor,
   listTeamMachines,
@@ -106,11 +99,7 @@ import {
 } from "./sessionLaunch";
 import { notifySessionExecutionTaken } from "./sessionAssignmentNotifications";
 import { releasePreviousOwner } from "./sessionRelease";
-import {
-  findSharedCheckoutOccupant,
-  parkOnCloudHost,
-  unparkForMove,
-} from "./cloudPlacement";
+import { findSharedCheckoutOccupant, unparkForMove } from "./cloudPlacement";
 import { getSystemConfig } from "./systemConfig";
 import { isBelowMinimum } from "@platform/flags";
 import { queueMoveContinueIfMidTurn } from "./moveContinue";
@@ -229,185 +218,15 @@ export function planConversationOwnershipClaim(opts: {
 }
 
 export async function enqueueStartSession(
-  ctx: Parameters<typeof enqueueLegacyStartSession>[0],
-  userId: Parameters<typeof enqueueLegacyStartSession>[1],
-  opts: Parameters<typeof enqueueLegacyStartSession>[2],
-): ReturnType<typeof enqueueLegacyStartSession> {
+  ctx: Pick<MutationCtx, "db">,
+  userId: Id<"users">,
+  opts: FreshLaunch,
+): Promise<OwnedEnrollmentOutcome> {
   const conv = await ctx.db.get(opts.conversationId);
   const successor = await launchFencedSuccessor(ctx, userId, opts, conv);
-  if (successor !== undefined) return null;
-  const { outcome, route } = await enrollLocalOwnedLaunch(ctx, userId, opts, {
-    conversation: conv,
-  });
-  if (outcome !== "skipped") return null;
-  return enqueueLegacyStartSession(ctx, userId, { ...opts, route }, conv);
-}
-
-export async function enqueueLegacyStartSession(
-  ctx: { db: any },
-  userId: Id<"users">,
-  opts: {
-    conversationId: Id<"conversations">;
-    agentType: AgentClientId;
-    requestId?: string;
-    projectPath?: string | null;
-    gitRoot?: string | null;
-    targetDeviceId?: string | null;
-    sessionId?: string;
-    isolated?: boolean;
-    worktreeName?: string;
-    prompt?: string;
-    createdAt?: number;
-    model?: string;
-    effort?: string;
-    ccAccount?: string;
-    codexAccount?: string;
-    stableMode?: string;
-    stableExclude?: string[];
-    // A resolved agent definition: tool policy, system prompt, mode and
-    // worktree, applied by the daemon after the argv allowlist (the prompt
-    // rides a file). Same ride-along contract: old daemons ignore it.
-    definition?: AgentDefinitionSpec;
-    // The HUMAN behind this launch, when known (createQuickSession,
-    // dispatch.createSession, spawnSessionCore, reconfigureSession). The cloud
-    // upgrade below runs only when it equals the runner: a team agent box's
-    // runner is its bot, and parking a teammate's box spawn would strand it.
-    callerUserId?: Id<"users"> | null;
-    freshPlacement?: AdmissionGrant;
-    route?: AdmissionRoute;
-    background?: boolean;
-  },
-  conv?: Doc<"conversations"> | null,
-): Promise<Id<"daemon_commands"> | null> {
-  if (conv === undefined) conv = await ctx.db.get(opts.conversationId);
-  if (conv?.execution_protocol_state) {
-    throw new Error(
-      `EXECUTION_PROTOCOL_LEGACY_START_REFUSED: conversation is ${conv.execution_protocol_state}`,
-    );
-  }
-  localAgentTypeOf(conv?.agent_type);
-  localAgentTypeOf(opts.agentType);
-  const projectPath = opts.projectPath ?? conv?.project_path ?? null;
-  const gitRoot = opts.gitRoot ?? conv?.git_root ?? null;
-
-  // A row parked on the cloud host receives no start_session: the laptop's
-  // `cast cloud start` places it, and placement re-reads the row's model /
-  // agent / effort — so whatever the caller just patched rides placement.
-  // Starting it here would either run it on the host's MAIN checkout (host
-  // online) or re-home it to a laptop while cloud_placement stays pending.
-  if (conv?.cloud_placement === "pending") return null;
-
-  if (!conv) throw new Error("Session not found");
-  const cloudTarget = await admitLiveOnDevice(ctx, conv, {
-    kind: "route-cloud",
-    callerUserId: opts.callerUserId,
-    runnerUserId: userId,
-    conversation: conv,
-    target: opts.targetDeviceId,
-    paths: [gitRoot, projectPath],
-  });
-  if (cloudTarget)
-    return await parkOnCloudHost(ctx, userId, conv, cloudTarget, {
-      projectPath,
-      gitRoot,
-    });
-  const grant = await admitLiveOnDevice(ctx, conv, {
-    kind: "start",
-    route: opts.route,
-    target: opts.targetDeviceId ?? undefined,
-    routing: { projectPath, gitRoot },
-    confirmPlacement: !!opts.targetDeviceId,
-    freshPlacement: opts.freshPlacement,
-  });
-  const target = grant.device;
-
-  if (target && conv) {
-    const path = projectPath ?? gitRoot;
-    const targetDevice = await ownDevice(ctx, userId, target);
-    if (
-      path &&
-      targetDevice &&
-      deviceWakesOnUse(targetDevice) &&
-      (targetDevice.local_project_roots ?? []).some((r: string) =>
-        pathUnderRoot(path, r),
-      )
-    ) {
-      const occupant = await findSharedCheckoutOccupant(ctx, userId, target, {
-        projectPath: path,
-        excludeId: opts.conversationId.toString(),
-        merging: true,
-      });
-      if (occupant) {
-        await ctx.db.patch(opts.conversationId, {
-          session_error: checkoutInUseMessage(path, occupant),
-          updated_at: Date.now(),
-        });
-        return null;
-      }
-    }
-  }
-
-  let model = opts.model;
-  if (!model) {
-    const userRow = await ctx.db.get(userId);
-    const preferred = userRow?.default_models?.[opts.agentType];
-    if (preferred && findModelOption(opts.agentType, preferred)?.cliAlias) {
-      model = preferred;
-      // Stamp the badge like dispatch does for explicit picks, but never
-      // clobber a model the conversation already knows (an explicit pick's
-      // stamp, or a prior session's rollup).
-      if (conv && !conv.model) {
-        await ctx.db.patch(opts.conversationId, {
-          model:
-            opts.agentType === "claude" ? `claude-${preferred}` : preferred,
-        });
-      }
-    }
-  }
-
-  const args: Record<string, any> = {
-    agent_type: opts.agentType,
-    conversation_id: opts.conversationId,
-  };
-  if (projectPath) args.project_path = projectPath;
-  if (opts.sessionId) args.session_id = opts.sessionId;
-  if (opts.isolated) args.isolated = true;
-  if (opts.worktreeName) args.worktree_name = opts.worktreeName;
-  if (opts.prompt) args.prompt = opts.prompt;
-  if (model) args.model = model;
-  if (opts.effort) args.effort = opts.effort;
-  // A Claude launch that names no account is pinned to the profile covering
-  // that machine's current login when it has a live setup-token. Stamped on
-  // the row too, so the pin survives every resume. Resolved here, the single
-  // start chokepoint.
-  let ccAccount = opts.ccAccount;
-  if (!ccAccount && opts.agentType === "claude" && target) {
-    const targetDevice = await ownDevice(ctx, userId, target);
-    ccAccount = activeTokenProfile(targetDevice?.cc_accounts, Date.now());
-    if (
-      ccAccount &&
-      conv &&
-      (conv.cc_account !== ccAccount || conv.cc_account_auto !== true)
-    ) {
-      await ctx.db.patch(opts.conversationId, {
-        cc_account: ccAccount,
-        cc_account_auto: true,
-      });
-    }
-  }
-  if (ccAccount) args.cc_account = ccAccount;
-  if (opts.stableMode) args.stable_mode = opts.stableMode;
-  if (opts.stableExclude?.length) args.stable_exclude = opts.stableExclude;
-  if (opts.definition) args.definition = opts.definition;
-
-  return await insertAdmittedStartCommand(ctx, grant, {
-    conversation_id: opts.conversationId,
-    user_id: userId,
-    command: "start_session" as const,
-    request_id: opts.requestId,
-    args: JSON.stringify(args),
-    created_at: opts.createdAt ?? Date.now(),
-  });
+  if (successor !== undefined) return successor;
+  const { outcome } = await enrollLocalOwnedLaunch(ctx, userId, opts);
+  return outcome;
 }
 
 export const registerDevice = mutation({

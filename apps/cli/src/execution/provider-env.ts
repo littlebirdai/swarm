@@ -109,7 +109,7 @@ const extraKeys = new Set([
 ]);
 
 export function ownedProviderEnv(
-  agent: "claude" | "codex",
+  agent: string,
   account: OwnedAccount | undefined,
   extraEnv: Env = {},
 ): Record<string, string | undefined> {

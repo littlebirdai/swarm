@@ -1,4 +1,6 @@
 import { approvalLaunch } from "../lib/approval-run.validators";
+import { ownedAgentValidator } from "../lib/edge/execution.validators";
+import { transportValidator } from "../lib/execution-binding.validators";
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
@@ -364,12 +366,7 @@ export const sessionDeliveryTables = {
           v.literal("muse"),
           v.literal("antigravity"),
         ),
-        transport: v.union(
-          v.literal("tmux"),
-          v.literal("app-server"),
-          v.literal("sdk"),
-          v.literal("external"),
-        ),
+        transport: transportValidator,
         project_path: v.string(),
         isolation: v.optional(
           v.object({
@@ -496,7 +493,7 @@ export const sessionDeliveryTables = {
     reconciled_at: v.optional(v.number()),
     agent_statuses: v.array(
       v.object({
-        agent: v.union(v.literal("codex"), v.literal("claude")),
+        agent: ownedAgentValidator,
         status: v.union(
           v.literal("probing"),
           v.literal("owned"),
@@ -531,12 +528,7 @@ export const sessionDeliveryTables = {
       v.literal("muse"),
       v.literal("antigravity"),
     ),
-    transport: v.union(
-      v.literal("tmux"),
-      v.literal("app-server"),
-      v.literal("sdk"),
-      v.literal("external"),
-    ),
+    transport: transportValidator,
     project_path: v.string(),
     isolation: v.optional(
       v.object({

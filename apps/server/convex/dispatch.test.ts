@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { applyPatches, classifyHideTransition, dispatch } from "./dispatch";
 import { reconfigureSession } from "./sessionControl";
@@ -85,35 +89,37 @@ describe("applyPatches conversation owner gate", () => {
   const CONV = "conversations_1";
 
   function fixtures() {
-    return makeFakeDb({
-      conversations: [
-        {
-          _id: CONV,
-          user_id: RUNNER,
-          owner_user_id: PRIMARY,
-          status: "active",
-          message_count: 5,
-        },
-      ],
-      session_owners: [
-        {
-          _id: "so_1",
-          conversation_id: CONV,
-          user_id: PRIMARY,
-          added_by: RUNNER,
-          added_at: 1,
-        },
-        {
-          _id: "so_2",
-          conversation_id: CONV,
-          user_id: SECONDARY,
-          added_by: RUNNER,
-          added_at: 2,
-        },
-      ],
-      messages: [],
-      pending_messages: [],
-    });
+    return makeFakeDb(
+      fencedSeed({
+        conversations: [
+          {
+            _id: CONV,
+            user_id: RUNNER,
+            owner_user_id: PRIMARY,
+            status: "active",
+            message_count: 5,
+          },
+        ],
+        session_owners: [
+          {
+            _id: "so_1",
+            conversation_id: CONV,
+            user_id: PRIMARY,
+            added_by: RUNNER,
+            added_at: 1,
+          },
+          {
+            _id: "so_2",
+            conversation_id: CONV,
+            user_id: SECONDARY,
+            added_by: RUNNER,
+            added_at: 2,
+          },
+        ],
+        messages: [],
+        pending_messages: [],
+      }),
+    );
   }
 
   const stashPatch = { conversations: { [CONV]: { inbox_stashed_at: 111 } } };
@@ -179,17 +185,19 @@ describe("applyPatches conversation owner gate", () => {
 describe("applyPatches batches a big patch set", () => {
   test("the first rows land now and the rest are scheduled with the same intent", async () => {
     const ids = Array.from({ length: 40 }, (_, i) => `conversations_${i}`);
-    const db = makeFakeDb({
-      conversations: ids.map((_id) => ({
-        _id,
-        user_id: "users_me",
-        status: "active",
-        message_count: 5,
-      })),
-      session_owners: [],
-      messages: [],
-      pending_messages: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: ids.map((_id) => ({
+          _id,
+          user_id: "users_me",
+          status: "active",
+          message_count: 5,
+        })),
+        session_owners: [],
+        messages: [],
+        pending_messages: [],
+      }),
+    );
     const scheduled: any[] = [];
     const scheduler = {
       runAfter: async (_ms: number, _fn: any, args: any) => {
@@ -242,25 +250,27 @@ describe("hide teardowns share one budget per transaction", () => {
         parent_conversation_id: lead,
       })),
     );
-    const db = makeFakeDb({
-      conversations: [
-        ...leads.map((_id, l) => ({
-          _id,
-          user_id: "users_me",
-          session_id: `s-lead${l}`,
-          status: "active",
-          message_count: 5,
-        })),
-        ...children,
-      ],
-      session_owners: [],
-      messages: [],
-      pending_messages: [],
-      client_state: [],
-      managed_sessions: [],
-      agent_tasks: [],
-      daemon_commands: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          ...leads.map((_id, l) => ({
+            _id,
+            user_id: "users_me",
+            session_id: `s-lead${l}`,
+            status: "active",
+            message_count: 5,
+          })),
+          ...children,
+        ],
+        session_owners: [],
+        messages: [],
+        pending_messages: [],
+        client_state: [],
+        managed_sessions: [],
+        agent_tasks: [],
+        daemon_commands: [],
+      }),
+    );
     const scheduled: any[] = [];
     const scheduler = {
       runAfter: async (_ms: number, _fn: any, args: any) => {
@@ -300,28 +310,30 @@ describe("explicit kill actions force teardown", () => {
   const CONV = "conversations_killed";
 
   function fixtures() {
-    return makeFakeDb({
-      // Already in the Killed bucket, with real work (so the empty-reap path
-      // can't fire) — the resurrection case.
-      conversations: [
-        {
-          _id: CONV,
-          user_id: RUNNER,
-          session_id: "s-1",
-          status: "completed",
-          message_count: 12,
-          inbox_dismissed_at: 111,
-          inbox_killed_at: 111,
-        },
-      ],
-      messages: [],
-      pending_messages: [],
-      client_state: [],
-      managed_sessions: [],
-      agent_tasks: [],
-      daemon_commands: [],
-      session_owners: [],
-    });
+    return makeFakeDb(
+      fencedSeed({
+        // Already in the Killed bucket, with real work (so the empty-reap path
+        // can't fire) — the resurrection case.
+        conversations: [
+          {
+            _id: CONV,
+            user_id: RUNNER,
+            session_id: "s-1",
+            status: "completed",
+            message_count: 12,
+            inbox_dismissed_at: 111,
+            inbox_killed_at: 111,
+          },
+        ],
+        messages: [],
+        pending_messages: [],
+        client_state: [],
+        managed_sessions: [],
+        agent_tasks: [],
+        daemon_commands: [],
+        session_owners: [],
+      }),
+    );
   }
 
   const run = (db: any, action: string) =>
@@ -376,25 +388,27 @@ describe("inbox_killed_at survives patches that are not a revival", () => {
   const CONV = "conversations_killed";
 
   const fixtures = () =>
-    makeFakeDb({
-      conversations: [
-        {
-          _id: CONV,
-          user_id: RUNNER,
-          status: "completed",
-          message_count: 12,
-          inbox_dismissed_at: 111,
-          inbox_killed_at: 111,
-        },
-      ],
-      messages: [],
-      pending_messages: [],
-      client_state: [],
-      managed_sessions: [],
-      agent_tasks: [],
-      daemon_commands: [],
-      session_owners: [],
-    });
+    makeFakeDb(
+      fencedSeed({
+        conversations: [
+          {
+            _id: CONV,
+            user_id: RUNNER,
+            status: "completed",
+            message_count: 12,
+            inbox_dismissed_at: 111,
+            inbox_killed_at: 111,
+          },
+        ],
+        messages: [],
+        pending_messages: [],
+        client_state: [],
+        managed_sessions: [],
+        agent_tasks: [],
+        daemon_commands: [],
+        session_owners: [],
+      }),
+    );
 
   test("a pin-shaped patch (pin set, killed nulled) leaves inbox_killed_at intact", async () => {
     const db = fixtures();
@@ -429,9 +443,6 @@ describe("inbox_killed_at survives patches that are not a revival", () => {
   });
 
   // …and the flip side of the guard: the web's restore gesture sends only the
-  // two hide stamps, but shouldShowInInbox hides a row on inbox_killed_at ALONE.
-  // The server un-kills on the dismissed-clear transition, so restore works
-  // without the client knowing the field exists (and old clients keep working).
   test("a web-restore-shaped patch un-kills the row server-side", async () => {
     const db = fixtures();
     await applyPatches({ db } as any, RUNNER as any, {
@@ -443,23 +454,24 @@ describe("inbox_killed_at survives patches that are not a revival", () => {
     expect(row.inbox_dismissed_at).toBeUndefined();
     expect(row.inbox_killed_at).toBeUndefined();
     expect(shouldShowInInbox(row as any)).toBe(true); // visible with no pin required
-    // Restore brings the CARD back; it does not restart the agent.
     expect(row.status).toBe("completed");
   });
 
   test("SETTING inbox_killed_at is never blocked", async () => {
-    const db = makeFakeDb({
-      conversations: [
-        { _id: CONV, user_id: RUNNER, status: "active", message_count: 12 },
-      ],
-      messages: [],
-      pending_messages: [],
-      client_state: [],
-      managed_sessions: [],
-      agent_tasks: [],
-      daemon_commands: [],
-      session_owners: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          { _id: CONV, user_id: RUNNER, status: "active", message_count: 12 },
+        ],
+        messages: [],
+        pending_messages: [],
+        client_state: [],
+        managed_sessions: [],
+        agent_tasks: [],
+        daemon_commands: [],
+        session_owners: [],
+      }),
+    );
     await applyPatches({ db } as any, RUNNER as any, {
       conversations: { [CONV]: { inbox_killed_at: 777 } },
     });
@@ -467,62 +479,53 @@ describe("inbox_killed_at survives patches that are not a revival", () => {
   });
 });
 
-// The un-kill mirror re-arms the schedules a kill canceled. It used to gate on
-// the dismissed stamp alone, but the two kill surfaces write different fields:
-// applyHideTransition (cast kill, dismiss→kill) stamps inbox_dismissed_at AND
-// inbox_killed_at, while the killSession command stamps the marker ALONE. So
-// restoring a command-killed row cleared its marker and brought the card back
-// while its standing loop stayed silently dead — reachable from the UI for the
-// first time via the /sessions restore button.
 describe("un-kill re-arms schedules for BOTH kill surfaces", () => {
   const RUNNER = "users_runner";
   const CONV = "conversations_killed";
 
-  // `killed` carries the kill stamp; `natural` completed on its own and must
-  // never come back. Both are the runner's, both bound to this conversation.
   const fixtures = (conv: Record<string, any>) =>
-    makeFakeDb({
-      conversations: [
-        {
-          _id: CONV,
-          user_id: RUNNER,
-          status: "completed",
-          message_count: 12,
-          ...conv,
-        },
-      ],
-      agent_tasks: [
-        {
-          _id: "task_killed",
-          user_id: RUNNER,
-          status: "completed",
-          canceled_on_kill_at: 111,
-          originating_conversation_id: CONV,
-          schedule_type: "recurring",
-          interval_ms: 60 * 60 * 1000,
-        },
-        {
-          _id: "task_natural",
-          user_id: RUNNER,
-          status: "completed",
-          originating_conversation_id: CONV,
-          schedule_type: "recurring",
-          interval_ms: 60 * 60 * 1000,
-        },
-      ],
-      messages: [],
-      pending_messages: [],
-      client_state: [],
-      managed_sessions: [],
-      daemon_commands: [],
-      session_owners: [],
-    });
+    makeFakeDb(
+      fencedSeed({
+        conversations: [
+          {
+            _id: CONV,
+            user_id: RUNNER,
+            status: "completed",
+            message_count: 12,
+            ...conv,
+          },
+        ],
+        agent_tasks: [
+          {
+            _id: "task_killed",
+            user_id: RUNNER,
+            status: "completed",
+            canceled_on_kill_at: 111,
+            originating_conversation_id: CONV,
+            schedule_type: "recurring",
+            interval_ms: 60 * 60 * 1000,
+          },
+          {
+            _id: "task_natural",
+            user_id: RUNNER,
+            status: "completed",
+            originating_conversation_id: CONV,
+            schedule_type: "recurring",
+            interval_ms: 60 * 60 * 1000,
+          },
+        ],
+        messages: [],
+        pending_messages: [],
+        client_state: [],
+        managed_sessions: [],
+        daemon_commands: [],
+        session_owners: [],
+      }),
+    );
 
   const task = (db: any, id: string) =>
     db._tables.agent_tasks.find((t: any) => t._id === id);
 
-  // The regression. A killSession-killed row has NO inbox_dismissed_at, so the
-  // old wasDismissed gate never fired for it.
   test("restoring a COMMAND-killed row (marker alone) re-arms its schedules", async () => {
     const db = fixtures({ inbox_killed_at: 111 });
     await applyPatches({ db } as any, RUNNER as any, {
@@ -537,7 +540,6 @@ describe("un-kill re-arms schedules for BOTH kill surfaces", () => {
     expect(db._tables.conversations[0].inbox_killed_at).toBeUndefined();
     expect(task(db, "task_killed").status).toBe("scheduled");
     expect(task(db, "task_killed").canceled_on_kill_at).toBeUndefined();
-    // Only the stamped one — a natural completion stays done.
     expect(task(db, "task_natural").status).toBe("completed");
   });
 
@@ -556,9 +558,6 @@ describe("un-kill re-arms schedules for BOTH kill surfaces", () => {
     expect(task(db, "task_killed").status).toBe("scheduled");
   });
 
-  // Widening the trigger must NOT widen who can un-retire a row. A pin-shaped
-  // patch is not un-kill-shaped, so the guard strips inbox_killed_at before the
-  // mirror ever sees it — no clear, and no re-arm.
   test("a pin-shaped patch on a command-killed row neither un-kills nor re-arms", async () => {
     const db = fixtures({ inbox_killed_at: 111 });
     await applyPatches({ db } as any, RUNNER as any, {
@@ -575,8 +574,6 @@ describe("un-kill re-arms schedules for BOTH kill surfaces", () => {
     expect(task(db, "task_killed").status).toBe("completed");
   });
 
-  // A row that was never killed or dismissed has nothing to revive: a patch
-  // nulling stamps it never had must not resurrect stale stamped schedules.
   test("clearing stamps on a row that was never hidden re-arms nothing", async () => {
     const db = fixtures({});
     await applyPatches({ db } as any, RUNNER as any, {
@@ -595,12 +592,14 @@ describe("un-kill re-arms schedules for BOTH kill surfaces", () => {
 describe("applyPatches bucket coverage", () => {
   test("a legacy generic bucket patch advances the v2 complete-view head once", async () => {
     const userId = "users_owner";
-    const db = makeFakeDb({
-      inbox_buckets: [
-        { _id: "bucket_1", user_id: userId, name: "Before", updated_at: 1 },
-      ],
-      local_view_heads: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        inbox_buckets: [
+          { _id: "bucket_1", user_id: userId, name: "Before", updated_at: 1 },
+        ],
+        local_view_heads: [],
+      }),
+    );
     await applyPatches({ db } as any, userId as any, {
       inbox_buckets: {
         bucket_1: { name: "After", color: "blue" },
@@ -618,12 +617,14 @@ describe("applyPatches bucket coverage", () => {
   });
 
   test("a forbidden bucket patch neither writes nor advances coverage", async () => {
-    const db = makeFakeDb({
-      inbox_buckets: [
-        { _id: "bucket_1", user_id: "owner", name: "Before", updated_at: 1 },
-      ],
-      local_view_heads: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        inbox_buckets: [
+          { _id: "bucket_1", user_id: "owner", name: "Before", updated_at: 1 },
+        ],
+        local_view_heads: [],
+      }),
+    );
     await applyPatches({ db } as any, "stranger" as any, {
       inbox_buckets: { bucket_1: { name: "Stolen" } },
     });
@@ -636,20 +637,22 @@ describe("createSession side effect", () => {
   const userId = "users_owner";
 
   function createSessionDb(extra: Record<string, any[]> = {}) {
-    return makeFakeDb({
-      rate_limits: [],
-      directory_team_mappings: [],
-      conversations: [],
-      devices: [],
-      daemon_commands: [],
-      local_view_heads: [],
-      docs: [],
-      plans: [],
-      tasks: [],
-      claims: [],
-      team_memberships: [],
-      ...extra,
-    });
+    return makeFakeDb(
+      fencedSeed({
+        rate_limits: [],
+        directory_team_mappings: [],
+        conversations: [],
+        devices: [],
+        daemon_commands: [],
+        local_view_heads: [],
+        docs: [],
+        plans: [],
+        tasks: [],
+        claims: [],
+        team_memberships: [],
+        ...extra,
+      }),
+    );
   }
 
   async function createLinkedSession(
@@ -678,8 +681,11 @@ describe("createSession side effect", () => {
     );
   }
 
-  test("forwards per-session stable-context preferences to start_session", async () => {
-    const db = createSessionDb({ devices: [remoteLaunchDevice(userId)] });
+  test("forwards per-session stable-context preferences to the owned binding", async () => {
+    const db = createSessionDb({
+      devices: [remoteLaunchDevice(userId)],
+      execution_daemon_boots: [ownedBootRow(userId)],
+    });
 
     await (dispatch as any)._handler(
       {
@@ -702,14 +708,15 @@ describe("createSession side effect", () => {
       },
     );
 
-    const start = db._tables.daemon_commands.find(
-      (row: any) => row.command === "start_session",
-    );
-    expect(start).toBeDefined();
-    expect(JSON.parse(start.args)).toMatchObject({
-      stable_mode: "solo",
-      stable_exclude: ["team-feed", "recent-sessions"],
-    });
+    expect(db._tables.daemon_commands).toEqual([]);
+    expect(db._tables.execution_bindings).toMatchObject([
+      {
+        isolation: {
+          stable_mode: "solo",
+          stable_exclude: ["team-feed", "recent-sessions"],
+        },
+      },
+    ]);
   });
 
   test("a session created private stays off the team its folder is shared with", async () => {
@@ -816,7 +823,6 @@ describe("createSession side effect", () => {
       ],
     });
 
-    // createLinkedSession sends project_path "/repo": the viewer's open repo.
     const conversationId = await createLinkedSession(db, {
       type: "task",
       id: taskId,
@@ -947,10 +953,12 @@ describe("createSession side effect", () => {
 describe("receipt-backed create side effects", () => {
   test("replaying createDoc with the same command id returns one canonical result", async () => {
     const userId = "users_owner";
-    const db = makeFakeDb({
-      local_command_receipts: [],
-      local_view_heads: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        local_command_receipts: [],
+        local_view_heads: [],
+      }),
+    );
     let creates = 0;
     const ctx = {
       auth: {
@@ -991,10 +999,12 @@ describe("receipt-backed create side effects", () => {
 
   test("a command id cannot be reused for different create intent", async () => {
     const userId = "users_owner";
-    const db = makeFakeDb({
-      local_command_receipts: [],
-      local_view_heads: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        local_command_receipts: [],
+        local_view_heads: [],
+      }),
+    );
     let creates = 0;
     const ctx = {
       auth: {
@@ -1043,10 +1053,12 @@ describe("receipt-backed create side effects", () => {
       },
     ]) {
       const userId = "users_owner";
-      const db = makeFakeDb({
-        local_command_receipts: [],
-        local_view_heads: [],
-      });
+      const db = makeFakeDb(
+        fencedSeed({
+          local_command_receipts: [],
+          local_view_heads: [],
+        }),
+      );
       let creates = 0;
       const ctx = {
         auth: {
@@ -1083,7 +1095,9 @@ describe("receipt-backed create side effects", () => {
 
   test("a project created under a goal is attached in the create's own command, once", async () => {
     const userId = "users_owner";
-    const db = makeFakeDb({ local_command_receipts: [], local_view_heads: [] });
+    const db = makeFakeDb(
+      fencedSeed({ local_command_receipts: [], local_view_heads: [] }),
+    );
     const calls: any[] = [];
     const ctx = {
       auth: { getUserIdentity: async () => ({ subject: `${userId}|session` }) },
@@ -1124,7 +1138,7 @@ describe("receipt-backed create side effects", () => {
 
   test("createBucket delegates to the existing V2 receipt surface and preserves its canonical id", async () => {
     const userId = "users_owner";
-    const db = makeFakeDb({});
+    const db = makeFakeDb(fencedSeed({}));
     let mutationArgs: any;
     const receipt = {
       receiptVersion: 1,
@@ -1167,19 +1181,21 @@ describe("receipt-backed create side effects", () => {
   test("createBucket commits its dependent assignment once and replay cannot overwrite a newer filing", async () => {
     const userId = "users_owner";
     const conversationId = "conversations_target";
-    const db = makeFakeDb({
-      conversations: [
-        {
-          _id: conversationId,
-          user_id: userId,
-          session_id: "session-target",
-        },
-      ],
-      inbox_buckets: [],
-      bucket_assignments: [],
-      local_command_receipts: [],
-      local_view_heads: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          {
+            _id: conversationId,
+            user_id: userId,
+            session_id: "session-target",
+          },
+        ],
+        inbox_buckets: [],
+        bucket_assignments: [],
+        local_command_receipts: [],
+        local_view_heads: [],
+      }),
+    );
     const ctx = {
       auth: {
         getUserIdentity: async () => ({ subject: `${userId}|session` }),
@@ -1225,8 +1241,6 @@ describe("receipt-backed create side effects", () => {
       },
     ]);
 
-    // A newer manual filing happens after the acknowledged command. Replaying
-    // the create receipt must be a pure read, not reapply the old continuation.
     db._tables.bucket_assignments[0].bucket_id = "inbox_buckets_newer";
     const replay = await (dispatch as any)._handler(ctx, input);
 
@@ -1239,7 +1253,7 @@ describe("receipt-backed create side effects", () => {
 
   test("a pre-receipt create entry retains its legacy delivery path during rollout", async () => {
     const userId = "users_owner";
-    const db = makeFakeDb({});
+    const db = makeFakeDb(fencedSeed({}));
     let creates = 0;
     const result = await (dispatch as any)._handler(
       {
@@ -1269,25 +1283,28 @@ describe("reconfigureSession stable-context forwarding", () => {
   test("relaunches a parked-create correction with the latest stable context", async () => {
     const userId = "users_owner";
     const conversationId = "conversations_reconfigure";
-    const db = makeFakeDb({
-      conversations: [
-        {
-          _id: conversationId,
-          user_id: userId,
-          session_id: "client-reconfigure",
-          agent_type: "claude_code",
-          project_path: "/repo",
-          git_root: "/repo",
-          message_count: 0,
-          status: "active",
-          updated_at: 1,
-        },
-      ],
-      devices: [remoteLaunchDevice(userId)],
-      daemon_commands: [],
-      directory_team_mappings: [],
-      local_view_heads: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          {
+            _id: conversationId,
+            user_id: userId,
+            session_id: "client-reconfigure",
+            agent_type: "claude_code",
+            project_path: "/repo",
+            git_root: "/repo",
+            message_count: 0,
+            status: "active",
+            updated_at: 1,
+          },
+        ],
+        devices: [remoteLaunchDevice(userId, "fenced-device")],
+        execution_daemon_boots: [ownedBootRow(userId, "fenced-device")],
+        daemon_commands: [],
+        directory_team_mappings: [],
+        local_view_heads: [],
+      }),
+    );
 
     await (reconfigureSession as any)._handler(
       {
@@ -1303,13 +1320,14 @@ describe("reconfigureSession stable-context forwarding", () => {
       },
     );
 
-    const start = db._tables.daemon_commands.find(
-      (row: any) => row.command === "start_session",
+    const head = db._tables.conversation_execution_heads.find(
+      (row: any) => row.conversation_id === conversationId,
     );
-    expect(start).toBeDefined();
-    expect(JSON.parse(start.args)).toMatchObject({
-      stable_mode: "solo",
-      stable_exclude: ["conversation-old"],
+    expect(head?.successor_intent).toMatchObject({
+      isolation: {
+        stable_mode: "solo",
+        stable_exclude: ["conversation-old"],
+      },
     });
   });
 });
@@ -1321,7 +1339,7 @@ describe("legacy comment action bridge", () => {
       auth: {
         getUserIdentity: async () => ({ subject: "users_owner|session" }),
       },
-      db: makeFakeDb({}),
+      db: makeFakeDb(fencedSeed({})),
       runMutation: async (_fn: unknown, args: unknown) => {
         calls.push(args);
         return { status: "acknowledged" };
@@ -1383,7 +1401,7 @@ describe("legacy comment action bridge", () => {
       auth: {
         getUserIdentity: async () => ({ subject: "users_owner|session" }),
       },
-      db: makeFakeDb({}),
+      db: makeFakeDb(fencedSeed({})),
       runMutation: async (_fn: unknown, args: unknown) => {
         calls.push(args);
         return {
@@ -1424,7 +1442,7 @@ describe("legacy comment action bridge", () => {
       auth: {
         getUserIdentity: async () => ({ subject: "users_owner|session" }),
       },
-      db: makeFakeDb({}),
+      db: makeFakeDb(fencedSeed({})),
       runMutation: async (_fn: unknown, args: unknown) => {
         calls.push(args);
         return {
@@ -1467,7 +1485,7 @@ describe("legacy comment action bridge", () => {
       auth: {
         getUserIdentity: async () => ({ subject: "users_owner|session" }),
       },
-      db: makeFakeDb({}),
+      db: makeFakeDb(fencedSeed({})),
       runMutation: async (_fn: unknown, args: unknown) => {
         calls.push(args);
         return { status: "acknowledged" };
@@ -1503,28 +1521,26 @@ describe("legacy comment action bridge", () => {
   });
 });
 
-// Org tree pointers are server-owned (docs/architecture/org-roles.md S1): only
-// orgRoles.reparentSession / retire write org_role_id, and only the standing
-// agent provisioning writes standing_role_id. The generic patch path must drop
-// both even from the runner, or a client could file a session under any role.
 describe("applyPatches drops org tree pointers", () => {
   const RUNNER = "u".repeat(31) + "r";
   const CONV = "c".repeat(32);
   test("org_role_id and standing_role_id never land through a client patch", async () => {
-    const db = makeFakeDb({
-      conversations: [
-        {
-          _id: CONV,
-          user_id: RUNNER,
-          status: "active",
-          title: "x",
-          message_count: 1,
-        },
-      ],
-      session_owners: [],
-      messages: [],
-      pending_messages: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          {
+            _id: CONV,
+            user_id: RUNNER,
+            status: "active",
+            title: "x",
+            message_count: 1,
+          },
+        ],
+        session_owners: [],
+        messages: [],
+        pending_messages: [],
+      }),
+    );
     await applyPatches({ db } as any, RUNNER as any, {
       conversations: {
         [CONV]: {
@@ -1541,9 +1557,6 @@ describe("applyPatches drops org tree pointers", () => {
   });
 });
 
-// Hiring the head of people from the web: the provisioned standing session
-// starts in a project, so the dispatch forwards the page's project_path; an
-// adoption keeps the adopted session's own path and sends none.
 describe("staffHeadOfPeople side effect", () => {
   const userId = "users_owner";
   const run = async (input: Record<string, unknown>) => {
@@ -1553,7 +1566,7 @@ describe("staffHeadOfPeople side effect", () => {
         auth: {
           getUserIdentity: async () => ({ subject: `${userId}|session` }),
         },
-        db: makeFakeDb({}),
+        db: makeFakeDb(fencedSeed({})),
         runMutation: async (_mutation: unknown, args: unknown) => {
           mutationArgs = args;
           return { role: {}, created: true };

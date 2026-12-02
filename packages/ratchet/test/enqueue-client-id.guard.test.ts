@@ -3,9 +3,7 @@ import { join } from "node:path";
 import ts from "typescript";
 
 const convexDir = join(import.meta.dir, "../../../apps/server/convex");
-const legacySites: Readonly<Record<string, number>> = {
-  "cloud.ts:placeConversation": 1,
-};
+const legacySites: Readonly<Record<string, number>> = {};
 type Signature = { position: number; positional?: true };
 const enqueueFunctions = new Map<string, Signature>([
   ["enqueuePendingMessage", { position: 3 }],

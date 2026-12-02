@@ -21,6 +21,8 @@ export type RuntimeTransport = AgentExecutionTransport;
 export const OWNED_RUNTIMES = {
   codex: { transport: "app-server", checkpointPrefix: "owned-codex-v1:" },
   claude: { transport: "sdk", checkpointPrefix: "owned-claude-v1:" },
+  grok: { transport: "acp", checkpointPrefix: "owned-grok-v1:" },
+  antigravity: { transport: "acp", checkpointPrefix: "owned-antigravity-v1:" },
 } as const satisfies Record<
   string,
   { transport: RuntimeTransport; checkpointPrefix: string }
@@ -231,7 +233,7 @@ function requireRuntimeTransport(
   field: string,
 ): RuntimeTransport {
   const candidate = requireNonEmptyString(value, field);
-  if (!["tmux", "app-server", "sdk", "external"].includes(candidate)) {
+  if (!["tmux", "app-server", "sdk", "acp", "external"].includes(candidate)) {
     throw new TypeError(
       `Invalid ready binding: ${field} is not a runtime transport`,
     );

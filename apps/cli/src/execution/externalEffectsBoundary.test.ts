@@ -53,7 +53,7 @@ describe("fenced execution external-effect boundary", () => {
     expect(source).not.toContain("send-keys");
   });
 
-  test("legacy daemon effects are explicitly outside this dormant rail until migration", () => {
+  test("the daemon has no unfenced agent message delivery", () => {
     const indexSource = fs.readFileSync(
       path.join(executionRoot, "index.ts"),
       "utf8",
@@ -63,8 +63,13 @@ describe("fenced execution external-effect boundary", () => {
       "utf8",
     );
     expect(indexSource).not.toContain("daemon");
-    // This assertion makes the migration boundary honest: the guard above covers
-    // fenced-v2 today; legacy injection remains and cannot be relabeled as fenced.
-    expect(daemonSource).toContain("injectViaTmux");
+    for (const legacy of [
+      "injectViaTmux",
+      "injectViaTerminal",
+      "deliverMessage",
+      "getPendingMessagesForDaemon",
+      "claimPendingMessageForDelivery",
+    ])
+      expect(daemonSource).not.toContain(legacy);
   });
 });

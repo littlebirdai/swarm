@@ -4,7 +4,7 @@ import { formatTaskCommentMessage } from "@codecast/messages/machineMessages";
 import { extractMentionHandles } from "@codecast/chat";
 import {
   canSendProductMessage,
-  enqueuePendingMessage,
+  enqueueServerMessage,
 } from "../pendingMessages";
 import {
   agentCommentLevelOf,
@@ -61,7 +61,7 @@ async function deliverCommentToOwner(
     return null;
   }
   if (!(await canSendProductMessage(ctx, c.actorId, owner))) return null;
-  await enqueuePendingMessage(ctx, owner, c.actorId, {
+  await enqueueServerMessage(ctx, owner, c.actorId, {
     content: formatTaskCommentMessage({
       task: task.short_id,
       title: task.title ?? "",

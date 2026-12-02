@@ -285,10 +285,6 @@ export class IngestCapacityError extends Error {
 const ECHO_RESERVED_SLOTS = 6;
 const ECHO_PRIORITY_MS = 5 * 60_000;
 const echoAwaited = new Map<string, number>();
-/** Give the session's next transcript passes the reserved slots, so the message just typed into it is confirmed. */
-export function awaitDeliveryEcho(sessionId: string, now = Date.now()): void {
-  echoAwaited.set(sessionId, now + ECHO_PRIORITY_MS);
-}
 function awaitsEcho(key: string, now = Date.now()): boolean {
   if (!key.startsWith("ingest-session:")) return false;
   const sessionId = key.slice("ingest-session:".length);

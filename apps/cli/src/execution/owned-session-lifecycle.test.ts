@@ -49,7 +49,6 @@ function escapeDeps(
       conversationId: string,
       request: Parameters<typeof runtime.interruptConversation>[1],
     ) => runtime.interruptConversation(conversationId, request),
-    latestInjectionTsFor: () => null,
     log: (message: string) => logs.push(message),
     logConvexFailure: () => {},
     syncServiceRef: {

@@ -506,7 +506,7 @@ test("notifies and repends on the first eligible tick behind 1,025 older waiting
     const { pending, injected, heartbeat } = await t.run(async ({ db }) => {
       const rows = fixtureRows(db, "stuck messages 7");
       const sender = await db.insert("users", { name: "Sender" });
-      const from = await rows.conversation(sender, {
+      const from = await rows.ownedConversation(sender, {
         started_at: now,
         updated_at: now,
         session_id: "sender",

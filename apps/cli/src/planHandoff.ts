@@ -38,24 +38,3 @@ export function linkPlanHandoffChild(
   children.set(parent, child);
   return true;
 }
-
-/** Where a message sent to `conversationId` belongs: the last session down its
- *  handoff chain, or undefined when it has none. A chain that loops has no
- *  last session, so the message stays where it was sent. */
-export function planHandoffTarget(
-  children: ReadonlyMap<string, string>,
-  conversationId: string,
-): string | undefined {
-  const seen = new Set([conversationId]);
-  let target: string | undefined;
-  for (
-    let next = children.get(conversationId);
-    next;
-    next = children.get(next)
-  ) {
-    if (seen.has(next)) return undefined;
-    seen.add(next);
-    target = next;
-  }
-  return target;
-}

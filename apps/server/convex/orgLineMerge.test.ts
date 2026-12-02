@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb, schemaIndexes } from "./testDb";
 import schema from "./schema";
@@ -144,7 +145,7 @@ function world(
     entity_subscriptions: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const ctx: any = {
     db,
     scheduler: { runAfter: async () => {} },
@@ -625,7 +626,7 @@ describe("a merge no role is behind", () => {
       entity_subscriptions: [],
     };
     const db = makeFakeDb(
-      tables,
+      fencedSeed(tables),
       opts.indexes ? { indexes: schemaIndexes(schema as any) } : {},
     );
     const ctx: any = { db, scheduler: { runAfter: async () => {} } };

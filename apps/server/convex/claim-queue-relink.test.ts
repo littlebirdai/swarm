@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { formatSessionMessage } from "@codecast/messages/machineMessages";
 import { afterEach, expect, jest, test } from "bun:test";
 import { getFunctionName, type FunctionArgs } from "convex/server";
@@ -57,18 +58,6 @@ async function claimFixture() {
         api_token: apiToken,
         device_id: deviceId,
       }),
-    poll: (user: Id<"users">) =>
-      asUser(t, user).query(api.pendingMessages.getPendingMessagesForDaemon, {
-        device_id: deviceId,
-      }),
-    take: (user: Id<"users">, message_id: Id<"pending_messages">) =>
-      asUser(t, user).mutation(
-        api.pendingMessages.claimPendingMessageForDelivery,
-        {
-          device_id: deviceId,
-          message_id,
-        },
-      ),
     page: (cursor: string | null) =>
       t.run(({ db }) =>
         db
@@ -155,8 +144,6 @@ test("a small queue relinks atomically with the account claim", async () => {
         : { ...row, owner_user_id: f.next };
     }),
   );
-  expect(await f.poll(f.next)).toMatchObject([{ _id: ids[0] }]);
-  expect(await f.poll(f.previous)).toEqual([]);
 });
 
 test("a 20,000-row queue finishes in bounded transactions without exposing either daemon to a partially relinked queue", async () => {
@@ -191,10 +178,6 @@ test("a 20,000-row queue finishes in bounded transactions without exposing eithe
   );
   expect(head?.owner_user_id).toBe(f.next);
   expect(tail?.owner_user_id).toBe(f.previous);
-  expect(await f.poll(f.next)).toEqual([]);
-  expect(await f.poll(f.previous)).toEqual([]);
-  expect(await f.take(f.next, ids[0]!)).toBeNull();
-  expect(await f.take(f.previous, tailId)).toBeNull();
 
   await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
   const completed = await scheduledJobs(
@@ -220,9 +203,6 @@ test("a 20,000-row queue finishes in bounded transactions without exposing eithe
     cursor = result.continueCursor;
   }
   expect(seen).toBe(ids.length);
-  expect(await f.poll(f.previous)).toEqual([]);
-  expect(await f.poll(f.next)).toMatchObject([{ _id: ids[0] }]);
-  expect(await f.take(f.next, ids[0]!)).toMatchObject({ _id: ids[0] });
 }, 30_000);
 
 test("large rows exhaust the relink byte budget before the row budget", async () => {
@@ -400,7 +380,6 @@ test("the recovery cron resumes a lost continuation at the last committed cursor
   jest.setSystemTime(now + 121_000);
   await f.t.mutation(recoverRelinks, {});
   expect(await lastContinuation(f)).toEqual(lost);
-  expect(await f.poll(f.next)).toEqual([]);
 
   jest.setSystemTime(now + 181_000);
   await f.t.mutation(recoverRelinks, {});
@@ -418,7 +397,6 @@ test("the recovery cron resumes a lost continuation at the last committed cursor
   expect(await f.t.run(({ db }) => db.get(ids[1000]!))).toMatchObject({
     owner_user_id: f.next,
   });
-  expect(await f.poll(f.next)).toMatchObject([{ _id: ids[0] }]);
 });
 
 test("the recovery sweep pages past fresh markers and ignores other config keys", async () => {
@@ -507,6 +485,7 @@ test("a new send during relink is owned by the new runner and lies outside the s
   const ids = await insertMessages(f, 1000);
   expect(await f.claim()).toEqual({ moved: 1, more: false });
   const first = await lastContinuation(f);
+  await f.t.run(({ db }) => fenceOwnedConversation(db, f.conversation));
   jest.setSystemTime(Date.now() + 1000);
   const clientId = crypto.randomUUID();
   await asUser(f.t, f.sender).mutation(api.pendingMessages.sendMessageV2, {
@@ -526,7 +505,6 @@ test("a new send during relink is owned by the new runner and lies outside the s
     );
   const before = await newRow();
   expect(before).toMatchObject({ owner_user_id: f.next, status: "pending" });
-  expect(await f.poll(f.next)).toEqual([]);
   await f.t.mutation(continueRelink, first.args);
   expect(await f.t.run(({ db }) => db.get(first.args.jobId))).toBeNull();
   expect(await lastContinuation(f)).toEqual(first);

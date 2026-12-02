@@ -25,7 +25,7 @@ async function setup(
     const taskIds: Record<string, Id<"tasks">> = {};
     for (const fields of tasks)
       taskIds[fields.short_id] = await rows.task(user, fields);
-    const session = await rows.conversation(owner, {
+    const session = await rows.ownedConversation(owner, {
       short_id: "jx7own",
       session_id: "sess_owner",
       active_task_id: taskIds["ct-2"],

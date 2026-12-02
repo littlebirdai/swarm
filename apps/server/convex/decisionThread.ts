@@ -36,7 +36,7 @@ import {
 } from "./decisionDiscussion";
 import {
   canSendProductMessage,
-  enqueuePendingMessage,
+  enqueueServerMessage,
   reachableRole,
 } from "./pendingMessages";
 import { emitNotification } from "./notificationRouter";
@@ -299,7 +299,7 @@ async function askSession(
     created_at: now,
   });
   try {
-    await enqueuePendingMessage(ctx, session, userId, {
+    await enqueueServerMessage(ctx, session, userId, {
       content: formatDecisionDiscussion({
         decision: row.short_id ?? String(row._id),
         question: row.question,

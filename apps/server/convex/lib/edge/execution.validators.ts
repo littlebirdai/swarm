@@ -3,6 +3,8 @@ import { v } from "convex/values";
 export const ownedAgentValidator = v.union(
   v.literal("codex"),
   v.literal("claude"),
+  v.literal("grok"),
+  v.literal("antigravity"),
 );
 
 export const capabilityValidator = v.union(

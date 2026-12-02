@@ -84,6 +84,7 @@ export type PilotOptions = {
   permissions: () => Permissions;
   instructions: CodexPilotInstructions;
   claude?: ClaudeOwnedOptions;
+  acp?: import("./acp-owned-profile.js").AcpPilotOptions;
   display: {
     syncService: SyncService;
     retryQueue: RetryQueue;
@@ -165,7 +166,8 @@ export function ownedProfiles(options: PilotOptions) {
           await import("./claude-owned-profile.js");
         profiles.push(claudeOwnedProfile({ ...claude, log: options.log }));
       }
-      return profiles;
+      const { acpOwnedProfiles } = await import("./acp-owned-profile.js");
+      return [...profiles, ...acpOwnedProfiles(options)];
     },
   };
 }
@@ -654,21 +656,6 @@ export function buildSessionStartedEvent(
     kind: "session.started",
     body: { machine: binding.ownerDeviceId, provider },
   };
-}
-
-export function assertLegacyDeliveryEnvelope(
-  message: Record<string, unknown>,
-): void {
-  if (
-    message.delivery_protocol_version !== undefined ||
-    message.delivery_id !== undefined ||
-    message.conversation_sequence !== undefined ||
-    message.execution_epoch !== undefined ||
-    message.delivery_status !== undefined ||
-    message.active_delivery_attempt_id !== undefined
-  ) {
-    throw new Error("FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL");
-  }
 }
 
 export async function resumeOwnedProvider(input: {

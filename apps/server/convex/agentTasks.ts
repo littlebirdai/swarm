@@ -45,7 +45,7 @@ import {
   configuredCloudWakeHosts,
   getCloudWakeHostForConversation,
 } from "./cloudWake";
-import { enqueuePendingMessage, reachableRole } from "./pendingMessages";
+import { enqueueServerMessage, reachableRole } from "./pendingMessages";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import {
   runOwnerWakeOf,
@@ -703,7 +703,7 @@ async function wakeRunOwner(
         : outcome === "attention"
           ? "needs attention"
           : "finished";
-  await enqueuePendingMessage(ctx, owner, task.user_id, {
+  await enqueueServerMessage(ctx, owner, task.user_id, {
     content: formatScheduledTask({
       title: `${handle} run ${label}`,
       task_id: String(task._id),
@@ -1609,11 +1609,11 @@ export async function deliverTriggerRun(
     change?: AreaChange;
     pending_events?: PendingEvent[];
   } = {},
-): Promise<Id<"pending_messages">> {
+): Promise<Id<"pending_messages"> | null> {
   const frameTask = about.pending_events
     ? { ...task, pending_events: about.pending_events }
     : task;
-  const id = await enqueuePendingMessage(
+  const id = await enqueueServerMessage(
     ctx as any,
     conversation,
     task.user_id,
@@ -1830,7 +1830,7 @@ export const dispatchCloudTriggers = internalMutation({
         }),
         ...claimRunSourceFields(task),
       };
-      const pendingMessageId = await enqueuePendingMessage(
+      const pendingMessageId = await enqueueServerMessage(
         ctx,
         conversation,
         task.user_id,

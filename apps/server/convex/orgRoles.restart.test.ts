@@ -1,4 +1,7 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -85,6 +88,7 @@ function world() {
     messages: [],
     user_presence: [],
     devices: [remoteLaunchDevice(ME), remoteLaunchDevice(RUNNER)],
+    execution_daemon_boots: [ownedBootRow(ME), ownedBootRow(RUNNER)],
     docs: [],
     projects: [
       {
@@ -774,15 +778,9 @@ describe("cast role restart --fresh", () => {
       role_id: String(role._id),
       fresh: true,
     });
-    const start = tables.daemon_commands.find(
-      (c) =>
-        c.command === "start_session" &&
-        JSON.parse(c.args).conversation_id === String(first.conversation_id),
-    )!;
-    Object.assign(start, {
-      executed_at: Date.now(),
-      error: "checkout not found",
-    });
+    tables.conversations.find(
+      (c) => String(c._id) === String(first.conversation_id),
+    )!.session_error = "Owned launch failed: checkout not found";
     const second = await performRestartRole(ctx, ME as any, {
       role_id: String(role._id),
       fresh: true,

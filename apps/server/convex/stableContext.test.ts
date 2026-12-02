@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { consumeStableContextSpool } from "./lib/conversationHelpers";
 import { enqueueStartSession } from "./devices";
@@ -19,13 +23,15 @@ function spoolRow(overrides: Record<string, any> = {}) {
 
 describe("consumeStableContextSpool", () => {
   test("attaches a parked record to the conversation and deletes the spool row", async () => {
-    const db = makeFakeDb({
-      conversations: [
-        { _id: "conversations_1", user_id: USER, session_id: "uuid-real" },
-      ],
-      stable_context_spool: [spoolRow()],
-      conversation_context: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          { _id: "conversations_1", user_id: USER, session_id: "uuid-real" },
+        ],
+        stable_context_spool: [spoolRow()],
+        conversation_context: [],
+      }),
+    );
 
     await consumeStableContextSpool(
       { db },
@@ -47,18 +53,20 @@ describe("consumeStableContextSpool", () => {
   });
 
   test("never clobbers a record already on the conversation", async () => {
-    const db = makeFakeDb({
-      conversations: [
-        {
-          _id: "conversations_1",
-          user_id: USER,
-          session_id: "uuid-real",
-          stable_context: "existing",
-        },
-      ],
-      stable_context_spool: [spoolRow()],
-      conversation_context: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          {
+            _id: "conversations_1",
+            user_id: USER,
+            session_id: "uuid-real",
+            stable_context: "existing",
+          },
+        ],
+        stable_context_spool: [spoolRow()],
+        conversation_context: [],
+      }),
+    );
 
     await consumeStableContextSpool(
       { db },
@@ -74,13 +82,15 @@ describe("consumeStableContextSpool", () => {
   });
 
   test("no-op when nothing is spooled for the session", async () => {
-    const db = makeFakeDb({
-      conversations: [
-        { _id: "conversations_1", user_id: USER, session_id: "uuid-real" },
-      ],
-      stable_context_spool: [spoolRow({ session_id: "some-other-session" })],
-      conversation_context: [],
-    });
+    const db = makeFakeDb(
+      fencedSeed({
+        conversations: [
+          { _id: "conversations_1", user_id: USER, session_id: "uuid-real" },
+        ],
+        stable_context_spool: [spoolRow({ session_id: "some-other-session" })],
+        conversation_context: [],
+      }),
+    );
 
     await consumeStableContextSpool(
       { db },
@@ -96,12 +106,24 @@ describe("consumeStableContextSpool", () => {
 });
 
 describe("enqueueStartSession stable-context prefs", () => {
-  test("stable prefs ride the start_session args; omitted when unset", async () => {
+  test("stable prefs ride the owned binding; omitted when unset", async () => {
     const db = makeFakeDb({
       conversations: [
-        { _id: "conversations_1", user_id: USER, session_id: "stub" },
+        {
+          _id: "conversations_1",
+          user_id: USER,
+          session_id: "stub",
+          agent_type: "claude_code",
+        },
+        {
+          _id: "conversations_2",
+          user_id: USER,
+          session_id: "stub-2",
+          agent_type: "claude_code",
+        },
       ],
       devices: [remoteLaunchDevice(USER)],
+      execution_daemon_boots: [ownedBootRow(USER)],
       daemon_commands: [],
     });
 
@@ -112,17 +134,20 @@ describe("enqueueStartSession stable-context prefs", () => {
       stableMode: "off",
       stableExclude: ["jx7aaaa", "jx7bbbb"],
     });
-    let args = JSON.parse(db._tables.daemon_commands[0].args);
-    expect(args.stable_mode).toBe("off");
-    expect(args.stable_exclude).toEqual(["jx7aaaa", "jx7bbbb"]);
-
     await enqueueStartSession({ db }, USER, {
-      conversationId: "conversations_1" as any,
+      conversationId: "conversations_2" as any,
       agentType: "claude",
       projectPath: "/tmp/p",
     });
-    args = JSON.parse(db._tables.daemon_commands[1].args);
-    expect("stable_mode" in args).toBe(false);
-    expect("stable_exclude" in args).toBe(false);
+    const binding = (id: string) =>
+      db._tables.execution_bindings.find(
+        (row: any) => row.conversation_id === id,
+      );
+    expect(db._tables.daemon_commands).toEqual([]);
+    expect(binding("conversations_1").isolation).toMatchObject({
+      stable_mode: "off",
+      stable_exclude: ["jx7aaaa", "jx7bbbb"],
+    });
+    expect(binding("conversations_2").isolation).toBeUndefined();
   });
 });

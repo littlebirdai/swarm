@@ -71,7 +71,7 @@ async function seed() {
   const { user, conversation } = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "pending release status replay");
     const user = await rows.user({ name: "Owner" });
-    const conversation = await rows.conversation(user, {
+    const conversation = await rows.ownedConversation(user, {
       has_pending_messages: true,
     });
     return { user, conversation };
@@ -103,6 +103,7 @@ test("new input releases deferred rows after enqueue and leaves the turn queue h
   const second = await message();
   const { result: newId, writes } = await recordWrites(() =>
     viewer.mutation(api.pendingMessages.sendMessageToSession, {
+      client_id: crypto.randomUUID(),
       conversation_id: conversation,
       content: "New turn",
     }),

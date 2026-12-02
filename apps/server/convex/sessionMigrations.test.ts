@@ -21,7 +21,6 @@ import {
   STALE_MIGRATION_MS,
   summarizeBatch,
 } from "./lib/sessionMigrationPlan";
-import { canDaemonSeePendingMessage } from "./pendingMessages";
 
 // The bulk-migration rail, end to end on the fake db: planning, the fence,
 // the quiesce target, the one-transaction flip, and the reaper. Transfers
@@ -730,49 +729,6 @@ async function startedBatch(db: any, ids = ["c1", "c2"], to = BOX) {
 }
 
 describe("beginSession — the fence", () => {
-  test("fences the conversation, claims the row, and reports the live agent status", async () => {
-    const db = fixtures();
-    const { batchId, rows } = await startedBatch(db);
-    const r = await performBeginSession(
-      { db },
-      ME as any,
-      { migration_id: rows[0].migration_id as any, device_id: LAPTOP },
-      NOW + 1,
-    );
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(r).toMatchObject({
-      session_id: "s1",
-      direction: "to_cloud",
-      owner_device_id: LAPTOP,
-      agent_status: "working",
-      to_label: "Linux box",
-      owner_is_remote: false,
-    });
-    expect(conv(db, "c1").migration).toEqual({
-      batch_id: batchId,
-      migration_id: rows[0].migration_id,
-      to_device_id: BOX,
-      started_at: NOW + 1,
-    });
-    const row = rowsOf(db).find((x) => x._id === rows[0].migration_id);
-    expect(row).toMatchObject({
-      status: "waiting_idle",
-      attempt: 1,
-      started_at: NOW + 1,
-    });
-
-    // Fenced: no daemon — not even the owner — may deliver into it now.
-    const msg = { from_user_id: ME as any, status: "pending" };
-    expect(
-      canDaemonSeePendingMessage(msg as any, conv(db, "c1"), ME as any, LAPTOP),
-    ).toBe(false);
-    // ...while an unfenced sibling still delivers to its owner.
-    expect(
-      canDaemonSeePendingMessage(msg as any, conv(db, "c2"), ME as any, LAPTOP),
-    ).toBe(true);
-  });
-
   test("a session closed after the plan fails its row and is not fenced", async () => {
     const db = fixtures();
     const { rows } = await startedBatch(db, ["c1"]);
@@ -934,67 +890,6 @@ describe("quiesce target", () => {
 });
 
 describe("finishSession — the flip", () => {
-  test("one transaction: owner + path flip, targeted resume, release of the old owner, fence off", async () => {
-    const db = fixtures();
-    const { rows } = await startedBatch(db, ["c1"]);
-    const id = rows[0].migration_id as any;
-    await performBeginSession(
-      { db },
-      ME as any,
-      { migration_id: id, device_id: LAPTOP },
-      NOW,
-    );
-    expect(conv(db, "c1").migration).toBeDefined();
-    const before = commands(db).length;
-    const fin = await performFinishSession(
-      { db },
-      ME as any,
-      {
-        migration_id: id,
-        project_path: "/home/ubuntu/work/a",
-        git_root: "/home/ubuntu/work/a",
-        verification: "branch x at abc, destination HEAD matches",
-        source_path: "/Users/me/src/repo/.codecast/worktrees/a",
-      },
-      NOW + 5,
-    );
-    expect(fin.ok).toBe(true);
-    const c = conv(db, "c1");
-    expect(c).toMatchObject({
-      owner_device_id: BOX,
-      project_path: "/home/ubuntu/work/a",
-      git_root: "/home/ubuntu/work/a",
-      status: "active",
-    });
-    expect(c.migration).toBeUndefined();
-    const added = commands(db).slice(before);
-    expect(added.map((x) => [x.command, x.target_device_id])).toEqual([
-      ["resume_session", BOX],
-      ["release_session", LAPTOP],
-    ]);
-    expect(JSON.parse(added[0].args)).toMatchObject({
-      session_id: "s1",
-      conversation_id: "c1",
-      project_path: "/home/ubuntu/work/a",
-    });
-    const row = rowsOf(db)[0];
-    expect(row).toMatchObject({
-      status: "resuming",
-      destination_path: "/home/ubuntu/work/a",
-      source_path: "/Users/me/src/repo/.codecast/worktrees/a",
-    });
-    expect(fin.ok && fin.resume_command_id).toBe(added[0]._id);
-    expect(row.resume_command_id).toBe(added[0]._id);
-    // Unfenced and owned by the box: the box delivers, the laptop no longer does.
-    const msg = { from_user_id: ME as any, status: "pending" };
-    expect(canDaemonSeePendingMessage(msg as any, c, ME as any, BOX)).toBe(
-      true,
-    );
-    expect(canDaemonSeePendingMessage(msg as any, c, ME as any, LAPTOP)).toBe(
-      false,
-    );
-  });
-
   test("siblings from one laptop folder share the host checkout; a shared cloud session holding it refuses the handoff without throwing", async () => {
     const db = fixtures();
     const { rows } = await startedBatch(db, ["c1", "c2"]);

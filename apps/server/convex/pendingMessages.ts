@@ -18,6 +18,8 @@ import { noteScreenRecordingSent } from "./lib/screenRecordingSent";
 import { steeringOwnerFor, suggestFromTeammate } from "./teamSuggestions";
 import { unreachableTerminalOf } from "@codecast/sessions/deliveryHold";
 import { isWorkflowRunLog } from "./lib/runLog";
+import { adoptionRefusesRemoteInput } from "./lib/watch-adopt.state";
+import { fail } from "./lib/execution-binding.validators";
 import { clientRunAnswerRefusal } from "./lib/commandRuns";
 import { formatShare, formatTokens, wakeCost, wakeFieldsOf } from "./wakeCost";
 import { noteWriteCause } from "./lifecycleEvents";
@@ -102,10 +104,6 @@ import { clearPaneRefused } from "./lib/paneRefusal";
 import { bringNestedThreadToInbox } from "./inboxFilters";
 import { hostedInputWaits } from "./assistant/input";
 import { isConversationSafetyBlocked } from "./conversationSafety";
-import {
-  daemonDeliveryStateOf,
-  legacyConversationAcceptsDaemonWork,
-} from "./lib/daemonDelivery";
 import {
   pendingQueueRelinkBudget,
   pendingQueueRelinkOf,
@@ -304,164 +302,6 @@ export async function rehomeUndeliveredMessages(
   await relinkPendingQueue(ctx, conversationId, runnerId, budget);
 }
 
-export function canDaemonSeePendingMessage(
-  message: Parameters<typeof canDaemonDeliver>[0],
-  conversation: Parameters<typeof daemonDeliveryStateOf>[0] & {
-    user_id: Id<"users">;
-  },
-  userId: Id<"users">,
-  deviceId: string,
-): boolean {
-  return canDaemonDeliver(
-    message,
-    conversation,
-    daemonDeliveryStateOf(conversation),
-    userId,
-    deviceId,
-  );
-}
-
-function canDaemonDeliver(
-  message: {
-    from_user_id: Id<"users">;
-    owner_user_id?: Id<"users">;
-    status: string;
-    delivery_protocol_version?: number;
-  },
-  conversation: { user_id: Id<"users"> },
-  delivery: ReturnType<typeof daemonDeliveryStateOf>,
-  userId: Id<"users">,
-  deviceId: string,
-): boolean {
-  if (delivery.blocked || isFencedPendingMessage(message)) return false;
-  if (conversation.user_id !== userId) return false;
-  if (message.status !== "pending") return false;
-  // DPM-02: the owning device is the ONLY device that delivers, however long it
-  // has been offline. Delivery to another machine happens when a person moves
-  // the conversation (reassignToDevice / moveToRemote restamp owner_device_id,
-  // so the target owns the row before it acts), never by a daemon adopting it:
-  // an adopter without the checkout runs the session in its $HOME. An unowned
-  // conversation is first-claim among the owner user's local daemons.
-  return !delivery.owner_device_id || delivery.owner_device_id === deviceId;
-}
-
-/** A machine reserved for one job never adopts an unowned conversation: work reaches it only by name. */
-async function reservedAdopter(
-  ctx: { db: any },
-  userId: Id<"users">,
-  deviceId: string,
-): Promise<boolean> {
-  const device = await ctx.db
-    .query("devices")
-    .withIndex("by_user_device", (q: any) =>
-      q.eq("user_id", userId).eq("device_id", deviceId),
-    )
-    .first();
-  return !!device && isReservedDevice(device);
-}
-
-export async function claimPendingMessageForDaemon(
-  ctx: { db: any },
-  messageId: Id<"pending_messages">,
-  userId: Id<"users">,
-  deviceId: string,
-  targetConversationId?: Id<"conversations">,
-): Promise<any | null> {
-  const message = await ctx.db.get(messageId);
-  if (!message) return null;
-  const conversation = await ctx.db.get(message.conversation_id);
-  if (!conversation || conversation.watch_adopt !== undefined) return null;
-  if (
-    !canDaemonSeePendingMessage(message, conversation, userId, deviceId) ||
-    (await pendingQueueRelinkOf(ctx.db, conversation._id))
-  )
-    return null;
-  if (
-    targetConversationId &&
-    targetConversationId !== message.conversation_id
-  ) {
-    const target = await ctx.db.get(targetConversationId);
-    if (
-      !target ||
-      target.user_id !== userId ||
-      isConversationSafetyBlocked(target)
-    )
-      return null;
-  }
-  if (!conversation.owner_device_id) {
-    if (await reservedAdopter(ctx, userId, deviceId)) return null;
-    if (isNestingChild(conversation)) return null;
-    await admitLiveOnDevice(ctx, conversation, {
-      kind: "claim",
-      target: deviceId,
-    });
-  }
-  return message;
-}
-
-async function daemonCanMutatePendingMessage(
-  ctx: { db: any },
-  message: {
-    conversation_id: Id<"conversations">;
-    from_user_id: Id<"users">;
-    owner_user_id?: Id<"users">;
-  },
-  userId: Id<"users">,
-  deviceId?: string,
-): Promise<boolean> {
-  // The mutating daemon must own the TARGET conversation (it's the one delivering the message),
-  // not be the sender — a teammate's send is delivered & status-updated by the owner's daemon.
-  const conversation = await ctx.db.get(message.conversation_id);
-  if (isFencedPendingMessage(message)) return false;
-  if (
-    !conversation ||
-    conversation.user_id !== userId ||
-    (await pendingQueueRelinkOf(ctx.db, conversation._id))
-  )
-    return false;
-  if (!legacyConversationAcceptsDaemonWork(conversation)) return false;
-  if (!deviceId) return true;
-  const owner = conversation.owner_device_id as string | undefined;
-  if (owner && owner !== deviceId) return false;
-  if (!owner) {
-    if (await reservedAdopter(ctx, userId, deviceId)) return false;
-    if (isNestingChild(conversation)) return false;
-    await admitLiveOnDevice(ctx, conversation, {
-      kind: "claim",
-      target: deviceId,
-    });
-  }
-  return true;
-}
-
-async function daemonCanMutateConversation(
-  ctx: { db: any },
-  conversationId: Id<"conversations">,
-  userId: Id<"users">,
-  deviceId?: string,
-): Promise<boolean> {
-  const conversation = await ctx.db.get(conversationId);
-  if (
-    !conversation ||
-    conversation.user_id.toString() !== userId.toString() ||
-    (await pendingQueueRelinkOf(ctx.db, conversationId))
-  )
-    return false;
-  if (!legacyConversationAcceptsDaemonWork(conversation)) return false;
-  if (!deviceId) return true;
-  const owner = conversation.owner_device_id as string | undefined;
-  if (owner && owner !== deviceId) return false;
-  if (!owner) {
-    if (await reservedAdopter(ctx, userId, deviceId)) return false;
-    if (isNestingChild(conversation)) return false;
-    await admitLiveOnDevice(ctx, conversation, {
-      kind: "claim",
-      target: deviceId,
-    });
-  }
-  return true;
-}
-
 // A pending message has two parties with rights over it: the SENDER (from_user_id — can cancel,
 // retry, and read status of their own outgoing message) and the OWNER (whose daemon delivers it
 // and writes its status). For a self-send they're the same user; for a team send they differ.
@@ -481,67 +321,62 @@ export async function senderOrOwnerCanAct(
   return conversation?.user_id === authUserId;
 }
 
-export async function updatePendingMessageStatusForDaemon(
-  ctx: { db: any },
-  messageId: Id<"pending_messages">,
-  userId: Id<"users">,
-  deviceId: string,
-  patch: {
-    status: PendingStatus;
-    delivered_at?: number;
-    paste_verified_at?: number;
-  },
-): Promise<{ updated: boolean; skipped?: boolean }> {
-  const message = await ctx.db.get(messageId);
-  if (!message) return { updated: false, skipped: true };
-  if (isTerminalPendingStatus(message.status))
-    return { updated: false, skipped: true };
-  if (isFencedPendingMessage(message)) return { updated: false, skipped: true };
-  if (!(await daemonCanMutatePendingMessage(ctx, message, userId, deviceId))) {
-    return { updated: false, skipped: true };
-  }
-  const updated = await patchPendingMessageStatus(ctx, message, patch);
-  // DELIVERY wakes the conversation — but ONLY here, behind the daemon gate.
-  // This must NOT live in patchPendingMessageStatus: the public
-  // updateMessageStatus mutation calls that helper directly when device_id is
-  // omitted, and its authorization (senderOrOwnerCanAct) passes on
-  // message.from_user_id alone — no conversation ownership. A teammate who sent
-  // into my session (or a replay of their client) could then post
-  // status:"injected" and un-retire a session I killed, with nothing delivered.
-  // "injected" is self-reported and reversible (the healer re-pends it), so it
-  // is only evidence of a landing when the DAEMON that owns the session says so.
-  if (
-    updated &&
-    (patch.status === "injected" || patch.status === "delivered")
-  ) {
-    await reviveConversationOnDelivery(ctx, message.conversation_id);
-  }
-  return { updated, skipped: !updated };
-}
-
 // Shared insert path for queueing a message to a conversation's daemon: dedups on
 // client_id, inserts the pending row, and wakes the conversation (un-dismisses,
 // flips completed→active). Both human sends (sendMessageToSession) and session→
 // session sends (sendSessionMessage) funnel through here so the wake-up rules
 // stay in one place.
+type EnqueueCtx = {
+  db: any;
+  scheduler?: {
+    runAfter: (delayMs: number, fn: any, args: any) => Promise<unknown>;
+  };
+};
+
+export type MessageSender = "person" | "server";
+
+async function refusesWatchOnly(ctx: EnqueueCtx, conversation: any) {
+  return (
+    !isWorkflowRunLog(conversation) &&
+    (await adoptionRefusesRemoteInput(ctx, conversation))
+  );
+}
+
 export async function enqueuePendingMessage(
-  // `scheduler` is required for a hosted conversation, whose turn engine is
-  // woken from here; tests driving a daemon conversation may pass `{ db }`.
-  ctx: {
-    db: any;
-    scheduler?: {
-      runAfter: (delayMs: number, fn: any, args: any) => Promise<unknown>;
-    };
-  },
+  ctx: EnqueueCtx,
   conversation: any,
   fromUserId: Id<"users">,
   fields: PendingMessageEnqueueFields,
 ): Promise<Id<"pending_messages">> {
+  const queued = await enqueueFromSender(
+    ctx,
+    conversation,
+    fromUserId,
+    fields,
+    "person",
+  );
+  if (!queued) fail("WATCH_ONLY_NO_INJECT", "The session is watch-only");
+  return queued;
+}
+
+export async function enqueueServerMessage(
+  ctx: EnqueueCtx,
+  conversation: any,
+  fromUserId: Id<"users">,
+  fields: PendingMessageEnqueueFields,
+): Promise<Id<"pending_messages"> | null> {
+  return enqueueFromSender(ctx, conversation, fromUserId, fields, "server");
+}
+
+export async function enqueueFromSender(
+  ctx: EnqueueCtx,
+  conversation: any,
+  fromUserId: Id<"users">,
+  fields: PendingMessageEnqueueFields,
+  sender: MessageSender,
+): Promise<Id<"pending_messages"> | null> {
   if (!fields.hold && (!fields.defer || conversation.standing_role_id))
     conversation = (await ctx.db.get(conversation._id)) ?? conversation;
-  // Every producer reaches this point, not only the ones that check
-  // canSendProductMessage (session-to-session sends, role messages), so the
-  // owner-only rule for hosted input is enforced here as well.
   if (
     conversation?.status === "completed" &&
     !conversation.execution_protocol_state &&
@@ -550,6 +385,20 @@ export async function enqueuePendingMessage(
   ) {
     throw new Error(conversation.session_error);
   }
+  if (await refusesWatchOnly(ctx, conversation)) {
+    if (sender === "person")
+      fail("WATCH_ONLY_NO_INJECT", "The session is watch-only");
+    return null;
+  }
+  if (
+    sender === "server" &&
+    !fields.client_id &&
+    conversation.execution_protocol_state === "fenced"
+  )
+    fields = { ...fields, client_id: `server:${crypto.randomUUID()}` };
+  // Every producer reaches this point, not only the ones that check
+  // canSendProductMessage (session-to-session sends, role messages), so the
+  // owner-only rule for hosted input is enforced here as well.
   if (
     isHostedAgentType(conversation.agent_type) &&
     String(fromUserId) !== String(conversation.user_id)
@@ -870,7 +719,7 @@ export async function tellRole(
         )
       : formatSessionMessage("unknown", fields.content, { name: "codecast" });
   }
-  return await enqueuePendingMessage(
+  return await enqueueServerMessage(
     ctx,
     conversation,
     from_user_id ?? conversation.user_id,
@@ -1684,73 +1533,6 @@ export const sendStatus = query({
   },
 });
 
-export const updateMessageStatus = mutation({
-  args: {
-    message_id: v.id("pending_messages"),
-    status: v.union(
-      v.literal("pending"),
-      v.literal("injected"),
-      v.literal("delivered"),
-      v.literal("failed"),
-      v.literal("undeliverable"),
-    ),
-    delivered_at: v.optional(v.number()),
-    // The daemon saw its paste in the composer and the Enter accepted. Only a
-    // row stamped this way may be terminalized by an observed working status.
-    paste_verified: v.optional(v.boolean()),
-    api_token: v.optional(v.string()),
-    device_id: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    noteWriteCause(ctx, "daemon:updateMessageStatus");
-    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
-    if (!authUserId) {
-      throw new Error("Authentication failed: invalid token or session");
-    }
-
-    const message = await ctx.db.get(args.message_id);
-    if (!message) {
-      throw new Error("Message not found");
-    }
-
-    if (!(await senderOrOwnerCanAct(ctx, message, authUserId))) {
-      throw new Error("Unauthorized: can only update messages you sent or own");
-    }
-    // A hosted conversation's queue is settled by its turn engine
-    // (markPendingDelivered) and the owner's retry and cancel paths. A local
-    // agent holding the owner's token must not mark queued input delivered or
-    // failed before the engine reads it.
-    const conversation = await ctx.db.get(message.conversation_id);
-    if (conversation && isHostedAgentType(conversation.agent_type)) {
-      throw new Error(
-        "A hosted conversation's queued input is settled by its turn engine",
-      );
-    }
-
-    const patch = {
-      status: args.status,
-      delivered_at: args.delivered_at,
-      ...(args.status === "injected" && args.paste_verified
-        ? { paste_verified_at: Date.now() }
-        : {}),
-    };
-    if (args.device_id) {
-      const result = await updatePendingMessageStatusForDaemon(
-        ctx,
-        args.message_id,
-        authUserId,
-        args.device_id,
-        patch,
-      );
-      return { success: true, skipped: result.skipped };
-    }
-
-    const updated = await patchPendingMessageStatus(ctx, message, patch);
-
-    return { success: true, skipped: !updated };
-  },
-});
-
 export async function retryPendingMessageForUser(
   ctx: { db: any; scheduler?: WakeScheduler },
   userId: Id<"users">,
@@ -1781,7 +1563,7 @@ export async function retryPendingMessageForUser(
     throw new Error("Delivery is blocked by the session's safety stop");
   if (
     isFencedPendingMessage(message) ||
-    !legacyConversationAcceptsDaemonWork(conversation)
+    conversation.execution_protocol_state !== undefined
   ) {
     throw new Error(
       "Delivery is managed by the session transfer; retry is not available yet",
@@ -2019,67 +1801,6 @@ export const mergeQueued = mutation({
       messageId: args.message_id,
       intoId: args.into_id,
     });
-  },
-});
-
-export const retryMessage = mutation({
-  args: {
-    message_id: v.id("pending_messages"),
-    // A hold, not a failure: the daemon could not paste because the terminal
-    // was waiting for a human (a menu, a confirmation). The row goes back to
-    // "pending" so the next scan retries it, but retry_count stays where it is
-    // and the reason is stamped for the sender's card. Counting holds as
-    // attempts spent the whole budget in seven minutes and stranded a message
-    // for 49 minutes on 2026-09-08.
-    hold_reason: v.optional(v.string()),
-    // The terminal rows the hold was decided on, shown to the person behind
-    // the held message (delivery_hold_screen).
-    hold_screen: v.optional(v.string()),
-    api_token: v.optional(v.string()),
-    device_id: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
-    if (!authUserId) {
-      throw new Error("Authentication failed: invalid token or session");
-    }
-
-    const message = await ctx.db.get(args.message_id);
-    if (!message) {
-      throw new Error("Message not found");
-    }
-
-    if (!(await senderOrOwnerCanAct(ctx, message, authUserId))) {
-      throw new Error("Unauthorized: can only retry messages you sent or own");
-    }
-
-    if (isTerminalPendingStatus(message.status)) {
-      return { success: true };
-    }
-
-    if (
-      !(await daemonCanMutatePendingMessage(
-        ctx,
-        message,
-        authUserId,
-        args.device_id,
-      ))
-    ) {
-      return { success: true, skipped: true };
-    }
-    // A daemon's own retry timer may fire after the row failed as unconfirmed;
-    // only a person's retry moves that row (retryPendingMessageForUser).
-    if (args.device_id && isUnconfirmedRow(message))
-      return { success: true, skipped: true };
-
-    const updated = args.hold_reason
-      ? await rependPendingMessage(ctx, message, message.retry_count, {
-          reason: args.hold_reason,
-          screen: args.hold_screen?.slice(-HOLD_SCREEN_MAX_CHARS),
-        })
-      : await rependPendingMessage(ctx, message, message.retry_count + 1);
-
-    return { success: true, skipped: !updated };
   },
 });
 
@@ -2349,115 +2070,6 @@ export const getPendingMessages = query({
       .collect();
 
     return messages.filter((message) => !isFencedPendingMessage(message));
-  },
-});
-
-// The set of pending messages THIS daemon should deliver: every still-pending row whose target
-// conversation this user owns and this device may serve.
-//
-// We union two index scans rather than trusting owner_user_id to be set on every row:
-//   - by_owner_status (owner_user_id) — finds teammate sends, where owner != sender.
-//   - by_user_status (from_user_id)   — finds the user's OWN sends even if owner_user_id was never
-//                                        stamped (a self-send's owner is always its sender).
-// An index eq() can't match an unset optional field, so a self-send written by a path that forgot
-// owner_user_id would be invisible to the owner scan alone — silently undeliverable. The legacy
-// from_user_id scan is the safety net that makes delivery independent of that denormalization.
-export async function collectDeliverableForOwner(
-  ctx: Pick<QueryCtx, "db">,
-  ownerUserId: Id<"users">,
-  deviceId: string,
-): Promise<any[]> {
-  // Bounded scans, oldest first. Unbounded collects made this query's cost track
-  // the pending BACKLOG, so the exact moment delivery fell behind (backend
-  // brownout) was the moment the query grew heavy enough to time out — killing
-  // the subscription that would have drained the backlog. Delivering the oldest
-  // slice re-fires the reactive query as rows leave "pending", so a deep backlog
-  // drains in waves instead of wedging.
-  const DELIVERABLE_SCAN_CAP = 500;
-  const [byOwner, bySender] = await Promise.all([
-    ctx.db
-      .query("pending_messages")
-      .withIndex("by_owner_status", (q) =>
-        q.eq("owner_user_id", ownerUserId).eq("status", "pending"),
-      )
-      .take(DELIVERABLE_SCAN_CAP),
-    ctx.db
-      .query("pending_messages")
-      .withIndex("by_user_status", (q) =>
-        q.eq("from_user_id", ownerUserId).eq("status", "pending"),
-      )
-      .take(DELIVERABLE_SCAN_CAP),
-  ]);
-
-  // DPM-02: the session start gives us the assigned device without a read
-  // of either heartbeat-written document (the device or the conversation).
-  const owned = [];
-  const relinking = new Map<Id<"conversations">, boolean>();
-  const seen = new Set<string>();
-  for (const message of [...byOwner, ...bySender]) {
-    const key = message._id.toString();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const start = await sessionStartOf(ctx.db, message.conversation_id);
-    const projectedDelivery = start?.daemon_delivery;
-    // Rows written before daemon_delivery existed fall back to the conversation.
-    // Remove this fallback once pageData.backfillSessionStarts has run on every
-    // deployment that holds such rows.
-    const conversation = projectedDelivery
-      ? start
-      : await ctx.db.get(message.conversation_id);
-    if (!conversation) continue;
-    const delivery = projectedDelivery ?? daemonDeliveryStateOf(conversation);
-    if (
-      !canDaemonDeliver(message, conversation, delivery, ownerUserId, deviceId)
-    )
-      continue;
-    const id = message.conversation_id;
-    if (!relinking.has(id))
-      relinking.set(id, !!(await pendingQueueRelinkOf(ctx.db, id)));
-    if (relinking.get(id)) continue;
-    // Delivery uses the current agent type to refuse leftovers after a switch.
-    owned.push({
-      ...message,
-      conversation_agent_type: conversation.agent_type ?? null,
-    });
-  }
-  return headOfEachQueue(owned);
-}
-
-export const getPendingMessagesForDaemon = query({
-  args: {
-    api_token: v.optional(v.string()),
-    device_id: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
-    if (!authUserId) {
-      throw new Error("Authentication failed: invalid token or session");
-    }
-    return await collectDeliverableForOwner(ctx, authUserId, args.device_id);
-  },
-});
-
-export const claimPendingMessageForDelivery = mutation({
-  args: {
-    message_id: v.id("pending_messages"),
-    conversation_id: v.optional(v.id("conversations")),
-    api_token: v.optional(v.string()),
-    device_id: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
-    if (!authUserId) {
-      throw new Error("Authentication failed: invalid token or session");
-    }
-    return await claimPendingMessageForDaemon(
-      ctx,
-      args.message_id,
-      authUserId,
-      args.device_id,
-      args.conversation_id,
-    );
   },
 });
 
@@ -3042,7 +2654,7 @@ export async function notifyStuckSend(
     await ctx.db.patch(earlier._id, { content });
     await ctx.db.patch(msg._id, { sender_notified_at: Date.now() });
   } else {
-    const noticeId = await enqueuePendingMessage(
+    const noticeId = await enqueueServerMessage(
       ctx,
       senderConv,
       msg.from_user_id,
@@ -3050,7 +2662,7 @@ export async function notifyStuckSend(
     );
     await ctx.db.patch(msg._id, {
       sender_notified_at: Date.now(),
-      sender_notice_id: noticeId,
+      ...(noticeId ? { sender_notice_id: noticeId } : {}),
     });
   }
   if (giveUp)
@@ -3892,159 +3504,5 @@ export const cancelOldPendingMessages = internalMutation({
       has_more: matches.length > selected.length,
       dry_run: !!args.dry_run,
     };
-  },
-});
-
-// Ack injected messages for a conversation as "delivered". Called by daemons
-// older than delivery ids when a user message appears in the synced JSONL; a
-// daemon that stamps echoes (addMessages echo_ids) settles each row in the
-// write that stores its echo and never calls this. When the daemon supplies
-// `pastedMessageIds` (the rows IT pasted into a live pane this process), only
-// those rows are acked; rows it cannot vouch for stay `injected` for the heal
-// cron to re-pend and re-deliver. Without the list (old daemon) the legacy
-// blanket behavior applies.
-export async function ackInjectedForDaemon(
-  ctx: { db: any },
-  conversationId: Id<"conversations">,
-  pastedMessageIds?: Id<"pending_messages">[],
-  deliveryAcks?: Array<{
-    pendingMessageId: Id<"pending_messages">;
-    transcriptMessageId: Id<"messages">;
-  }>,
-): Promise<number> {
-  const injected = await ctx.db
-    .query("pending_messages")
-    .withIndex("by_conversation_status", (q: any) =>
-      q.eq("conversation_id", conversationId).eq("status", "injected"),
-    )
-    .collect();
-
-  const pasted = pastedMessageIds
-    ? new Set(pastedMessageIds.map(String))
-    : null;
-  const transcriptByPending = new Map(
-    (deliveryAcks ?? []).map((ack) => [
-      String(ack.pendingMessageId),
-      ack.transcriptMessageId,
-    ]),
-  );
-  let acked = 0;
-  for (const msg of injected) {
-    if (pasted && !pasted.has(String(msg._id))) continue;
-    const transcriptMessageId = transcriptByPending.get(String(msg._id));
-    if (transcriptMessageId && msg.client_id) {
-      const transcript = await ctx.db.get(transcriptMessageId);
-      // DWB-03: the daemon-vouched ack is the only proof path for truncated or
-      // duplicate-suppressed echoes. Stamp the exact client id on its best-
-      // effort transcript relation before terminalizing the pending row.
-      if (
-        transcript &&
-        String(transcript.conversation_id) === String(conversationId) &&
-        transcript.role === "user" &&
-        (!transcript.client_id || transcript.client_id === msg.client_id)
-      ) {
-        await ctx.db.patch(transcriptMessageId, { client_id: msg.client_id });
-        // The row now HAS its transcript relation — record it, or the
-        // delivered-tier match in findEchoedPendingMessage stays open and a
-        // later echo adopts the same client_id onto a SECOND
-        // message (two rows sharing a client id garbles the web timeline).
-        if (!msg.echo_message_id) {
-          await ctx.db.patch(msg._id, { echo_message_id: transcriptMessageId });
-        }
-      }
-    }
-    if (await markPendingDelivered(ctx, msg)) acked++;
-  }
-  return acked;
-}
-
-export const ackInjectedMessages = mutation({
-  args: {
-    conversation_id: v.id("conversations"),
-    api_token: v.optional(v.string()),
-    device_id: v.optional(v.string()),
-    // Rows the daemon itself pasted into a live pane (delivery resolved
-    // successfully in this process). Optional for old-daemon back-compat.
-    message_ids: v.optional(v.array(v.id("pending_messages"))),
-    delivery_acks: v.optional(
-      v.array(
-        v.object({
-          pending_message_id: v.id("pending_messages"),
-          transcript_message_id: v.id("messages"),
-        }),
-      ),
-    ),
-  },
-  handler: async (ctx, args) => {
-    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
-    if (!authUserId) {
-      throw new Error("Authentication failed");
-    }
-
-    if (
-      !(await daemonCanMutateConversation(
-        ctx,
-        args.conversation_id,
-        authUserId,
-        args.device_id,
-      ))
-    ) {
-      return { acked: 0, skipped: true };
-    }
-
-    const acked = await ackInjectedForDaemon(
-      ctx,
-      args.conversation_id,
-      args.message_ids,
-      args.delivery_acks?.map((ack) => ({
-        pendingMessageId: ack.pending_message_id,
-        transcriptMessageId: ack.transcript_message_id,
-      })),
-    );
-    return { acked };
-  },
-});
-
-// Reset: move "injected" messages back to "pending" (e.g. after session kill)
-export const resetInjectedMessages = mutation({
-  args: {
-    conversation_id: v.id("conversations"),
-    api_token: v.optional(v.string()),
-    device_id: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
-    if (!authUserId) {
-      throw new Error("Authentication failed");
-    }
-
-    if (
-      !(await daemonCanMutateConversation(
-        ctx,
-        args.conversation_id,
-        authUserId,
-        args.device_id,
-      ))
-    ) {
-      return { reset: 0, skipped: true };
-    }
-
-    const injected = await ctx.db
-      .query("pending_messages")
-      .withIndex("by_conversation_status", (q) =>
-        q.eq("conversation_id", args.conversation_id).eq("status", "injected"),
-      )
-      .collect();
-
-    let reset = 0;
-    for (const msg of injected) {
-      if (await rependPendingMessage(ctx, msg, msg.retry_count + 1)) reset++;
-    }
-
-    if (reset > 0) {
-      await ctx.db.patch(args.conversation_id, { has_pending_messages: true });
-    }
-
-    return { reset };
   },
 });

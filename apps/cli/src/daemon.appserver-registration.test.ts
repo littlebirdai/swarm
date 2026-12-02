@@ -2,14 +2,12 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import {
   agentSwitchConversationId,
-  buildCodexUserTurnMessage,
   codexForkParentIdFromHead,
   isAppServerOwnedCodexTranscript,
   isImportBornCodexRolloutFirstSight,
   isMissingAppServerThreadError,
   isTmuxSessionMetadataMatch,
   conversationUsesCodexAppServer,
-  mayMaterializeClaudeTranscript,
   removeAppServerThreadRegistration,
   sessionFileStaleForAgent,
   upsertAppServerThreadRegistration,
@@ -112,30 +110,6 @@ describe("agent switch command gating", () => {
     expect(
       agentSwitchConversationId({ command: "kill_session", args: "{" }),
     ).toBeUndefined();
-  });
-});
-
-// Regression: ct-36429. Codex's app-server only streams the agent's output back, so the
-// daemon records the user turn itself at delivery time. The message must be role "user"
-// (so the server's addMessages content-matches the pending row and reconciles the web's
-// optimistic bubble) with a stable, per-pending-message uuid so re-delivery is idempotent.
-describe("buildCodexUserTurnMessage", () => {
-  test("builds an idempotent user-role message keyed to the pending id", () => {
-    const msg = buildCodexUserTurnMessage(
-      "investigate the video sync bug",
-      "pm-123",
-      1000,
-    );
-    expect(msg.role).toBe("user");
-    expect(msg.content).toBe("investigate the video sync bug");
-    expect(msg.uuid).toBe("codex-user-pm-123");
-    expect(msg.timestamp).toBe(1000);
-  });
-
-  test("derives the same uuid for the same pending message (re-delivery dedupe)", () => {
-    const a = buildCodexUserTurnMessage("hi", "pm-9", 1);
-    const b = buildCodexUserTurnMessage("hi", "pm-9", 2);
-    expect(a.uuid).toBe(b.uuid);
   });
 });
 
@@ -319,19 +293,6 @@ describe("Codex history import routing", () => {
 });
 
 describe("one conversation, one agent", () => {
-  test("only a claude or unhinted conversation may be materialized", () => {
-    // Materialization writes a claude transcript and binds it as the
-    // conversation's session id, so anything else gains a second backend.
-    expect(mayMaterializeClaudeTranscript("claude")).toBe(true);
-    expect(mayMaterializeClaudeTranscript(null)).toBe(true);
-    expect(mayMaterializeClaudeTranscript(undefined)).toBe(true);
-    expect(mayMaterializeClaudeTranscript("codex")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("opencode")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("cursor")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("gemini")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("grok")).toBe(false);
-  });
-
   test("materialization is gated on the conversation's declared agent", () => {
     const source = fs.readFileSync(
       new URL("./daemon.ts", import.meta.url),

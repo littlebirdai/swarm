@@ -41,7 +41,6 @@ function fixture(over: Partial<HerdTakeDeps> = {}) {
     agentType: () => "claude",
     liveTarget: async () => ({ tmuxTarget: state.tmux, proc: state.proc }),
     busy: () => (busyQueue.length ? busyQueue.shift()! : null),
-    deliveryInFlight: () => false,
     wait: async () => {
       state.heldWhileWaiting ||= swapHeld(SID);
       calls.push("wait");
@@ -218,19 +217,6 @@ describe("takeSessionIntoHerdr", () => {
     ]);
     expect(f.state.heldWhileWaiting).toBe(false);
     expect(f.calls.indexOf("kill")).toBeGreaterThan(f.calls.indexOf("wait"));
-  });
-
-  test("waits under the hold for a delivery already in flight to land before re-checking", async () => {
-    let inFlight = 2;
-    const f = fixture({ deliveryInFlight: () => inFlight-- > 0 });
-    f.busyQueue.push(
-      null,
-      { kind: "turn", detail: "the turn to finish" },
-      null,
-      null,
-    );
-    expect((await f.run()).ok).toBe(true);
-    expect(f.calls.filter((c) => c === "kill")).toHaveLength(1);
   });
 
   test("a hang-up while waiting does nothing: no hold, no kill, no launch", async () => {

@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import {
   requireFixtureId,
   requireResultWith,
@@ -80,6 +81,7 @@ async function seed() {
       project_path: "/repo",
       owner_device_id: "dev-ana",
     } as any);
+    await fenceOwnedConversation(ctx.db, conv);
     return { ana, ben, conv };
   });
   const as = (u: Id<"users">) =>
