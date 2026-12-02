@@ -19,6 +19,7 @@ import {
   purgeTeamParticipantRows,
 } from "./participant-rung.state";
 import { scheduleSeatSync } from "./teamSeats";
+import { assertSsoRecoveryAdminRemains } from "./teamSsoConfig";
 
 // An owner row on a session another account runs steers that account's
 // daemon, and it was granted inside one team: starting the session on a
@@ -140,6 +141,8 @@ export async function endMembership(
       q.eq("user_id", userId).eq("team_id", teamId),
     )
     .collect();
+  if (retireScope === "member" && rows.some((r: any) => r.role === "admin"))
+    await assertSsoRecoveryAdminRemains(ctx, teamId, userId);
   for (const row of rows) await ctx.db.delete(row._id);
   if (rows.length && "scheduler" in ctx)
     await scheduleSeatSync(ctx as any, teamId, "member_left");

@@ -12,10 +12,15 @@
     "./approval-decision": "./src/approval-decision.ts",
     "./approval-form": "./src/approval-form.ts",
     "./approval-policy": "./src/approval-policy.ts",
+    "./free-mail": "./src/free-mail.ts",
     "./managedPolicy": "./src/managedPolicy.ts",
     "./permissionRules": "./src/permissionRules.ts",
+    "./sso-state": "./src/sso-state.ts",
     "./teamFeatures": "./src/teamFeatures.ts",
     "./vendorCoverage": "./src/vendorCoverage.ts"
+  },
+  "dependencies": {
+    "@codecast/network": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

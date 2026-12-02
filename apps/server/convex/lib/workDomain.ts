@@ -2,45 +2,8 @@
 // hold theirs. A leaf on purpose: teams.ts (create) and teamDiscovery.ts
 // (find, request) both read it, and teamDiscovery imports from teams.ts.
 import type { Doc } from "../_generated/dataModel";
+import { isFreeMailDomain } from "@codecast/policy/free-mail";
 
-// Consumer mailbox providers: an address here says nothing about an employer.
-const FREE_MAIL = new Set([
-  "gmail.com",
-  "googlemail.com",
-  "outlook.com",
-  "hotmail.com",
-  "live.com",
-  "msn.com",
-  "yahoo.com",
-  "ymail.com",
-  "icloud.com",
-  "me.com",
-  "mac.com",
-  "aol.com",
-  "proton.me",
-  "protonmail.com",
-  "pm.me",
-  "passmail.com",
-  "gmx.com",
-  "gmx.de",
-  "web.de",
-  "mail.com",
-  "zoho.com",
-  "yandex.com",
-  "yandex.ru",
-  "qq.com",
-  "163.com",
-  "126.com",
-  "naver.com",
-  "hanmail.net",
-  "privaterelay.appleid.com",
-  "fastmail.com",
-  "hey.com",
-  "outlook.in",
-  "rediffmail.com",
-  "tutanota.com",
-  "duck.com",
-]);
 // Providers that only hand us an email they have verified.
 const VERIFYING_PROVIDERS = new Set([
   "github",
@@ -55,7 +18,7 @@ export function workDomain(email: string | undefined | null): string | null {
     .toLowerCase()
     .match(/^[^\s@]+@([a-z0-9.-]+\.[a-z]{2,})$/);
   if (!m) return null;
-  return FREE_MAIL.has(m[1]) ? null : m[1];
+  return isFreeMailDomain(m[1]) ? null : m[1];
 }
 
 /** True when the user has proven they hold their account email. */

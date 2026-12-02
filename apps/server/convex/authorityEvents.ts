@@ -5,6 +5,7 @@
 // events on a conversation they can access.
 import { v } from "convex/values";
 import { query } from "./functions";
+import type { Id } from "./_generated/dataModel";
 import { getUserOrToken } from "./lib/auth";
 import {
   heldKeysFor,
@@ -80,9 +81,21 @@ export const list = query({
         .flat()
         .filter((r) => !seen.has(String(r._id)) && seen.add(String(r._id)));
     }
-    return rows
+    const page = rows
       .filter((r) => !args.kind || r.kind === args.kind)
       .sort((a, b) => b.created_at - a.created_at)
       .slice(0, limit);
+    const names = new Map<string, string | null>(
+      await Promise.all(
+        [...new Set(page.map((r) => String(r.actor_user_id)))].map(
+          async (id) =>
+            [id, (await ctx.db.get(id as Id<"users">))?.name ?? null] as const,
+        ),
+      ),
+    );
+    return page.map((r) => ({
+      ...r,
+      actor_name: names.get(String(r.actor_user_id)) ?? null,
+    }));
   },
 });

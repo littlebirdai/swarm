@@ -1,6 +1,7 @@
 import type { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { endMembership } from "./teamMembershipEnd";
+import { teamSsoConfig } from "./teamSsoConfig";
 import { decommissionAnchorRow } from "../anchors";
 import { TEAM_RECORDINGS_PURGE_GRACE_MS } from "./r2";
 import { stopTeamRecordings } from "./callRecordingRuns";
@@ -38,6 +39,8 @@ export async function retireTeam(
   });
   for (const m of memberships)
     await endMembership(ctx, m.user_id, team._id, actorId, "team");
+  const sso = await teamSsoConfig(ctx, team._id);
+  if (sso) await ctx.db.delete(sso._id);
   if (!keepTerminalRows)
     await ctx.scheduler.runAfter(0, internal.terminalWatch.purgeTeamRows, {
       team_id: team._id,
