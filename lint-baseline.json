@@ -16978,11 +16978,6 @@
   "apps/web/components/consequential/useRunCost.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/components/conversation-view.tsx": {
-    "react-hooks/exhaustive-deps": 11,
-    "swarm/no-comments": 526,
-    "swarm/no-raw-resize-observer": 3
-  },
   "apps/web/components/conversation/AskSessionPanel.tsx": {
     "swarm/ime-safe-key-handlers": 3,
     "swarm/no-comments": 11
@@ -17272,6 +17267,12 @@
   },
   "apps/web/components/conversation/types.ts": {
     "swarm/no-comments": 96
+  },
+  "apps/web/components/conversation/use-conversation-chrome.ts": {
+    "swarm/no-raw-resize-observer": 3
+  },
+  "apps/web/components/conversation/use-transcript-jumps.ts": {
+    "react-hooks/exhaustive-deps": 1
   },
   "apps/web/components/conversationScroll.release.test.ts": {
     "swarm/no-comments": 2

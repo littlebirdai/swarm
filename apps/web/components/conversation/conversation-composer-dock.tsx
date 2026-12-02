@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useMemo,
   useRef,
   useState,
   type MutableRefObject,
@@ -20,9 +21,11 @@ import type { DecisionStepper } from "../../hooks/useDecisionQueue";
 import type { QueueItem } from "../../lib/decisionQueue";
 import { composerPresenceEnabled } from "../../lib/composerPresence";
 import { conversationProtocol } from "../../lib/conversation-protocol";
-import type { SkillItem } from "../../lib/conversationProcessor";
 import { sessionGoalLedger } from "../../lib/sessionGoalLedger";
 import { useInboxStore } from "../../store/inboxStore";
+import { useSessionMentions } from "../../hooks/useSessionMentions";
+import type { useManagedSessionFields } from "../../hooks/useManagedSessionFields";
+import { GOAL_COMMAND } from "../../lib/builtinCommands";
 import { BranchMapLayers, ForkMapBox, ForkMapFallback } from "../ForkTreePanel";
 import { MessageInput } from "../message-input";
 import { PreloadPublishedPage } from "../PublishedPageEmbed";
@@ -32,7 +35,6 @@ import { SessionGoalPill } from "../SessionGoalPill";
 import { ThreadStatePanel } from "../ThreadStatePanel";
 import { CollabRequestBanner, OwnerComposerPresence } from "../collab-composer";
 import { SwitchReview } from "../consequential/ConsequentialSwitch";
-import type { MentionItem } from "../editor/MentionList";
 import { ConversationPermissionDock } from "./conversation-permission-dock";
 import { RunLogEndedBar } from "./RunLogEndedBar";
 import { SharedQueue } from "./SharedQueue";
@@ -127,10 +129,7 @@ export interface ConversationComposerDockProps {
     | null
     | undefined;
   onGateRespond: (key: string) => void;
-  skills: SkillItem[];
-  filePaths: string[];
-  mentionItemsRef: MutableRefObject<MentionItem[]>;
-  onMentionQuery: (q: string) => void;
+  managedSession: ReturnType<typeof useManagedSessionFields>;
   sessionControlOpen: boolean;
   onSessionControlOpenChange: (open: boolean) => void;
   forkFamily: { count: number; heading: string } | null;
@@ -216,10 +215,7 @@ export function ConversationComposerDock({
   onSendToRole,
   workflowRun,
   onGateRespond,
-  skills,
-  filePaths,
-  mentionItemsRef,
-  onMentionQuery,
+  managedSession,
   sessionControlOpen,
   onSessionControlOpenChange,
   forkFamily,
@@ -240,6 +236,21 @@ export function ConversationComposerDock({
   targetNonce,
   onScrollToMessage,
 }: ConversationComposerDockProps) {
+  const {
+    sessionSkills,
+    sessionFilePaths: filePaths,
+    mentionItemsRef,
+    handleMentionQuery: onMentionQuery,
+  } = useSessionMentions({ conversation, managedSession });
+  const composerSkills = useMemo(
+    () => [
+      GOAL_COMMAND,
+      ...(sessionSkills ?? []).filter((k) => k.name !== GOAL_COMMAND.name),
+    ],
+    [sessionSkills],
+  );
+  const skills =
+    newSessionPage || onSendOverride ? sessionSkills : composerSkills;
   const remoteInputAllowed = useInboxStore((state) => {
     if (!conversation?._id || isHostedAgentType(conversation.agent_type))
       return true;
