@@ -6319,13 +6319,10 @@ http.route({
   handler: vaultUploadBody,
 });
 
-// Remote pane watching — the daemon's frame push (apps/cli/src/terminal/
-// paneStream.ts). Only reached while a viewer holds a lease on the pane; the
-// reply carries that lease, so the capture loop learns when to stop from the
-// request it was already making.
 cliRoute(
-  "/cli/terminal/frame",
-  async (ctx, body) => ctx.runMutation(api.terminalStream.cliPushFrame, body),
+  "/cli/terminal/relay-grant",
+  async (ctx, body) =>
+    ctx.runMutation(api.relayGrants.mintTerminalMachine, body),
   { forwardDeviceId: true },
 );
 cliRoute(
@@ -6336,28 +6333,6 @@ cliRoute(
 cliRoute(
   "/cli/terminal/team-frame",
   async (ctx, body) => ctx.runMutation(api.terminalWatch.cliPush, body),
-  { forwardDeviceId: true },
-);
-cliRoute(
-  "/cli/terminal/clipboard",
-  async (ctx, body) =>
-    ctx.runMutation(api.terminalStream.cliPushClipboard, body),
-  { forwardDeviceId: true },
-);
-// The viewer half, for callers with a token instead of a browser session.
-cliRoute(
-  "/cli/terminal/watch",
-  async (ctx, body) => ctx.runMutation(api.terminalStream.watchPane, body),
-  { forwardDeviceId: true },
-);
-cliRoute(
-  "/cli/terminal/pane",
-  async (ctx, body) => ctx.runQuery(api.terminalStream.getPane, body),
-  { forwardDeviceId: true },
-);
-cliRoute(
-  "/cli/terminal/input",
-  async (ctx, body) => ctx.runMutation(api.terminalStream.sendPaneInput, body),
   { forwardDeviceId: true },
 );
 // Remote browser watching: the daemon's frame push (apps/cli/src/browser/

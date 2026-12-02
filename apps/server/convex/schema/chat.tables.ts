@@ -18,8 +18,7 @@ export const chatTables = {
   //  - Nothing here denormalizes a counter onto a shared row. `last_message_at`
   //    and `message_count` on the channel would make EVERY member a writer of the
   //    same document on every send — the hot-document pattern that has cost this
-  //    database three incidents, and that terminal_frames is explicitly allowed to
-  //    skip only because it "has exactly one writer". The channel rail instead
+  //    database three incidents. The channel rail instead
   //    reads one row per channel off `by_channel_created` descending, which gives
   //    the sort key and the preview text together.
   //  - Thread rollups ("3 replies", participant faces) are derived the same way,

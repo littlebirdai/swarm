@@ -72,20 +72,6 @@ export async function deviceHasFencedTerminal(
     .first());
 }
 
-export async function usesFencedTerminal(
-  ctx: { db: DatabaseReader },
-  user: Id<"users">,
-  deviceId: string,
-) {
-  const device = await ctx.db
-    .query("devices")
-    .withIndex("by_user_device", (q) =>
-      q.eq("user_id", user).eq("device_id", deviceId),
-    )
-    .first();
-  return !!device && (await deviceHasFencedTerminal(ctx, device._id));
-}
-
 export const TASK_LEASE_MS = 5 * 60_000;
 const LEASE_MS = {
   steer: 30_000,

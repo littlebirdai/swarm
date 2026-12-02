@@ -9,12 +9,26 @@ import { terminalTypingFixture as fixture } from "../test-helpers/terminal-typin
 
 const typing = api.terminalInput;
 
+const relayEnv = {
+  RELAY_HMAC_KEY: Buffer.alloc(32, 9).toString("base64url"),
+  RELAY_AUDIENCE: "cell-A",
+  RELAY_PUBLIC_URL: "wss://relay.example.test/relay",
+};
+const savedEnv = Object.fromEntries(
+  Object.keys(relayEnv).map((name) => [name, process.env[name]]),
+);
+
 beforeEach(() => {
   jest.useFakeTimers();
+  Object.assign(process.env, relayEnv);
 });
 
 afterEach(() => {
   jest.useRealTimers();
+  for (const [name, value] of Object.entries(savedEnv)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
 });
 
 test("one typist wins a simultaneous focus; the Drive rung alone cannot type", async () => {
@@ -186,30 +200,12 @@ test("the lost-connection deadline clears keys and a late renewal cannot revive 
   });
 });
 
-test("legacy aliases cannot bypass a lease, even if an owner queued legacy input first", async () => {
+test("a live fenced lease takes typing out of the owner's relay grant", async () => {
   const f = await fixture();
-  const alias = { device_id: deviceId, target: "%1" };
-  const push = { ...alias, api_token: f.token };
-  expect(
-    await f.owner.mutation(api.terminalStream.watchPane, alias),
-  ).toMatchObject({ ok: true });
-  await f.t.mutation(api.terminalStream.cliPushFrame, push);
-  expect(
-    await f.owner.mutation(api.terminalStream.sendPaneInput, {
-      ...alias,
-      data: "61",
-    }),
-  ).toEqual({ ok: true });
+  const relay = ownerRelay(f);
+  expect(await relay.canType()).toBe(true);
   await f.report(1);
-  expect(
-    await f.owner.mutation(api.terminalStream.sendPaneInput, {
-      ...alias,
-      data: "62",
-    }),
-  ).toMatchObject({ ok: false, reason: "stale" });
-  expect(
-    await f.t.mutation(api.terminalStream.cliPushFrame, push),
-  ).not.toHaveProperty("input");
+  expect(await relay.canType()).toBe(false);
 });
 
 test("only the bound machine for the current process can report a pane or collect keys", async () => {
@@ -325,36 +321,30 @@ test.each(["owner", "viewer"] as const)(
   },
 );
 
-function legacyInput(
-  f: Awaited<ReturnType<typeof fixture>>,
-  owner = f.owner,
-  token = f.token,
-) {
+function ownerRelay(f: Awaited<ReturnType<typeof fixture>>, owner = f.owner) {
   const pane = { device_id: deviceId, target: "%1" };
   return {
-    watch: () => owner.mutation(api.terminalStream.watchPane, pane),
-    push: () =>
-      f.t.mutation(api.terminalStream.cliPushFrame, {
-        ...pane,
-        api_token: token,
-      }),
-    send: () =>
-      owner.mutation(api.terminalStream.sendPaneInput, { ...pane, data: "61" }),
+    canType: async () => {
+      const grant = await owner.mutation(
+        api.relayGrants.mintTerminalViewer,
+        pane,
+      );
+      if (grant.status !== "ok") throw new Error(`grant ${grant.status}`);
+      return grant.publish.includes("terminal_input");
+    },
   };
 }
 
 test.each(["ended", "killed", "unregistered"] as const)(
-  "a %s pane closes the fence and restores legacy input",
+  "a %s pane closes the fence and gives the owner typing again",
   async (reason) => {
     const f = await fixture();
-    const legacy = legacyInput(f);
-    await legacy.watch();
-    await legacy.push();
+    const relay = ownerRelay(f);
     await f.report(1);
     const control = await f.grantAndFocus();
     await f.poll(control.sequence);
     expect(await f.send()).toEqual({ status: "accepted" });
-    expect(await legacy.send()).toMatchObject({ reason: "stale" });
+    expect(await relay.canType()).toBe(false);
     if (reason === "ended") await f.report(1, "ended");
     else if (reason === "killed")
       await f.owner.mutation(api.sessionRestart.killSession, f.args);
@@ -369,22 +359,18 @@ test.each(["ended", "killed", "unregistered"] as const)(
     expect(claim?.terminal?.pending_input).toBeUndefined();
     expect(claim?.holder).toBeUndefined();
     expect(await f.send()).toEqual({ status: "stale" });
-    await legacy.push();
-    expect(await legacy.send()).toEqual({ ok: true });
-    expect(await legacy.push()).toMatchObject({ input: "61" });
+    expect(await relay.canType()).toBe(true);
   },
 );
 
 test("report and poll extend the open fence, which expires without a daemon", async () => {
   const f = await fixture();
-  const legacy = legacyInput(f);
-  await legacy.watch();
+  const relay = ownerRelay(f);
   await f.report(1);
   jest.advanceTimersByTime(20_000);
   await f.report(1);
   jest.advanceTimersByTime(16_000);
-  await legacy.push();
-  expect(await legacy.send()).toMatchObject({ reason: "stale" });
+  expect(await relay.canType()).toBe(false);
   expect(await f.focus(f.owner)).toMatchObject({ status: "held" });
   const polled = await f.poll();
   if (polled.status !== "ok") throw new Error("Expected a poll");
@@ -394,14 +380,11 @@ test("report and poll extend the open fence, which expires without a daemon", as
   expect(
     await f.owner.mutation(typing.renew, { ...f.pane, token: 1 }),
   ).toMatchObject({ status: "held" });
-  await legacy.push();
-  expect(await legacy.send()).toMatchObject({ reason: "stale" });
+  expect(await relay.canType()).toBe(false);
   jest.advanceTimersByTime(11_000);
   expect(await f.owner.query(typing.status, f.args)).toBeNull();
   expect(await f.focus(f.owner)).toEqual({ status: "stale" });
-  await legacy.push();
-  expect(await legacy.send()).toEqual({ ok: true });
-  expect(await legacy.push()).toMatchObject({ input: "61" });
+  expect(await relay.canType()).toBe(true);
   const reopened = await f.poll();
   expect(reopened).toMatchObject({ status: "ok", control: { token: null } });
   expect(reopened).not.toHaveProperty("input");
@@ -409,23 +392,13 @@ test("report and poll extend the open fence, which expires without a daemon", as
 
 test("a live fence does not affect another user's identical device ID", async () => {
   const f = await fixture();
-  const secret = "terminal-test-legacy-viewer";
   await f.t.run(async ({ db }) => {
     const rows = fixtureRows(db, "terminal identical device");
     await rows.device(f.ids.viewer, { device_id: deviceId });
-    await rows.token(f.ids.viewer, secret);
   });
-  const ownerLegacy = legacyInput(f);
-  const viewerLegacy = legacyInput(f, f.viewer, secret);
-  await ownerLegacy.watch();
-  await viewerLegacy.watch();
   await f.report(1);
-  await ownerLegacy.push();
-  await viewerLegacy.push();
-  expect(await ownerLegacy.send()).toMatchObject({ reason: "stale" });
-  expect(await viewerLegacy.send()).toEqual({ ok: true });
-  expect(await viewerLegacy.push()).toMatchObject({ input: "61" });
-  expect(await ownerLegacy.push()).not.toHaveProperty("input");
+  expect(await ownerRelay(f).canType()).toBe(false);
+  expect(await ownerRelay(f, f.viewer).canType()).toBe(true);
 });
 
 test("explicit team privacy denies new grants and disables existing typing access", async () => {
