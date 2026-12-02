@@ -2,24 +2,19 @@ import { describe, expect, test } from "bun:test";
 import type { Config } from "../config/types.js";
 import { AccountLifecycleGate } from "../accountLifecycleGate.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import { handleCloudCommand } from "./cloud.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 import { executeRemoteCommand } from "./dispatch.js";
 import { handleSessionLifecycleCommand } from "./session-lifecycle.js";
 import { switchAccount } from "./switch-account.js";
 
 describe("teardown error propagation", () => {
-  test("quiesce_session and release_session surface stopLocalSessionBackends failures", async () => {
+  test("release_session surfaces stopLocalSessionBackends failures", async () => {
     const logs: string[] = [];
     const cleared: Array<string | undefined> = [];
     const deps = strictStub<DaemonCommandDeps>("daemon", {
       readConversationCache: () => ({}),
       buildReverseConversationCache: () => ({}),
-      sessionProcessesOutsideTree: async () => [],
-      tmuxSessionsCreatedBy: async () => [],
       stopSessionProcessesOutsideTree: async () => [],
-      resumeSessionCache: new Map(),
-      startedSessionTmux: new Map(),
       currentAgentStatus: () => undefined,
       turnCompletedAtFor: () => undefined,
       syncServiceRef: null,
@@ -33,19 +28,6 @@ describe("teardown error propagation", () => {
       },
     });
 
-    const quiesceOutcome: CommandOutcome = {};
-    await handleSessionLifecycleCommand(
-      deps,
-      quiesceOutcome,
-      "quiesce_session",
-      JSON.stringify({
-        conversation_id: "conv_q",
-        session_id: "sess_q",
-      }),
-    );
-    expect(quiesceOutcome.error).toContain("stopLocal boom");
-    expect(quiesceOutcome.result).toBeUndefined();
-
     const releaseOutcome: CommandOutcome = {};
     await handleSessionLifecycleCommand(
       deps,
@@ -58,39 +40,7 @@ describe("teardown error propagation", () => {
     );
     expect(releaseOutcome.error).toContain("stopLocal boom");
     expect(releaseOutcome.result).toBeUndefined();
-    expect(cleared).toEqual(["conv_q", "conv_r"]);
-  });
-
-  test("move_to_device logs and reports stopLocalSessionBackends failures", async () => {
-    const logs: string[] = [];
-    const deps = strictStub<DaemonCommandDeps>("daemon", {
-      copyShutdown: new AbortController().signal,
-      runCastCommand: async () => ({ code: 0, stdout: "", stderr: "" }),
-      stopLocalSessionBackends: async () => {
-        throw new Error("local stop failed");
-      },
-      clearConversationResumeState: async () => {},
-      log: (msg) => logs.push(msg),
-    });
-
-    const outcome: CommandOutcome = {};
-    await handleCloudCommand(
-      deps,
-      outcome,
-      "move_to_device",
-      JSON.stringify({
-        conversation_id: "conv_move",
-        session_id: "sess_move",
-        to_device_id: "dev_remote",
-      }),
-    );
-    expect(outcome.error).toContain("local stop failed");
-    expect(outcome.result).toBeUndefined();
-    expect(
-      logs.some(
-        (l) => l.includes("[MOVE] ERROR") && l.includes("local stop failed"),
-      ),
-    ).toBe(true);
+    expect(cleared).toEqual(["conv_r"]);
   });
 
   test("switchAccount excludes conversations with out.error from sendContinue and sets commandOutcome.error", async () => {

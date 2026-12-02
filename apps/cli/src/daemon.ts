@@ -16,8 +16,6 @@ import { abortCopies, unreleasedClaims } from "./daemon-commands/cloud.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
-  ReparentedCheckout,
-  RestoredWork,
   GitInfo,
   LogLevel,
   RemoteLog,
@@ -363,7 +361,6 @@ import {
   copyAgentAuthToRemoteAsync,
   copyCredentialToRemoteAsync,
   copyProviderKeysToRemoteAsync,
-  currentBranch,
   listScalewayHosts,
   readPushableCredentialAsync,
   remoteHome,
@@ -428,14 +425,9 @@ import {
   runTreesInUseVia,
 } from "./worktreeGc.js";
 import {
-  reparentNotice,
-  type ReparentCommandFacts,
-} from "./sessionMoveNotice.js";
-import {
   defaultRemote,
   knownValuesInPush,
   pushWipSnapshot,
-  restoreWipSnapshot,
 } from "./wipSnapshot.js";
 import { createTurnSnapshot, type TurnSnapshot } from "./treeSnapshot.js";
 import { hashPath } from "./hash.js";
@@ -1719,207 +1711,6 @@ export async function cloneCheckout(
     } catch {}
     return false;
   }
-}
-
-function reparentCheckoutDir(remote: string): string {
-  const name = (remote.split("/").pop() || "repo")
-    .replace(/\.git$/, "")
-    .replace(/[^A-Za-z0-9._-]/g, "-");
-  const hash = createHash("sha1").update(remote).digest("hex").slice(0, 8);
-  return path.join(defaultConfigDir(), "reparented", `${name}-${hash}`);
-}
-
-// A session reparented onto THIS machine (cast pull / reparentSessionToDevice)
-// may have its repo checked out on the SOURCE machine only. When no local
-// checkout resolves, clone the git remote into a deterministic dir and learn the
-// mapping, so the resume — and its reconstruct-from-Convex JSONL write, which
-// lands under the resolved cwd — has a real directory to run in. Returns the
-// local checkout path, or undefined if nothing could be prepared (the caller
-// then falls through to the normal refuse-with-banner path). Idempotent: never
-// re-clones an existing checkout. The clone is ASYNC (execFileAsync) so a large
-// repo never blocks the daemon's event loop and stalls other live sessions.
-//
-// Reports WHAT it prepared, not just where: a fresh clone and a reused local
-// checkout are different worlds for the resuming agent (a clone holds only
-// pushed work and sits on the remote's default branch), and the reorientation
-// notice has to tell them apart to stay honest. See sessionMoveNotice.ts.
-async function ensureReparentedCheckout(
-  conversationId: string | undefined,
-  recordedPath: string | undefined,
-  remoteHint?: string,
-): Promise<ReparentedCheckout | undefined> {
-  // Already resolvable locally (a prior reparent clone, or the repo happens to
-  // be here)? Reuse it — don't clone twice.
-  const existing = await resolveResumeCwdOrRefuse({
-    recordedCwd: recordedPath,
-    cwdOverride: recordedPath,
-    conversationId,
-  }).catch(() => null);
-  if (existing) {
-    log(`[REPARENT] checkout already resolvable locally: ${existing}`);
-    if (isHomeDirectoryPath(recordedPath) && existing === process.env.HOME) {
-      return { path: existing, cloned: false, homeFolder: true };
-    }
-    return { path: existing, cloned: false, branch: readBranch(existing) };
-  }
-  if (!conversationId || !syncServiceRef) return undefined;
-
-  // The mutation resolves the remote at pull time and embeds it in the command
-  // (conversation git_remote_url stamping is unreliable — ct-38666); fall back
-  // to the conversation record for older commands.
-  let remote = remoteHint;
-  if (!remote) {
-    const info = await syncServiceRef
-      .getProjectInfo(conversationId)
-      .catch(() => null);
-    remote = info?.git_remote_url ?? undefined;
-  }
-  if (!remote) {
-    log(
-      `[REPARENT] no local checkout and no git remote known for ${conversationId.slice(0, 12)} — cannot clone; falling through to the normal refuse path`,
-    );
-    return undefined;
-  }
-
-  const dest = reparentCheckoutDir(remote);
-  let cloned = false;
-  try {
-    if (!fs.existsSync(path.join(dest, ".git"))) {
-      if (!(await cloneCheckout(remote, dest, "[REPARENT]"))) return undefined;
-      cloned = true;
-    }
-    // Learn the mapping so subsequent resolves (and re-resumes) find it directly.
-    recordProjectMapping(path.basename(dest), dest);
-
-    // The clone above is only what was PUSHED, on the remote's default branch.
-    // If the source published a working-tree snapshot (sweepWipSnapshots), replay
-    // it: land on the session's real branch and restore its uncommitted work.
-    // Best-effort — a source on an older CLI simply has no snapshot, and the
-    // clone stands on its own (the notice then says only pushed work is here).
-    let restored: RestoredWork | undefined;
-    if (conversationId) {
-      try {
-        const r = await restoreWipSnapshot(dest, {
-          remote: "origin",
-          conversationId,
-        });
-        if (r) {
-          restored = {
-            branch: r.branch,
-            appliedWork: r.appliedWork,
-            applyError: r.applyError,
-          };
-          log(
-            `[REPARENT] restored snapshot for ${conversationId.slice(0, 12)}: branch=${r.branch} work=${r.appliedWork ? "reapplied" : "none"}${r.applyError ? ` applyError=${r.applyError}` : ""}`,
-          );
-        }
-      } catch (e) {
-        log(
-          `[REPARENT] snapshot restore failed: ${(e as Error)?.message ?? e}`,
-        );
-      }
-    }
-    return { path: dest, cloned, remote, branch: readBranch(dest), restored };
-  } catch (e) {
-    log(
-      `[REPARENT] checkout prep error: ${e instanceof Error ? e.message : String(e)}`,
-    );
-    return undefined;
-  }
-}
-
-/** Best-effort branch name for a checkout — never throws; the notice simply
- * omits the branch when it can't be read rather than blocking a resume. */
-function readBranch(cwd: string): string | undefined {
-  try {
-    return currentBranch(cwd) || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Tell a reparented agent what changed underneath it.
- *
- * `cast pull` hands a session to a machine that clones the repo itself, so the
- * agent can wake in a cwd it has never seen, on the remote's default branch
- * rather than its own, without any work that was never pushed — and, when the
- * session crossed accounts, under a different user's agent config entirely.
- * Nothing else told it: the SSH move path has sent a notice since it shipped,
- * the reparent path never has.
- *
- * Composed here, on the destination, because this is the machine that can
- * actually check these things (see sessionMoveNotice.ts). Rides the normal
- * pending-message rail, which waits for a live session, so it lands as the
- * agent's first turn after the resume. Best-effort throughout: a resume that
- * worked must never fail because its notice didn't send.
- */
-async function sendReparentNotice(opts: {
-  conversationId: string;
-  sessionId: string;
-  priorCwd?: string;
-  checkout?: ReparentedCheckout;
-  /** Raw parsed resume_session args — coerced by reparentNotice. */
-  command: ReparentCommandFacts;
-}): Promise<void> {
-  if (!syncServiceRef) return;
-  const notice = reparentNotice({
-    destinationLabel: deviceLabel(),
-    priorCwd: opts.priorCwd,
-    checkout: opts.checkout
-      ? {
-          cwd: opts.checkout.path,
-          cloned: opts.checkout.cloned,
-          homeFolder: opts.checkout.homeFolder,
-          remote: opts.checkout.remote,
-          // With a restored snapshot the branch IS the session's own, so prefer
-          // the snapshot's over whatever the clone happened to check out.
-          branch: opts.checkout.restored?.branch ?? opts.checkout.branch,
-          restored: opts.checkout.restored
-            ? {
-                appliedWork: opts.checkout.restored.appliedWork,
-                applyError: opts.checkout.restored.applyError,
-              }
-            : undefined,
-        }
-      : undefined,
-    command: opts.command,
-  });
-  if (!notice) return;
-  try {
-    await syncServiceRef.enqueueUserMessage(
-      opts.conversationId,
-      notice,
-      `reparent-notice-${opts.conversationId}`,
-    );
-    log(
-      `[REPARENT] reorientation notice queued for ${opts.sessionId.slice(0, 8)}`,
-    );
-  } catch (e) {
-    log(
-      `[REPARENT] reorientation notice not sent for ${opts.sessionId.slice(0, 8)}: ${e instanceof Error ? e.message : String(e)}`,
-    );
-  }
-}
-
-// A pulled session resumes in this machine's checkout, not the folder it
-// recorded on the machine it left. Record where it runs now at once: a role's
-// work, a migration and the next resume all read the session's folder, and
-// the boot sweep would only correct it at the next daemon restart.
-async function placeArrivedSession(
-  sessionId: string,
-  cwd: string | undefined,
-  recorded: string | undefined,
-): Promise<void> {
-  if (!syncServiceRef || !cwd || cwd === recorded) return;
-  const placed = await syncServiceRef.updateProjectPath(
-    sessionId,
-    cwd,
-    (await repoRootFor(cwd)) ?? cwd,
-  );
-  log(
-    `[REPARENT] ${sessionId.slice(0, 8)} placed in ${cwd}${placed?.updated ? "" : " (server unchanged)"}`,
-  );
 }
 
 function validatePath(p: string): string | null {
@@ -20638,8 +20429,7 @@ const conversationResumeFailures = new Map<
   string,
   { count: number; lastFailure: number }
 >();
-const CONVERSATION_RESUME_MAX_FAILURES = 3;
-const CONVERSATION_RESUME_COOLDOWN_MS = 5 * 60 * 1000; // 5 min cooldown after max failures
+// 5 min cooldown after max failures
 
 const UUID_JSONL_RE =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/;
@@ -27775,28 +27565,6 @@ async function tmuxSessionCreatedAtMs(tmuxSession: string): Promise<number> {
   ]).catch(() => ({ stdout: "" }));
   const seconds = Number(stdout.trim());
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : Date.now();
-}
-
-/** The account a conversation's process launches on when it is started BLANK
- *  (no transcript to resume: a reconstitution, a delivery with no live pane).
- *  One rule with the fresh launch and the resume: the row's pin (the server's
- *  answer for a parked row, else the raw row), else the launch profile after
- *  a token switch, else the keychain. Without this a token switched fleet
- *  quietly regrew sessions on the keychain login every time one lost its pane. */
-async function blankLaunchAccount(
-  conversationId: string | undefined,
-): Promise<{ prefix: string; account?: string }> {
-  let pin: string | undefined;
-  if (conversationId && syncServiceRef) {
-    const resumePin = await syncServiceRef
-      .pinForResume(conversationId)
-      .catch(() => null);
-    pin = resumePin
-      ? (resumePin.cc_account ?? undefined)
-      : ((await syncServiceRef.getProjectInfo(conversationId).catch(() => null))
-          ?.cc_account ?? undefined);
-  }
-  return launchAccountPrefix(pin, log);
 }
 
 // Map a storage object's Content-Type to a file extension. The extension must
@@ -35493,10 +35261,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   },
   applyServerSyncSettings,
   appServerConversations,
-  autoResumeSession,
-  bindSdkSession,
-  blankLaunchAccount,
-  buildBlankLaunchArgs,
   buildCodexStableContext,
   buildReverseConversationCache,
   captureTmuxLiveState,
@@ -35513,12 +35277,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   collectGitSweepTargets,
   computeLocalProjectRoots,
   CONFIG_DIR,
-  CONVERSATION_RESUME_COOLDOWN_MS,
-  CONVERSATION_RESUME_MAX_FAILURES,
-  get conversationCacheRef() {
-    return conversationCacheRef;
-  },
-  conversationResumeFailures,
   createWorktree,
   currentAgentStatus,
   get daemonVersion() {
@@ -35531,18 +35289,13 @@ const daemonCommandDeps: DaemonCommandDeps = {
   dropClaim,
   EDITED_IN_CODECAST,
   ensureManagedSessionHeartbeat,
-  ensureOpencodeServer,
-  ensureReparentedCheckout,
   fencedTarget,
   fetchFolderFromPeers,
   findActiveTurnForThread,
-  findSessionFile,
   findSessionProcess,
   FLEET_REREAD_WAIT_MS,
   flushRemoteLogs,
-  folderFetchFailures,
   forgetProcessedCommand,
-  getGitInfo,
   getInitialManagedSessionId,
   hibernateSessionNow,
   holdClaim,
@@ -35562,12 +35315,10 @@ const daemonCommandDeps: DaemonCommandDeps = {
   liveSyncJobs,
   log,
   logConvexFailure,
-  logError,
   logLifecycle,
   logWarn,
   maintainCcUsageSnapshots,
   maintainCodexUsageSnapshot,
-  mayReconstituteResumeTranscript,
   MINT_FLOW_TMUX,
   mintFlow,
   mintUrlPath,
@@ -35580,51 +35331,32 @@ const daemonCommandDeps: DaemonCommandDeps = {
   parsePermissionModeFooter,
   patchConfig,
   pendingAgentSwitches,
-  pendingAppServerForkParents,
   PERMISSION_MODES,
   persistAppServerThreadRegistrations,
   persistedAppServerThreads,
-  placeArrivedSession,
   platform,
   pushCredentialToRemoteHosts,
   pushProviderKeysToRemoteHosts,
-  pushSessionIdBinding,
-  readBranch,
   readConfig,
   readConversationCache,
   readDaemonState,
   readyCodexAppServer,
-  rebindConversationSession,
-  rebuildOpencodeSession,
   recordObservedPermissionMode,
   recordProjectMapping,
   refreshLocalProjectRoots,
-  refuseResumeNoLocalCheckout,
   registerAppServerConversation,
   registerManagedStartedSession,
-  remapConversationSession,
-  repairAndResumeSession,
   republishLineProfileSoon,
-  resolveCodexPermissionDefaults,
   resolveCommandSessionId,
   resolveLocalRepo,
-  resolveResumeCwdOrRefuse,
   resolveSessionCommandPane,
   restartDaemonProcess,
-  restartingSessionIds,
-  resumeFatalReasons,
-  resumeInFlight,
-  resumeInFlightStarted,
-  resumeOrRepair,
   resumeSessionCache,
   runApprovedCast,
   runCastCommand,
   runSelfUpdate,
   sanitizeBinaryArgs,
-  saveConversationCache,
-  seedOpencodeForkSyncBaseline,
   sendHeartbeat,
-  sendReparentNotice,
   sessionProcessesOutsideTree,
   setTmuxSessionOption,
   stableLaunchOptions,
@@ -35632,7 +35364,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   startClaudeSdkSession,
   startGrokDirectSession,
   startCodexThreadThenRecordStableContext,
-  startedSessionGuard,
   startedSessionTmux,
   startLoginFlow,
   startMigrateChild,
@@ -35640,7 +35371,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   startMintFlow,
   stepPermissionMode,
   stopLocalSessionBackends,
-  stopManagedSessionHeartbeat,
   stopSessionProcessesOutsideTree,
   submitLoginCode,
   SWITCH_CONTINUE_SPACING_MS,
@@ -35660,12 +35390,10 @@ const daemonCommandDeps: DaemonCommandDeps = {
   turnCompletedAtFor,
   turnStartedAtFor,
   typeIntoPane,
-  USER_RESUME,
   validatePath,
   verifyProviderKey,
   withPanePermissionModeLock,
   writeGrokStableRulesFile,
-  writeRebuiltDeltaTranscript,
   set pacedAccountRevive(value) {
     pacedAccountRevive = value;
   },

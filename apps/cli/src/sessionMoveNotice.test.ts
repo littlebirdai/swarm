@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { reorientationNotice, reparentNotice } from "./sessionMoveNotice.js";
+import { reorientationNotice } from "./sessionMoveNotice.js";
 
 const base = {
   destination: "macOS - m1",
@@ -159,121 +159,6 @@ describe("reorientationNotice", () => {
 // What the daemon actually runs: the resume_session args exactly as
 // reparentSessionToDevice (devices.ts) emits them, plus what this machine found
 // when it prepared the checkout. Kept in step with devices.reparent.test.ts.
-describe("reparentNotice (daemon mapping)", () => {
-  const clone = {
-    cwd: "/Users/samvit/.codecast/reparented/app-1a2b",
-    cloned: true,
-    remote: "git@github.com:acme/app.git",
-    branch: "main",
-  };
-
-  test("the cross-account payload produces the full account warning", () => {
-    const n = reparentNotice({
-      destinationLabel: "macOS - samvit-mbp",
-      priorCwd: "/Users/ashot/src/app",
-      checkout: clone,
-      command: {
-        reparented: true,
-        device_changed: true,
-        from_device: "macOS - ashot-laptop",
-        cross_user: true,
-        from_user: "Ashot",
-        to_user: "Samvit",
-      } as any,
-    })!;
-    expect(n).toContain("macOS - samvit-mbp");
-    expect(n).toContain(
-      "(previously /Users/ashot/src/app on macOS - ashot-laptop)",
-    );
-    expect(n).toContain("under Samvit's account, not Ashot's");
-    expect(n).toContain("fresh clone");
-  });
-
-  test("the same-user payload omits account facts entirely", () => {
-    const n = reparentNotice({
-      destinationLabel: "macOS - m1",
-      priorCwd: "/Users/ashot/src/app",
-      checkout: clone,
-      command: {
-        reparented: true,
-        device_changed: true,
-        from_device: "macOS - laptop",
-      } as any,
-    })!;
-    expect(n).not.toContain("account");
-    expect(n).toContain("fresh clone");
-  });
-
-  test("device_changed:false reports a directory move, not a machine move", () => {
-    const n = reparentNotice({
-      destinationLabel: "macOS - m1",
-      priorCwd: "/Users/ashot/src/app",
-      checkout: {
-        cwd: "/Users/ashot/.codecast/reparented/app-1a2b",
-        cloned: true,
-      },
-      command: { reparented: true, device_changed: false } as any,
-    })!;
-    expect(n).toContain("moved to a different directory");
-    expect(n).not.toContain("different machine");
-  });
-
-  test("an older server that sends no facts still gets a machine-move notice", () => {
-    // Back-compat: reparented:true alone. Absent device_changed means changed —
-    // a reparent is a machine move by construction.
-    const n = reparentNotice({
-      destinationLabel: "macOS - m1",
-      priorCwd: "/Users/ashot/src/app",
-      checkout: clone,
-      command: { reparented: true } as any,
-    })!;
-    expect(n).toContain("moved to a different machine");
-    expect(n).toContain("fresh clone");
-    expect(n).not.toContain("account");
-    // No from_device: name the path alone rather than inventing a machine.
-    expect(n).toContain("(previously /Users/ashot/src/app)");
-  });
-
-  test("garbage in the payload is coerced, never interpolated", () => {
-    const n = reparentNotice({
-      destinationLabel: "macOS - m1",
-      priorCwd: "/Users/ashot/src/app",
-      checkout: clone,
-      command: {
-        cross_user: "yes",
-        from_user: 42,
-        to_user: null,
-        from_device: {},
-      } as any,
-    })!;
-    // cross_user must be strictly true — a truthy string is not consent to
-    // claim the account changed hands.
-    expect(n).not.toContain("account");
-    expect(n).not.toContain("42");
-    expect(n).not.toContain("[object Object]");
-  });
-
-  test("a cross-user payload with unknown names still warns, without naming", () => {
-    const n = reparentNotice({
-      destinationLabel: "macOS - x",
-      checkout: clone,
-      command: { cross_user: true } as any,
-    })!;
-    expect(n).toContain("another user's account");
-    expect(n).toContain("did not travel");
-    expect(n).not.toContain("undefined");
-  });
-
-  test("nothing to say without a cwd", () => {
-    expect(
-      reparentNotice({ destinationLabel: "macOS - m1", command: {} }),
-    ).toBeNull();
-  });
-});
-
-// When the source published a working-tree snapshot (wipSnapshot.ts), the tree
-// the agent wakes in is a reproduction of the one it left — so the notice must
-// NOT claim only pushed work is here. Different facts, different sentence.
 describe("reorientationNotice with a restored snapshot", () => {
   const cwd = "/Users/samvit/.codecast/reparented/app-1a2b";
 
