@@ -9799,7 +9799,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/lib/docBody.ts": {
-    "swarm/no-comments": 36
+    "swarm/no-comments": 35
   },
   "apps/server/convex/lib/docSnapshot.test.ts": {
     "swarm/no-comments": 6

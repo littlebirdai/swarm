@@ -25,7 +25,7 @@ import { resolveActor } from "./actor";
 export async function docLiveState(
   ctx: QueryCtx,
   docId: string,
-): Promise<{ version: number; unsaved: any | null }> {
+): Promise<{ version: number; unsaved: any | null; latest: any | null }> {
   const delta = await ctx.db
     .query("doc_deltas")
     .withIndex("id_version", (q: any) => q.eq("id", docId))
@@ -40,6 +40,7 @@ export async function docLiveState(
   return {
     version: Math.max(delta?.version ?? 0, saved),
     unsaved: delta && delta.version > saved ? delta : null,
+    latest: delta ?? null,
   };
 }
 
@@ -80,17 +81,12 @@ async function personName(
 export async function refuseUnsavedEdits(
   ctx: QueryCtx,
   doc: Doc<"docs">,
-  live?: { unsaved: any | null },
+  live?: { unsaved: any | null; latest: any | null },
   reread = `re-read it with \`cast doc show ${doc._id} --full\``,
 ): Promise<void> {
-  const { unsaved } = live ?? (await docLiveState(ctx, doc._id));
+  const { unsaved, latest } = live ?? (await docLiveState(ctx, doc._id));
   const now = Date.now();
   if (!unsaved) {
-    const latest = await ctx.db
-      .query("doc_deltas")
-      .withIndex("id_version", (q: any) => q.eq("id", String(doc._id)))
-      .order("desc")
-      .first();
     if (latest && now - latest._creationTime < STEP_IN_FLIGHT_MS) {
       throw docConflict(
         "live_edit",
@@ -114,7 +110,6 @@ export async function refuseUnsavedEdits(
  *  tab that closed or failed to save. */
 const LIVE_EDIT_FRESH_MS = 30_000;
 
-/** A step that arrived this recently means more steps can still be in flight. */
 const STEP_IN_FLIGHT_MS = 3_000;
 
 function docConflict(

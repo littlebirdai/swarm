@@ -12,7 +12,7 @@ Convex stores no presence. The `doc_presence` table is gone. Every presence sign
 | Comment thread   | `comment:<conversationId>` or `comment:<conversationId>:<anchor key>` | `presence`, `draft_preview`                                                  | `checkConversationAccess` (owner, team, shared) |
 | Document editor  | `doc:<docId>`                                                         | `presence`, `draft_cursor`                                                   | `canAccessDoc` (workspace key)                  |
 
-The anchor key is a short hash of the thread anchor, because a file thread anchor holds characters that a hub ID cannot hold (`lib/doc-presence-hub.ts`). The web asks `relayGrants.docPresenceTarget` for the hub of a comment or document ID and never builds it.
+The anchor key is a short hash of the thread anchor, because a file thread anchor holds characters that a hub ID cannot hold (`lib/docPresenceHub.ts`). The web asks `relayGrants.docPresenceTarget` for the hub of a comment or document ID and never builds it.
 
 The server cannot see draft text, so it cannot prove who wrote a part of a joint turn. A link collaborator's joint send goes out wrapped in the sender's name.
 

@@ -7,7 +7,7 @@ import type { Id } from "./_generated/dataModel";
 import { applyGrantEvent, machineFacts } from "./extGrants";
 import { grantRowFor } from "./lib/extGrantRows";
 import { heldKeysFor } from "./lib/accessKeys";
-import { readModState, writeModState } from "./lib/mod-state-rows";
+import { readModState, writeModState } from "./lib/modStateRows";
 import {
   failOpenLocalCalls,
   localGrantOf,

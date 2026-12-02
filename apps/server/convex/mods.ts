@@ -11,7 +11,7 @@ import { validateManifest } from "@codecast/mods/mods";
 import type { Id } from "./_generated/dataModel";
 import { LOG_CAP } from "./modLogs";
 import { teamSharedMods, withDevice } from "./modLocal";
-import { deleteModState, MOD_STATE_MAX_KEYS } from "./lib/mod-state-rows";
+import { deleteModState, MOD_STATE_MAX_KEYS } from "./lib/modStateRows";
 
 /**
  * Codecast mods (plan pl-839, packages/mods/src/mods.ts). The CLI pushes a

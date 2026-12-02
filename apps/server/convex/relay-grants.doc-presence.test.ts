@@ -3,7 +3,7 @@ import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { api } from "./_generated/api";
 import * as docSync from "./docSync";
-import { commentAnchorKey } from "./lib/doc-presence-hub";
+import { commentAnchorKey } from "./lib/docPresenceHub";
 
 const key = Buffer.alloc(32, 77).toString("base64url");
 const env = {
@@ -177,15 +177,6 @@ test("hub identities and send rights name only people with access", async () => 
     }),
   ).toEqual([]);
   expect(
-    await asUser(w.t, w.owner).query(api.relayGrants.viewerSendRights, {
-      conversation_id: w.conversation,
-      user_ids: people,
-    }),
-  ).toEqual([
-    { user_id: w.owner, can_send: true },
-    { user_id: w.guest, can_send: expect.any(Boolean) },
-  ]);
-  expect(
     await asUser(w.t, w.stranger).query(api.relayGrants.viewerSendRights, {
       conversation_id: w.conversation,
       user_ids: people,
@@ -193,7 +184,56 @@ test("hub identities and send rights name only people with access", async () => 
   ).toEqual([]);
 });
 
-test("doc presence has no Convex endpoint and minting it writes no presence rows", async () => {
+test("a guest cannot probe people who are not present on a comment or viewer hub", async () => {
+  const w = await world();
+  const people = [w.owner, w.guest];
+  const comment = `comment:${w.conversation}`;
+  const probe = () =>
+    Promise.all([
+      asUser(w.t, w.guest).query(api.relayGrants.docPresenceIdentities, {
+        hub: comment,
+        user_ids: people,
+      }),
+      asUser(w.t, w.guest).query(api.relayGrants.viewerSendRights, {
+        conversation_id: w.conversation,
+        user_ids: people,
+      }),
+    ]);
+  await asUser(w.t, w.guest).mutation(api.relayGrants.mint, {
+    hubs: [hub(comment)],
+  });
+  const [absentIdentities, absentRights] = await probe();
+  expect(absentIdentities.map((row) => row.user_id)).toEqual([w.guest]);
+  expect(absentRights).toEqual([
+    { user_id: w.guest, can_send: expect.any(Boolean) },
+  ]);
+
+  await asUser(w.t, w.owner).mutation(api.relayGrants.mint, {
+    hubs: [hub(`viewer:${w.conversation}`)],
+  });
+  const [identities, rights] = await probe();
+  expect(identities.map((row) => row.user_id)).toEqual(people);
+  expect(rights).toEqual([
+    { user_id: w.owner, can_send: true },
+    { user_id: w.guest, can_send: expect.any(Boolean) },
+  ]);
+});
+
+test("a read-only guest gets no draft claim right on the viewer hub", async () => {
+  const w = await world();
+  const guestGrant = await asUser(w.t, w.guest).mutation(api.relayGrants.mint, {
+    hubs: [hub(`viewer:${w.conversation}`)],
+  });
+  if (guestGrant.status !== "ok") throw new Error("expected a grant");
+  expect(grantsOf(guestGrant.token)[0].publish).not.toContain("draft_claim");
+  const ownerGrant = await asUser(w.t, w.owner).mutation(api.relayGrants.mint, {
+    hubs: [hub(`viewer:${w.conversation}`)],
+  });
+  if (ownerGrant.status !== "ok") throw new Error("expected a grant");
+  expect(grantsOf(ownerGrant.token)[0].publish).toContain("draft_claim");
+});
+
+test("doc presence has no Convex endpoint and a mint writes only the rate limit and the comment grant row", async () => {
   const w = await world();
   for (const name of [
     "updatePresence",
@@ -208,8 +248,10 @@ test("doc presence has no Convex endpoint and minting it writes no presence rows
     });
     return ctx.meta.getTransactionMetrics();
   });
-  expect(metrics.documentsWritten.used).toBeLessThanOrEqual(1);
+  expect(metrics.documentsWritten.used).toBeLessThanOrEqual(2);
   expect(
-    await w.t.run(({ db }) => db.query("relay_viewer_grants").collect()),
-  ).toEqual([]);
+    (await w.t.run(({ db }) => db.query("relay_viewer_grants").collect())).map(
+      ({ conversation_id }) => conversation_id,
+    ),
+  ).toEqual([w.conversation]);
 });

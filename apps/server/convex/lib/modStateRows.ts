@@ -1,4 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
+import { heldKeysFor } from "./accessKeys";
 import { localGrantOf, localGrantRefusal } from "./localModGrant";
 
 type Ctx = { db: any };
@@ -89,6 +90,8 @@ export async function writeModState(
       error: `a published value holds at most ${MOD_STATE_MAX_VALUE / 1000} KB`,
     };
   const workspace = modStateWorkspace(mod);
+  if (!(await heldKeysFor(ctx, userId)).has(workspace))
+    return { error: `you no longer hold the workspace of ${mod.name}` };
   const rows: Doc<"ext_rows">[] = await stateRowsIn(ctx, workspace, mod).take(
     MOD_STATE_MAX_KEYS + 1,
   );

@@ -14,6 +14,7 @@ export type PresenceHubTier = "member" | "shared";
 export type PresenceHub = {
   hub: string;
   tier: PresenceHubTier;
+  conversationId?: Id<"conversations">;
   publish: ReadonlyArray<
     (typeof DOC_HUB_SIGNALS)[number] | (typeof COMMENT_HUB_SIGNALS)[number]
   >;
@@ -68,6 +69,7 @@ async function commentHub(
       ? `${COMMENT_HUB_PREFIX}${conversation._id}:${anchorKey}`
       : `${COMMENT_HUB_PREFIX}${conversation._id}`,
     tier,
+    conversationId: conversation._id,
     publish: COMMENT_HUB_SIGNALS,
   };
 }

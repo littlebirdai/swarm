@@ -27,6 +27,7 @@ export type RelayViewerDraftClaim = {
   text: string;
   how: "joint" | "composer" | "session";
   at: number;
+  seq: number;
 };
 
 export type RelayViewerConnectionState = {
@@ -214,6 +215,12 @@ export function applyRelayViewerSignal(
       }
       return;
     }
+    if (signal.type === "draft_claim") {
+      const kept = (conn.claims ?? []).filter((c) => c.seq > signal.seq);
+      if (kept.length !== (conn.claims ?? []).length)
+        conn.claims = kept.length > 0 ? kept : undefined;
+      return;
+    }
     if (signal.type === "draft_preview") {
       if (conn.draftTextSeq <= signal.seq && conn.draftText !== undefined) {
         conn.draftText = undefined;
@@ -314,7 +321,7 @@ export function applyRelayViewerSignal(
     conn.claimSeq = signal.seq;
     conn.claims = [
       ...(conn.claims ?? []).slice(-(MAX_CLAIMS_PER_CONNECTION - 1)),
-      { ...signal.claim, at: nowMs },
+      { ...signal.claim, at: nowMs, seq: signal.seq },
     ];
   }
 }
@@ -563,7 +570,7 @@ export function relayViewerRowsSig(
         row.in_draft ? 1 : 0,
         row.cursor_pos ?? "",
         row.draft_text ?? "",
-        row.claims?.length ?? 0,
+        (row.claims ?? []).map((claim) => `${claim.seq}`).join(","),
       ].join(":"),
     );
   }

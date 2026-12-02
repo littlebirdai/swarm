@@ -14,6 +14,7 @@ import {
 import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./functions";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { currentClaim } from "./lib/edge/runLease";
@@ -22,7 +23,7 @@ import {
   isPresenceHubId,
   presenceHubForDocId,
   presenceHubForHubId,
-} from "./lib/doc-presence-hub";
+} from "./lib/docPresenceHub";
 import { canSendProductMessage } from "./pendingMessages";
 import { canOwnerOrTeamAccess, checkConversationAccess } from "./privacy";
 import { checkRateLimit, isRateLimited, RateLimitError } from "./rateLimit";
@@ -123,6 +124,8 @@ export const mint = mutation({
             : null;
           if (target) {
             if (target.tier === "shared") hasSharedTier = true;
+            if (target.conversationId)
+              viewerGrantConvs.push(target.conversationId);
             grants.push({
               kind: "session",
               id: target.hub,
@@ -146,10 +149,17 @@ export const mint = mutation({
           if (conversation && viewerHubAllowedAccess(access)) {
             if (access === "shared") hasSharedTier = true;
             viewerGrantConvs.push(conversation._id);
+            const mayClaim = await canSendProductMessage(
+              ctx,
+              userId,
+              conversation,
+            );
             grants.push({
               kind: "session",
               id: `${VIEWER_HUB_PREFIX}${conversation._id}`,
-              publish: [...VIEWER_SIGNALS],
+              publish: VIEWER_SIGNALS.filter(
+                (signal) => mayClaim || signal !== "draft_claim",
+              ),
             });
           } else {
             omitted.push({ id: rawId, reason: "inaccessible" });
@@ -201,7 +211,7 @@ export const mint = mutation({
         expires_at_ms: expiresAtMs,
         grants,
       });
-      for (const convId of viewerGrantConvs) {
+      for (const convId of new Set(viewerGrantConvs)) {
         const existingGrant = await ctx.db
           .query("relay_viewer_grants")
           .withIndex("by_conversation_user", (q) =>
@@ -310,6 +320,21 @@ export const viewerIdentities = query({
   },
 });
 
+async function hasLiveViewerGrant(
+  ctx: { db: any },
+  conversationId: Id<"conversations">,
+  userId: Id<"users">,
+  now: number,
+): Promise<boolean> {
+  const grant = await ctx.db
+    .query("relay_viewer_grants")
+    .withIndex("by_conversation_user", (q: any) =>
+      q.eq("conversation_id", conversationId).eq("user_id", userId),
+    )
+    .first();
+  return Boolean(grant && grant.expires_at > now);
+}
+
 export const docPresenceTarget = query({
   args: { doc_id: v.string() },
   handler: async (ctx, { doc_id }) => {
@@ -329,7 +354,9 @@ export const docPresenceIdentities = query({
     if (!relayGrantConfig()) return [];
     const callerId = await getAuthUserId(ctx);
     if (!callerId || !(await ctx.db.get(callerId))) return [];
-    if (!(await presenceHubForHubId(ctx, callerId, hub))) return [];
+    const callerHub = await presenceHubForHubId(ctx, callerId, hub);
+    if (!callerHub) return [];
+    const now = Date.now();
     const identities = [];
     for (const rawId of [...new Set(user_ids)].slice(
       0,
@@ -339,6 +366,11 @@ export const docPresenceIdentities = query({
       const user = uid ? await ctx.db.get(uid) : null;
       if (!uid || !user) continue;
       if (!(await presenceHubForHubId(ctx, uid, hub))) continue;
+      if (
+        callerHub.conversationId &&
+        !(await hasLiveViewerGrant(ctx, callerHub.conversationId, uid, now))
+      )
+        continue;
       identities.push({ user_id: uid, ...presenceIdentity(user) });
     }
     return identities;
@@ -360,6 +392,7 @@ export const viewerSendRights = query({
       )
     )
       return [];
+    const now = Date.now();
     const rights = [];
     for (const rawId of [...new Set(user_ids)].slice(
       0,
@@ -367,6 +400,8 @@ export const viewerSendRights = query({
     )) {
       const uid = ctx.db.normalizeId("users", rawId);
       if (!uid || !(await ctx.db.get(uid))) continue;
+      if (!(await hasLiveViewerGrant(ctx, conversation._id, uid, now)))
+        continue;
       if (
         !viewerHubAllowedAccess(
           await checkConversationAccess(ctx, uid, conversation),

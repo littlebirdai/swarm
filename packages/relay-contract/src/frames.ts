@@ -357,7 +357,9 @@ export const parseRelayServerFrame = parser(
   relayFrame,
   RELAY_MAX_TERMINAL_FRAME_BYTES + RELAY_SERVER_ENVELOPE_BYTES,
   (frame) =>
-    frame.type.startsWith("terminal_")
+    frame.type.startsWith("terminal_") ||
+    frame.type === "draft_preview" ||
+    frame.type === "draft_claim"
       ? relayFrameLimit(frame.type) + RELAY_SERVER_ENVELOPE_BYTES
       : relayFrameLimit(frame.type),
 );

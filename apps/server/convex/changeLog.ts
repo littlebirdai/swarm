@@ -37,6 +37,7 @@ import {
   touchesJoin,
   untrackedJoinSource,
 } from "./lib/inbox-join.writes";
+import { MOD_STATE_COLLECTION } from "./lib/modStateRows";
 import { agentTypeChangeRefusal } from "@codecast/agent-clients/agentClients";
 
 // One memoized POST-WRITE document read per tracked write. The sync log reads
@@ -195,6 +196,11 @@ function assertAgentTypeKept(preDoc: any, next: string | undefined) {
   if (refusal) throw new Error(refusal);
 }
 
+async function isModStateRow(rawDb: any, id: any): Promise<boolean> {
+  if (!rawDb.normalizeId("ext_rows", id)) return false;
+  return (await rawDb.get(id))?.collection === MOD_STATE_COLLECTION;
+}
+
 export function makeChangeTrackedDb(
   rawDb: any,
   collector: SyncAckCollector | null = null,
@@ -212,6 +218,8 @@ export function makeChangeTrackedDb(
     system: rawDb.system,
 
     async insert(table: string, doc: any) {
+      if (table === "ext_rows" && doc?.collection === MOD_STATE_COLLECTION)
+        return rawDb.insert(table, doc);
       if (table === "chat_messages" || table === "chat_reactions") {
         if (table === "chat_messages") doc = { ...doc, ...channelFields(doc) };
         const id = await rawDb.insert(table, doc);
@@ -330,6 +338,7 @@ export function makeChangeTrackedDb(
     },
 
     async patch(id: any, fields: any) {
+      if (await isModStateRow(rawDb, id)) return rawDb.patch(id, fields);
       const channelTable = channelTableFor(rawDb, id);
       if (channelTable) {
         const before = await rawDb.get(id);
@@ -477,6 +486,7 @@ export function makeChangeTrackedDb(
     },
 
     async replace(id: any, doc: any) {
+      if (await isModStateRow(rawDb, id)) return rawDb.replace(id, doc);
       const channelTable = channelTableFor(rawDb, id);
       if (channelTable) {
         const before = await rawDb.get(id);
@@ -567,6 +577,7 @@ export function makeChangeTrackedDb(
     },
 
     async delete(id: any) {
+      if (await isModStateRow(rawDb, id)) return rawDb.delete(id);
       const channelTable = channelTableFor(rawDb, id);
       if (channelTable) {
         const before = await rawDb.get(id);

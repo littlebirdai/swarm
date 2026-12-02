@@ -11,7 +11,7 @@ import {
 } from "./lib/terminalWatchRows";
 import { deleteBookmarkWithRevision } from "./bookmarkViewWrites";
 import { nextTerminalControl } from "./lib/claims";
-import { deleteModState } from "./lib/mod-state-rows";
+import { deleteModState } from "./lib/modStateRows";
 import { assertNoTeamLosesLastRecoveryAdmin } from "./lib/teamSsoConfig";
 import { endPersonBatons, releaseGrantsBy } from "./lib/participant-rung.state";
 import {

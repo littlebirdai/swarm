@@ -47,7 +47,13 @@ export type PresenceRow = {
   /** compose: rows only. When the anchor last moved; the heartbeat does not touch it. */
   anchor_at?: number;
   /** compose: rows only. Others' drafts this person just sent as parts of one joint turn. */
-  claims?: Array<{ user_id: string; text: string; at: number; how?: string }>;
+  claims?: Array<{
+    user_id: string;
+    text: string;
+    at: number;
+    how?: string;
+    seq?: number;
+  }>;
 };
 
 const NO_ROWS: PresenceRow[] = [];

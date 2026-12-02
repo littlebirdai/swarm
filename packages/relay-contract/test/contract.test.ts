@@ -715,3 +715,33 @@ test("draft previews and claims carry bounded text and a known claim kind", () =
     ).ok,
   ).toBe(false);
 });
+
+test("a relayed draft at the text cap still parses with the relay's envelope", () => {
+  const text = "é".repeat(RELAY_MAX_DRAFT_TEXT_BYTES / 2);
+  const long = "x".repeat(128);
+  const frames = [
+    {
+      ...user,
+      hub: { kind: "session", id: long },
+      user_id: long,
+      connection_id: long,
+      type: "draft_preview",
+      preview: { text },
+    },
+    {
+      ...user,
+      hub: { kind: "session", id: long },
+      user_id: long,
+      connection_id: long,
+      type: "draft_claim",
+      claim: { user_id: long, text, how: "joint" },
+    },
+  ];
+  for (const frame of frames) {
+    const wire = JSON.stringify(frame);
+    expect(new TextEncoder().encode(wire).length).toBeGreaterThan(
+      RELAY_MAX_DRAFT_TEXT_BYTES,
+    );
+    expect(parseRelayServerFrame(wire).ok).toBe(true);
+  }
+});

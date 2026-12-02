@@ -55,11 +55,15 @@ export function useJointComposer(opts: {
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const claimSig = present
-    .map((p) => (p.claims ?? []).map((c) => `${c.user_id}@${c.at}`).join(","))
+    .map(
+      (p) =>
+        `${p.can_send === true}:${(p.claims ?? []).map((c) => `${c.user_id}@${c.at}`).join(",")}`,
+    )
     .join("|");
   useWatchEffect(() => {
     if (!myId) return;
     for (const row of present) {
+      if (row.can_send !== true) continue;
       for (const c of row.claims ?? []) {
         const key = `${row.user_id}@${c.at}`;
         if (c.user_id !== myId || handledRef.current.has(key)) continue;

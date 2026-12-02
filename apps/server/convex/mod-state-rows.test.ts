@@ -159,6 +159,42 @@ describe("a local half's published values", () => {
   });
 });
 
+describe("authorization and sync", () => {
+  test("an author removed from the team cannot write the shared mod's values", async () => {
+    const shared = await seed(true);
+    await shared.t.run(async (ctx) => {
+      const membership = await ctx.db
+        .query("team_memberships")
+        .withIndex("by_user_id", (q) => q.eq("user_id", shared.ana))
+        .first();
+      if (membership) await ctx.db.delete(membership._id);
+    });
+    expect(await shared.publish("contact:1", {})).toEqual({
+      error: "you no longer hold the workspace of union",
+    });
+    expect(await shared.stored()).toEqual([]);
+  });
+
+  test("values never enter the sync log, so a grant change cannot leak them through it", async () => {
+    const shared = await seed(true);
+    await shared.publish("contact:1", { secret: "kept local" });
+    await shared.publish("contact:1", { secret: "changed" });
+    const actions = await shared.t.run((ctx) =>
+      ctx.db
+        .query("sync_actions")
+        .filter((q) => q.eq(q.field("entity_type"), "ext_rows"))
+        .collect(),
+    );
+    expect(actions).toEqual([]);
+    const range = await asUser(shared.t, shared.ben).query(
+      api.syncLog.getRange,
+      { scope_key: `dir:${shared.team}`, from: 0, cargo: true },
+    );
+    expect(JSON.stringify(range)).not.toContain("kept local");
+    expect(JSON.stringify(range)).not.toContain("changed");
+  });
+});
+
 describe("cleanup", () => {
   test("removing the mod deletes its values", async () => {
     const shared = await seed(true);

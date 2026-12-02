@@ -597,13 +597,7 @@ test("viewer hub grants enforce access tiers, TTL caps, and identity scope", asy
   expect(claims(guestGrant).grants).toEqual([
     {
       ...viewerSession(privateShared),
-      publish: [
-        "presence",
-        "draft_cursor",
-        "reading_cursor",
-        "draft_preview",
-        "draft_claim",
-      ],
+      publish: ["presence", "draft_cursor", "reading_cursor", "draft_preview"],
     },
   ]);
   expect(

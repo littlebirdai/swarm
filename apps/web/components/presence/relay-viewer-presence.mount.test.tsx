@@ -308,7 +308,7 @@ async function mountSessionSurface(opts: {
   return { ...ui, sockets, Surface };
 }
 
-test("missing VITE_RELAY_URL, RelayPresenceContext, or WebSocket opens no relay watch and keeps doc_presence free of anchors", async () => {
+test("missing VITE_RELAY_URL, RelayPresenceContext, or WebSocket opens no relay watch and writes no presence to Convex", async () => {
   const noUrl = await mountSessionSurface({
     relayOn: false,
     viewerTarget: { viewer: ownerId, hub: viewerHubId, tier: "member" },
@@ -444,7 +444,7 @@ test("denied subscription hides viewer faces instead of falling back to roster",
   await ui.close();
 });
 
-test("routes faces and reading_cursor over relay, publishes presence once per connect, and writes zero doc_presence anchors on scroll", async () => {
+test("routes faces and reading_cursor over relay, publishes presence once per connect, and writes no presence to Convex on scroll", async () => {
   const ui = await mountSessionSurface({
     relayOn: true,
     viewerTarget: { viewer: ownerId, hub: viewerHubId, tier: "member" },
