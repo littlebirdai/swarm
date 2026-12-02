@@ -463,18 +463,26 @@ export function openConnection(
           (publication.frame.connection_id === connectionId ||
             subject.kind === "machine"))
       )
-        return false;
-      return outbox.signal(
-        publication,
-        (now) => (recipient.grant?.expires_at_ms ?? 0) - now,
+        return "skipped";
+      const { type } = publication.frame;
+      const queued = outbox.signal(publication, (now) =>
+        subject && deliversTo(type, subject.kind, recipient.grant)
+          ? (recipient.grant?.expires_at_ms ?? 0) - now
+          : 0,
       );
+      if (queued) return "queued";
+      return type === "terminal_input" ? "overflow" : "skipped";
     };
     const subscription = yield* registry.subscribe(
       hub,
       subjectKey(owner),
       (publication) =>
         guard(
-          Effect.suspend(() => (accept(publication) ? flush() : Effect.void)),
+          Effect.suspend(() => {
+            const outcome = accept(publication);
+            if (outcome === "overflow") return end(1013);
+            return outcome === "queued" ? flush() : Effect.void;
+          }),
         ),
       connectionScope,
     );
@@ -493,7 +501,7 @@ export function openConnection(
     memberships.set(key, member);
     yield* subscriptionStatus(hub, "subscribed");
     const latest = subscription.latest();
-    if (latest && accept(latest)) yield* flush();
+    if (latest && accept(latest) === "queued") yield* flush();
   });
 
   const publish = Effect.fn("Relay.publish")(function* (

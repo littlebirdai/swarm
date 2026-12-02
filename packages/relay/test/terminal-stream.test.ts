@@ -301,36 +301,82 @@ it.effect("a repeated keystroke sequence on one connection is dropped", () =>
   ),
 );
 
-it.effect("a paused machine holds a bounded keystroke queue", () =>
-  harness(
-    Effect.gen(function* () {
-      yield* TestClock.setTime(1000);
-      const relay = yield* Relay;
-      const machineSocket = new FakeSocket();
-      const machine = yield* peer(
-        relay,
-        machineClaims(),
-        terminalCapabilities,
-        machineSocket,
-      );
-      const owner = yield* peer(
-        relay,
-        viewerClaims("owner"),
-        terminalCapabilities,
-      );
-      machineSocket.pauseOnNextSend = true;
-      yield* machine.subscribe(pane);
-      yield* owner.subscribe(pane);
-      for (let seq = 1; seq <= TERMINAL_MAX_PENDING_INPUTS + 10; seq++)
-        yield* owner.send(input(seq));
-      yield* machine.connection.writable;
-      const received = ofType(machine.events, "terminal_input");
-      expect(received.map((item) => item.input_seq)).toEqual(
-        Array.from({ length: TERMINAL_MAX_PENDING_INPUTS }, (_, i) => i + 1),
-      );
-    }),
-    { queueCapacity: 256 },
-  ),
+it.effect(
+  "a machine that falls a full keystroke queue behind is closed, never skipped",
+  () =>
+    harness(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(1000);
+        const relay = yield* Relay;
+        const machineSocket = new FakeSocket();
+        const machine = yield* peer(
+          relay,
+          machineClaims(),
+          terminalCapabilities,
+          machineSocket,
+        );
+        const owner = yield* peer(
+          relay,
+          viewerClaims("owner"),
+          terminalCapabilities,
+        );
+        machineSocket.pauseOnNextSend = true;
+        yield* machine.subscribe(pane);
+        yield* owner.subscribe(pane);
+        for (let seq = 1; seq <= TERMINAL_MAX_PENDING_INPUTS; seq++)
+          yield* owner.send(input(seq));
+        expect(machine.events.at(-1)).toMatchObject({ type: "subscription" });
+        yield* owner.send(input(TERMINAL_MAX_PENDING_INPUTS + 1));
+        expect(machine.events.at(-1)).toEqual({ type: "closed", code: 1013 });
+        yield* owner.send(input(TERMINAL_MAX_PENDING_INPUTS + 2));
+        yield* machine.connection.writable;
+        expect(ofType(machine.events, "terminal_input")).toEqual([]);
+      }),
+      { queueCapacity: 256 },
+    ),
+);
+
+it.effect(
+  "a clipboard offer queued before a downgrade to watch-only is not sent",
+  () =>
+    harness(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(1000);
+        const relay = yield* Relay;
+        const machine = yield* peer(
+          relay,
+          machineClaims(),
+          terminalCapabilities,
+        );
+        const typistSocket = new FakeSocket();
+        const typist = yield* peer(
+          relay,
+          viewerClaims("owner", "typist"),
+          terminalCapabilities,
+          typistSocket,
+        );
+        yield* machine.subscribe(pane);
+        typistSocket.pauseOnNextSend = true;
+        yield* typist.subscribe(pane);
+        yield* machine.send({
+          v: 1,
+          type: "terminal_clipboard",
+          hub: pane,
+          text: "copied",
+        });
+        yield* typist.refresh(
+          claims({
+            subject: { kind: "user", id: "typist" },
+            issued_at_ms: 2,
+            grant_seq: 2,
+            grants: [{ ...pane, publish: terminalViewerPublish("view") }],
+          }),
+        );
+        yield* typist.connection.writable;
+        expect(ofType(typist.events, "grant_result")).toHaveLength(1);
+        expect(ofType(typist.events, "terminal_clipboard")).toEqual([]);
+      }),
+    ),
 );
 
 it.effect("a clipboard offer reaches only viewers who may type", () =>
