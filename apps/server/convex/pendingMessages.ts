@@ -19,7 +19,6 @@ import {
   advanceNonterminalHead,
   executionHead,
 } from "./lib/execution-binding.state";
-import { hasNonterminalDelivery } from "./lib/execution-queue.reads";
 import { isTerminalDeliveryState } from "./lib/executionQueue";
 import { clientRunAnswerRefusal } from "./lib/commandRuns";
 import { formatShare, formatTokens, wakeCost, wakeFieldsOf } from "./wakeCost";
@@ -1937,7 +1936,6 @@ export async function clearHasPendingIfQuiet(
   ctx: { db: any },
   conversationId: Id<"conversations">,
 ): Promise<void> {
-  if (await hasNonterminalDelivery(ctx, conversationId)) return;
   const remainingPending = await ctx.db
     .query("pending_messages")
     .withIndex("by_conversation_status", (q: any) =>
