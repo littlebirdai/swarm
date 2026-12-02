@@ -191,7 +191,6 @@ export function PaneTerminal({
     newestSeen.current = 0;
     setFrameState({ seenAt: null, painted: false });
     lastFrame.current = null;
-    let lastSeq = -1;
     let gotFrame = false;
     const firstFrame = setTimeout(() => {
       if (!gotFrame) setError("That machine isn't answering");
@@ -218,8 +217,7 @@ export function PaneTerminal({
             liveErrorAt.current = null;
             setLiveError(null);
           }
-          if (f.seq === lastSeq || f.frame === null) return;
-          lastSeq = f.seq;
+          if (f.frame === null) return;
           lastFrame.current = f;
           paint(f);
         },

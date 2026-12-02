@@ -474,7 +474,6 @@ if (typeof window !== "undefined") {
  * thing a terminal must not lie about.
  */
 function connectRemote(inst: TermInstance, src: RemotePaneSource): void {
-  let lastSeq = -1;
   // Nothing on the relay says "that daemon can't do this". A machine that is
   // asleep, offline, or running a build that predates stream_pane all present
   // the same way: the lease is taken and no frame ever comes. Without a
@@ -491,13 +490,12 @@ function connectRemote(inst: TermInstance, src: RemotePaneSource): void {
     onFrame: (f) => {
       clearTimeout(firstFrame);
       inst.state.lastFrameAt = f.streamer_seen_at;
-      if (f.seq === lastSeq || f.frame === null) {
+      if (f.frame === null) {
         // Heartbeat with no new screen: still proof of life, so keep the
         // freshness stamp moving and leave the picture alone.
         bump();
         return;
       }
-      lastSeq = f.seq;
       if (
         f.cols &&
         f.rows &&
@@ -531,10 +529,9 @@ function connectRemote(inst: TermInstance, src: RemotePaneSource): void {
       bump();
     },
     onState: (_state, canType) => {
-      if (!canType && !inst.state.readOnly) {
-        inst.state.readOnly = true;
-        bump();
-      }
+      if (inst.state.readOnly === !canType) return;
+      inst.state.readOnly = !canType;
+      bump();
     },
   });
 

@@ -54,7 +54,12 @@ class RelaySocket {
   close() {
     this.closed = true;
   }
-  frame(text: string | null, error: string | null = null) {
+  frame(
+    text: string | null,
+    error: string | null = null,
+    cursor = { x: 1, y: 2 },
+    frameSeq?: number,
+  ) {
     this.message({
       v: 1,
       type: "terminal_frame",
@@ -63,11 +68,17 @@ class RelaySocket {
       machine_id: "device-1",
       seq: ++this.seq,
       ttl_ms: 10_000,
-      frame_seq: this.seq,
+      frame_seq: frameSeq ?? this.seq,
       screen:
         text === null
           ? null
-          : { text, cols: 80, rows: 24, cursor_x: 1, cursor_y: 2 },
+          : {
+              text,
+              cols: 80,
+              rows: 24,
+              cursor_x: cursor.x,
+              cursor_y: cursor.y,
+            },
       error,
     });
   }
@@ -76,7 +87,7 @@ class RelaySocket {
   }
 }
 
-function fakeConvex(grant: object) {
+function fakeConvex(grant: object | (() => object)) {
   const calls: string[] = [];
   return {
     calls,
@@ -84,9 +95,11 @@ function fakeConvex(grant: object) {
       mutation: async (fn: any) => {
         const name = getFunctionName(fn);
         calls.push(name);
-        return name === "relayGrants:mintTerminalViewer"
-          ? grant
-          : { ok: true, dispatched: true, hub: HUB };
+        if (name !== "terminalStream:mintTerminalViewer")
+          return { ok: true, dispatched: true, hub: HUB };
+        const value = typeof grant === "function" ? grant() : grant;
+        if (value instanceof Error) throw value;
+        return value;
       },
     },
   };
@@ -117,7 +130,7 @@ afterEach(() => {
   open = [];
 });
 
-async function connect(grant: object = ownerGrant) {
+async function connect(grant: object | (() => object) = ownerGrant) {
   const convex = fakeConvex(grant);
   const conn = connectRemotePane(
     {
@@ -232,7 +245,7 @@ describe("remote pane over the relay", () => {
   test("opening a pane mints a grant and wakes the daemon once", async () => {
     const { convex } = await connect();
     expect(convex.calls).toEqual([
-      "relayGrants:mintTerminalViewer",
+      "terminalStream:mintTerminalViewer",
       "terminalStream:wakePane",
     ]);
   });
@@ -242,5 +255,79 @@ describe("remote pane over the relay", () => {
     conn.close();
     expect(socket!.closed).toBe(true);
     expect(states.at(-1)?.[0]).toBe("stopped");
+  });
+
+  test("a cursor move or resize repaints even when the text is the same", async () => {
+    const { socket } = await connect();
+    socket!.frame("prompt");
+    socket!.frame("prompt", null, { x: 5, y: 2 });
+    socket!.frame("prompt", null, { x: 5, y: 2 });
+    expect(frames.map((f) => [f.frame, f.cursor_x])).toEqual([
+      ["prompt", 1],
+      ["prompt", 5],
+      [null, 5],
+    ]);
+  });
+
+  test("a restarted daemon's first frame is painted", async () => {
+    const { socket } = await connect();
+    socket!.frame("before restart", null, { x: 1, y: 2 }, 1);
+    socket!.frame("after restart", null, { x: 1, y: 2 }, 1);
+    expect(frames.map((f) => f.frame)).toEqual([
+      "before restart",
+      "after restart",
+    ]);
+    expect(frames[1]!.seq).toBeGreaterThan(frames[0]!.seq);
+  });
+
+  test("a renewed grant that loses typing rights is reported", async () => {
+    let calls = 0;
+    const { socket } = await connect(() =>
+      ++calls === 1
+        ? ownerGrant
+        : { ...ownerGrant, publish: ["terminal_watch"] },
+    );
+    socket!.frame("prompt");
+    expect(states.at(-1)).toEqual(["streaming", true]);
+    socket!.emit("close", { code: 1006 });
+    await sleep(1_200);
+    expect(states.some(([, canType]) => canType === false)).toBe(true);
+  });
+
+  test("a grant request that throws stops the pane and reports once", async () => {
+    await connect(() => new Error("network down"));
+    expect(errors).toEqual(["network down"]);
+    expect(states).toEqual([["stopped", false]]);
+    expect(RelaySocket.all).toEqual([]);
+  });
+
+  test("nothing is reported after the pane is closed", async () => {
+    const { conn, socket } = await connect();
+    conn.close();
+    socket!.frame(null, "pane is gone");
+    conn.write("a");
+    await flushed();
+    expect(errors).toEqual([]);
+  });
+
+  test("a grant request that fails after the pane closed reports nothing", async () => {
+    const convex = fakeConvex(
+      () =>
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("late failure")), 20),
+        ),
+    );
+    const conn = connectRemotePane(
+      {
+        convex: convex.client,
+        deviceId: "dev1",
+        target: "cc-x",
+        WebSocket: RelaySocket as any,
+      },
+      { onFrame: () => {}, onError: (m) => void errors.push(m) },
+    );
+    conn.close();
+    await sleep(40);
+    expect(errors).toEqual([]);
   });
 });

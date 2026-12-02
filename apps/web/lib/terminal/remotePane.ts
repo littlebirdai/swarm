@@ -95,24 +95,38 @@ export function connectRemotePane(
   let client: ReturnType<typeof createRelayClient> | null = null;
   let unsubscribe: (() => void) | null = null;
   let lastFrameAt = Date.now();
-  let lastText: string | null = null;
+  let lastScreen: string | null = null;
+  let frameCount = 0;
   let inputSeq = 0;
   let firstGrant: ViewerGrant | null = null;
 
+  const report = (message: string) => {
+    if (!stopped) handlers.onError(message);
+  };
+
+  const setCanType = (next: boolean) => {
+    if (next === canType) return;
+    canType = next;
+    if (!stopped) handlers.onState?.(state, canType);
+  };
+
   const mint = async (): Promise<ViewerGrant> =>
-    src.convex.mutation(api.relayGrants.mintTerminalViewer, args);
+    src.convex.mutation(api.terminalStream.mintTerminalViewer, args);
 
   const wake = () => {
     void src.convex
       .mutation(api.terminalStream.wakePane, args)
-      .then((res: { ok: boolean } | null) => {
-        if (res && !res.ok) {
-          handlers.onError(REMOTE_PANE_ERRORS.unknownDevice);
-          dispatch("denied");
+      .then((res: { ok: boolean; reason?: string } | null) => {
+        if (!res || res.ok) return;
+        if (res.reason === "rate-limited") {
+          report(REMOTE_PANE_ERRORS.unavailable);
+          return;
         }
+        report(REMOTE_PANE_ERRORS.unknownDevice);
+        dispatch("denied");
       })
       .catch((err: unknown) =>
-        handlers.onError(
+        report(
           err instanceof Error ? err.message : REMOTE_PANE_ERRORS.unavailable,
         ),
       );
@@ -142,6 +156,7 @@ export function connectRemotePane(
   }
 
   const onSignal = (signal: any) => {
+    if (stopped) return;
     if (signal.type === "terminal_clipboard") {
       handlers.onClipboard?.(signal.text);
       return;
@@ -150,21 +165,22 @@ export function connectRemotePane(
     lastFrameAt = Date.now();
     dispatch("frame");
     if (signal.error !== null) {
-      handlers.onError(signal.error);
+      report(signal.error);
       return;
     }
-    const text: string = signal.screen.text;
+    const { text, cols, rows, cursor_x, cursor_y } = signal.screen;
+    const screen = JSON.stringify([text, cols, rows, cursor_x, cursor_y]);
     handlers.onFrame({
-      frame: text === lastText ? null : text,
-      cols: signal.screen.cols,
-      rows: signal.screen.rows,
-      cursor_x: signal.screen.cursor_x,
-      cursor_y: signal.screen.cursor_y,
-      seq: signal.frame_seq,
+      frame: screen === lastScreen ? null : text,
+      cols,
+      rows,
+      cursor_x,
+      cursor_y,
+      seq: ++frameCount,
       error: null,
       streamer_seen_at: lastFrameAt,
     });
-    lastText = text;
+    lastScreen = screen;
   };
 
   const start = async () => {
@@ -172,14 +188,15 @@ export function connectRemotePane(
     try {
       grant = await mint();
     } catch (err) {
-      handlers.onError(
+      report(
         err instanceof Error ? err.message : REMOTE_PANE_ERRORS.unavailable,
       );
+      dispatch("denied");
       return;
     }
     if (stopped) return;
     if (grant.status !== "ok") {
-      handlers.onError(
+      report(
         grant.status === "denied"
           ? REMOTE_PANE_ERRORS.unknownDevice
           : REMOTE_PANE_ERRORS.unavailable,
@@ -211,7 +228,7 @@ export function connectRemotePane(
             ],
           };
         if (next.status === "ok") {
-          canType = next.publish.includes("terminal_input");
+          setCanType(next.publish.includes("terminal_input"));
           return {
             status: "ok",
             url: next.url,
@@ -231,7 +248,7 @@ export function connectRemotePane(
       onStatus(_hub, status) {
         if (status === "ready") dispatch("relay_ready");
         else if (status === "denied") {
-          handlers.onError(REMOTE_PANE_ERRORS.unknownDevice);
+          report(REMOTE_PANE_ERRORS.unknownDevice);
           dispatch("denied");
         } else if (status === "unavailable") dispatch("relay_lost");
       },
@@ -271,11 +288,11 @@ export function connectRemotePane(
     const queued = outboxQueued;
     outboxQueued = [];
     if (!canType) {
-      handlers.onError(REMOTE_PANE_ERRORS.readOnly);
+      report(REMOTE_PANE_ERRORS.readOnly);
       return;
     }
     if (!client || !hub || !terminalAcceptsInput(state)) {
-      handlers.onError(REMOTE_PANE_ERRORS.notConnected);
+      report(REMOTE_PANE_ERRORS.notConnected);
       return;
     }
     for (let at = 0; at < bytes.length; at += TERMINAL_MAX_INPUT_BYTES) {
@@ -288,7 +305,7 @@ export function connectRemotePane(
         data: bytesToHex(bytes.subarray(at, at + TERMINAL_MAX_INPUT_BYTES)),
       });
       if (sent !== true) {
-        handlers.onError(REMOTE_PANE_ERRORS.notSent);
+        report(REMOTE_PANE_ERRORS.notSent);
         return;
       }
     }
