@@ -1,3 +1,4 @@
+import type { PermitsNextRequest } from "@codecast/edge-contract";
 import { expect } from "bun:test";
 import {
   SupervisorBus,
@@ -164,13 +165,17 @@ it.effect(
         ),
       );
       const context = yield* Layer.buildWithScope(
-        deliveryServiceLayer({
-          bridge: fakeServerBridge(server, async (request) => {
-            entered.resolve();
-            await release.promise;
-            return deliveredFor(request.delivery_id);
-          }),
-        }),
+        deliveryServiceLayer(
+          {
+            session: "session-1",
+            bridge: fakeServerBridge(server, async (request) => {
+              entered.resolve();
+              await release.promise;
+              return deliveredFor(request.delivery_id);
+            }),
+          },
+          SupervisorBus.layer,
+        ),
         layerScope,
       );
       yield* wake("session-1").pipe(Effect.provide(context));
@@ -419,10 +424,7 @@ it.effect(
   "a busy provider slot neither blocks edge calls nor settles a recovery in doubt",
   () =>
     Effect.gen(function* () {
-      const server = makeFakeServer([
-        makePermit(),
-        makePermit({ session: "session-2", state: "started" }),
-      ]);
+      const server = makeFakeServer([makePermit()]);
       const entered = Promise.withResolvers<void>();
       const release = Promise.withResolvers<void>();
       const layerScope = yield* Scope.make();
@@ -432,25 +434,30 @@ it.effect(
         ),
       );
       const context = yield* Layer.buildWithScope(
-        deliveryServiceLayer({
-          bridgeLimits: {
-            edge: { maxConcurrent: 4 },
-            provider: { maxConcurrent: 1 },
-          },
-          bridge: fakeServerBridge(
-            server,
-            async (request) => {
-              entered.resolve();
-              await release.promise;
-              return deliveredFor(request.delivery_id);
+        deliveryServiceLayer(
+          {
+            session: "session-1",
+            providerTimeoutMs: 1_000,
+            bridgeLimits: {
+              edge: { maxConcurrent: 4 },
+              provider: { maxConcurrent: 1 },
             },
-            async () => ({
-              status: "in_doubt",
-              code: "unknown",
-              message: "still uncertain",
-            }),
-          ),
-        }),
+            bridge: fakeServerBridge(
+              server,
+              async (request) => {
+                entered.resolve();
+                await release.promise;
+                return deliveredFor(request.delivery_id);
+              },
+              async () => ({
+                status: "in_doubt",
+                code: "unknown",
+                message: "still uncertain",
+              }),
+            ),
+          },
+          SupervisorBus.layer,
+        ),
         layerScope,
       );
       yield* Effect.gen(function* () {
@@ -462,26 +469,91 @@ it.effect(
           Effect.promise(() => entered.promise),
           "the provider slot to fill",
         );
+        yield* Effect.yieldNow;
+        yield* adjust(1_000);
+        const timedOut = yield* within(Fiber.join(first), "the first step");
+        expect(timedOut).toMatchObject({ status: "in_doubt" });
+        const settled = server.settles.length;
+
         const busy = yield* within(
-          delivery.deliverNext(runFor("session-2")),
-          "the session-2 step",
+          delivery.deliverNext(run),
+          "the recovery step",
         );
         expect(busy).toMatchObject({
           status: "retry_scheduled",
           code: "delivery_bridge_busy",
         });
-        expect(server.permitReads("session-2")).toBe(1);
-        expect(server.head("session-2")?.state).toBe("delivery-started");
-        expect(
-          server.settles.filter(({ session }) => session === "session-2"),
-        ).toEqual([]);
-
-        release.resolve();
-        yield* within(Fiber.join(first), "the session-1 step");
-        expect(server.settles).toMatchObject([
-          { session: "session-1", outcome: "applied" },
-        ]);
+        expect(server.settles).toHaveLength(settled);
+        expect(server.head()?.state).toBe("ambiguous");
       }).pipe(Effect.provide(context));
+    }),
+);
+
+it.effect(
+  "delivery services share one bus and each bridge answers only its own engine",
+  () =>
+    Effect.gen(function* () {
+      const server = makeFakeServer([
+        makePermit(),
+        makePermit({ session: "session-2" }),
+      ]);
+      const seen = new Map<string, string[]>();
+      const record = (owner: string, session: string) =>
+        seen.set(owner, [...(seen.get(owner) ?? []), session]);
+      const bridgeFor = (owner: string) => {
+        const base = fakeServerBridge(server, async (request) => {
+          record(owner, request.session);
+          return deliveredFor(request.delivery_id);
+        });
+        return {
+          ...base,
+          permitsNext: async (
+            request: PermitsNextRequest,
+            signal: AbortSignal,
+          ) => {
+            record(owner, request.session);
+            return base.permitsNext!(request, signal);
+          },
+        };
+      };
+      const busScope = yield* Scope.make();
+      yield* Effect.addFinalizer(() => Scope.close(busScope, Exit.void));
+      const busContext = yield* Layer.buildWithScope(
+        SupervisorBus.layer,
+        busScope,
+      );
+      const shared = Layer.succeedContext(busContext);
+      const serviceFor = (session: string, owner = session) =>
+        Layer.buildWithScope(
+          deliveryServiceLayer({ session, bridge: bridgeFor(owner) }, shared),
+          busScope,
+        );
+      yield* serviceFor("session-1", "idle-session-1");
+      const first = yield* serviceFor("session-1");
+      const second = yield* serviceFor("session-2");
+      const deliver = (context: typeof first, request: PermitsNextRequest) =>
+        Effect.flatMap(Delivery, (delivery) =>
+          delivery.deliverNext(request),
+        ).pipe(Effect.provide(context));
+
+      expect(yield* within(deliver(first, run), "session-1")).toMatchObject({
+        status: "delivered",
+      });
+      expect(
+        yield* within(deliver(second, runFor("session-2")), "session-2"),
+      ).toMatchObject({ status: "delivered" });
+      const crossed = yield* Effect.result(deliver(first, runFor("session-2")));
+      expect(crossed).toMatchObject({
+        _tag: "Failure",
+        failure: { code: "delivery_session_mismatch" },
+      });
+      expect(seen.get("session-1")).toEqual(["session-1", "session-1"]);
+      expect(seen.get("session-2")).toEqual(["session-2", "session-2"]);
+      expect(seen.get("idle-session-1")).toBeUndefined();
+      expect(server.settles.map(({ session }) => session)).toEqual([
+        "session-1",
+        "session-2",
+      ]);
     }),
 );
 

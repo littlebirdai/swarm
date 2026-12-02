@@ -182,14 +182,6 @@ export const DAEMON_COMMANDS = [
   // a batch that transfers for an hour never blocks the command loop. args:
   // { batch_id }. Old daemons: "Unknown command" (the batch row reports it).
   "migrate_sessions",
-  // Stop a session's local backends so its transcript is final before a
-  // migration transfers it. Targeted at the CURRENT owner; runs the same
-  // teardown as move_to_device/release_session but leaves ownership alone —
-  // the flip is a separate, later mutation. args: { conversation_id,
-  // session_id, mode: "idle" | "force" }. "idle" refuses (quiesced: false,
-  // reason) while a turn is in progress; "force" interrupts it. Old daemons:
-  // "Unknown command" (the runner reports the source must be upgraded).
-  "quiesce_session",
   // Move a live Claude conversation between the tmux and Agent SDK backends,
   // keeping its session id and transcript (claudeSdk/switchBackend.ts). args:
   // { conversation_id, session_id, project_path, backend: "sdk" | "tmux",

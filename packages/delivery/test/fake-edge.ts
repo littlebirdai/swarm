@@ -406,6 +406,7 @@ export function makeTestHarness(
               yield* reply({
                 kind: "edge.permits.next.result",
                 request_id: message.request_id,
+                session: message.session,
                 ...(failure ?? server.permitsNext(message.request)),
               } as BusMessageOf<"edge.permits.next.result">);
               break;
@@ -415,6 +416,7 @@ export function makeTestHarness(
               yield* reply({
                 kind: "edge.delivery.start.result",
                 request_id: message.request_id,
+                session: message.session,
                 ...server.start(message.request),
               } as BusMessageOf<"edge.delivery.start.result">);
               break;
@@ -426,6 +428,7 @@ export function makeTestHarness(
               yield* reply({
                 kind: "edge.delivery.settle.result",
                 request_id: message.request_id,
+                session: message.session,
                 ...(handlers.settleFailure?.(message.request) ??
                   server.settle(message.request)),
               } as BusMessageOf<"edge.delivery.settle.result">);
@@ -436,6 +439,7 @@ export function makeTestHarness(
               yield* reply({
                 kind: "edge.takeover.ack.result",
                 request_id: message.request_id,
+                session: message.session,
                 ...server.ackTakeover(message.request),
               });
               break;

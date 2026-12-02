@@ -30951,9 +30951,8 @@ async function main(): Promise<void> {
   // depends on later (potentially slow) init steps.
   void heartbeatSupervisor.start(
     (exit) =>
-      loadSupervisor().then(({ edge, bus }) =>
+      loadSupervisor().then(({ edge }) =>
         edge.startMachine({
-          bus,
           log,
           exit,
           heartbeatFlush: createHeartbeatFlushHost(),

@@ -1,11 +1,7 @@
-import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  openSupervisorBus,
-  startMachine,
-  type SupervisorBusHandle,
-} from "@codecast/edge-supervisor";
+import { startMachine } from "@codecast/edge-supervisor";
 import { defaultConfigDir } from "./config/configDir.js";
 import {
   edgeSupervisorForTests,
@@ -19,16 +15,6 @@ import {
 } from "./daemon.js";
 import type { SyncService } from "./syncService.js";
 import { pollUntil } from "./test-helpers/pollUntil.js";
-
-const testBuses: SupervisorBusHandle[] = [];
-async function testBus(): Promise<SupervisorBusHandle> {
-  const bus = await openSupervisorBus();
-  testBuses.push(bus);
-  return bus;
-}
-afterAll(async () => {
-  for (const bus of testBuses.splice(0)) await bus.dispose();
-});
 
 function makeParkBoundary(
   sessionId: string,
@@ -98,7 +84,6 @@ describe("daemon heartbeat flush supervisor", () => {
     let supervisorFlushCalls = 0;
     let supervisorStopCalls = 0;
     const supervisor = await startMachine({
-      bus: await testBus(),
       log: () => {},
       exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
@@ -163,7 +148,6 @@ describe("daemon heartbeat flush supervisor", () => {
     } as unknown as SyncService);
 
     const supervisor = await startMachine({
-      bus: await testBus(),
       log: () => {},
       exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
@@ -205,7 +189,6 @@ describe("daemon heartbeat flush supervisor", () => {
     let delayStop = false;
     const order: string[] = [];
     const supervisor = await startMachine({
-      bus: await testBus(),
       log: () => {},
       exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
@@ -293,7 +276,6 @@ describe("daemon heartbeat flush supervisor", () => {
     let releaseDelayedStop: (() => void) | undefined;
     let delayStop = false;
     const supervisor = await startMachine({
-      bus: await testBus(),
       log: () => {},
       exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
@@ -389,7 +371,6 @@ describe("daemon heartbeat flush supervisor", () => {
     } as unknown as SyncService);
 
     const supervisor = await startMachine({
-      bus: await testBus(),
       log: () => {},
       exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
@@ -441,7 +422,6 @@ describe("daemon heartbeat flush supervisor", () => {
     } as unknown as SyncService);
 
     const supervisor = await startMachine({
-      bus: await testBus(),
       log: () => {},
       exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
@@ -488,7 +468,6 @@ describe("daemon heartbeat flush supervisor", () => {
         if (attempts === 1) throw new Error("supervisor failed");
         await secondAttempt;
         real = await startMachine({
-          bus: await testBus(),
           log: () => {},
           exit: () => {},
           heartbeatFlush: host,

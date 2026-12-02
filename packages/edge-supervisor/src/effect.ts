@@ -27,7 +27,6 @@ export {
   type HandlerLimits,
   type HandlerPool,
 } from "./handler-pool";
-export { attachEdgeLinkToBus, type EdgeBlobFetcher } from "./edge-link-bus";
 export {
   openSupervisorBus,
   sharedBusLayer,

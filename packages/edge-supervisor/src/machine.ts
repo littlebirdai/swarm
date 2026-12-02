@@ -18,8 +18,6 @@ import type {
   StartDecision,
   StartRequest,
 } from "@codecast/machines/memory-brake";
-import { SupervisorBus } from "./bus";
-import { attachEdgeLinkToBus, type EdgeBlobFetcher } from "./edge-link-bus";
 import { HeartbeatFlush, type HeartbeatFlushHost } from "./heartbeat-flush";
 import {
   DEFAULT_RESTART_LIMIT,
@@ -50,7 +48,6 @@ export type MachineOptions = {
   exit(reason: string): void;
   limits?: Partial<SupervisionLimits>;
   heartbeatFlush?: HeartbeatFlushHost;
-  fetchBlob?: EdgeBlobFetcher;
 };
 
 type Link = {
@@ -100,7 +97,6 @@ function sameLink(current: LinkSettings, next: LinkSettings) {
 const runLink = Effect.fn("Machine.link")(function* (
   settings: () => LinkSettings,
   parking: ParkingCell,
-  fetchBlob?: EdgeBlobFetcher,
 ) {
   const client = yield* EdgeClient;
   const welcome = yield* client.hello(settings().hello).pipe(
@@ -121,7 +117,6 @@ const runLink = Effect.fn("Machine.link")(function* (
     confirmedAt: yield* monotonicMillis,
   };
   parking.current = policy;
-  yield* attachEdgeLinkToBus(fetchBlob);
   const heartbeat = Effect.fn("Machine.heartbeat")(function* () {
     for (;;) {
       yield* Effect.sleep(welcome.policy.heartbeat_interval_ms);
@@ -150,7 +145,6 @@ export function MachineLive(
     watchdog?: Layer.Layer<Watchdog>;
     watchdogClocks?: WatchdogClocks;
     heartbeatFlush?: Layer.Layer<HeartbeatFlush>;
-    bus?: Layer.Layer<SupervisorBus>;
     startBrake?: Layer.Layer<StartBrake>;
   } = {},
 ) {
@@ -178,7 +172,6 @@ export function MachineLive(
       exit: host.exit,
       clocks: dependencies.watchdogClocks,
     });
-  const busLayer = dependencies.bus ?? SupervisorBus.layer;
   const startBrakeLayer = dependencies.startBrake ?? StartBrake.layer();
   const heartbeatFlushLayer =
     dependencies.heartbeatFlush ??
@@ -190,7 +183,6 @@ export function MachineLive(
     Effect.gen(function* () {
       const scope = yield* Effect.scope;
       const heartbeatFlush = yield* HeartbeatFlush;
-      const bus = yield* SupervisorBus;
       const watchdog = yield* Watchdog;
       const startBrake = yield* StartBrake;
       const connectionLock = yield* Semaphore.make(1);
@@ -217,11 +209,10 @@ export function MachineLive(
         const snapshot = { settings };
         const run = Effect.suspend(() =>
           Effect.scoped(
-            runLink(() => snapshot.settings, parking, options.fetchBlob).pipe(
+            runLink(() => snapshot.settings, parking).pipe(
               Effect.provide(
                 EdgeClient.layer({ transport: transport(snapshot.settings) }),
               ),
-              Effect.provideService(SupervisorBus, bus),
             ),
           ),
         );
@@ -263,6 +254,5 @@ export function MachineLive(
     Layer.provide(heartbeatFlushLayer),
     Layer.provide(watchdogLayer),
     Layer.provide(startBrakeLayer),
-    Layer.provideMerge(busLayer),
   );
 }
