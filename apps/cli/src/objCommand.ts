@@ -187,10 +187,14 @@ export function registerObjCommand(program: Command, deps: PublishDeps): void {
           ...(where.team_id ? { team_id: where.team_id } : {}),
         });
         if (options.json) return console.log(JSON.stringify(res, null, 2));
+        const said: Record<string, string> = {
+          granted: `ok ${res.extension_id} may store ${prefix} objects in ${res.workspace}`,
+          suspended: `suspended: ${res.extension_id} keeps ${prefix} objects in ${res.workspace}, but an admin must resume its grant before they can be used`,
+          requested: `requested: a team admin must approve ${res.extension_id} for ${prefix} objects in ${res.workspace}`,
+        };
         console.log(
-          res.state === "granted"
-            ? `ok ${res.extension_id} may store ${prefix} objects in ${res.workspace}`
-            : `requested: a team admin must approve ${res.extension_id} for ${prefix} objects in ${res.workspace}`,
+          said[res.state] ??
+            `${res.extension_id} is ${res.state} in ${res.workspace}`,
         );
       },
     );

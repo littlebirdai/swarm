@@ -4370,8 +4370,20 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       on,
     });
   },
-  createModObject: async (ctx, _userId, [opts]: [any]) => {
-    return await (ctx as any).runMutation(api.extRows.webCreate, opts);
+  createModObject: async (ctx, userId, [opts]: [any], result) => {
+    const sent = result && typeof result === "object" ? (result as any) : {};
+    return await (ctx as any).runMutation(api.extRows.webCreate, {
+      prefix: sent.prefix ?? opts?.prefix,
+      title: sent.title ?? opts?.title,
+      status: sent.status ?? opts?.status,
+      fields: sent.fields ?? opts?.fields,
+      body: sent.body ?? opts?.body,
+      workspace:
+        sent.workspace ??
+        opts?.workspace ??
+        (opts?.team_id ? `team:${opts.team_id}` : `user:${userId}`),
+      client_key: sent.client_key ?? opts?.client_key,
+    });
   },
   updateModObject: async (
     ctx,

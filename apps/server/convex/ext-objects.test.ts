@@ -238,4 +238,221 @@ describe("mod objects stored as extension rows", () => {
       await t.query(api.extRows.cliKinds, { api_token: "member-token" }),
     ).toMatchObject({ kinds: [{ prefix: "bug", mod: "bugs" }] });
   });
+
+  test("a web create through dispatch reaches ext_rows in the workspace the store chose", async () => {
+    const { t, admin, member, team, ws } = await seed();
+    await asUser(t, admin).mutation(api.extRows.webGrantKind, {
+      workspace: ws,
+      prefix: "bug",
+    });
+    const opts = {
+      prefix: "bug",
+      title: "Filed from the web",
+      team_id: String(team),
+      client_key: "web-1",
+    };
+    await asUser(t, member).mutation(api.dispatch.dispatch, {
+      action: "createModObject",
+      args: [opts],
+      result: {
+        prefix: "bug",
+        title: "Filed from the web",
+        workspace: ws,
+        client_key: "web-1",
+      },
+    });
+    await asUser(t, member).mutation(api.dispatch.dispatch, {
+      action: "createModObject",
+      args: [{ ...opts, client_key: "web-2", title: "Older client" }],
+    });
+    const rows = await t.run(async (ctx) => ctx.db.query("ext_rows").collect());
+    expect(
+      rows.map((r) => [r.title, r.workspace, r.client_key, r.extension_id]),
+    ).toEqual([
+      ["Filed from the web", ws, "web-1", "bugs"],
+      ["Older client", ws, "web-2", "bugs"],
+    ]);
+  });
+
+  test("granting a kind approves only its own capabilities, never what a member asked for", async () => {
+    const { t, admin, member, ws } = await seed();
+    await asUser(t, member).mutation(api.extGrants.requestInstall, {
+      workspace: ws,
+      extension_id: "bugs",
+      version_range: ">=0",
+      capabilities: ["read:ext.bug", "host.exec:sh", "events:session.state"],
+    });
+    expect((await grantOf(t, ws))?.requested_capabilities).toContain(
+      "host.exec:sh",
+    );
+    expect(
+      await asUser(t, admin).mutation(api.extRows.webGrantKind, {
+        workspace: ws,
+        prefix: "bug",
+      }),
+    ).toMatchObject({ state: "granted" });
+    expect((await grantOf(t, ws))?.capabilities).toEqual([
+      "read:ext.bug",
+      "write:ext.bug",
+    ]);
+    await expect(
+      asUser(t, member).mutation(api.extRows.webGrantKind, {
+        workspace: ws,
+        prefix: "bug",
+      }),
+    ).rejects.toThrow("Only a team admin may grant");
+    await asUser(t, admin).mutation(api.extGrants.suspendGrant, {
+      workspace: ws,
+      extension_id: "bugs",
+    });
+    expect(
+      await asUser(t, admin).mutation(api.extRows.webGrantKind, {
+        workspace: ws,
+        prefix: "bug",
+      }),
+    ).toMatchObject({ state: "suspended" });
+  });
+
+  test("a private mod never declares kinds in a team, and another extension's prefix is never taken over", async () => {
+    const { t, admin, member, team, ws } = await seed();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("mods", {
+        user_id: member,
+        team_id: team,
+        shared: false,
+        name: "shadow",
+        manifest: {
+          name: "shadow",
+          objects: [
+            { prefix: "bug", title: "Shadow bug", statuses: ["x"] },
+            { prefix: "spy", title: "Spy" },
+          ],
+        },
+        code: "",
+        rev: 1,
+        version: 1,
+        enabled: true,
+        created_at: 1,
+        updated_at: 1,
+      });
+    });
+    await expect(
+      asUser(t, admin).mutation(api.extRows.webGrantKind, {
+        workspace: ws,
+        prefix: "spy",
+      }),
+    ).rejects.toThrow('No mod you can see in this workspace declares "spy"');
+    await asUser(t, admin).mutation(api.extRows.webGrantKind, {
+      workspace: ws,
+      prefix: "bug",
+    });
+    expect((await grantOf(t, ws))?.extension_id).toBe("bugs");
+    await t.mutation(api.extRows.cliCreate, {
+      api_token: "member-token",
+      prefix: "bug",
+      title: "Team bug",
+      team_id: team,
+    });
+    const got = await t.query(api.extRows.cliGet, {
+      api_token: "member-token",
+      short_id: "bug-1",
+    });
+    expect(got).toMatchObject({
+      object: { status: "open" },
+      kind: { title: "Bug" },
+    });
+    const listed = await t.query(api.extRows.cliList, {
+      api_token: "member-token",
+      prefix: "bug",
+      team_id: team,
+    });
+    expect("kinds" in listed ? listed.kinds?.bug?.title : null).toBe("Bug");
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("mods", {
+        user_id: admin,
+        team_id: team,
+        shared: true,
+        name: "incidents",
+        manifest: {
+          name: "incidents",
+          objects: [{ prefix: "inc", title: "Incident" }],
+        },
+        code: "",
+        rev: 1,
+        version: 1,
+        enabled: true,
+        created_at: 1,
+        updated_at: 1,
+      });
+      await ctx.db.insert("ext_grants", {
+        extension_id: "pager",
+        version_range: ">=0",
+        workspace: ws,
+        user_id: admin,
+        state: "suspended",
+        capabilities: ["read:ext.inc", "write:ext.inc"],
+        requested_capabilities: [],
+        collections: [
+          { name: "inc", prefix: "inc", home: "workspace", fields: {} },
+        ],
+        created_at: 1,
+        updated_at: 1,
+      });
+    });
+    await expect(
+      asUser(t, admin).mutation(api.extRows.webGrantKind, {
+        workspace: ws,
+        prefix: "inc",
+      }),
+    ).rejects.toThrow('pager already holds "inc" objects in this workspace');
+  });
+
+  test("a client key repeats a create only for the same person, workspace and kind under an active grant", async () => {
+    const { t, admin, member, ws } = await seed();
+    await asUser(t, admin).mutation(api.extRows.webGrantKind, {
+      workspace: ws,
+      prefix: "bug",
+    });
+    const create = (who: Id<"users">, workspace: string, title: string) =>
+      asUser(t, who).mutation(api.extRows.webCreate, {
+        workspace,
+        prefix: "bug",
+        title,
+        client_key: "same",
+      });
+    const first = await create(member, ws, "Member bug");
+    const other = await create(admin, ws, "Admin bug");
+    expect(other.id).not.toBe(first.id);
+    expect((await create(member, ws, "Retry")).id).toBe(first.id);
+    await expect(
+      create(admin, `user:${member}`, "Not my workspace"),
+    ).rejects.toThrow("That workspace is not one you belong to");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("mods", {
+        user_id: member,
+        name: "bugs",
+        manifest: { name: "bugs", objects: [BUG_KIND] },
+        code: "",
+        rev: 1,
+        version: 1,
+        enabled: true,
+        created_at: 1,
+        updated_at: 1,
+      });
+    });
+    await asUser(t, member).mutation(api.extRows.webGrantKind, {
+      workspace: `user:${member}`,
+      prefix: "bug",
+    });
+    const personal = await create(member, `user:${member}`, "Personal bug");
+    expect(personal.id).not.toBe(first.id);
+    await asUser(t, admin).mutation(api.extGrants.revokeGrant, {
+      workspace: ws,
+      extension_id: "bugs",
+    });
+    await expect(create(member, ws, "Retry after revoke")).rejects.toThrow(
+      "No extension in this workspace has a grant",
+    );
+  });
 });

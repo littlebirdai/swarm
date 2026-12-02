@@ -1,4 +1,4 @@
-import { heldKeysFor } from "./accessKeys";
+import { heldKeysFor, parseWorkspaceKey } from "./accessKeys";
 import { grantRowFor } from "./extGrantRows";
 import {
   OBJECT_PREFIX_RE,
@@ -13,6 +13,7 @@ import {
   validateExtCollections,
 } from "@codecast/mods/ext-collections";
 import { applyGrantEvent } from "../extGrants";
+import { actorMayGrant, type ExtGrantActor } from "@codecast/mods/ext-grants";
 import {
   insertRow,
   patchRow,
@@ -36,39 +37,59 @@ export type DeclaredKind = { mod: string; kind: ModObjectKind };
 
 export async function kindsIn(
   ctx: Ctx,
-  userId: Id<"users">,
   workspace: string,
 ): Promise<DeclaredKind[]> {
-  const mine = await ctx.db
-    .query("mods")
-    .withIndex("by_user_name", (q: any) => q.eq("user_id", userId))
-    .collect();
-  const teamId = teamIdOf(ctx, workspace);
-  const team = teamId
-    ? await ctx.db
-        .query("mods")
-        .withIndex("by_team_id", (q: any) => q.eq("team_id", teamId))
-        .collect()
-    : [];
+  const ws = parseWorkspaceKey(workspace);
+  if (!ws) return [];
+  const teamId = ws.type === "team" ? teamIdOf(ctx, workspace) : undefined;
+  const ownerId =
+    ws.type === "personal" ? ctx.db.normalizeId("users", ws.userId) : null;
+  const mods = teamId
+    ? (
+        await ctx.db
+          .query("mods")
+          .withIndex("by_team_id", (q: any) => q.eq("team_id", teamId))
+          .collect()
+      ).filter((r: any) => r.shared === true)
+    : ownerId
+      ? await ctx.db
+          .query("mods")
+          .withIndex("by_user_name", (q: any) => q.eq("user_id", ownerId))
+          .collect()
+      : [];
   const out: DeclaredKind[] = [];
-  for (const row of [...mine, ...team.filter((r: any) => r.shared)])
+  for (const row of mods)
     for (const kind of (row.manifest as ModManifest)?.objects ?? [])
-      if (!out.some((d) => d.kind.prefix === kind.prefix))
-        out.push({ mod: row.name, kind });
+      out.push({ mod: row.name, kind });
   return out;
 }
 
 export async function kindFor(
   ctx: Ctx,
-  userId: Id<"users">,
   workspace: string,
   prefix: string,
+  extensionId: string,
 ): Promise<DeclaredKind | null> {
   return (
-    (await kindsIn(ctx, userId, workspace)).find(
-      (d) => d.kind.prefix === prefix,
+    (await kindsIn(ctx, workspace)).find(
+      (d) => d.mod === extensionId && d.kind.prefix === prefix,
     ) ?? null
   );
+}
+
+const LIVE_GRANT_STATES = new Set(["requested", "granted", "suspended"]);
+
+async function workspaceGrants(ctx: Ctx, workspace: string) {
+  return await ctx.db
+    .query("ext_grants")
+    .withIndex("by_workspace_extension", (q: any) =>
+      q.eq("workspace", workspace),
+    )
+    .take(200);
+}
+
+function declaredPrefix(grant: any, prefix: string): any {
+  return (grant.collections ?? []).find((c: any) => c?.prefix === prefix);
 }
 
 async function grantedCollection(
@@ -76,17 +97,15 @@ async function grantedCollection(
   workspace: string,
   prefix: string,
 ): Promise<{ extension_id: string; collection: string } | null> {
-  const grants = await ctx.db
-    .query("ext_grants")
-    .withIndex("by_workspace_state", (q: any) =>
-      q.eq("workspace", workspace).eq("state", "granted"),
+  for (const grant of await workspaceGrants(ctx, workspace)) {
+    if (grant.state !== "granted") continue;
+    const declared = declaredPrefix(grant, prefix);
+    if (
+      declared &&
+      (grant.capabilities ?? []).includes(
+        extCollectionCapability("write", declared.name),
+      )
     )
-    .take(200);
-  for (const grant of grants) {
-    const declared = (grant.collections ?? []).find(
-      (c: any) => c?.prefix === prefix,
-    );
-    if (declared)
       return { extension_id: grant.extension_id, collection: declared.name };
   }
   return null;
@@ -129,28 +148,31 @@ export async function createObject(
   const prefix = args.prefix.toLowerCase();
   if (!OBJECT_PREFIX_RE.test(prefix) || RESERVED_OBJECT_PREFIXES.has(prefix))
     throw new Error(`"${prefix}" is not an object kind`);
+  const target = await grantedCollection(ctx, workspace, prefix);
+  if (!target)
+    throw new Error(
+      `No extension in this workspace has a grant for "${prefix}" objects (cast obj grant ${prefix})`,
+    );
   if (args.client_key) {
     const existing = await ctx.db
       .query("ext_rows")
-      .withIndex("by_client_key", (q: any) =>
-        q.eq("client_key", args.client_key),
+      .withIndex("by_workspace_user_client_key", (q: any) =>
+        q
+          .eq("workspace", workspace)
+          .eq("user_id", userId)
+          .eq("client_key", args.client_key),
       )
       .first();
-    if (existing && String(existing.user_id) === String(userId))
+    if (existing && existing.prefix === prefix)
       return {
         id: existing._id as Id<"ext_rows">,
         short_id: existing.short_id as string,
       };
   }
-  const declared = await kindFor(ctx, userId, workspace, prefix);
+  const declared = await kindFor(ctx, workspace, prefix, target.extension_id);
   if (declared?.kind.external)
     throw new Error(
       `${declared.kind.title} objects live in another system and are never created here`,
-    );
-  const target = await grantedCollection(ctx, workspace, prefix);
-  if (!target)
-    throw new Error(
-      `No extension in this workspace has a grant for "${prefix}" objects (cast obj grant ${prefix})`,
     );
   const status = args.status ?? declared?.kind.statuses?.[0];
   checkStatus(declared?.kind, status);
@@ -173,7 +195,12 @@ export async function updateObject(
   patch: RowPatch,
 ) {
   const { row, collection } = await rowForWrite(ctx, userId, id);
-  const declared = await kindFor(ctx, row.user_id, row.workspace, row.prefix);
+  const declared = await kindFor(
+    ctx,
+    row.workspace,
+    row.prefix,
+    row.extension_id,
+  );
   checkStatus(declared?.kind, patch.status);
   return await patchRow(ctx, row, collection, patch);
 }
@@ -206,6 +233,44 @@ function union(a: readonly string[], b: readonly string[]): string[] {
   return [...new Set([...a, ...b])];
 }
 
+async function actorIn(
+  ctx: Ctx,
+  userId: Id<"users">,
+  workspace: string,
+): Promise<ExtGrantActor> {
+  const teamId = teamIdOf(ctx, workspace);
+  if (!teamId) return { userId: String(userId) };
+  const membership = await ctx.db
+    .query("team_memberships")
+    .withIndex("by_user_team", (q: any) =>
+      q.eq("user_id", userId).eq("team_id", teamId),
+    )
+    .first();
+  return {
+    userId: String(userId),
+    teamRole: !membership
+      ? null
+      : membership.role === "admin"
+        ? "admin"
+        : "member",
+  };
+}
+
+async function machineFactsFor(
+  ctx: Ctx,
+  userId: Id<"users">,
+  machineId: string | undefined,
+) {
+  if (!machineId) return {};
+  const device = await ctx.db
+    .query("devices")
+    .withIndex("by_user_device", (q: any) =>
+      q.eq("user_id", userId).eq("device_id", machineId),
+    )
+    .first();
+  return { machineId, grantedByMachineOwner: !!device };
+}
+
 export async function grantObjectKind(
   ctx: any,
   userId: Id<"users">,
@@ -214,16 +279,34 @@ export async function grantObjectKind(
   const held = await heldKeysFor(ctx, userId);
   const workspace = workspaceFor(userId, held, args.workspace);
   const prefix = args.prefix.toLowerCase();
-  const declared = await kindFor(ctx, userId, workspace, prefix);
-  if (!declared)
+  const candidates = (await kindsIn(ctx, workspace)).filter(
+    (d) => d.kind.prefix === prefix,
+  );
+  if (!candidates.length)
     throw new Error(
       `No mod you can see in this workspace declares "${prefix}"`,
     );
+  if (candidates.length > 1)
+    throw new Error(
+      `More than one mod in this workspace declares "${prefix}": ${candidates.map((d) => d.mod).join(", ")}`,
+    );
+  const declared = candidates[0];
   if (declared.kind.external)
     throw new Error(`${declared.kind.title} objects are never stored here`);
+  const grants = await workspaceGrants(ctx, workspace);
+  const claimant = grants.find(
+    (g: any) =>
+      g.extension_id !== declared.mod &&
+      LIVE_GRANT_STATES.has(g.state) &&
+      declaredPrefix(g, prefix),
+  );
+  if (claimant)
+    throw new Error(
+      `${claimant.extension_id} already holds "${prefix}" objects in this workspace`,
+    );
   const projected = extCollectionForObjectKind(declared.kind);
   if (!projected.ok) throw new Error(projected.errors.join("; "));
-  const row = await grantRowFor(ctx, workspace, declared.mod);
+  const row = grants.find((g: any) => g.extension_id === declared.mod) ?? null;
   const collections = validateExtCollections([
     ...(row?.collections ?? []).filter(
       (c: any) => c?.name !== projected.collection.name,
@@ -232,41 +315,52 @@ export async function grantObjectKind(
   ]);
   if (!collections.ok) throw new Error(collections.errors.join("; "));
   const extra = { collections: collections.collections };
-  const wanted = OBJECT_CAPABILITIES(prefix);
+  const wanted = OBJECT_CAPABILITIES(projected.collection.name);
   const state = row?.state ?? "uninstalled";
-  const apply = (
-    build: Parameters<typeof applyGrantEvent>[4],
-  ): ReturnType<typeof applyGrantEvent> =>
+  const mayGrant = actorMayGrant(
+    workspace,
+    await actorIn(ctx, userId, workspace),
+  );
+  const apply = (build: Parameters<typeof applyGrantEvent>[4]) =>
     applyGrantEvent(ctx, userId, workspace, declared.mod, build, extra);
+  const result = (phase: string) => ({
+    extension_id: declared.mod,
+    workspace,
+    state: phase,
+  });
   if (state === "granted" || state === "suspended") {
+    if (!mayGrant)
+      throw new Error(
+        "Only a team admin may grant extension capabilities in a team workspace",
+      );
+    const machine = await machineFactsFor(ctx, userId, row?.machine_id);
     const done = await apply((actor, now) => ({
       type: "update_capabilities",
       actor,
       capabilities: union(row?.capabilities ?? [], wanted),
+      ...machine,
       now,
     }));
-    return { extension_id: declared.mod, workspace, state: done.state };
+    return result(done.state);
   }
-  const requested = union(
-    state === "requested" ? (row?.requested_capabilities ?? []) : [],
-    wanted,
-  );
-  await apply((actor, now) => ({
-    type: "request_install",
+  if (!mayGrant || state !== "requested") {
+    const requested = await apply((actor, now) => ({
+      type: "request_install",
+      actor,
+      versionRange: row?.version_range ?? ">=0",
+      capabilities: union(
+        state === "requested" ? (row?.requested_capabilities ?? []) : [],
+        wanted,
+      ),
+      now,
+    }));
+    if (!mayGrant) return result(requested.state);
+  }
+  const done = await apply((actor, now) => ({
+    type: "approve_grant",
     actor,
-    versionRange: row?.version_range ?? ">=0",
-    capabilities: requested,
+    capabilities: wanted,
     now,
   }));
-  try {
-    const done = await apply((actor, now) => ({
-      type: "approve_grant",
-      actor,
-      capabilities: requested,
-      now,
-    }));
-    return { extension_id: declared.mod, workspace, state: done.state };
-  } catch {
-    return { extension_id: declared.mod, workspace, state: "requested" };
-  }
+  return result(done.state);
 }

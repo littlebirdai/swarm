@@ -427,7 +427,12 @@ export const cliGet = query({
       };
     const row = await objectByShortId(ctx, userId, args.short_id);
     if (!row) return { error: `no object ${args.short_id} you can read` };
-    const declared = await kindFor(ctx, row.user_id, row.workspace, row.prefix);
+    const declared = await kindFor(
+      ctx,
+      row.workspace,
+      row.prefix,
+      row.extension_id,
+    );
     return { object: row, kind: declared?.kind ?? null };
   },
 });
@@ -479,9 +484,9 @@ export const cliList = query({
       if (!kinds[row.prefix]) {
         const declared = await kindFor(
           ctx,
-          row.user_id,
           row.workspace,
           row.prefix,
+          row.extension_id,
         );
         if (declared) kinds[row.prefix] = declared.kind;
       }
@@ -500,7 +505,7 @@ export const cliKinds = query({
     const held = await heldKeysFor(ctx, userId);
     const kinds: (ModObjectKind & { mod: string })[] = [];
     for (const key of held)
-      for (const { mod, kind } of await kindsIn(ctx, userId, key))
+      for (const { mod, kind } of await kindsIn(ctx, key))
         if (!kinds.some((k) => k.prefix === kind.prefix))
           kinds.push({ ...kind, mod });
     return { kinds };
