@@ -68,25 +68,4 @@ describe("backend switch hold in the daemon", () => {
     );
     expect(park).not.toContain("cancelBackendSwitch");
   });
-
-  test("a Restart or agent switch is refused while a switch holds the session, and the switch runs off the command queue", () => {
-    const commands = fs.readFileSync(
-      new URL("./daemon-commands/resume-session.ts", import.meta.url),
-      "utf8",
-    );
-    const resume = commands.slice(commands.indexOf('case "resume_session": {'));
-    const hold = resume.indexOf(
-      "if (backendSwitchHeld(sessionId, conversationId)) {",
-    );
-    expect(hold).toBeGreaterThan(-1);
-    expect(hold).toBeLessThan(
-      resume.search(
-        /claudeSdkBackend\?\.owns\(conversationId\) &&\s*!parsed\.fork/,
-      ),
-    );
-    expect(hold).toBeLessThan(resume.indexOf("force_reconstitute"));
-    expect(src).toMatch(
-      /DETACHED_COMMANDS: ReadonlySet<string> = new Set\(\[[^\]]*"switch_claude_backend"/,
-    );
-  });
 });

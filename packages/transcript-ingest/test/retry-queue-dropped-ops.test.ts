@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { RetryQueue } from "./retryQueue.js";
+import { RetryQueue } from "../src/retry-queue";
 
 // dropped-operations.json is a forensics log, not a ledger: nothing reads it back
 // except the hourly health report, which needs a COUNT. Found 2026-08-15: a 4.4MB

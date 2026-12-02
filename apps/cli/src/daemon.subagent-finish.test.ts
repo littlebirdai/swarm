@@ -13,7 +13,7 @@ import {
   TEST_SCRATCH_DIRNAME,
 } from "./daemon.js";
 import type { SyncService } from "./syncService.js";
-import type { RetryQueue } from "./retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 import { pollUntil } from "./test-helpers/pollUntil.js";
 

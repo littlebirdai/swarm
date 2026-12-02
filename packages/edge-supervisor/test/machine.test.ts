@@ -12,7 +12,7 @@ import {
   Watchdog,
   type LinkSettings,
 } from "../src/effect";
-import { startMachine } from "../src/index";
+import { openSupervisorBus, startMachine } from "../src/index";
 
 const link: LinkSettings = {
   bearer: "test-token",
@@ -296,7 +296,9 @@ it.effect(
     Effect.promise(async () => {
       const sessions = new Set<string>();
       const order: string[] = [];
+      const bus = await openSupervisorBus();
       const supervisor = await startMachine({
+        bus,
         log: () => {},
         exit: () => {},
         heartbeatFlush: {
@@ -330,6 +332,7 @@ it.effect(
         expect(sessions.has("bad-session")).toBe(false);
       } finally {
         await supervisor.close();
+        await bus.dispose();
       }
     }),
 );

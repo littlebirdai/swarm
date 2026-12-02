@@ -29,7 +29,7 @@ import {
 import type { AgentStatus } from "@codecast/sessions/agentStatus";
 import type { StableLaunchPrefs } from "@codecast/snippets/stableContext";
 import type { ParsedMessage } from "../parser.js";
-import type { RetryQueue } from "../retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { withWorktreeConfig } from "../worktreeEnv.js";
 import { deliveryFence } from "./codex-pilot-delivery.js";

@@ -13,7 +13,7 @@ import {
 } from "@codecast/edge-contract";
 import { fake, until } from "../../../../tests/codex-driver-parity/peers.js";
 import { parkingMemoryRoots, sampleParkingMemory } from "../memory-parking.js";
-import type { RetryQueue } from "../retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { createCodexOwnedPilot } from "./codex-owned-pilot.js";

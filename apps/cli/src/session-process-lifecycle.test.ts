@@ -141,7 +141,7 @@ describe("session process lifecycle", () => {
     for (const beforeBoot of [
       "syncService.setDeliveryEchoes(",
       "hookServer = startHookServer(",
-      "const transcriptUplink = startDaemonTranscriptUplink(syncService",
+      "const transcriptUplink = startTranscriptUplink(syncService",
     ]) {
       const at = daemonSource.indexOf(beforeBoot, mainAt);
       expect(at).toBeGreaterThan(mainAt);

@@ -3,7 +3,6 @@ import {
   cancelBackendSwitch,
   backendSwitchHeld,
 } from "../claudeSdk/switchBackend.js";
-import { type ResourceProcess } from "@codecast/machines/systemResources";
 import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
 import { deviceId } from "../remote/device.js";
 import { createTurnSnapshot } from "../treeSnapshot.js";
@@ -24,15 +23,11 @@ export async function handleSessionLifecycleCommand(
     | "pendingAgentSwitches"
     | "readConfig"
     | "readConversationCache"
-    | "resumeSessionCache"
-    | "sessionProcessesOutsideTree"
-    | "startedSessionTmux"
     | "stopLocalSessionBackends"
     | "stopSessionProcessesOutsideTree"
     | "switchConversationBackend"
     | "syncServiceRef"
     | "takeTurnSnapshot"
-    | "tmuxSessionsCreatedBy"
     | "turnCompletedAtFor"
   >,
   commandOutcome: CommandOutcome,
@@ -51,14 +46,10 @@ export async function handleSessionLifecycleCommand(
     pendingAgentSwitches,
     readConfig,
     readConversationCache,
-    resumeSessionCache,
-    sessionProcessesOutsideTree,
-    startedSessionTmux,
     stopLocalSessionBackends,
     stopSessionProcessesOutsideTree,
     switchConversationBackend,
     takeTurnSnapshot,
-    tmuxSessionsCreatedBy,
     turnCompletedAtFor,
   } = daemon;
   switch (command) {
@@ -162,77 +153,6 @@ export async function handleSessionLifecycleCommand(
       // session itself carries no error.
       commandOutcome.result = switched.result;
       commandOutcome.error = switched.error;
-      break;
-    }
-    case "quiesce_session": {
-      // A migration is about to transfer this session's transcript, so the
-      // agent here must stop first — otherwise the copy is a snapshot of a
-      // turn still being written. Targeted at the CURRENT owner (us);
-      // ownership is untouched, the flip is a later mutation. "idle" refuses
-      // while a turn is in progress so the runner can keep waiting; "force"
-      // interrupts it (the runner's idle wait ran out, or the human said so).
-      const parsed = commandArgs ? JSON.parse(commandArgs) : {};
-      const conversationId: string | undefined =
-        typeof parsed.conversation_id === "string"
-          ? parsed.conversation_id
-          : undefined;
-      const sessionId: string | undefined =
-        typeof parsed.session_id === "string" ? parsed.session_id : undefined;
-      const mode: "idle" | "force" = parsed.mode === "force" ? "force" : "idle";
-      if (!conversationId || !sessionId) {
-        commandOutcome.error =
-          "quiesce_session: missing conversation_id/session_id";
-        break;
-      }
-      const status = currentAgentStatus(sessionId);
-      if (mode === "idle" && MID_TURN_AGENT_STATUSES.has(status ?? "")) {
-        commandOutcome.result = JSON.stringify({
-          quiesced: false,
-          reason: `status-${status}`,
-        });
-        log(
-          `[MIGRATE] quiesce ${sessionId.slice(0, 8)} refused — turn in progress (${status})`,
-        );
-        break;
-      }
-      const hadPane =
-        resumeSessionCache.has(sessionId) ||
-        startedSessionTmux.has(conversationId);
-      log(
-        `[MIGRATE] quiescing ${sessionId.slice(0, 8)} (${mode}${status ? `, status ${status}` : ""})`,
-      );
-      // Named now, stopped at release: a move that fails after this point
-      // restarts the agent here, and a background render must survive that.
-      const outside = await sessionProcessesOutsideTree(sessionId).catch(
-        () => [] as ResourceProcess[],
-      );
-      const outsideTmux = await tmuxSessionsCreatedBy(sessionId);
-      try {
-        await stopLocalSessionBackends(conversationId, sessionId);
-      } catch (err) {
-        await clearConversationResumeState(conversationId, sessionId).catch(
-          () => {},
-        );
-        commandOutcome.error = `quiesce_session: stopLocalSessionBackends failed: ${err instanceof Error ? err.message : String(err)}`;
-        break;
-      }
-      await clearConversationResumeState(conversationId, sessionId).catch(
-        () => {},
-      );
-      commandOutcome.result = JSON.stringify({
-        quiesced: true,
-        mode,
-        had_pane: hadPane,
-        status: status ?? null,
-        outside: [
-          ...outsideTmux.map((name) => ({ name: `tmux session ${name}` })),
-          ...outside.map((p) => ({
-            pid: p.pid,
-            name: p.name,
-            via: p.detached,
-          })),
-        ],
-      });
       break;
     }
     case "rewind_files": {

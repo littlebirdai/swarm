@@ -2,8 +2,8 @@ import type { CursorTranscriptWatcher } from "./cursorTranscriptWatcher.js";
 import type { CursorWatcher } from "./cursorWatcher.js";
 import type { DaemonExecutionRuntime } from "./execution/runtime-rail.js";
 import type { RecursiveWatcher } from "./recursiveWatcher.js";
-import type { RetryQueue } from "./retryQueue.js";
 import type { SessionWatcher } from "./sessionWatcher.js";
+import type { TranscriptRetryFacade } from "@codecast/transcript-ingest";
 import type { DirEventWatcher } from "./transcriptDirWatcher.js";
 import type { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
 
@@ -11,7 +11,7 @@ type IntervalHandle = Parameters<typeof clearInterval>[0];
 
 export type DaemonBootParts = {
   ingestLifecycle?: ReturnType<typeof startTranscriptIngestLifecycle>;
-  retryQueue?: RetryQueue;
+  transcriptRetry?: TranscriptRetryFacade;
   watcher?: SessionWatcher;
   statusWatcher?: RecursiveWatcher;
   statusCleanupInterval?: IntervalHandle;

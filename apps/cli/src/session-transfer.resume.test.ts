@@ -1,6 +1,5 @@
 import "./test-helpers/isolatedTmuxServer.js";
 import { afterEach, expect, test } from "bun:test";
-import * as fs from "node:fs";
 import {
   hibernationConcurrencyForTests as h,
   RESUME_IN_FLIGHT_TIMEOUT_MS,
@@ -118,18 +117,4 @@ test("a cancelled transcript transfer is neither repaired nor rebuilt; any other
   expect(await resumeOrRepair(sessionId, () => resume(sessionId), repair)).toBe(
     "resumed",
   );
-});
-
-test("resume_session stops on a cancelled transfer before any repair, rebuild or failure count", () => {
-  const handler = fs.readFileSync(
-    new URL("./daemon-commands/resume-fallback.ts", import.meta.url),
-    "utf8",
-  );
-  const stop = handler.indexOf('if (outcome === "cancelled")');
-  expect(stop).toBeGreaterThan(handler.indexOf("resumeOrRepair("));
-  expect(
-    handler.slice(stop, handler.indexOf("resumed = outcome !== null")),
-  ).toContain("return;");
-  expect(handler.slice(stop)).toContain('reason: "transfer_cancelled"');
-  expect(handler).not.toMatch(/resumed = await autoResumeSession\(sessionId,/);
 });

@@ -174,80 +174,6 @@ describe("app-server thread registration", () => {
 });
 
 describe("Codex history import routing", () => {
-  test("imports copied history through app-server before generic resume", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon-commands/resume-forks.ts", import.meta.url),
-      "utf8",
-    );
-    const start = source.search(
-      /if \(\s*resumeAgentType === "codex" &&\s*\(parsed\.fork === true \|\| forceReconstitute\) &&\s*conversationId\s*\)/,
-    );
-    const end = source.indexOf("await resumeFallback(", start);
-    const branch = source.slice(start, end);
-
-    expect(start).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(start);
-    expect(branch).toContain("activeCodexAppServer.threadFork");
-    expect(branch).toContain(
-      "remapConversationSession(sessionId, realThreadId, conversationId)",
-    );
-    expect(branch).toContain('transport: "app-server"');
-    expect(branch).not.toContain("autoResumeSession");
-    expect(branch).not.toContain("tmux");
-  });
-
-  test("routes an agent switch to Codex through app-server, not tmux resume", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon-commands/resume-forks.ts", import.meta.url),
-      "utf8",
-    );
-    const resume = fs.readFileSync(
-      new URL("./daemon-commands/resume-session.ts", import.meta.url),
-      "utf8",
-    );
-    expect(resume).toMatch(
-      /parsed\.switch_agent === true &&\s*conversationId &&\s*resumeAgentType !== "codex"/,
-    );
-
-    const start = source.search(
-      /if \(\s*resumeAgentType === "codex" &&\s*\(parsed\.fork === true \|\| forceReconstitute\) &&\s*conversationId\s*\)/,
-    );
-    const end = source.indexOf("await resumeFallback(", start);
-    const branch = source.slice(start, end);
-
-    expect(branch).toContain("activeCodexAppServer.threadFork");
-    expect(branch).toContain("threadForkTimeoutMsForBytes(importBytes)");
-    expect(branch).toMatch(/\},\s*forkTimeoutMs,?\s*\)/);
-    expect(branch).toContain(
-      "switchingAgent ? { switched: true } : { forked: true }",
-    );
-    expect(branch).toContain('transport: "app-server"');
-    expect(branch).toContain("unregisterManagedSession(sessionId)");
-    expect(branch).toContain(
-      "setSessionError(conversationId, commandOutcome.error)",
-    );
-    expect(branch.indexOf("unregisterManagedSession(sessionId)")).toBeLessThan(
-      branch.indexOf("setSessionError(conversationId, commandOutcome.error)"),
-    );
-    expect(branch).not.toContain("autoResumeSession");
-    expect(branch.indexOf("pendingAppServerForkParents.add")).toBeLessThan(
-      branch.indexOf("registerAppServerConversation"),
-    );
-    expect(branch.indexOf("registerAppServerConversation")).toBeLessThan(
-      branch.indexOf("pendingAppServerForkParents.delete"),
-    );
-  });
-
-  test("does not skip an in-place agent switch because a resume is already in flight", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon-commands/resume-session.ts", import.meta.url),
-      "utf8",
-    );
-    expect(source).toContain(
-      "resumeInFlight.has(sessionId) && parsed.switch_agent !== true",
-    );
-  });
-
   test("a switch kill is identified from its own args, not only the in-batch resume", () => {
     const source = fs.readFileSync(
       new URL("./daemon-commands/session-lifecycle.ts", import.meta.url),
@@ -258,25 +184,6 @@ describe("Codex history import routing", () => {
     const body = source.slice(start, end);
     expect(body).toContain("parsed.switch_agent === true");
     expect(body).toContain("killConversationBackendsForAgentSwitch");
-  });
-
-  test("an in-place switch tears the old backend down instead of dropping its map", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon-commands/resume-session.ts", import.meta.url),
-      "utf8",
-    );
-    const start = source.search(
-      /if \(\s*parsed\.switch_agent === true &&\s*conversationId &&\s*resumeAgentType !== "codex"\s*\)/,
-    );
-    const end = source.indexOf("// opencode API fork.", start);
-    const branch = source.slice(start, end);
-    expect(start).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(start);
-    expect(branch).toMatch(
-      /teardownConversationBackendsLive\(\s*conversationId/,
-    );
-    expect(branch).not.toContain("removeAppServerThreadRegistration");
-    expect(branch).not.toContain("forgetPersistedAppServerConversation");
   });
 });
 

@@ -16,8 +16,6 @@ import { abortCopies, unreleasedClaims } from "./daemon-commands/cloud.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
-  ReparentedCheckout,
-  RestoredWork,
   GitInfo,
   LogLevel,
   RemoteLog,
@@ -363,7 +361,6 @@ import {
   copyAgentAuthToRemoteAsync,
   copyCredentialToRemoteAsync,
   copyProviderKeysToRemoteAsync,
-  currentBranch,
   listScalewayHosts,
   readPushableCredentialAsync,
   remoteHome,
@@ -428,14 +425,9 @@ import {
   runTreesInUseVia,
 } from "./worktreeGc.js";
 import {
-  reparentNotice,
-  type ReparentCommandFacts,
-} from "./sessionMoveNotice.js";
-import {
   defaultRemote,
   knownValuesInPush,
   pushWipSnapshot,
-  restoreWipSnapshot,
 } from "./wipSnapshot.js";
 import { createTurnSnapshot, type TurnSnapshot } from "./treeSnapshot.js";
 import { hashPath } from "./hash.js";
@@ -714,7 +706,12 @@ import {
   startSessionProcessLifecycle,
 } from "./session-process-lifecycle.js";
 import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
-import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
+import { startTranscriptUplink } from "@codecast/transcript-ingest/write";
+import {
+  closeSharedSupervisorBus,
+  loadSupervisor,
+  sharedSupervisorBus,
+} from "./supervisor-bus.js";
 import { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
 import type { DaemonBootParts } from "./daemon-boot-parts.js";
 import { createBootStop } from "./daemon-boot-stop.js";
@@ -726,15 +723,14 @@ import { localTailnetAsync, selfTailnet } from "./cloud/tailnet.js";
 import { RUN_TIMEOUT_MS } from "@codecast/decisions/commandRun";
 import { personEnv } from "./sessionIdentity.js";
 import {
-  RetryQueue,
   flushRetryQueueForShutdown,
-  isSessionRefusal,
-  isStaleConversationError,
-  type RetryOperation,
-} from "./retryQueue.js";
+  type RetryQueue,
+} from "@codecast/transcript-ingest/retry-queue";
+import { createTranscriptBatchWriter } from "@codecast/transcript-ingest/batch-writer";
+import { isSessionRefusal } from "./session-refusal.js";
 import { isPidAlive } from "./pidAlive.js";
 import { cursorDbOpenPath } from "./cursorDbPath.js";
-import { DAEMON_STOP_SIGKILL_MS } from "./shutdownBudget.js";
+import { DAEMON_STOP_SIGKILL_MS, SHUTDOWN_FLUSH_MS } from "./shutdownBudget.js";
 import { type InvalidateSyncOptions } from "./invalidateSync.js";
 import { isOutsideGitRepo } from "./gitRepoProbe.js";
 import {
@@ -1721,207 +1717,6 @@ export async function cloneCheckout(
   }
 }
 
-function reparentCheckoutDir(remote: string): string {
-  const name = (remote.split("/").pop() || "repo")
-    .replace(/\.git$/, "")
-    .replace(/[^A-Za-z0-9._-]/g, "-");
-  const hash = createHash("sha1").update(remote).digest("hex").slice(0, 8);
-  return path.join(defaultConfigDir(), "reparented", `${name}-${hash}`);
-}
-
-// A session reparented onto THIS machine (cast pull / reparentSessionToDevice)
-// may have its repo checked out on the SOURCE machine only. When no local
-// checkout resolves, clone the git remote into a deterministic dir and learn the
-// mapping, so the resume — and its reconstruct-from-Convex JSONL write, which
-// lands under the resolved cwd — has a real directory to run in. Returns the
-// local checkout path, or undefined if nothing could be prepared (the caller
-// then falls through to the normal refuse-with-banner path). Idempotent: never
-// re-clones an existing checkout. The clone is ASYNC (execFileAsync) so a large
-// repo never blocks the daemon's event loop and stalls other live sessions.
-//
-// Reports WHAT it prepared, not just where: a fresh clone and a reused local
-// checkout are different worlds for the resuming agent (a clone holds only
-// pushed work and sits on the remote's default branch), and the reorientation
-// notice has to tell them apart to stay honest. See sessionMoveNotice.ts.
-async function ensureReparentedCheckout(
-  conversationId: string | undefined,
-  recordedPath: string | undefined,
-  remoteHint?: string,
-): Promise<ReparentedCheckout | undefined> {
-  // Already resolvable locally (a prior reparent clone, or the repo happens to
-  // be here)? Reuse it — don't clone twice.
-  const existing = await resolveResumeCwdOrRefuse({
-    recordedCwd: recordedPath,
-    cwdOverride: recordedPath,
-    conversationId,
-  }).catch(() => null);
-  if (existing) {
-    log(`[REPARENT] checkout already resolvable locally: ${existing}`);
-    if (isHomeDirectoryPath(recordedPath) && existing === process.env.HOME) {
-      return { path: existing, cloned: false, homeFolder: true };
-    }
-    return { path: existing, cloned: false, branch: readBranch(existing) };
-  }
-  if (!conversationId || !syncServiceRef) return undefined;
-
-  // The mutation resolves the remote at pull time and embeds it in the command
-  // (conversation git_remote_url stamping is unreliable — ct-38666); fall back
-  // to the conversation record for older commands.
-  let remote = remoteHint;
-  if (!remote) {
-    const info = await syncServiceRef
-      .getProjectInfo(conversationId)
-      .catch(() => null);
-    remote = info?.git_remote_url ?? undefined;
-  }
-  if (!remote) {
-    log(
-      `[REPARENT] no local checkout and no git remote known for ${conversationId.slice(0, 12)} — cannot clone; falling through to the normal refuse path`,
-    );
-    return undefined;
-  }
-
-  const dest = reparentCheckoutDir(remote);
-  let cloned = false;
-  try {
-    if (!fs.existsSync(path.join(dest, ".git"))) {
-      if (!(await cloneCheckout(remote, dest, "[REPARENT]"))) return undefined;
-      cloned = true;
-    }
-    // Learn the mapping so subsequent resolves (and re-resumes) find it directly.
-    recordProjectMapping(path.basename(dest), dest);
-
-    // The clone above is only what was PUSHED, on the remote's default branch.
-    // If the source published a working-tree snapshot (sweepWipSnapshots), replay
-    // it: land on the session's real branch and restore its uncommitted work.
-    // Best-effort — a source on an older CLI simply has no snapshot, and the
-    // clone stands on its own (the notice then says only pushed work is here).
-    let restored: RestoredWork | undefined;
-    if (conversationId) {
-      try {
-        const r = await restoreWipSnapshot(dest, {
-          remote: "origin",
-          conversationId,
-        });
-        if (r) {
-          restored = {
-            branch: r.branch,
-            appliedWork: r.appliedWork,
-            applyError: r.applyError,
-          };
-          log(
-            `[REPARENT] restored snapshot for ${conversationId.slice(0, 12)}: branch=${r.branch} work=${r.appliedWork ? "reapplied" : "none"}${r.applyError ? ` applyError=${r.applyError}` : ""}`,
-          );
-        }
-      } catch (e) {
-        log(
-          `[REPARENT] snapshot restore failed: ${(e as Error)?.message ?? e}`,
-        );
-      }
-    }
-    return { path: dest, cloned, remote, branch: readBranch(dest), restored };
-  } catch (e) {
-    log(
-      `[REPARENT] checkout prep error: ${e instanceof Error ? e.message : String(e)}`,
-    );
-    return undefined;
-  }
-}
-
-/** Best-effort branch name for a checkout — never throws; the notice simply
- * omits the branch when it can't be read rather than blocking a resume. */
-function readBranch(cwd: string): string | undefined {
-  try {
-    return currentBranch(cwd) || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * Tell a reparented agent what changed underneath it.
- *
- * `cast pull` hands a session to a machine that clones the repo itself, so the
- * agent can wake in a cwd it has never seen, on the remote's default branch
- * rather than its own, without any work that was never pushed — and, when the
- * session crossed accounts, under a different user's agent config entirely.
- * Nothing else told it: the SSH move path has sent a notice since it shipped,
- * the reparent path never has.
- *
- * Composed here, on the destination, because this is the machine that can
- * actually check these things (see sessionMoveNotice.ts). Rides the normal
- * pending-message rail, which waits for a live session, so it lands as the
- * agent's first turn after the resume. Best-effort throughout: a resume that
- * worked must never fail because its notice didn't send.
- */
-async function sendReparentNotice(opts: {
-  conversationId: string;
-  sessionId: string;
-  priorCwd?: string;
-  checkout?: ReparentedCheckout;
-  /** Raw parsed resume_session args — coerced by reparentNotice. */
-  command: ReparentCommandFacts;
-}): Promise<void> {
-  if (!syncServiceRef) return;
-  const notice = reparentNotice({
-    destinationLabel: deviceLabel(),
-    priorCwd: opts.priorCwd,
-    checkout: opts.checkout
-      ? {
-          cwd: opts.checkout.path,
-          cloned: opts.checkout.cloned,
-          homeFolder: opts.checkout.homeFolder,
-          remote: opts.checkout.remote,
-          // With a restored snapshot the branch IS the session's own, so prefer
-          // the snapshot's over whatever the clone happened to check out.
-          branch: opts.checkout.restored?.branch ?? opts.checkout.branch,
-          restored: opts.checkout.restored
-            ? {
-                appliedWork: opts.checkout.restored.appliedWork,
-                applyError: opts.checkout.restored.applyError,
-              }
-            : undefined,
-        }
-      : undefined,
-    command: opts.command,
-  });
-  if (!notice) return;
-  try {
-    await syncServiceRef.enqueueUserMessage(
-      opts.conversationId,
-      notice,
-      `reparent-notice-${opts.conversationId}`,
-    );
-    log(
-      `[REPARENT] reorientation notice queued for ${opts.sessionId.slice(0, 8)}`,
-    );
-  } catch (e) {
-    log(
-      `[REPARENT] reorientation notice not sent for ${opts.sessionId.slice(0, 8)}: ${e instanceof Error ? e.message : String(e)}`,
-    );
-  }
-}
-
-// A pulled session resumes in this machine's checkout, not the folder it
-// recorded on the machine it left. Record where it runs now at once: a role's
-// work, a migration and the next resume all read the session's folder, and
-// the boot sweep would only correct it at the next daemon restart.
-async function placeArrivedSession(
-  sessionId: string,
-  cwd: string | undefined,
-  recorded: string | undefined,
-): Promise<void> {
-  if (!syncServiceRef || !cwd || cwd === recorded) return;
-  const placed = await syncServiceRef.updateProjectPath(
-    sessionId,
-    cwd,
-    (await repoRootFor(cwd)) ?? cwd,
-  );
-  log(
-    `[REPARENT] ${sessionId.slice(0, 8)} placed in ${cwd}${placed?.updated ? "" : " (server unchanged)"}`,
-  );
-}
-
 function validatePath(p: string): string | null {
   if (!p || typeof p !== "string") return null;
   if (!path.isAbsolute(p)) return null;
@@ -2592,7 +2387,9 @@ const sessionProcessLifecycle = startSessionProcessLifecycle({
   load: (host) =>
     import("@codecast/session-process").then(
       ({ createSessionProcessService }) =>
-        createSessionProcessService({ host }),
+        sharedSupervisorBus().then((bus) =>
+          createSessionProcessService({ bus, host }),
+        ),
     ),
   log,
   logError,
@@ -9814,163 +9611,6 @@ function resolveTranscriptProjectPath(
   return result;
 }
 
-export async function retryCreateTranscriptConversation(
-  params: CreateConversationParams,
-  conversationCache: ConversationCache,
-  pendingMessages: PendingMessages,
-  syncService: SyncService,
-  retryQueue: RetryQueue,
-  updateState: () => void,
-): Promise<boolean> {
-  return serializeTranscript(`ingest-session:${params.sessionId}`, async () => {
-    // Ops carry the exact params the direct create attempted (including
-    // parentConversationId/isSubagent — dropping them minted flat,
-    // unparented subagent conversations, jx70pyh 2026-07-29).
-    const before = conversationCache[params.sessionId];
-    const created = await syncService.createConversation(params);
-    checkTranscriptDeadline();
-    const conversationId =
-      conversationCache[params.sessionId] !== before &&
-      conversationCache[params.sessionId]
-        ? conversationCache[params.sessionId]
-        : created;
-    conversationCache[params.sessionId] = conversationId;
-    saveConversationCache(conversationCache);
-    log(
-      `Retry: Created conversation ${conversationId} for session ${params.sessionId}`,
-    );
-
-    // Mirror the direct path's pending-subagent resolution so a child whose
-    // queued op predates full params (older daemon's persisted queue) still
-    // re-parents via linkSessions.
-    for (const link of resolvePendingSubagentLinks(
-      params.sessionId,
-      conversationId,
-      pendingSubagentParents,
-      conversationCache,
-    )) {
-      syncService
-        .linkSessions(
-          link.parentConvId,
-          link.childConvId,
-          subagentDescriptions.get(link.childSessionId),
-        )
-        .then(() => {
-          log(
-            `Retry: Linked pending subagent ${link.childSessionId.slice(0, 8)} -> parent ${link.parentSessionId.slice(0, 8)}`,
-          );
-        })
-        .catch((linkErr) => {
-          log(
-            `Retry: Failed to link subagent ${link.childSessionId.slice(0, 8)}: ${linkErr}`,
-          );
-        });
-      pendingSubagentParents.delete(link.childSessionId);
-    }
-
-    try {
-      if (
-        !(await flushPendingTranscript(
-          pendingMessages,
-          params.sessionId,
-          conversationId,
-          conversationCache,
-          syncService,
-          retryQueue,
-        ))
-      )
-        return false;
-    } finally {
-      transcriptRetries.delete(params.sessionId);
-    }
-    updateState();
-    return true;
-  });
-}
-
-// The retry queue's executor: replays one queued operation, and answers
-// whether it is done (false leaves an unknown operation type queued).
-export async function executeRetryOperation(
-  op: RetryOperation,
-  deps: Pick<
-    TranscriptSyncDeps,
-    | "syncService"
-    | "conversationCache"
-    | "pendingMessages"
-    | "retryQueue"
-    | "updateState"
-  >,
-): Promise<boolean> {
-  if (op.type === "createConversation") {
-    return retryCreateTranscriptConversation(
-      op.params as unknown as CreateConversationParams,
-      deps.conversationCache,
-      deps.pendingMessages,
-      deps.syncService,
-      deps.retryQueue,
-      deps.updateState,
-    );
-  }
-
-  if (op.type === "updateSessionId") {
-    const params = op.params as {
-      conversationId: string;
-      sessionId: string;
-      projectPath?: string;
-      gitRoot?: string;
-      gitRemoteUrl?: string;
-      notARepo?: boolean;
-    };
-    // Superseded while queued: the session resumed under a fresh uuid (or the
-    // local mapping was pruned). Executing anyway would clobber the newer
-    // binding, so discard — the newer link enqueued its own op.
-    const preferred = findCachedSessionIdForConversation(
-      deps.conversationCache,
-      params.conversationId,
-    );
-    if (preferred !== params.sessionId) {
-      log(
-        `Retry: updateSessionId superseded for ${params.conversationId.slice(0, 12)} (queued ${params.sessionId.slice(0, 8)}, live ${preferred ? preferred.slice(0, 8) : "none"})`,
-      );
-      deps.updateState();
-      return true;
-    }
-    await deps.syncService.updateSessionId(
-      params.conversationId,
-      params.sessionId,
-      params.projectPath,
-      params.gitRoot,
-      params.gitRemoteUrl,
-      params.notARepo,
-    );
-    log(
-      `Retry: Rebound session ${params.sessionId.slice(0, 8)} -> conversation ${params.conversationId.slice(0, 12)}`,
-    );
-    deps.updateState();
-    return true;
-  }
-
-  if (op.type === "addPreparedMessages") {
-    const params = op.params as Parameters<
-      SyncService["addPreparedMessages"]
-    >[0];
-    if (await deps.syncService.offloadWireImages(params.messages)) {
-      deps.retryQueue.persistNow();
-    }
-    await deps.syncService.addPreparedMessages({
-      ...params,
-      reconcileRemoteExisting: true,
-    });
-    deps.updateState();
-    log(
-      `Retry: Batch synced ${params.messages.length} messages for ${params.conversationId.slice(0, 12)}`,
-    );
-    return true;
-  }
-
-  return false;
-}
-
 class TranscriptIngestRetry extends Error {}
 const transcriptRetries = new Set<string>();
 // Why each session's last transcript pass failed. A failing pass logs at info,
@@ -9989,231 +9629,96 @@ const transcriptRetryOwners = new TranscriptRetryOwner({
   onMissing: async (source) => {
     codexModelPositions.delete(source.file);
     bakImageRecoveryDone.delete(source.file);
-    await pruneAcceptedTranscript(source.file);
+    await transcriptWriter.prune(source.file);
   },
 });
-type TranscriptReceipt = {
-  signature: string;
-  file: string;
-  identity: string;
-  size: number;
-  sessionId: string;
-  weight: number;
-  sourceKey: string;
-};
-const acceptedPending = new Map<string, Map<string, TranscriptReceipt>>();
-let acceptedPendingReserved = 0;
-let acceptedPendingCount = 0;
-let acceptedPendingBytes = 0;
-let acceptedPendingReservedBytes = 0;
-const acceptedPendingOwners = new Map<
-  string,
-  { count: number; bytes: number; reserved: number; reservedBytes: number }
->();
-const retainedPendingWeights = new WeakMap<object, number>();
-const pendingTranscriptVersions = new WeakMap<PendingMessages, object>();
 const TRANSCRIPT_PENDING_ROWS = INGEST_WINDOW_ROWS;
-const TRANSCRIPT_PENDING_BYTES = 2 * 1024 * 1024;
-const TRANSCRIPT_RECEIPT_ROWS = 2048;
-const TRANSCRIPT_RECEIPT_BYTES = 8 * 1024 * 1024;
-let transcriptCapacityLogAt = 0;
-function transcriptCapacityRefused(sessionId: string, kind: string): void {
-  transcriptRetries.add(sessionId);
-  noteTranscriptFailure(sessionId, `${kind} capacity refused`);
-  if (Date.now() - transcriptCapacityLogAt >= 5000) {
-    transcriptCapacityLogAt = Date.now();
-    log(
-      `Transcript ${sessionId} ${kind} capacity; source remains unread; receipts=${acceptedPendingCount} reserved=${acceptedPendingReserved} bytes=${acceptedPendingBytes + acceptedPendingReservedBytes}`,
-    );
-  }
-}
-const transcriptReceiptKey = (key: string, signature: string) =>
-  key + "\0" + signature;
-function deleteTranscriptReceipt(
-  receipts: Map<string, TranscriptReceipt>,
-  key: string,
-  receipt: TranscriptReceipt,
-): void {
-  if (receipts.get(key) !== receipt || !receipts.delete(key)) return;
-  acceptedPendingCount--;
-  acceptedPendingBytes -= receipt.weight;
-  const owner = acceptedPendingOwners.get(receipt.sessionId)!;
-  owner.count--;
-  owner.bytes -= receipt.weight;
-  if (!owner.count && !owner.reserved)
-    acceptedPendingOwners.delete(receipt.sessionId);
-}
-function reserveTranscriptReceipts(
+type PendingTranscriptRow = PendingMessages[string][number];
+const transcriptWriter = createTranscriptBatchWriter<
+  RawMessage,
+  PendingTranscriptRow,
+  SyncService
+>({
+  pendingRows: TRANSCRIPT_PENDING_ROWS,
+  log: (message, level) => log(message, level),
+  checkDeadline: () => checkTranscriptDeadline(),
+  serialize: (key, run) => serializeTranscript(key, run),
+  ingestRecord: (message) => ingestRecord(message),
+  retainedWeight: (message) =>
+    ingestRetainedWeight(message, checkTranscriptDeadline),
+  toPendingRow: (message, filePath, fileSize, record) => ({
+    ...message,
+    role: mapSyncRole(message.role),
+    filePath,
+    fileSize,
+    ingestKey: record?.key,
+    ingestSignature: record?.signature,
+    ingestIdentity: record?.identity,
+    ingestClient: record?.client,
+  }),
+  mapForSync: (message) => mapMessageForSync(message, false),
+  stat: async (file) => {
+    try {
+      return await fs.promises.stat(file);
+    } catch (err: any) {
+      if (err.code === "ENOENT" || err.code === "ENOTDIR") return null;
+      throw err;
+    }
+  },
+  isAuthExpiredError: (error) => error instanceof AuthExpiredError,
+  handleAuthFailure: () => handleAuthFailure(),
+  resetAuthFailureCount: () => resetAuthFailureCount(),
+  saveConversationCache: (cache) => saveConversationCache(cache),
+  cachedSessionFor: (cache, conversationId) =>
+    findCachedSessionIdForConversation(cache, conversationId),
+  onConversationCreated: (sessionId, conversationId, cache, sync) =>
+    linkPendingSubagents(sessionId, conversationId, cache, sync),
+  markRetry: (sessionId) => transcriptRetries.add(sessionId),
+  clearRetry: (sessionId) => transcriptRetries.delete(sessionId),
+  noteFailure: (sessionId, reason) => noteTranscriptFailure(sessionId, reason),
+  assertAuthority: (sessionId, conversationId, cache, keys) =>
+    assertTranscriptAuthority(sessionId, conversationId, cache, keys),
+  wake: (source) => transcriptRetryOwners.wake(source),
+  defer: (file, sessionId) => transcriptRetryOwners.defer(file, sessionId),
+});
+export const retainPendingTranscript = transcriptWriter.retainPending;
+export const flushPendingTranscript = transcriptWriter.flushPending;
+export const retryCreateTranscriptConversation =
+  transcriptWriter.retryCreateConversation;
+export const executeRetryOperation = transcriptWriter.executeRetryOperation;
+
+function linkPendingSubagents(
   sessionId: string,
   conversationId: string,
-  entries: Array<
-    | {
-        key: string;
-        signature: string;
-        file: string;
-        identity: string;
-        size: number;
-      }
-    | undefined
-  >,
-): {
-  accept: (inputIndexes?: readonly number[]) => void;
-  release: () => void;
-} | null {
-  const owner = acceptedPendingOwners.get(sessionId) ?? {
-    count: 0,
-    bytes: 0,
-    reserved: 0,
-    reservedBytes: 0,
-  };
-  const additions = new Map<string, TranscriptReceipt>();
-  const keys = entries.map((entry) =>
-    entry ? transcriptReceiptKey(entry.key, entry.signature) : undefined,
-  );
-  for (const entry of entries) {
-    if (!entry) continue;
-    const key = transcriptReceiptKey(entry.key, entry.signature);
-    if (acceptedPending.get(conversationId)?.has(key)) continue;
-    additions.set(key, {
-      signature: entry.signature,
-      file: entry.file,
-      identity: entry.identity,
-      size: entry.size,
-      sessionId,
-      sourceKey: entry.key,
-      weight:
-        2 *
-          (key.length +
-            entry.file.length +
-            entry.identity.length +
-            sessionId.length) +
-        512,
-    });
+  cache: ConversationCache,
+  sync: SyncService,
+) {
+  for (const link of resolvePendingSubagentLinks(
+    sessionId,
+    conversationId,
+    pendingSubagentParents,
+    cache,
+  )) {
+    sync
+      .linkSessions(
+        link.parentConvId,
+        link.childConvId,
+        subagentDescriptions.get(link.childSessionId),
+      )
+      .then(() => {
+        log(
+          `Retry: Linked pending subagent ${link.childSessionId.slice(0, 8)} -> parent ${link.parentSessionId.slice(0, 8)}`,
+        );
+      })
+      .catch((linkErr) => {
+        log(
+          `Retry: Failed to link subagent ${link.childSessionId.slice(0, 8)}: ${linkErr}`,
+        );
+      });
+    pendingSubagentParents.delete(link.childSessionId);
   }
-  const count = additions.size,
-    bytes = [...additions.values()].reduce(
-      (sum, entry) => sum + entry.weight,
-      0,
-    );
-  if (
-    owner.count + owner.reserved + count > TRANSCRIPT_RECEIPT_ROWS ||
-    owner.bytes + owner.reservedBytes + bytes > TRANSCRIPT_RECEIPT_BYTES ||
-    acceptedPendingCount + acceptedPendingReserved + count > 65_536 ||
-    acceptedPendingBytes + acceptedPendingReservedBytes + bytes >
-      64 * 1024 * 1024
-  ) {
-    transcriptCapacityRefused(sessionId, "receipt");
-    return null;
-  }
-  acceptedPendingOwners.set(sessionId, owner);
-  owner.reserved += count;
-  owner.reservedBytes += bytes;
-  acceptedPendingReserved += count;
-  acceptedPendingReservedBytes += bytes;
-  let released = false;
-  const acceptKey = (key: string | undefined) => {
-    if (released || !key) return;
-    const receipt = additions.get(key);
-    if (!receipt) return;
-    additions.delete(key);
-    owner.reserved--;
-    owner.reservedBytes -= receipt.weight;
-    acceptedPendingReserved--;
-    acceptedPendingReservedBytes -= receipt.weight;
-    let receipts = acceptedPending.get(conversationId);
-    if (!receipts) {
-      receipts = new Map();
-      acceptedPending.set(conversationId, receipts);
-    }
-    if (!receipts.has(key)) {
-      receipts.set(key, receipt);
-      owner.count++;
-      owner.bytes += receipt.weight;
-      acceptedPendingCount++;
-      acceptedPendingBytes += receipt.weight;
-    }
-  };
-  return {
-    accept: (inputIndexes) => {
-      if (inputIndexes)
-        for (const index of inputIndexes) acceptKey(keys[index]);
-      else for (const key of additions.keys()) acceptKey(key);
-    },
-    release: () => {
-      if (released) return;
-      released = true;
-      const remainingBytes = [...additions.values()].reduce(
-        (sum, entry) => sum + entry.weight,
-        0,
-      );
-      owner.reserved -= additions.size;
-      owner.reservedBytes -= remainingBytes;
-      acceptedPendingReserved -= additions.size;
-      acceptedPendingReservedBytes -= remainingBytes;
-      additions.clear();
-      if (!owner.count && !owner.reserved)
-        acceptedPendingOwners.delete(sessionId);
-    },
-  };
 }
 
-const pendingKey = (m: PendingMessages[string][number]) =>
-  m.uuid ? `uuid:${m.uuid}` : m.ingestKey;
-function publishPendingTranscript(
-  pending: PendingMessages,
-  sessionId: string,
-  rows: PendingMessages[string],
-): void {
-  if (rows.length) pending[sessionId] = rows;
-  else delete pending[sessionId];
-  pendingTranscriptVersions.set(pending, {});
-}
-function retirePendingTranscript(
-  pending: PendingMessages,
-  sessionId: string,
-  accepted: ReadonlySet<PendingMessages[string][number]>,
-): void {
-  const current = pending[sessionId];
-  if (!current) return;
-  const remaining = current.filter((row) => !accepted.has(row));
-  if (remaining.length !== current.length)
-    publishPendingTranscript(pending, sessionId, remaining);
-}
-async function pruneAcceptedTranscript(
-  file?: string,
-  missingSession?: string,
-): Promise<void> {
-  const observed = new Map<string, fs.Stats | null>();
-  let checked = 0;
-  for (const [conversationId, receipts] of acceptedPending) {
-    for (const [key, receipt] of receipts) {
-      if (++checked % 128 === 0)
-        await new Promise<void>((resolve) => setImmediate(resolve));
-      if (file && receipt.file !== file) continue;
-      if (!observed.has(receipt.file)) {
-        try {
-          observed.set(receipt.file, await fs.promises.stat(receipt.file));
-        } catch (err: any) {
-          if (err.code === "ENOENT" || err.code === "ENOTDIR")
-            observed.set(receipt.file, null);
-          else throw err;
-        }
-      }
-      const stat = observed.get(receipt.file);
-      if (
-        receipt.sessionId === missingSession ||
-        !stat ||
-        receipt.identity !==
-          JSON.stringify([stat.dev, stat.ino, stat.birthtimeMs]) ||
-        stat.size < receipt.size
-      ) {
-        deleteTranscriptReceipt(receipts, key, receipt);
-      }
-    }
-    if (!receipts.size && acceptedPending.get(conversationId) === receipts)
-      acceptedPending.delete(conversationId);
-  }
-}
 async function runTranscriptPass(
   sessionId: string,
   file: string,
@@ -10223,7 +9728,7 @@ async function runTranscriptPass(
     serializeTranscript(file, async () => {
       transcriptRetries.delete(sessionId);
       try {
-        await pruneAcceptedTranscript(file);
+        await transcriptWriter.prune(file);
         await run();
         if (transcriptRetries.has(sessionId))
           throw new TranscriptIngestRetry(
@@ -10252,7 +9757,7 @@ async function refuseTranscript(
     `Not syncing session ${sessionId} here, the server refuses it: ${error.split("\n").find((line) => line.includes("Session ")) ?? error}`,
     "warn",
   );
-  publishPendingTranscript(pending, sessionId, []);
+  transcriptWriter.publishPending(pending, sessionId, []);
   await commitTranscriptIngest(result, sessionId, undefined, cache, commit);
 }
 // Asked inside each pass so the watcher, the watchdog and a retry all agree. A
@@ -10306,385 +9811,6 @@ function geminiWorkspace(
           path.basename(projectDir),
       ) ?? null
   );
-}
-function queueTranscriptConversation(
-  retryQueue: RetryQueue,
-  params: Record<string, unknown>,
-  error: string,
-): string {
-  const existing = retryQueue
-    .getPendingOperations()
-    .find(
-      (op) =>
-        op.type === "createConversation" &&
-        op.params.sessionId === params.sessionId,
-    );
-  return existing?.id ?? retryQueue.add("createConversation", params, error);
-}
-export async function retainPendingTranscript(
-  pending: PendingMessages,
-  sessionId: string,
-  messages: RawMessage[],
-  filePath: string,
-  fileSize: number,
-): Promise<void> {
-  transcriptRetries.add(sessionId);
-  const version = pendingTranscriptVersions.get(pending);
-  const original = pending[sessionId],
-    snapshot = [...(original ?? [])],
-    candidate = [...snapshot];
-  const indexes = new Map<string, number>();
-  for (let i = 0; i < candidate.length; i++) {
-    const key = pendingKey(candidate[i]);
-    if (key) indexes.set(key, i);
-  }
-  for (const msg of messages) {
-    const record = ingestRecord(msg);
-    const weight = record
-      ? record.weight + 2 * (record.key.length + filePath.length) + 1024
-      : (await ingestRetainedWeight(msg, checkTranscriptDeadline)) +
-        2 * filePath.length +
-        1024;
-    if (weight > TRANSCRIPT_PENDING_BYTES) {
-      transcriptCapacityRefused(sessionId, "pending row");
-      return;
-    }
-    const row: PendingMessages[string][number] = {
-      ...msg,
-      role: mapSyncRole(msg.role),
-      filePath,
-      fileSize,
-      ingestKey: record?.key,
-      ingestSignature: record?.signature,
-      ingestIdentity: record?.identity,
-      ingestClient: record?.client,
-    };
-    retainedPendingWeights.set(row, weight);
-    const key = pendingKey(row),
-      index = key ? indexes.get(key) : undefined;
-    if (index === undefined) {
-      if (candidate.length >= TRANSCRIPT_PENDING_ROWS) {
-        transcriptCapacityRefused(sessionId, "pending count");
-        return;
-      }
-      if (key) indexes.set(key, candidate.length);
-      candidate.push(row);
-    } else candidate[index] = row;
-  }
-  let ownerBytes = 0,
-    globalBytes = 0,
-    globalCount = 0,
-    checked = 0;
-  const generations = new Set<string>();
-  for (const row of candidate) {
-    ownerBytes +=
-      retainedPendingWeights.get(row) ??
-      (await ingestRetainedWeight(row, checkTranscriptDeadline));
-    generations.add(JSON.stringify([row.filePath, row.ingestIdentity]));
-  }
-  if (ownerBytes > TRANSCRIPT_PENDING_BYTES || generations.size > 2) {
-    transcriptCapacityRefused(sessionId, "pending owner");
-    return;
-  }
-  for (const key in pending) {
-    if (key === sessionId) continue;
-    for (const row of pending[key]) {
-      globalBytes +=
-        retainedPendingWeights.get(row) ??
-        (await ingestRetainedWeight(row, checkTranscriptDeadline));
-      globalCount++;
-      if (++checked % 128 === 0) {
-        await new Promise<void>((resolve) => setImmediate(resolve));
-        checkTranscriptDeadline();
-      }
-    }
-  }
-  if (
-    globalBytes + ownerBytes > 32 * 1024 * 1024 ||
-    globalCount + candidate.length > 8192
-  ) {
-    transcriptCapacityRefused(sessionId, "pending global");
-    return;
-  }
-  if (pendingTranscriptVersions.get(pending) !== version) {
-    transcriptCapacityRefused(sessionId, "pending publication changed");
-    return;
-  }
-  if (
-    pending[sessionId] !== original ||
-    (original &&
-      (original.length !== snapshot.length ||
-        snapshot.some((row, i) => original[i] !== row)))
-  )
-    return;
-  publishPendingTranscript(pending, sessionId, candidate);
-}
-
-export async function flushPendingMessagesBatch(
-  pendingMsgs: PendingMessages[string],
-  conversationId: string,
-  syncService: SyncService,
-  retryQueue: RetryQueue,
-  onAccepted?: () => void,
-  onBatchAccepted?: (inputIndexes: readonly number[]) => void,
-  beforeBatch?: () => void,
-): Promise<"accepted" | "stale" | "auth" | "unresolved"> {
-  const messages = [];
-  for (let i = 0; i < pendingMsgs.length; i++) {
-    const {
-      filePath,
-      fileSize,
-      ingestKey,
-      ingestSignature,
-      ingestIdentity,
-      ingestClient,
-      uuid,
-      ...msg
-    } = pendingMsgs[i];
-    messages.push({ ...msg, messageUuid: uuid });
-    if (i % 128 === 127)
-      await new Promise<void>((resolve) => setImmediate(resolve));
-  }
-  try {
-    await syncService.addMessages(
-      { conversationId, messages },
-      onBatchAccepted || beforeBatch
-        ? { onBatchAccepted, beforeBatch }
-        : undefined,
-    );
-    onAccepted?.();
-    return "accepted";
-  } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    if (isStaleConversationError(errMsg)) return "stale";
-    if (err instanceof AuthExpiredError) return "auth";
-    log(`Batch pending flush unresolved: ${errMsg}`);
-    return "unresolved";
-  }
-}
-export async function flushPendingTranscript(
-  pending: PendingMessages,
-  sessionId: string,
-  conversationId: string,
-  cache: ConversationCache,
-  syncService: SyncService,
-  retryQueue: RetryQueue,
-): Promise<boolean> {
-  if (cache[sessionId] !== conversationId) {
-    transcriptRetries.add(sessionId);
-    return false;
-  }
-  checkTranscriptDeadline();
-  const snapshot = (pending[sessionId] ?? []).slice(0, TRANSCRIPT_PENDING_ROWS);
-  if (!snapshot.length) return true;
-  const unsent = snapshot.filter(
-    (row) =>
-      !row.ingestKey ||
-      !row.ingestSignature ||
-      !acceptedPending
-        .get(conversationId)
-        ?.has(transcriptReceiptKey(row.ingestKey, row.ingestSignature)),
-  );
-  const entries = [];
-  for (const row of unsent) {
-    if (row.ingestKey && row.ingestSignature && row.ingestIdentity)
-      entries.push({
-        key: row.ingestKey,
-        signature: row.ingestSignature,
-        file: row.filePath,
-        identity: row.ingestIdentity,
-        size: 0,
-      });
-    else if (!row.uuid) {
-      transcriptCapacityRefused(sessionId, "unproven pending receipt");
-      return false;
-    } else entries.push(undefined);
-  }
-  const reservation = reserveTranscriptReceipts(
-    sessionId,
-    conversationId,
-    entries,
-  );
-  if (!reservation) return false;
-  const accept = (inputIndexes?: readonly number[]) => {
-    reservation.accept(inputIndexes);
-    const accepted = new Set(
-      inputIndexes ? inputIndexes.map((index) => unsent[index]) : unsent,
-    );
-    retirePendingTranscript(pending, sessionId, accepted);
-    for (const row of accepted)
-      if (row.ingestClient)
-        transcriptRetryOwners.wake({
-          client: row.ingestClient,
-          file: row.filePath,
-          sessionId,
-        });
-  };
-  try {
-    retirePendingTranscript(
-      pending,
-      sessionId,
-      new Set(snapshot.filter((row) => !unsent.includes(row))),
-    );
-    const outcome = unsent.length
-      ? await flushPendingMessagesBatch(
-          unsent,
-          conversationId,
-          syncService,
-          retryQueue,
-          accept,
-          accept,
-          () => assertTranscriptAuthority(sessionId, conversationId, cache),
-        )
-      : "accepted";
-    if (outcome !== "accepted") {
-      if (outcome !== "auth") transcriptRetries.add(sessionId);
-      else
-        for (const row of unsent)
-          transcriptRetryOwners.defer(row.filePath, sessionId);
-      if (outcome === "stale" && cache[sessionId] === conversationId) {
-        delete cache[sessionId];
-        saveConversationCache(cache);
-      }
-      return false;
-    }
-    for (const row of snapshot)
-      if (row.ingestClient)
-        transcriptRetryOwners.wake({
-          client: row.ingestClient,
-          file: row.filePath,
-          sessionId,
-        });
-    if (cache[sessionId] !== conversationId) {
-      transcriptRetries.add(sessionId);
-      return false;
-    }
-    checkTranscriptDeadline();
-    retirePendingTranscript(pending, sessionId, new Set(snapshot));
-    const remaining = pending[sessionId] ?? [];
-    if (remaining.length) transcriptRetries.add(sessionId);
-    return !remaining.length;
-  } finally {
-    reservation.release();
-  }
-}
-
-async function syncTranscriptMessages(
-  messages: RawMessage[],
-  conversationId: string,
-  syncService: SyncService,
-  retryQueue: RetryQueue,
-  pending: PendingMessages,
-  sessionId: string,
-  cache: ConversationCache,
-  authorityKeys: readonly string[] = [sessionId],
-) {
-  const unresolved = {
-    authExpired: false,
-    conversationNotFound: false,
-    accepted: false,
-  };
-  if (authorityKeys.some((key) => cache[key] !== conversationId)) {
-    transcriptRetries.add(sessionId);
-    return unresolved;
-  }
-  checkTranscriptDeadline();
-  if (
-    !(await flushPendingTranscript(
-      pending,
-      sessionId,
-      conversationId,
-      cache,
-      syncService,
-      retryQueue,
-    ))
-  )
-    return unresolved;
-  const remaining: RawMessage[] = [];
-  for (let i = 0; i < messages.length; i++) {
-    const msg = messages[i],
-      record = ingestRecord(msg);
-    if (
-      !record ||
-      !acceptedPending
-        .get(conversationId)
-        ?.has(transcriptReceiptKey(record.key, record.signature))
-    )
-      remaining.push(msg);
-    if (i % 128 === 127) {
-      await new Promise<void>((resolve) => setImmediate(resolve));
-      checkTranscriptDeadline();
-    }
-  }
-  for (
-    let offset = 0;
-    offset < remaining.length;
-    offset += TRANSCRIPT_PENDING_ROWS
-  ) {
-    assertTranscriptAuthority(sessionId, conversationId, cache, authorityKeys);
-    const batch = remaining.slice(offset, offset + TRANSCRIPT_PENDING_ROWS),
-      entries = [];
-    for (const msg of batch) {
-      if (msg.uuid) {
-        entries.push(undefined);
-        continue;
-      }
-      const record = ingestRecord(msg);
-      if (!record) {
-        transcriptCapacityRefused(sessionId, "unproven direct receipt");
-        return unresolved;
-      }
-      entries.push({
-        key: record.key,
-        signature: record.signature,
-        file: record.file,
-        identity: record.identity,
-        size: record.sourceSize,
-      });
-    }
-    const reservation = reserveTranscriptReceipts(
-      sessionId,
-      conversationId,
-      entries,
-    );
-    if (!reservation) return unresolved;
-    try {
-      const result = await syncMessagesBatch(
-        batch,
-        conversationId,
-        syncService,
-        retryQueue,
-        batch.every((msg) => !!msg.uuid),
-        reservation.accept,
-        reservation.accept,
-        () =>
-          assertTranscriptAuthority(
-            sessionId,
-            conversationId,
-            cache,
-            authorityKeys,
-          ),
-      );
-      if (authorityKeys.some((key) => cache[key] !== conversationId)) {
-        transcriptRetries.add(sessionId);
-        return { ...result, accepted: false, conversationNotFound: false };
-      }
-      checkTranscriptDeadline();
-      if (!result.accepted) {
-        if (!result.authExpired) transcriptRetries.add(sessionId);
-        else
-          for (const msg of batch) {
-            const record = ingestRecord(msg);
-            if (record) transcriptRetryOwners.defer(record.file, sessionId);
-          }
-        return result;
-      }
-    } finally {
-      reservation.release();
-    }
-  }
-  assertTranscriptAuthority(sessionId, conversationId, cache, authorityKeys);
-  return { authExpired: false, conversationNotFound: false, accepted: true };
 }
 
 function captureTranscriptMapping(
@@ -10815,17 +9941,7 @@ async function commitTranscriptIngest(
     if (i % 128 === 127)
       await new Promise<void>((resolve) => setImmediate(resolve));
   }
-  let checked = 0;
-  for (const [destination, receipts] of acceptedPending) {
-    for (const [key, receipt] of receipts) {
-      if (receipt.sessionId === sessionId && consumed.has(receipt.sourceKey))
-        deleteTranscriptReceipt(receipts, key, receipt);
-      if (++checked % 128 === 0)
-        await new Promise<void>((resolve) => setImmediate(resolve));
-    }
-    if (!receipts.size && acceptedPending.get(destination) === receipts)
-      acceptedPending.delete(destination);
-  }
+  await transcriptWriter.retireConsumed(sessionId, consumed);
 }
 
 export type RawMessage = {
@@ -10842,130 +9958,6 @@ export type RawMessage = {
   model?: string;
 };
 
-async function syncMessagesBatch(
-  messages: RawMessage[],
-  conversationId: string,
-  syncService: SyncService,
-  retryQueue: RetryQueue,
-  enqueueOnFailure = true,
-  onAccepted?: () => void,
-  onBatchAccepted?: (inputIndexes: readonly number[]) => void,
-  beforeBatch?: () => void,
-): Promise<{
-  authExpired: boolean;
-  conversationNotFound: boolean;
-  accepted: boolean;
-  retryFromSource: boolean;
-}> {
-  let dispatchRefused = false;
-  const guard = beforeBatch
-    ? () => {
-        try {
-          beforeBatch();
-        } catch (err) {
-          dispatchRefused = true;
-          throw err;
-        }
-      }
-    : undefined;
-  let prepared;
-  try {
-    prepared = await syncService.prepareForSync(
-      conversationId,
-      messages.map((message) => mapMessageForSync(message, false)),
-    );
-  } catch (error) {
-    log(`Batch preparation failed (${messages.length} msgs): ${String(error)}`);
-    return {
-      authExpired: error instanceof AuthExpiredError,
-      conversationNotFound: false,
-      accepted: false,
-      retryFromSource: true,
-    };
-  }
-  guard?.();
-  if (retryQueue.hasPendingConversation(conversationId)) {
-    log(
-      `Conversation ${conversationId.slice(0, 12)} already has retry backlog; buffering ${messages.length} new msgs into retry queue`,
-    );
-    if (enqueueOnFailure)
-      retryQueue.add(
-        "addPreparedMessages",
-        {
-          conversationId,
-          messages: prepared,
-        },
-        "conversation backlog already queued",
-      );
-    return {
-      authExpired: false,
-      conversationNotFound: false,
-      accepted: false,
-      retryFromSource: false,
-    };
-  }
-  try {
-    await syncService.addPreparedMessages(
-      {
-        conversationId,
-        messages: prepared,
-      },
-      onBatchAccepted || guard
-        ? { onBatchAccepted, beforeBatch: guard }
-        : undefined,
-    );
-    onAccepted?.();
-    resetAuthFailureCount();
-    return {
-      authExpired: false,
-      conversationNotFound: false,
-      accepted: true,
-      retryFromSource: false,
-    };
-  } catch (err) {
-    if (dispatchRefused) throw err;
-    if (err instanceof AuthExpiredError) {
-      if (handleAuthFailure()) {
-        return {
-          authExpired: true,
-          conversationNotFound: false,
-          accepted: false,
-          retryFromSource: false,
-        };
-      }
-    }
-
-    const errMsg = err instanceof Error ? err.message : String(err);
-    if (isStaleConversationError(errMsg)) {
-      return {
-        authExpired: false,
-        conversationNotFound: true,
-        accepted: false,
-        retryFromSource: false,
-      };
-    }
-
-    log(
-      `Batch sync failed (${messages.length} msgs), queueing for retry: ${errMsg}`,
-    );
-    if (enqueueOnFailure)
-      retryQueue.add(
-        "addPreparedMessages",
-        {
-          conversationId,
-          messages: prepared,
-        },
-        errMsg,
-      );
-    return {
-      authExpired: false,
-      conversationNotFound: false,
-      accepted: false,
-      retryFromSource: false,
-    };
-  }
-}
-
 const liveTranscriptRetries = new LiveTranscriptRetries(log);
 
 function syncLiveMessages(
@@ -10981,7 +9973,8 @@ function syncLiveMessages(
     turn,
     count: messages.length,
     bytes: Buffer.byteLength(JSON.stringify(messages)),
-    send: () => syncMessagesBatch(messages, conversation, service, retry),
+    send: () =>
+      transcriptWriter.syncBatch(messages, conversation, service, retry),
     onSettled,
   });
 }
@@ -12555,7 +11548,6 @@ async function processSessionFilePass(
             conversationId,
             conversationCache,
             syncService,
-            retryQueue,
           ))
         )
           return;
@@ -12602,7 +11594,7 @@ async function processSessionFilePass(
         if (createParams) {
           // Retry exactly what the direct call attempted — rebuilding a reduced
           // param set here silently dropped parentConversationId/isSubagent.
-          queueTranscriptConversation(
+          transcriptWriter.queueConversation(
             retryQueue,
             createParams as unknown as Record<string, unknown>,
             errMsg,
@@ -12624,7 +11616,7 @@ async function processSessionFilePass(
         });
         const gitInfo = await transcriptGitInfo(retryProjectPath, sessionId);
 
-        queueTranscriptConversation(
+        transcriptWriter.queueConversation(
           retryQueue,
           {
             userId,
@@ -12850,7 +11842,7 @@ async function processSessionFilePass(
       if (turnTs !== null) markTurnStarted(sessionId, turnTs);
     }
 
-    const batchResult = await syncTranscriptMessages(
+    const batchResult = await transcriptWriter.syncMessages(
       messages,
       conversationId,
       syncService,
@@ -12921,7 +11913,7 @@ async function processSessionFilePass(
           `Recreated conversation ${conversationId} for session ${sessionId}`,
         );
 
-        const retryResult = await syncTranscriptMessages(
+        const retryResult = await transcriptWriter.syncMessages(
           messages,
           conversationId,
           syncService,
@@ -13237,7 +12229,6 @@ async function processCursorSessionPass(
           conversationId,
           conversationCache,
           syncService,
-          retryQueue,
         ))
       )
         return;
@@ -13266,7 +12257,7 @@ async function processCursorSessionPass(
 
       const firstMsgTimestamp = messages[0]?.timestamp;
 
-      queueTranscriptConversation(
+      transcriptWriter.queueConversation(
         retryQueue,
         {
           userId,
@@ -13283,7 +12274,7 @@ async function processCursorSessionPass(
     }
   }
 
-  const batchResult = await syncTranscriptMessages(
+  const batchResult = await transcriptWriter.syncMessages(
     messages,
     conversationId,
     syncService,
@@ -13332,7 +12323,7 @@ async function processCursorSessionPass(
         `Recreated conversation ${conversationId} for Cursor session ${sessionId}`,
       );
 
-      const retryResult = await syncTranscriptMessages(
+      const retryResult = await transcriptWriter.syncMessages(
         messages,
         conversationId,
         syncService,
@@ -13525,7 +12516,6 @@ async function processCursorTranscriptFilePass(
             conversationId,
             conversationCache,
             syncService,
-            retryQueue,
           ))
         )
           return;
@@ -13560,7 +12550,7 @@ async function processCursorTranscriptFilePass(
           lastPosition + bytesConsumed,
         );
 
-        queueTranscriptConversation(
+        transcriptWriter.queueConversation(
           retryQueue,
           {
             userId,
@@ -13579,7 +12569,7 @@ async function processCursorTranscriptFilePass(
       }
     }
 
-    const batchResult = await syncTranscriptMessages(
+    const batchResult = await transcriptWriter.syncMessages(
       messages,
       conversationId,
       syncService,
@@ -13635,7 +12625,7 @@ async function processCursorTranscriptFilePass(
           `Recreated conversation ${conversationId} for Cursor transcript ${sessionId}`,
         );
 
-        const retryResult = await syncTranscriptMessages(
+        const retryResult = await transcriptWriter.syncMessages(
           messages,
           conversationId,
           syncService,
@@ -14058,7 +13048,6 @@ async function processCodexSessionPass(
               conversationId,
               conversationCache,
               syncService,
-              retryQueue,
             ))
           )
             return;
@@ -14096,7 +13085,7 @@ async function processCodexSessionPass(
         );
 
         if (createParams) {
-          queueTranscriptConversation(
+          transcriptWriter.queueConversation(
             retryQueue,
             createParams as unknown as Record<string, unknown>,
             errMsg,
@@ -14110,7 +13099,7 @@ async function processCodexSessionPass(
           ? ingestMessageTitle(firstUserMessage)
           : undefined;
 
-        queueTranscriptConversation(
+        transcriptWriter.queueConversation(
           retryQueue,
           {
             userId,
@@ -14127,7 +13116,7 @@ async function processCodexSessionPass(
       }
     }
 
-    const batchResult = await syncTranscriptMessages(
+    const batchResult = await transcriptWriter.syncMessages(
       messages,
       conversationId,
       syncService,
@@ -14175,7 +13164,7 @@ async function processCodexSessionPass(
           `Recreated conversation ${conversationId} for Codex session ${sessionId}`,
         );
 
-        const retryResult = await syncTranscriptMessages(
+        const retryResult = await transcriptWriter.syncMessages(
           messages,
           conversationId,
           syncService,
@@ -14409,7 +13398,6 @@ async function processGeminiSessionPass(
             conversationId,
             conversationCache,
             syncService,
-            retryQueue,
           ))
         )
           return;
@@ -14440,7 +13428,7 @@ async function processGeminiSessionPass(
           ? ingestMessageTitle(firstUserMessage)
           : undefined;
 
-        queueTranscriptConversation(
+        transcriptWriter.queueConversation(
           retryQueue,
           {
             userId,
@@ -14457,7 +13445,7 @@ async function processGeminiSessionPass(
       }
     }
 
-    const batchResult = await syncTranscriptMessages(
+    const batchResult = await transcriptWriter.syncMessages(
       newMessages,
       conversationId,
       syncService,
@@ -14504,7 +13492,7 @@ async function processGeminiSessionPass(
           `Recreated conversation ${conversationId} for Gemini session ${sessionId}`,
         );
 
-        const retryResult = await syncTranscriptMessages(
+        const retryResult = await transcriptWriter.syncMessages(
           newMessages,
           conversationId,
           syncService,
@@ -14704,7 +13692,7 @@ async function processOpencodeSessionPass(
     });
     if (ingest.metadata.sessionExists === false) {
       opencodeSyncedCounts.delete(sessionId);
-      await pruneAcceptedTranscript(opencodeDbPath(), sessionId);
+      await transcriptWriter.prune(opencodeDbPath(), sessionId);
       return;
     }
     if (
@@ -14830,7 +13818,6 @@ async function processOpencodeSessionPass(
             conversationId,
             conversationCache,
             syncService,
-            retryQueue,
           ))
         )
           return;
@@ -14849,7 +13836,7 @@ async function processOpencodeSessionPass(
       committedCount,
     );
     if (toSync.length > 0) {
-      const batchResult = await syncTranscriptMessages(
+      const batchResult = await transcriptWriter.syncMessages(
         toSync,
         conversationId,
         syncService,
@@ -15456,7 +14443,6 @@ async function processTranscriptDeltaSessionPass(
               conversationId,
               conversationCache,
               syncService,
-              retryQueue,
             ))
           )
             return;
@@ -15481,7 +14467,7 @@ async function processTranscriptDeltaSessionPass(
           filePath,
           ingest.fileSize,
         );
-        queueTranscriptConversation(
+        transcriptWriter.queueConversation(
           retryQueue,
           {
             userId,
@@ -15501,7 +14487,7 @@ async function processTranscriptDeltaSessionPass(
     // orphans — skip the empty batch and go straight to cleanup.
     let conversationRecreated = false;
     if (newMessages.length > 0) {
-      const batchResult = await syncTranscriptMessages(
+      const batchResult = await transcriptWriter.syncMessages(
         newMessages,
         conversationId,
         syncService,
@@ -15545,7 +14531,7 @@ async function processTranscriptDeltaSessionPass(
           );
           // Fresh conversation: rebuild it from the FULL active branch, not just the
           // delta (the shared prefix isn't there anymore). No orphans to clean.
-          const retryResult = await syncTranscriptMessages(
+          const retryResult = await transcriptWriter.syncMessages(
             allMessages,
             conversationId,
             syncService,
@@ -20638,8 +19624,7 @@ const conversationResumeFailures = new Map<
   string,
   { count: number; lastFailure: number }
 >();
-const CONVERSATION_RESUME_MAX_FAILURES = 3;
-const CONVERSATION_RESUME_COOLDOWN_MS = 5 * 60 * 1000; // 5 min cooldown after max failures
+// 5 min cooldown after max failures
 
 const UUID_JSONL_RE =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/;
@@ -27777,28 +26762,6 @@ async function tmuxSessionCreatedAtMs(tmuxSession: string): Promise<number> {
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : Date.now();
 }
 
-/** The account a conversation's process launches on when it is started BLANK
- *  (no transcript to resume: a reconstitution, a delivery with no live pane).
- *  One rule with the fresh launch and the resume: the row's pin (the server's
- *  answer for a parked row, else the raw row), else the launch profile after
- *  a token switch, else the keychain. Without this a token switched fleet
- *  quietly regrew sessions on the keychain login every time one lost its pane. */
-async function blankLaunchAccount(
-  conversationId: string | undefined,
-): Promise<{ prefix: string; account?: string }> {
-  let pin: string | undefined;
-  if (conversationId && syncServiceRef) {
-    const resumePin = await syncServiceRef
-      .pinForResume(conversationId)
-      .catch(() => null);
-    pin = resumePin
-      ? (resumePin.cc_account ?? undefined)
-      : ((await syncServiceRef.getProjectInfo(conversationId).catch(() => null))
-          ?.cc_account ?? undefined);
-  }
-  return launchAccountPrefix(pin, log);
-}
-
 // Map a storage object's Content-Type to a file extension. The extension must
 // match the actual bytes: clients now upload WebP (compressed) as well as the
 // PNG/JPEG they always have, and the agent that reads this file should see a
@@ -31779,7 +30742,7 @@ async function main(): Promise<void> {
     observePaneInput,
   );
   syncService.setDeliveryEchoes(deliveryEchoLedger());
-  const transcriptUplink = startDaemonTranscriptUplink(syncService, {
+  const transcriptUplink = startTranscriptUplink(syncService, {
     convexUrl,
     account: config.user_id,
     readConfig,
@@ -31787,6 +30750,11 @@ async function main(): Promise<void> {
     openUplink: (syncTarget, opts) =>
       import("./daemon-transcript-uplink.js").then(({ openTranscriptUplink }) =>
         openTranscriptUplink(syncTarget, opts),
+      ),
+    openRoute: (opening) =>
+      import("@codecast/transcript-ingest").then(
+        async ({ openTranscriptUplinkRoute }) =>
+          openTranscriptUplinkRoute(await sharedSupervisorBus(), opening),
       ),
   });
   const boot: DaemonBootParts = {};
@@ -31835,7 +30803,7 @@ async function main(): Promise<void> {
     saveDaemonState({ connected: false });
 
     await boot.fencedRuntime?.stop();
-    await (await transcriptUplink?.catch(() => undefined))?.close();
+    await transcriptUplink?.close();
 
     if (commandUnsubscribe) {
       commandUnsubscribe();
@@ -31868,12 +30836,15 @@ async function main(): Promise<void> {
     // Guarded on its own. A throw from the queue here would reach the signal
     // handler's catch, which exits(1) before the pid file release, the stamp
     // cleanup, the remote log flush and the stop lifecycle line.
-    const queue = boot.retryQueue;
+    const queue = boot.transcriptRetry?.queue;
     try {
       const pendingOps = queue?.getQueueSize() ?? 0;
       if (queue && pendingOps > 0) {
         log(`Flushing ${pendingOps} pending retry operation(s) before exit`);
-        const remaining = await flushRetryQueueForShutdown(queue);
+        const remaining = await flushRetryQueueForShutdown(
+          queue,
+          SHUTDOWN_FLUSH_MS,
+        );
         log(
           remaining > 0
             ? `Retry flush left ${remaining} operation(s) queued for the next boot`
@@ -31885,7 +30856,7 @@ async function main(): Promise<void> {
         `Retry flush failed: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
-    queue?.stop();
+    await boot.transcriptRetry?.dispose().catch(() => {});
 
     // Give back any command lease still held, so the next daemon on this device
     // is offered the command now rather than after the grace window.
@@ -31903,6 +30874,7 @@ async function main(): Promise<void> {
 
     await sessionProcessLifecycle.stop();
     await boot.ingestLifecycle?.stop();
+    await closeSharedSupervisorBus();
     transcriptRetryOwners.stop();
     subagentFinish.stop();
     await bootStop.settled();
@@ -31979,8 +30951,9 @@ async function main(): Promise<void> {
   // depends on later (potentially slow) init steps.
   void heartbeatSupervisor.start(
     (exit) =>
-      import("@codecast/edge-supervisor").then((m) =>
-        m.startMachine({
+      loadSupervisor().then(({ edge, bus }) =>
+        edge.startMachine({
+          bus,
           log,
           exit,
           heartbeatFlush: createHeartbeatFlushHost(),
@@ -31993,7 +30966,9 @@ async function main(): Promise<void> {
     load: (host) =>
       import("@codecast/transcript-ingest").then(
         ({ createTranscriptIngestService }) =>
-          createTranscriptIngestService({ host }),
+          sharedSupervisorBus().then((bus) =>
+            createTranscriptIngestService({ bus, host }),
+          ),
       ),
     drainLegacy: () => transcriptRetryOwners.drain(),
     heartbeat: () => sendHeartbeat(),
@@ -32763,22 +31738,26 @@ async function main(): Promise<void> {
     });
   });
 
-  const retryQueue = new RetryQueue({
-    initialDelayMs: 3000,
-    maxDelayMs: 60000,
-    maxAttempts: 15,
-    concurrency: 12,
-    persistPath: `${CONFIG_DIR}/retry-queue.json`,
-    droppedPath: `${CONFIG_DIR}/dropped-operations.json`,
-    onLog: (message, level) => log(message, level || "info"),
-    // Refresh the persisted health snapshot as the queue accumulates, so `cast
-    // status` reflects backlog while it piles up — not only after the first
-    // drain. updateState is declared just below; onEnqueue only fires from
-    // add(), which runs well after setup, so the forward reference is safe.
-    onEnqueue: () => updateState(),
-  });
-  boot.retryQueue = retryQueue;
-
+  const transcriptRetry = await import("@codecast/transcript-ingest").then(
+    ({ startTranscriptRetry }) =>
+      startTranscriptRetry({
+        queue: {
+          initialDelayMs: 3000,
+          maxDelayMs: 60000,
+          maxAttempts: 15,
+          concurrency: 12,
+          persistPath: `${CONFIG_DIR}/retry-queue.json`,
+          droppedPath: `${CONFIG_DIR}/dropped-operations.json`,
+          onLog: (message, level) => log(message, level || "info"),
+          onEnqueue: () => updateState(),
+          refusesSession: isSessionRefusal,
+        },
+        execute: (op) => executeRetryOperation(op, transcriptDeps),
+      }),
+  );
+  if (bootStop.stopped(() => transcriptRetry.dispose())) return;
+  boot.transcriptRetry = transcriptRetry;
+  const retryQueue = transcriptRetry.queue;
   retryQueueRef = retryQueue;
 
   const updateState = () => {
@@ -32803,8 +31782,6 @@ async function main(): Promise<void> {
     titleCache,
     updateState,
   };
-
-  retryQueue.setExecutor((op) => executeRetryOperation(op, transcriptDeps));
 
   retryQueue.start();
 
@@ -35493,10 +34470,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   },
   applyServerSyncSettings,
   appServerConversations,
-  autoResumeSession,
-  bindSdkSession,
-  blankLaunchAccount,
-  buildBlankLaunchArgs,
   buildCodexStableContext,
   buildReverseConversationCache,
   captureTmuxLiveState,
@@ -35513,12 +34486,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   collectGitSweepTargets,
   computeLocalProjectRoots,
   CONFIG_DIR,
-  CONVERSATION_RESUME_COOLDOWN_MS,
-  CONVERSATION_RESUME_MAX_FAILURES,
-  get conversationCacheRef() {
-    return conversationCacheRef;
-  },
-  conversationResumeFailures,
   createWorktree,
   currentAgentStatus,
   get daemonVersion() {
@@ -35531,18 +34498,13 @@ const daemonCommandDeps: DaemonCommandDeps = {
   dropClaim,
   EDITED_IN_CODECAST,
   ensureManagedSessionHeartbeat,
-  ensureOpencodeServer,
-  ensureReparentedCheckout,
   fencedTarget,
   fetchFolderFromPeers,
   findActiveTurnForThread,
-  findSessionFile,
   findSessionProcess,
   FLEET_REREAD_WAIT_MS,
   flushRemoteLogs,
-  folderFetchFailures,
   forgetProcessedCommand,
-  getGitInfo,
   getInitialManagedSessionId,
   hibernateSessionNow,
   holdClaim,
@@ -35562,12 +34524,10 @@ const daemonCommandDeps: DaemonCommandDeps = {
   liveSyncJobs,
   log,
   logConvexFailure,
-  logError,
   logLifecycle,
   logWarn,
   maintainCcUsageSnapshots,
   maintainCodexUsageSnapshot,
-  mayReconstituteResumeTranscript,
   MINT_FLOW_TMUX,
   mintFlow,
   mintUrlPath,
@@ -35580,51 +34540,32 @@ const daemonCommandDeps: DaemonCommandDeps = {
   parsePermissionModeFooter,
   patchConfig,
   pendingAgentSwitches,
-  pendingAppServerForkParents,
   PERMISSION_MODES,
   persistAppServerThreadRegistrations,
   persistedAppServerThreads,
-  placeArrivedSession,
   platform,
   pushCredentialToRemoteHosts,
   pushProviderKeysToRemoteHosts,
-  pushSessionIdBinding,
-  readBranch,
   readConfig,
   readConversationCache,
   readDaemonState,
   readyCodexAppServer,
-  rebindConversationSession,
-  rebuildOpencodeSession,
   recordObservedPermissionMode,
   recordProjectMapping,
   refreshLocalProjectRoots,
-  refuseResumeNoLocalCheckout,
   registerAppServerConversation,
   registerManagedStartedSession,
-  remapConversationSession,
-  repairAndResumeSession,
   republishLineProfileSoon,
-  resolveCodexPermissionDefaults,
   resolveCommandSessionId,
   resolveLocalRepo,
-  resolveResumeCwdOrRefuse,
   resolveSessionCommandPane,
   restartDaemonProcess,
-  restartingSessionIds,
-  resumeFatalReasons,
-  resumeInFlight,
-  resumeInFlightStarted,
-  resumeOrRepair,
   resumeSessionCache,
   runApprovedCast,
   runCastCommand,
   runSelfUpdate,
   sanitizeBinaryArgs,
-  saveConversationCache,
-  seedOpencodeForkSyncBaseline,
   sendHeartbeat,
-  sendReparentNotice,
   sessionProcessesOutsideTree,
   setTmuxSessionOption,
   stableLaunchOptions,
@@ -35632,7 +34573,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   startClaudeSdkSession,
   startGrokDirectSession,
   startCodexThreadThenRecordStableContext,
-  startedSessionGuard,
   startedSessionTmux,
   startLoginFlow,
   startMigrateChild,
@@ -35640,7 +34580,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   startMintFlow,
   stepPermissionMode,
   stopLocalSessionBackends,
-  stopManagedSessionHeartbeat,
   stopSessionProcessesOutsideTree,
   submitLoginCode,
   SWITCH_CONTINUE_SPACING_MS,
@@ -35660,12 +34599,10 @@ const daemonCommandDeps: DaemonCommandDeps = {
   turnCompletedAtFor,
   turnStartedAtFor,
   typeIntoPane,
-  USER_RESUME,
   validatePath,
   verifyProviderKey,
   withPanePermissionModeLock,
   writeGrokStableRulesFile,
-  writeRebuiltDeltaTranscript,
   set pacedAccountRevive(value) {
     pacedAccountRevive = value;
   },

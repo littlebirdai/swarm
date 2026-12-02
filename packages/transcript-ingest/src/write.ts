@@ -8,6 +8,8 @@ import type {
   SyncTranscriptUplink,
   TranscriptDeadlineHooks,
   TranscriptUplinkClientLike,
+  TranscriptUplinkHandle,
+  TranscriptUplinkRoute,
   TranscriptUplinkStartOptions,
   TranscriptUplinkSyncTarget,
 } from "./types";
@@ -17,7 +19,9 @@ export type {
   TranscriptDeadlineHooks,
   TranscriptSubmission,
   TranscriptUplinkClientLike,
+  TranscriptUplinkHandle,
   TranscriptUplinkOpener,
+  TranscriptUplinkRoute,
   TranscriptUplinkStartOptions,
   TranscriptUplinkSyncTarget,
 } from "./types";
@@ -39,7 +43,8 @@ export function attachTranscriptUplink(
   sync: Pick<TranscriptUplinkSyncTarget, "setTranscriptUplink">,
   opening: Promise<TranscriptUplinkClientLike>,
   report: (error: Error) => void,
-): void {
+  route: Promise<TranscriptUplinkRoute>,
+): TranscriptUplinkHandle {
   let detached = false;
   const started = opening
     .then(async (uplink) => {
@@ -61,14 +66,18 @@ export function attachTranscriptUplink(
         ),
       );
       void opening.then((uplink) => uplink.close()).catch(() => {});
+      void route.then((open) => open.close()).catch(() => {});
       return false;
     });
+  route.catch((error: unknown) =>
+    report(error instanceof Error ? error : new Error(String(error))),
+  );
   const run = async <T>(
-    call: (uplink: TranscriptUplinkClientLike) => Promise<T>,
+    call: (uplink: SyncTranscriptUplink) => Promise<T>,
     legacy: T,
   ) => {
     try {
-      return await call(await opening);
+      return await call(await route);
     } catch (error) {
       if (
         detached ||
@@ -84,13 +93,23 @@ export function attachTranscriptUplink(
     waitForReplay: (id) => run((uplink) => uplink.waitForReplay(id), undefined),
   };
   sync.setTranscriptUplink(binding);
+  let closing: Promise<void> | undefined;
+  return {
+    opening,
+    close: () =>
+      (closing ??= (async () => {
+        await opening.then((uplink) => uplink.close()).catch(() => {});
+        await route.then((open) => open.close()).catch(() => {});
+      })()),
+  };
 }
 
-export function startDaemonTranscriptUplink(
+export function startTranscriptUplink(
   sync: TranscriptUplinkSyncTarget,
   options: TranscriptUplinkStartOptions,
-): Promise<TranscriptUplinkClientLike> | undefined {
-  const { convexUrl, account, readConfig, logError, openUplink } = options;
+): TranscriptUplinkHandle | undefined {
+  const { convexUrl, account, readConfig, logError, openUplink, openRoute } =
+    options;
   if (!account) return undefined;
   const opening = Promise.resolve().then(() =>
     openUplink(sync, {
@@ -108,10 +127,12 @@ export function startDaemonTranscriptUplink(
       },
     }),
   );
-  attachTranscriptUplink(sync, opening, (error) =>
-    logError("Transcript uplink startup failed", error),
+  return attachTranscriptUplink(
+    sync,
+    opening,
+    (error) => logError("Transcript uplink startup failed", error),
+    openRoute(opening),
   );
-  return opening;
 }
 
 export function withoutDeliveryIds<T extends { delivery_ids?: unknown }>(

@@ -135,6 +135,29 @@ const ingestTranscriptSourceSchema = Schema.Literals([
   "hook",
 ]);
 
+const uplinkFailureFields = {
+  ok: Schema.Literal(false),
+  message: Schema.String,
+  startup_read_failure: Schema.optionalKey(Schema.Boolean),
+  spool_path: Schema.optionalKey(Schema.String),
+};
+
+const transcriptWriteSchema = Schema.Struct({
+  conversation_id: nonEmpty,
+  messages: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
+  echo_ids: Schema.optionalKey(Schema.Boolean),
+});
+
+const uplinkSubmissionSchema = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("applied"),
+    inserted: nonNegativeInt,
+    ids: Schema.Array(nonEmpty),
+  }),
+  Schema.Struct({ status: Schema.Literal("refused") }),
+  Schema.Struct({ status: Schema.Literal("legacy") }),
+]);
+
 export const BusMessageSchemas = {
   "delivery.wake": Schema.Struct({
     kind: Schema.Literal("delivery.wake"),
@@ -289,6 +312,41 @@ export const BusMessageSchemas = {
     kind: Schema.Literal("ingest.transcript.stop"),
     key: Schema.optionalKey(nonEmpty),
   }),
+  "ingest.uplink.submit": Schema.Struct({
+    kind: Schema.Literal("ingest.uplink.submit"),
+    request_id: nonEmpty,
+    write: transcriptWriteSchema,
+  }),
+  "ingest.uplink.submit.result": Schema.Union([
+    Schema.Struct({
+      kind: Schema.Literal("ingest.uplink.submit.result"),
+      request_id: nonEmpty,
+      ok: Schema.Literal(true),
+      submission: uplinkSubmissionSchema,
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("ingest.uplink.submit.result"),
+      request_id: nonEmpty,
+      ...uplinkFailureFields,
+    }),
+  ]),
+  "ingest.uplink.replay": Schema.Struct({
+    kind: Schema.Literal("ingest.uplink.replay"),
+    request_id: nonEmpty,
+    conversation_id: nonEmpty,
+  }),
+  "ingest.uplink.replay.result": Schema.Union([
+    Schema.Struct({
+      kind: Schema.Literal("ingest.uplink.replay.result"),
+      request_id: nonEmpty,
+      ok: Schema.Literal(true),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("ingest.uplink.replay.result"),
+      request_id: nonEmpty,
+      ...uplinkFailureFields,
+    }),
+  ]),
   "session.process.register": Schema.Struct({
     kind: Schema.Literal("session.process.register"),
     session_id: nonEmpty,

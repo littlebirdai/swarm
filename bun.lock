@@ -1335,6 +1335,7 @@
         "@codecast/edge-contract": "workspace:*",
         "@codecast/edge-supervisor": "workspace:*",
         "@codecast/effect-kit": "workspace:*",
+        "@platform/cli-kit": "file:../../platform/packages/cli-kit",
         "effect": "catalog:",
       },
     },
@@ -5802,6 +5803,8 @@
     "@codecast/line/@platform/evals": ["@platform/evals@file:platform/packages/evals", { "dependencies": { "@platform/cli-kit": "file:../cli-kit", "commander": "^12.1.0" }, "devDependencies": { "@types/bun": "latest", "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "~19.2.0", "happy-dom": "20.11.1", "lucide-react": "^0.556.0", "react": "19.1.0", "react-dom": "19.1.0", "typescript": "^5.7.2" }, "peerDependencies": { "lucide-react": ">=0.500.0", "react": ">=18.0.0", "react-dom": ">=18.0.0" }, "optionalPeers": ["lucide-react", "react", "react-dom"] }],
 
     "@codecast/playground/@platform/agent": ["@platform/agent@file:platform/packages/agent", { "dependencies": { "@mariozechner/pi-agent-core": "0.73.1", "@mariozechner/pi-ai": "0.73.1", "@opentelemetry/api": "^1.9.0", "@platform/fence": "file:../fence" }, "devDependencies": { "esbuild": "^0.25.0", "typescript": "^5.7.2" } }],
+
+    "@codecast/transcript-ingest/@platform/cli-kit": ["@platform/cli-kit@file:platform/packages/cli-kit", { "devDependencies": { "@types/bun": "latest", "@types/node": "^22.0.0", "typescript": "^5.7.2" } }],
 
     "@codecast/web/@platform/agent": ["@platform/agent@file:platform/packages/agent", { "dependencies": { "@mariozechner/pi-agent-core": "0.73.1", "@mariozechner/pi-ai": "0.73.1", "@opentelemetry/api": "^1.9.0", "@platform/fence": "file:../fence" }, "devDependencies": { "esbuild": "^0.25.0", "typescript": "^5.7.2" } }],
 

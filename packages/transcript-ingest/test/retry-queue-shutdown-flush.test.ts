@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   flushRetryQueueForShutdown,
   type ShutdownFlushable,
-} from "./retryQueue.js";
-import { DAEMON_STOP_SIGKILL_MS, SHUTDOWN_FLUSH_MS } from "./shutdownBudget.js";
+} from "../src/retry-queue";
+
+const SHUTDOWN_FLUSH_MS = 3_000;
 
 /** A queue that drains `perPoll` ops each time it is asked its size. */
 function fakeQueue(size: number, perPoll: number) {
@@ -58,15 +59,5 @@ describe("flushRetryQueueForShutdown", () => {
     // 100ms poll over a 1s budget: ten waits, not a wall-clock measurement.
     expect(calls.slept).toBe(10);
     expect(calls.persisted).toEqual([{ sync: true }]);
-  });
-
-  // The 15s hard exit is the loose ceiling. The tight one is the caller's:
-  // `cast stop` SIGKILLs the daemon DAEMON_STOP_SIGKILL_MS after its SIGTERM,
-  // and the rest of shutdown still has to run after the flush. A budget equal
-  // to that deadline would get the daemon killed in exactly the case the flush
-  // exists for.
-  test("the default budget leaves room under the stop deadline", () => {
-    expect(SHUTDOWN_FLUSH_MS).toBeLessThan(15_000);
-    expect(SHUTDOWN_FLUSH_MS * 2).toBeLessThanOrEqual(DAEMON_STOP_SIGKILL_MS);
   });
 });

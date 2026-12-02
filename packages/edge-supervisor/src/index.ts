@@ -8,6 +8,7 @@ import type {
   StartRequest,
 } from "@codecast/machines/memory-brake";
 import { Machine, MachineLive, type MachineOptions } from "./machine";
+import { sharedBusLayer, type SupervisorBusHandle } from "./shared-bus";
 
 export type {
   BusMessage,
@@ -20,6 +21,8 @@ export type {
   ProviderDeliverInput,
   ProviderDeliverOutcome,
   ProviderRecoverOutcome,
+  TranscriptUplinkFailure,
+  TranscriptUplinkSubmission,
 } from "./bus-types";
 export type { EdgeBlobFetcher } from "./edge-link-bus";
 export type { HandlerLimits } from "./handler-pool";
@@ -31,6 +34,7 @@ export type {
 } from "./heartbeat-flush";
 export type { MachineOptions, SupervisionLimits } from "./machine";
 export type { RestartLimit } from "./service-supervision";
+export { openSupervisorBus, type SupervisorBusHandle } from "./shared-bus";
 export type {
   MemoryBrakeSample,
   StartDecision,
@@ -81,10 +85,13 @@ export interface MachineSupervisor {
 }
 
 export async function startMachine(
-  options: MachineOptions,
+  options: MachineOptions & { readonly bus: SupervisorBusHandle },
   signal?: AbortSignal,
 ): Promise<MachineSupervisor> {
-  const facade = makeFacade(MachineLive(options));
+  const { bus, ...machineOptions } = options;
+  const facade = makeFacade(
+    MachineLive(machineOptions, { bus: sharedBusLayer(bus) }),
+  );
   try {
     await facade.run(Effect.asVoid(Machine), signal);
   } catch (error) {

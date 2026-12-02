@@ -60,6 +60,8 @@ const SUPERVISOR_FLUSH =
   "../../../packages/edge-supervisor/src/heartbeat-flush.ts";
 const TRANSCRIPT_INGEST_HANDOFF =
   "../../../packages/transcript-ingest/src/handoff.ts";
+const TRANSCRIPT_INGEST_BATCH_WRITER =
+  "../../../packages/transcript-ingest/src/batch-writer.ts";
 const SESSION_PROCESS_LIVENESS =
   "../../../packages/session-process/src/liveness.ts";
 const SESSION_PROCESS_OWNERSHIP =
@@ -264,7 +266,7 @@ const ROWS: Row[] = [
     mustContain: "retryOwners.drain",
   },
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_BATCH_WRITER,
     name: "executeRetryOperation",
     kind: "function",
     minLines: 40,

@@ -14,6 +14,7 @@ import * as Effect from "effect/Effect";
 import { adjust, setTime } from "effect/testing/TestClock";
 import { SessionProcess, SupervisorBus } from "../src/effect";
 import { sessionProcessServiceLayer } from "../src/service-layer";
+import { withSharedBus } from "./with-shared-bus";
 import {
   createSessionProcessService,
   describeProcessIdentity,
@@ -187,7 +188,10 @@ describe("session-process", () => {
               return { stdout: "" };
             },
           });
-          const layer = sessionProcessServiceLayer({ host });
+          const layer = sessionProcessServiceLayer(
+            { host },
+            SupervisorBus.layer,
+          );
           yield* Effect.gen(function* () {
             const service = yield* SessionProcess;
             const bus = yield* SupervisorBus;
@@ -247,7 +251,10 @@ describe("session-process", () => {
               return { stdout: "" };
             },
           });
-          const layer = sessionProcessServiceLayer({ host });
+          const layer = sessionProcessServiceLayer(
+            { host },
+            SupervisorBus.layer,
+          );
           yield* Effect.gen(function* () {
             const service = yield* SessionProcess;
             service.cacheSessionProcess("sess-ttl", {
@@ -335,7 +342,7 @@ describe("session-process", () => {
           });
 
           const service = yield* Effect.promise(() =>
-            createSessionProcessService({ host }),
+            withSharedBus((bus) => createSessionProcessService({ bus, host })),
           );
           try {
             expect(
@@ -437,7 +444,7 @@ describe("session-process", () => {
           });
 
           const service = yield* Effect.promise(() =>
-            createSessionProcessService({ host }),
+            withSharedBus((bus) => createSessionProcessService({ bus, host })),
           );
           try {
             const cursorResult = yield* Effect.promise(() =>
@@ -537,7 +544,7 @@ describe("session-process", () => {
         });
 
         const service = yield* Effect.promise(() =>
-          createSessionProcessService({ host }),
+          withSharedBus((bus) => createSessionProcessService({ bus, host })),
         );
         try {
           const missing = yield* Effect.promise(() =>

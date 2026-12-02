@@ -2072,13 +2072,13 @@
     "swarm/no-comments": 59
   },
   "apps/cli/src/daemon-commands/cloud.ts": {
-    "swarm/no-comments": 65
+    "swarm/no-comments": 49
   },
   "apps/cli/src/daemon-commands/config-files.ts": {
     "swarm/no-comments": 14
   },
   "apps/cli/src/daemon-commands/dependencies.ts": {
-    "swarm/no-comments": 23
+    "swarm/no-comments": 14
   },
   "apps/cli/src/daemon-commands/dispatch.ts": {
     "swarm/no-comments": 53
@@ -2093,20 +2093,11 @@
     "swarm/no-blocking-child-process-call": 1,
     "swarm/no-comments": 10
   },
-  "apps/cli/src/daemon-commands/resume-fallback.ts": {
-    "swarm/no-comments": 61
-  },
-  "apps/cli/src/daemon-commands/resume-forks.ts": {
-    "swarm/no-comments": 12
-  },
-  "apps/cli/src/daemon-commands/resume-session.ts": {
-    "swarm/no-comments": 83
-  },
   "apps/cli/src/daemon-commands/session-input.ts": {
     "swarm/no-comments": 32
   },
   "apps/cli/src/daemon-commands/session-lifecycle.ts": {
-    "swarm/no-comments": 32
+    "swarm/no-comments": 24
   },
   "apps/cli/src/daemon-commands/start-session.ts": {
     "swarm/no-blocking-child-process-call": 1,
@@ -2152,7 +2143,7 @@
     "swarm/no-comments": 5
   },
   "apps/cli/src/daemon.codex-account-registry.test.ts": {
-    "swarm/no-comments": 17
+    "swarm/no-comments": 14
   },
   "apps/cli/src/daemon.codex-lazy-recovery.test.ts": {
     "swarm/no-comments": 2
@@ -2332,7 +2323,7 @@
     "swarm/no-comments": 21
   },
   "apps/cli/src/daemon.session-reuse.test.ts": {
-    "swarm/no-comments": 20
+    "swarm/no-comments": 18
   },
   "apps/cli/src/daemon.session-teardown.test.ts": {
     "swarm/no-comments": 139
@@ -2411,7 +2402,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 4845
+    "swarm/no-comments": 4795
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -3997,21 +3988,6 @@
   "apps/cli/src/resumePlacement.ts": {
     "swarm/no-comments": 28
   },
-  "apps/cli/src/retryQueue.dropped-ops.test.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/cli/src/retryQueue.recovery.test.ts": {
-    "swarm/no-comments": 55
-  },
-  "apps/cli/src/retryQueue.shutdown-flush.test.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/cli/src/retryQueue.test.ts": {
-    "swarm/no-comments": 88
-  },
-  "apps/cli/src/retryQueue.ts": {
-    "swarm/no-comments": 106
-  },
   "apps/cli/src/reviewCommand.test.ts": {
     "swarm/no-comments": 12
   },
@@ -4166,10 +4142,10 @@
     "swarm/no-comments": 7
   },
   "apps/cli/src/sessionMoveNotice.test.ts": {
-    "swarm/no-comments": 19
+    "swarm/no-comments": 11
   },
   "apps/cli/src/sessionMoveNotice.ts": {
-    "swarm/no-comments": 25
+    "swarm/no-comments": 17
   },
   "apps/cli/src/sessionProcessMatcher.test.ts": {
     "swarm/no-comments": 85
@@ -29997,6 +29973,18 @@
   },
   "packages/time/test/time.test.ts": {
     "swarm/no-comments": 5
+  },
+  "packages/transcript-ingest/test/retry-queue-dropped-ops.test.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/transcript-ingest/test/retry-queue-recovery.test.ts": {
+    "swarm/no-comments": 55
+  },
+  "packages/transcript-ingest/test/retry-queue-shutdown-flush.test.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/transcript-ingest/test/retry-queue.test.ts": {
+    "swarm/no-comments": 88
   },
   "packages/triggers/src/triggerEvents.ts": {
     "swarm/no-comments": 72

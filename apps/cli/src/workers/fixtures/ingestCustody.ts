@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { InvalidateSync } from "../../invalidateSync.js";
-import { RetryQueue } from "../../retryQueue.js";
+import { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { readTranscriptIngest } from "../ingest-client.js";
 const deferred = () => {
   let resolve!: () => void;
@@ -122,7 +122,6 @@ export async function custody(f: any) {
       cache,
       pending,
       sync,
-      queue,
       () => {},
     ),
     false,
@@ -137,7 +136,6 @@ export async function custody(f: any) {
       cache,
       pending,
       sync,
-      queue,
       () => {},
     ),
     true,
@@ -183,7 +181,6 @@ export async function custody(f: any) {
     cache["custody-snapshot"],
     cache,
     sync,
-    queue,
   );
   await entered.promise;
   fs.writeFileSync(
@@ -222,7 +219,6 @@ export async function custody(f: any) {
     "snapshot-conversation",
     cache,
     sync,
-    queue,
   );
   await newerEntered.promise;
   cache["custody-snapshot"] = "newer-conversation";
@@ -251,7 +247,6 @@ export async function custody(f: any) {
     cache,
     pending,
     sync,
-    queue,
     () => {},
   );
   await createEntered.promise;
@@ -372,7 +367,6 @@ export async function custody(f: any) {
       cache,
       pending,
       sync,
-      queue,
       () => {},
     ),
     true,
@@ -405,7 +399,6 @@ export async function custody(f: any) {
     cache,
     pending,
     sync,
-    queue,
     () => {},
   );
   fs.writeFileSync(
@@ -432,7 +425,6 @@ export async function custody(f: any) {
       cache,
       pending,
       sync,
-      queue,
       () => {},
     );
     const receiptMap = d.fixtureReceipts.acceptedPending.get(cache[id]);

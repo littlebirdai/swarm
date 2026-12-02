@@ -13,15 +13,11 @@ import { handleConfigCommand } from "./config-files.js";
 import { handleLineCommand } from "./line.js";
 import { handleCloudCommand } from "./cloud.js";
 import { handleStartSessionCommand } from "./start-session.js";
-import { handleResumeSessionCommand } from "./resume-session.js";
 
 const OUTCOME_LOGGED_COMMANDS = new Set([
   "kill_session",
   "start_session",
-  "resume_session",
-  "fork_session",
   "hibernate_session",
-  "move_to_device",
   "move_files",
   "switch_account",
   "escape",
@@ -107,8 +103,6 @@ async function runRemoteCommand(
   // (split-brain). A person reclaims a session from a dead owner with the
   // header chip, which restamps the owner before any command reaches this daemon.
   const SESSION_COMMANDS = new Set([
-    "resume_session",
-    "fork_session",
     "kill_session",
     "send_keys",
     "set_permission_mode",
@@ -291,7 +285,6 @@ async function runRemoteCommand(
       case "kill_session":
       case "hibernate_session":
       case "switch_claude_backend":
-      case "quiesce_session":
       case "rewind_files":
       case "release_session":
         await handleSessionLifecycleCommand(
@@ -335,7 +328,6 @@ async function runRemoteCommand(
           siteUrl,
         );
         break;
-      case "move_to_device":
       case "move_files":
       case "cloud_spawn":
       case "cloud_live_sync":
@@ -358,17 +350,6 @@ async function runRemoteCommand(
           command,
           config,
           commandArgs,
-        );
-        break;
-      case "fork_session":
-      case "resume_session":
-        await handleResumeSessionCommand(
-          daemon,
-          commandOutcome,
-          command,
-          config,
-          commandArgs,
-          siteUrl,
         );
         break;
       default:

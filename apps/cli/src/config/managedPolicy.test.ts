@@ -17,7 +17,7 @@ import {
   writeEffectivePolicyFile,
 } from "./managedPolicy.js";
 import { isPathExcluded } from "../syncScope.js";
-import { isSessionRefusal } from "../retryQueue.js";
+import { isSessionRefusal } from "../session-refusal.js";
 import { isCloudMirrorEnabled, type Config } from "./types.js";
 import { ENROLL_SIGN_IN_COOLDOWN_MS, nextEnrollStep } from "../mdm.js";
 

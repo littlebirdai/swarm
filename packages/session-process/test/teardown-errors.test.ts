@@ -7,8 +7,13 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Result from "effect/Result";
 import { adjust } from "effect/testing/TestClock";
-import { SessionProcess, SessionTeardownError } from "../src/effect";
+import {
+  SessionProcess,
+  SessionTeardownError,
+  SupervisorBus,
+} from "../src/effect";
 import { sessionProcessServiceLayer } from "../src/service-layer";
+import { withSharedBus } from "./with-shared-bus";
 import {
   createSessionProcessService,
   type CachedSessionProcess,
@@ -137,7 +142,9 @@ describe("session teardown error propagation", () => {
           const base = createMinimalHost(dir);
           const { ownership: _own, teardown: _td, ...bareHost } = base;
           const service = yield* Effect.promise(() =>
-            createSessionProcessService({ host: bareHost }),
+            withSharedBus((bus) =>
+              createSessionProcessService({ bus, host: bareHost }),
+            ),
           );
           try {
             expect(() =>
@@ -171,7 +178,7 @@ describe("session teardown error propagation", () => {
           const sid = "77777777-7777-4777-8777-777777777777";
           const host = createMinimalHost(dir);
           const service = yield* Effect.promise(() =>
-            createSessionProcessService({ host }),
+            withSharedBus((bus) => createSessionProcessService({ bus, host })),
           );
           try {
             let panesErr: unknown = null;
@@ -254,7 +261,9 @@ describe("session teardown error propagation", () => {
             killedSdk: undefined,
           });
           const service = yield* Effect.promise(() =>
-            createSessionProcessService({ host: base }),
+            withSharedBus((bus) =>
+              createSessionProcessService({ bus, host: base }),
+            ),
           );
           try {
             expect(
@@ -330,10 +339,13 @@ describe("session teardown error propagation", () => {
             killedTmux: false,
             killedSdk: undefined,
           });
-          const layer = sessionProcessServiceLayer({
-            host,
-            limits: { maxConcurrent: 1, handlerTimeoutMs: 120_000 },
-          });
+          const layer = sessionProcessServiceLayer(
+            {
+              host,
+              limits: { maxConcurrent: 1, handlerTimeoutMs: 120_000 },
+            },
+            SupervisorBus.layer,
+          );
           yield* Effect.gen(function* () {
             const service = yield* SessionProcess;
             const firstFiber = yield* Effect.forkChild(

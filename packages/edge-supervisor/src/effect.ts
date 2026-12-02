@@ -17,6 +17,8 @@ export type {
   ProviderDeliverInput,
   ProviderDeliverOutcome,
   ProviderRecoverOutcome,
+  TranscriptUplinkFailure,
+  TranscriptUplinkSubmission,
 } from "./bus-types";
 export {
   DEFAULT_HANDLER_TIMEOUT_MS,
@@ -26,6 +28,11 @@ export {
   type HandlerPool,
 } from "./handler-pool";
 export { attachEdgeLinkToBus, type EdgeBlobFetcher } from "./edge-link-bus";
+export {
+  openSupervisorBus,
+  sharedBusLayer,
+  type SupervisorBusHandle,
+} from "./shared-bus";
 export {
   HeartbeatFlush,
   type HeartbeatBatchSender,

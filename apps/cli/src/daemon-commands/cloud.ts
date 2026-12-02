@@ -51,7 +51,6 @@ export function copiedFolder(stdout: string): string | null {
 export async function handleCloudCommand(
   daemon: Pick<
     DaemonCommandDeps,
-    | "clearConversationResumeState"
     | "cloudAgents"
     | "cloudSpawnInFlight"
     | "computeLocalProjectRoots"
@@ -64,7 +63,6 @@ export async function handleCloudCommand(
     | "copyShutdown"
     | "startMigrateChild"
     | "startMigrationRunner"
-    | "stopLocalSessionBackends"
     | "syncServiceRef"
   >,
   commandOutcome: CommandOutcome,
@@ -72,7 +70,6 @@ export async function handleCloudCommand(
   commandArgs: string | undefined,
 ): Promise<void> {
   const {
-    clearConversationResumeState,
     cloudAgents,
     cloudSpawnInFlight,
     computeLocalProjectRoots,
@@ -84,78 +81,8 @@ export async function handleCloudCommand(
     runCastCommand,
     startMigrateChild,
     startMigrationRunner,
-    stopLocalSessionBackends,
   } = daemon;
   switch (command) {
-    case "move_to_device": {
-      // Web-triggered move: THIS (source) daemon transfers the worktree to the
-      // destination device, flips ownership, and resumes there. Only reaches us
-      // because the command was target_device_id'd to us.
-      //
-      // The transfer (git push / scp of the worktree) can be multi-GB and take
-      // minutes. Running it inline (synchronous execFileSync) froze the event
-      // loop past the watchdog's 180s stale-heartbeat threshold, so the daemon
-      // was force-restarted mid-move and the handoff silently never completed.
-      // Delegate to `cast remote move` in a child process (which does transfer
-      // + ownership flip + resume) and await it WITHOUT blocking the loop, so
-      // heartbeats keep flowing and the watchdog leaves us alone.
-      const parsed = commandArgs ? JSON.parse(commandArgs) : {};
-      const sessionId: string | undefined = parsed.session_id;
-      const conversationId: string | undefined = parsed.conversation_id;
-      const toDeviceId: string | undefined = parsed.to_device_id;
-      if (!sessionId || !conversationId || !toDeviceId) {
-        commandOutcome.error =
-          "move_to_device: missing session_id/conversation_id/to_device_id";
-        break;
-      }
-      log(
-        `[MOVE] moving ${sessionId.slice(0, 8)} -> device ${toDeviceId.slice(0, 8)} (async child)`,
-      );
-      const moveRes = await runCastCommand([
-        "remote",
-        "move",
-        sessionId,
-        "--to-device",
-        toDeviceId,
-      ]);
-      if (moveRes.code === 0) {
-        // Stop the local copy so ONLY the destination runs it. Ownership now
-        // points at the remote, but a still-live local tmux/process (started OR
-        // auto-resumed) would keep answering delivered messages in parallel
-        // (split-brain) — reap every local backend, then clear the in-memory
-        // delivery/resume bookkeeping.
-        let stopError: string | undefined;
-        try {
-          await stopLocalSessionBackends(conversationId, sessionId);
-        } catch (err) {
-          stopError = err instanceof Error ? err.message : String(err);
-          log(
-            `[MOVE] ERROR stopping local backends for ${sessionId.slice(0, 8)} -> ${toDeviceId.slice(0, 8)}: ${stopError}`,
-          );
-        }
-        await clearConversationResumeState(conversationId, sessionId).catch(
-          () => {},
-        );
-        if (stopError) {
-          commandOutcome.error = `moved to ${toDeviceId}, but stopping local backends failed: ${stopError}`;
-        } else {
-          commandOutcome.result = JSON.stringify({
-            moved: true,
-            to: toDeviceId,
-          });
-          log(
-            `[MOVE] done — ${sessionId.slice(0, 8)} now owned by ${toDeviceId.slice(0, 8)}`,
-          );
-        }
-      } else {
-        const detail = childErrorDetail(moveRes.stderr, moveRes.stdout);
-        commandOutcome.error = `move failed (exit ${moveRes.code})${detail ? `: ${detail}` : ""}`;
-        log(
-          `[MOVE] FAILED ${sessionId.slice(0, 8)} -> ${toDeviceId.slice(0, 8)}: ${commandOutcome.error}`,
-        );
-      }
-      break;
-    }
     case "move_files": {
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
       const projectPath: string | undefined = parsed.project_path;

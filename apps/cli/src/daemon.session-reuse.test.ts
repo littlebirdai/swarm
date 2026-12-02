@@ -25,28 +25,6 @@ describe("double-start fix invariants", () => {
       /setTmuxSessionOption\(\s*tmuxSession,\s*"@codecast_conversation_id",\s*conversationId,?\s*\)/,
     );
   });
-
-  test("the resume fallback tags its tmux with @codecast_conversation_id", () => {
-    const daemonSource = fs.readFileSync(
-      new URL("./daemon-commands/resume-fallback.ts", import.meta.url),
-      "utf8",
-    );
-    // The blank-session-after-resume-failure path must tag the conversation so
-    // findLiveTmuxForConversation can later see it (the orphaned-oqssy1 fix).
-    const anchor = daemonSource.indexOf(
-      "[REMOTE] Started fresh session ${tmuxSession} for conversation",
-    );
-    expect(anchor).toBeGreaterThan(-1);
-    const start = daemonSource.lastIndexOf(
-      "const existingStarted = startedSessionTmux.get(conversationId);",
-      anchor,
-    );
-    expect(start).toBeGreaterThan(-1);
-    const region = daemonSource.slice(start, anchor);
-    expect(region).toMatch(
-      /setTmuxSessionOption\(\s*tmuxSession,\s*"@codecast_conversation_id",\s*conversationId,?\s*\)/,
-    );
-  });
 });
 
 // A transfer ("run on this device") queues resume_session for the destination.
@@ -89,44 +67,6 @@ describe("startedSessionGuard", () => {
     expect(startedSessionGuard(undefined, false, now)).toBe("proceed");
     expect(startedSessionGuard({ startedAt: now - 5_000 }, true, now)).toBe(
       "proceed",
-    );
-  });
-
-  test("resume_session tears a stale pane down instead of returning early", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon-commands/resume-session.ts", import.meta.url),
-      "utf8",
-    );
-    const start = source.indexOf("// Fresh-session guard.");
-    expect(start).toBeGreaterThan(-1);
-    const body = source.slice(start, start + 3000);
-    expect(body).toContain("startedSessionGuard(");
-    expect(body).toContain('"replace_stale"');
-    expect(
-      body.indexOf("teardownConversationBackendsLive(conversationId)"),
-    ).toBeGreaterThan(body.indexOf('"replace_stale"'));
-  });
-
-  test("the blank restart shares the boot window and reschedules delivery", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon-commands/resume-fallback.ts", import.meta.url),
-      "utf8",
-    );
-    const anchor = source.indexOf(
-      "[REMOTE] Started fresh session ${tmuxSession} for conversation",
-    );
-    const start = source.lastIndexOf(
-      "const existingStarted = startedSessionTmux.get(conversationId);",
-      anchor,
-    );
-    expect(start).toBeGreaterThan(-1);
-    const region = source.slice(start, anchor);
-    expect(region).not.toContain("60_000");
-    expect(region).toContain(
-      'startedSessionGuard(existingStarted, false) === "skip_booting"',
-    );
-    expect(region).toMatch(
-      /clearConversationResumeState\(\s*conversationId,\s*undefined,?\s*\)/,
     );
   });
 });

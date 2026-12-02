@@ -20,7 +20,7 @@ import {
   type PermitsNextResponse,
 } from "@codecast/edge-contract";
 import type { AccountLifecycleGate } from "../accountLifecycleGate.js";
-import type { RetryQueue } from "../retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { DeliveryEchoLedger } from "../deliveryEchoLedger.js";
 import { strictStub } from "../test-helpers/strictStub.js";

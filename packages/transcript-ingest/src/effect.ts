@@ -320,3 +320,9 @@ export class TranscriptIngest extends Context.Service<
 }
 
 export { SupervisorBus } from "@codecast/edge-supervisor/effect";
+export {
+  TranscriptUplinkBridge,
+  TranscriptUplinkBridgeError,
+  UPLINK_REQUEST_TIMEOUT_MS,
+} from "./uplink-bridge";
+export { TranscriptRetry, type TranscriptRetryOptions } from "./retry-service";

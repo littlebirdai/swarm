@@ -8,14 +8,7 @@ import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
 import { AccountLifecycleGate } from "../accountLifecycleGate.js";
 import { type PersistedCodexThread } from "../codexTurnRecovery.js";
 import { TurnClaimLedger } from "../turnClaims.js";
-import { type ConversationProjectInfo } from "../resumePlacement.js";
-import { type ReparentCommandFacts } from "../sessionMoveNotice.js";
-import { OpencodeServer } from "../opencodeServer.js";
-import {
-  CodexAppServer,
-  type ApprovalPolicy,
-  type SandboxMode,
-} from "../codex-app-server.js";
+import { CodexAppServer, type ApprovalPolicy } from "../codex-app-server.js";
 import { type WorktreeResult } from "../worktreeLegacy.js";
 import { SyncService } from "../syncService.js";
 import { type InputIntent } from "../keystrokeInference.js";
@@ -25,13 +18,11 @@ import {
 } from "../stableContext.js";
 import { type FenceKind } from "../configFence.js";
 import { type TmuxLiveState } from "../tmuxPaneState.js";
-import { type ExportResult } from "../jsonlGenerator.js";
 import { CloudAgentRegistry } from "../cloudAgents/index.js";
 import type { AgentStatus } from "@codecast/sessions/agentStatus";
 import { type Config } from "../config/types.js";
 import { MintFlowControl } from "../mintFlowControl.js";
 import { type ProviderKeyVerifier } from "../providerKeyCrypto.js";
-import { type TitleCache } from "../titleCache.js";
 import type {
   OwnedInterruptOutcome,
   OwnedInterruptRequest,
@@ -39,30 +30,6 @@ import type {
 
 export interface ConversationCache {
   [sessionId: string]: string;
-}
-
-/** What ensureReparentedCheckout prepared for a reparented session to resume in. */
-export interface ReparentedCheckout {
-  path: string;
-  /** True when this machine cloned the repo just now; false when a checkout was already here. */
-  cloned: boolean;
-  /** The session ran in a bare home folder and resumes in this machine's home. */
-  homeFolder?: boolean;
-  remote?: string;
-  branch?: string;
-  /** Set when the source's working-tree snapshot was found and replayed. */
-  restored?: RestoredWork;
-}
-
-// Deterministic per-remote checkout dir for a reparented session. Keyed by a
-// hash of the remote so two repos with the same basename never collide.
-/** A source-published working tree replayed into a reparent checkout. */
-export interface RestoredWork {
-  /** The session's real branch, from the snapshot — not the remote's default. */
-  branch: string;
-  /** True when uncommitted work was reproduced here. */
-  appliedWork: boolean;
-  applyError?: string;
 }
 
 export interface GitInfo {
@@ -210,27 +177,6 @@ export interface DaemonCommandDeps {
     sync_excluded?: string[];
   }) => void;
   readonly appServerConversations: Map<string, string>;
-  readonly autoResumeSession: (
-    sessionId: string,
-    titleCache: TitleCache,
-    cwdOverride?: string,
-    conversationId?: string,
-    agentTypeHint?: AgentClientId,
-    opts?: ResumeOptions,
-  ) => Promise<boolean>;
-  readonly bindSdkSession: (
-    conversationId: string,
-    sessionId: string,
-    cwd: string,
-  ) => Promise<void>;
-  readonly blankLaunchAccount: (
-    conversationId: string | undefined,
-  ) => Promise<{ prefix: string; account?: string }>;
-  readonly buildBlankLaunchArgs: (
-    agentType: AgentClientId,
-    config: Config | null | undefined,
-    assignedClaudeSessionId?: string,
-  ) => string[];
   readonly buildCodexStableContext: (
     config: Config | null,
     cwd?: string,
@@ -263,13 +209,6 @@ export interface DaemonCommandDeps {
   ) => Array<{ sessionId: string; conversationId: string; cwd: string }>;
   readonly computeLocalProjectRoots: () => string[];
   readonly CONFIG_DIR: string;
-  readonly CONVERSATION_RESUME_COOLDOWN_MS: number;
-  readonly CONVERSATION_RESUME_MAX_FAILURES: 3;
-  readonly conversationCacheRef: ConversationCache | null;
-  readonly conversationResumeFailures: Map<
-    string,
-    { count: number; lastFailure: number }
-  >;
   readonly createWorktree: (
     repoRoot: string,
     name: string,
@@ -294,39 +233,19 @@ export interface DaemonCommandDeps {
     sessionId: string,
     source?: "transcript",
   ) => void;
-  readonly ensureOpencodeServer: (
-    config: Config | null | undefined,
-  ) => Promise<OpencodeServer | null>;
-  readonly ensureReparentedCheckout: (
-    conversationId: string | undefined,
-    recordedPath: string | undefined,
-    remoteHint?: string,
-  ) => Promise<ReparentedCheckout | undefined>;
   readonly fencedTarget: (p: string, kind: FenceKind) => Promise<string | null>;
   readonly fetchFolderFromPeers: (
     conversationId: string,
     recorded: string,
   ) => Promise<string | null>;
   readonly findActiveTurnForThread: (threadId: string) => string | undefined;
-  readonly findSessionFile: (
-    sessionId: string,
-    opts?: { staleOk?: boolean },
-  ) => SessionFileInfo | null;
   readonly findSessionProcess: (
     sessionId: string,
     agentType?: AgentClientId,
   ) => Promise<ClaudeSessionInfo | null>;
   readonly FLEET_REREAD_WAIT_MS: number;
   readonly flushRemoteLogs: () => Promise<void>;
-  readonly folderFetchFailures: {
-    blocked: (key: string) => string | undefined;
-    reason: (key: string) => string | undefined;
-    fail: (key: string, reason: string) => void;
-    clear: (key: string) => boolean;
-    forgetConversation: (conversationId: string) => void;
-  };
   readonly forgetProcessedCommand: (commandId: string) => void;
-  readonly getGitInfo: (projectPath: string) => Promise<GitInfo | undefined>;
   readonly getInitialManagedSessionId: (
     agentType: AgentClientId,
     expectedSessionId?: string,
@@ -381,11 +300,6 @@ export interface DaemonCommandDeps {
     metadata?: RemoteLog["metadata"],
   ) => void;
   readonly logConvexFailure: (err: unknown) => void;
-  readonly logError: (
-    message: string,
-    error?: Error,
-    sessionId?: string,
-  ) => void;
   readonly logLifecycle: (event: string, details?: string) => void;
   readonly logWarn: (message: string, sessionId?: string) => void;
   readonly maintainCcUsageSnapshots: (
@@ -396,9 +310,6 @@ export interface DaemonCommandDeps {
     reason: string,
     opts?: { force?: boolean },
   ) => Promise<void>;
-  readonly mayReconstituteResumeTranscript: (
-    agentType: AgentClientId | undefined | null,
-  ) => boolean;
   readonly MINT_FLOW_TMUX: "cc-mint-flow";
   readonly mintFlow: MintFlowControl;
   readonly mintUrlPath: () => string;
@@ -416,15 +327,9 @@ export interface DaemonCommandDeps {
   ) => PermissionMode | undefined;
   readonly patchConfig: (updates: Partial<Config>) => void;
   readonly pendingAgentSwitches: Map<string, string>;
-  readonly pendingAppServerForkParents: Set<string>;
   readonly PERMISSION_MODES: ReadonlySet<string>;
   readonly persistAppServerThreadRegistrations: () => boolean;
   readonly persistedAppServerThreads: Map<string, PersistedCodexThread>;
-  readonly placeArrivedSession: (
-    sessionId: string,
-    cwd: string | undefined,
-    recorded: string | undefined,
-  ) => Promise<void>;
   readonly platform: NodeJS.Platform;
   readonly pushCredentialToRemoteHosts: (
     reason: string,
@@ -434,14 +339,6 @@ export interface DaemonCommandDeps {
     reason: string,
     opts?: { onlyIfChanged?: boolean },
   ) => Promise<void>;
-  readonly pushSessionIdBinding: (
-    conversationId: string,
-    sessionId: string,
-    projectPath?: string,
-    gitRoot?: string,
-    gitRemoteUrl?: string,
-  ) => Promise<void>;
-  readonly readBranch: (cwd: string) => string | undefined;
   readonly readConfig: () => Config | null;
   readonly readConversationCache: () => ConversationCache;
   readonly readDaemonState: () => {
@@ -451,17 +348,6 @@ export interface DaemonCommandDeps {
   readonly readyCodexAppServer: (
     conversationId?: string,
   ) => Promise<CodexAppServer | null>;
-  readonly rebindConversationSession: (
-    oldSessionId: string,
-    newSessionId: string,
-    conversationId: string,
-    projectPath?: string,
-    conversationCache?: ConversationCache,
-  ) => void;
-  readonly rebuildOpencodeSession: (
-    exportData: ExportResult,
-    cwd: string | undefined,
-  ) => Promise<string | null>;
   readonly recordObservedPermissionMode: (
     sessionId: string,
     conversationId: string,
@@ -470,11 +356,6 @@ export interface DaemonCommandDeps {
   ) => void;
   readonly recordProjectMapping: (key: string, localDir: string) => void;
   readonly refreshLocalProjectRoots: () => Promise<void>;
-  readonly refuseResumeNoLocalCheckout: (
-    sessionId: string,
-    conversationId: string | undefined,
-    recordedCwd: string | undefined,
-  ) => Promise<string>;
   readonly registerAppServerConversation: (
     conversationId: string,
     threadId: string,
@@ -491,53 +372,20 @@ export interface DaemonCommandDeps {
     sessionId: string,
     tmuxSession: string,
   ) => void;
-  readonly remapConversationSession: (
-    oldSessionId: string,
-    newSessionId: string,
-    conversationId: string,
-    conversationCache?: ConversationCache,
-  ) => void;
-  readonly repairAndResumeSession: (
-    sessionId: string,
-    titleCache: TitleCache,
-    cwdOverride?: string,
-    conversationId?: string,
-    agentTypeHint?: AgentClientId,
-    opts?: ResumeOptions,
-  ) => Promise<boolean>;
   readonly republishLineProfileSoon: (
     root: string,
     onDone?: (outcome: { ok: boolean; detail?: string }) => void,
   ) => void;
-  readonly resolveCodexPermissionDefaults: (config?: Config | null) => {
-    sandbox: SandboxMode;
-    approvalPolicy: ApprovalPolicy;
-  };
   readonly resolveCommandSessionId: (
     conversationId: string,
   ) => Promise<string | undefined>;
   readonly resolveLocalRepo: (remotePath: string) => string | null;
-  readonly resolveResumeCwdOrRefuse: (opts: {
-    recordedCwd?: string;
-    cwdOverride?: string;
-    conversationId?: string;
-    projectInfo?: ConversationProjectInfo | null;
-  }) => Promise<string | null>;
   readonly resolveSessionCommandPane: (
     conversationId: string,
     sessionId: string,
     agentType: AgentClientId,
   ) => Promise<{ tmuxTarget: string | null; proc: ClaudeSessionInfo | null }>;
   readonly restartDaemonProcess: (reason: string) => void;
-  readonly restartingSessionIds: Map<string, number>;
-  readonly resumeFatalReasons: Map<string, ResumeFatalReason>;
-  readonly resumeInFlight: Map<string, Promise<boolean>>;
-  readonly resumeInFlightStarted: Map<string, number>;
-  readonly resumeOrRepair: (
-    sessionId: string,
-    resume: () => Promise<boolean>,
-    repair: () => Promise<boolean>,
-  ) => Promise<"resumed" | "repaired" | "cancelled" | null>;
   readonly resumeSessionCache: Map<string, string>;
   readonly runApprovedCast: (
     decisionId: string,
@@ -559,16 +407,7 @@ export interface DaemonCommandDeps {
   ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
   readonly runSelfUpdate: (why: string, at?: number) => Promise<void>;
   readonly sanitizeBinaryArgs: (args: string[]) => string[];
-  readonly saveConversationCache: (cache: ConversationCache) => void;
-  readonly seedOpencodeForkSyncBaseline: (forkSessionId: string) => number;
   readonly sendHeartbeat: () => Promise<void>;
-  readonly sendReparentNotice: (opts: {
-    conversationId: string;
-    sessionId: string;
-    priorCwd?: string;
-    checkout?: ReparentedCheckout;
-    command: ReparentCommandFacts;
-  }) => Promise<void>;
   readonly sessionProcessesOutsideTree: (
     sessionId: string,
   ) => Promise<ResourceProcess[]>;
@@ -615,11 +454,6 @@ export interface DaemonCommandDeps {
     startThread: () => Promise<T>,
     record?: () => void,
   ) => Promise<T>;
-  readonly startedSessionGuard: (
-    entry: { startedAt: number } | undefined,
-    linked: boolean,
-    now?: number,
-  ) => "proceed" | "skip_booting" | "replace_stale";
   readonly startedSessionTmux: Map<string, StartedSessionInfo>;
   readonly startLoginFlow: (
     email: string | undefined,
@@ -651,7 +485,6 @@ export interface DaemonCommandDeps {
     conversationId: string,
     sessionId: string | undefined,
   ) => Promise<void>;
-  readonly stopManagedSessionHeartbeat: (sessionId: string | undefined) => void;
   readonly stopSessionProcessesOutsideTree: (
     sessionId: string,
   ) => Promise<ResourceProcess[]>;
@@ -711,7 +544,6 @@ export interface DaemonCommandDeps {
   readonly turnCompletedAtFor: (sessionId: string) => number | undefined;
   readonly turnStartedAtFor: (sessionId: string) => number | null;
   readonly typeIntoPane: (target: string, command: string) => Promise<void>;
-  readonly USER_RESUME: { readonly userInitiated: true };
   readonly validatePath: (p: string) => string | null;
   readonly verifyProviderKey: ProviderKeyVerifier;
   readonly withPanePermissionModeLock: <T>(
@@ -725,12 +557,6 @@ export interface DaemonCommandDeps {
     key: string,
     conversationId?: string,
   ) => Promise<string | undefined>;
-  readonly writeRebuiltDeltaTranscript: (
-    client: "pi",
-    content: string,
-    finalPath: string,
-    sessionId: string,
-  ) => Promise<void>;
   readonly interruptOwnedSession?: (
     conversationId: string,
     request: OwnedInterruptRequest,

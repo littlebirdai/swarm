@@ -180,7 +180,6 @@ export async function disappearanceReview(f: any) {
           cache[logical],
           cache,
           sync,
-          queue,
         ),
         true,
       );

@@ -262,7 +262,7 @@ export async function coreReview(f: any) {
         ]);
       };
       assert.equal(
-        await d.flushPendingTranscript(pending, id, conv, cache, sync, queue),
+        await d.flushPendingTranscript(pending, id, conv, cache, sync),
         false,
       );
       afterWrite = undefined;
@@ -295,7 +295,6 @@ export async function coreReview(f: any) {
           cache,
           pending,
           sync,
-          queue,
           () => {},
         ),
         true,
@@ -356,7 +355,6 @@ export async function coreReview(f: any) {
                     conv,
                     cache,
                     sync,
-                    queue,
                   ))
                 )
                   throw new Error("pending guard refused");
