@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
+import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import React, { act } from "react";
 import { expectAbsent, expectPresent } from "../../test-helpers/domExpect";
 import { mountWeb } from "../../test-helpers/mountWeb";
@@ -17,16 +18,18 @@ const click = (selector: string) =>
     button.click();
   });
 
-const connectionId = ids.task.build()._id;
-const callId = ids.task.build()._id;
+const connectionId = ids.task.build()
+  ._id as string as Id<"mcp_broker_connections">;
+const callId = ids.task.build()._id as string as Id<"mcp_broker_calls">;
 const connection = {
   _id: connectionId,
   client_key: "team:t1|tracker",
   workspace: "team:t1",
   workspace_label: "Acme",
+  team_id: undefined,
   connector_id: "tracker",
   endpoint_host: "mcp.tracker.example.com",
-  state: "active",
+  state: "active" as const,
   read_allowlist: ["list_issues"],
   has_credential: true,
   updated_at: 1,
@@ -38,6 +41,7 @@ const approval = {
   connection_id: connectionId,
   connector_id: "tracker",
   endpoint_host: "mcp.tracker.example.com",
+  conversation_id: undefined,
   tool_name: "create_issue",
   args_preview: '{"title":"Fix login"}',
   args_truncated: false,
