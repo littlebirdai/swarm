@@ -8,7 +8,7 @@ import {
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import type { QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   planStuckMessages,
   STUCK_MESSAGE_RUN_BUDGET_MS,
@@ -28,7 +28,7 @@ function fixture(modules = allModules) {
 async function seedConversations(
   t: ReturnType<typeof serverTest>,
   now: number,
-  agentTypes: string[],
+  agentTypes: NonNullable<Doc<"conversations">["agent_type"]>[],
   createdAt: number,
   seed = "stuck hosted input",
 ) {

@@ -15,6 +15,12 @@ import { steeringOwnerFor, suggestFromTeammate } from "./teamSuggestions";
 import { isWorkflowRunLog } from "./lib/runLog";
 import { adoptionRefusesRemoteInput } from "./lib/watch-adopt.state";
 import { fail } from "./lib/execution-binding.validators";
+import {
+  advanceNonterminalHead,
+  executionHead,
+} from "./lib/execution-binding.state";
+import { hasNonterminalDelivery } from "./lib/execution-queue.reads";
+import { isTerminalDeliveryState } from "./lib/executionQueue";
 import { clientRunAnswerRefusal } from "./lib/commandRuns";
 import { formatShare, formatTokens, wakeCost, wakeFieldsOf } from "./wakeCost";
 import { noteWriteCause } from "./lifecycleEvents";
@@ -250,6 +256,11 @@ export async function patchPendingMessageStatus(
 ): Promise<boolean> {
   if (message.delivery_status !== undefined) return false;
   if (isTerminalPendingStatus(message.status)) return false;
+  if (patch.status === "delivered") {
+    if (message.status === "held") return false;
+    const conversation = await ctx.db.get(message.conversation_id);
+    if (conversation?.execution_protocol_state === "fenced") return false;
+  }
   // Leaving the unconfirmed state (a late echo, a cancel) drops the reason with it.
   const leavesUnconfirmed =
     isUnconfirmedRow(message) && patch.status !== "failed";
@@ -1558,20 +1569,31 @@ const DELIVERY_IN_FLIGHT = new Set([
 export async function cancelUndeliveredMessage(
   ctx: { db: any },
   message: Doc<"pending_messages">,
+  opts?: { skipClearFlag?: boolean },
 ): Promise<string> {
   if (isTerminalPendingStatus(message.status)) return message.status;
+  if (
+    message.delivery_status !== undefined &&
+    isTerminalDeliveryState(message.delivery_status)
+  )
+    return message.delivery_status;
   if (DELIVERY_IN_FLIGHT.has(message.delivery_status ?? ""))
     throw new Error("This message is already being delivered to the session");
   await writePendingStatus(ctx, message._id, {
     status: "cancelled" as const,
-    ...(message.delivery_status === undefined
-      ? {}
-      : {
+    ...(message.delivery_status === "pending"
+      ? {
           delivery_status: "cancelled-by-supersession" as const,
           active_delivery_attempt_id: undefined,
-        }),
+        }
+      : {}),
   });
-  await clearHasPendingIfQuiet(ctx, message.conversation_id);
+  if (message.conversation_sequence !== undefined) {
+    const head = await executionHead(ctx, message.conversation_id);
+    if (head) await advanceNonterminalHead(ctx, head, Date.now());
+  }
+  if (!opts?.skipClearFlag)
+    await clearHasPendingIfQuiet(ctx, message.conversation_id);
   return "cancelled";
 }
 
@@ -1915,6 +1937,7 @@ export async function clearHasPendingIfQuiet(
   ctx: { db: any },
   conversationId: Id<"conversations">,
 ): Promise<void> {
+  if (await hasNonterminalDelivery(ctx, conversationId)) return;
   const remainingPending = await ctx.db
     .query("pending_messages")
     .withIndex("by_conversation_status", (q: any) =>
@@ -2673,7 +2696,11 @@ export async function collectOldPendingMessages(
     for (const row of rows) {
       if (
         row.created_at < cutoff &&
-        !DELIVERY_IN_FLIGHT.has(row.delivery_status ?? "")
+        !DELIVERY_IN_FLIGHT.has(row.delivery_status ?? "") &&
+        !(
+          row.delivery_status !== undefined &&
+          isTerminalDeliveryState(row.delivery_status)
+        )
       ) {
         matches.push(row);
       }
@@ -2703,7 +2730,13 @@ export const cancelOldPendingMessages = internalMutation({
     const affectedConvs = new Set<Id<"conversations">>();
     for (const row of selected) {
       affectedConvs.add(row.conversation_id);
-      if (!args.dry_run) await cancelUndeliveredMessage(ctx, row);
+      if (!args.dry_run)
+        await cancelUndeliveredMessage(ctx, row, { skipClearFlag: true });
+    }
+    if (!args.dry_run) {
+      for (const convId of affectedConvs) {
+        await clearHasPendingIfQuiet(ctx, convId);
+      }
     }
     return {
       cancelled: selected.length,
