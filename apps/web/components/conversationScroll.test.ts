@@ -319,10 +319,12 @@ describe("jumpRowForMessage", () => {
 });
 
 describe("open-at-top wiring", () => {
-  const view = readFileSync(
-    join(import.meta.dir, "conversation-view.tsx"),
-    "utf8",
-  );
+  const view = [
+    "conversation-view.tsx",
+    "conversation/use-transcript-scroll-controller.ts",
+  ]
+    .map((file) => readFileSync(join(import.meta.dir, file), "utf8"))
+    .join("\n");
 
   test("ConversationView asks initialScrollEdge and holds an open-at-top view at the top", () => {
     expect(view).toContain("initialScrollEdge");

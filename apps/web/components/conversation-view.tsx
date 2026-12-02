@@ -1,15 +1,8 @@
 import { useSessionComposerControl } from "../hooks/use-live-composer-control";
-import {
-  SessionHandoffCard,
-  SessionHandoffNotice,
-} from "./conversation/SessionHandoff";
-import { ChangesProvider } from "./changes/ChangesContext";
-import { WebBranchFeed } from "./changes/WebBranchFeed";
 import { isEndedRunLog } from "./conversation/RunLogEndedBar";
 import { useCloudAgentActions } from "./cloudAgents/sessionAgent";
 import { forkFamilyOf } from "../hooks/useForkTree";
 import { sessionRepository } from "../lib/repoNavigation";
-import { repoTreeHref, repoCommitsHref } from "../lib/repoView";
 import {
   knownPullRequestIds,
   madeInTranscript,
@@ -22,20 +15,7 @@ import {
   useSyncConversationPullRequestLinks,
   useSyncConversationPullRequests,
 } from "../hooks/useSyncTimeline";
-import { captureException } from "@sentry/react";
-import {
-  RefreshCw as PaletteRestart,
-  Copy as PaletteCopy,
-  Search as PaletteSearch,
-  MessageCircleQuestion as PaletteAsk,
-  Eye as PaletteEye,
-  Pin as PalettePin,
-  GitBranch as PaletteBranch,
-  Rows3 as PaletteRows,
-} from "lucide-react";
-import { usePaletteSessionCommands } from "../lib/paletteSessionCommands";
 import Link from "next/link";
-import { dragCarriesPane } from "../lib/stage";
 import { useRouter } from "next/navigation";
 import {
   useLayoutEffect,
@@ -47,18 +27,15 @@ import {
   useCallback,
   memo,
   useContext,
-  Fragment,
   Suspense,
   type ForwardedRef,
 } from "react";
 import { useMountEffect } from "../hooks/useMountEffect";
 import { useEventListener } from "../hooks/useEventListener";
 import { useWatchEffect } from "../hooks/useWatchEffect";
-import { msUntilInputQuiet, TYPING_QUIET_MS } from "../lib/inputQuiet";
 import {
   useShortcutContext,
   usePaneShortcutAction,
-  isMac,
   hasOpenModal,
 } from "../shortcuts";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
@@ -67,70 +44,28 @@ import {
   useManagedSessionFields,
   useSessionEscape,
 } from "../hooks/useSessionComposerControls";
-import { useStorageImageUrls } from "../hooks/useStorageImageUrl";
-import {
-  extractSessionImages,
-  mergeSessionImages,
-  type SessionImageEntry,
-} from "../lib/sessionImages";
-import { isRemoteImageSrc } from "../lib/trustedImageOrigins";
 import { getShareTokenScope, shareTokenArg } from "../lib/shareTokenScope";
 import { ReferenceScopeContext } from "../lib/entityDisplay";
 import { useRecordConversationOpen } from "../lib/accessLogOpen";
-import { BrowserSessionContext } from "../hooks/useBrowserTabActions";
-import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
-import {
-  isCommandMessage,
-  extractFilePaths,
-  isHiddenSystemNotice,
-  isLimitNoticeSuperseded,
-  isContextOnlyUserMessage,
-  initialSubagentPromptId,
-} from "../lib/conversationProcessor";
-import { foldHostedRetries, type RetryFoldRow } from "../lib/hostedNotice";
-import {
-  ApprovalAnswerLine,
-  HostedNotice,
-  MailConnectChip,
-  RoutineOfferChip,
-  approvalAnswerAddsToReceipt,
-  hostedNoticeKind,
-  offersMailConnect,
-  routineOffer,
-} from "./conversation/HostedNotice";
-import {
-  agentSupportsFork,
-  agentForksFromAnyMessage,
-  isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
-import { isModelSwitchStdout } from "@codecast/agent-clients/agentSwitch";
-import { isRecoveryContinueClientId } from "@codecast/agent-clients/apiErrorBanner";
-import {
-  isMidWorkReviveNotice,
-  isMoveInterruptNotice,
-} from "@codecast/messages/machineMessages";
-import { isForkSeedClientId } from "@codecast/sessions/forkSeed";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { isContextOnlyUserMessage } from "../lib/conversationProcessor";
+import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import {
   hostedApprovalAnswer,
   hostedApprovalState,
   hostedAsks,
   type HostedApprovalState,
 } from "../lib/hostedApproval";
-import { GROUP_WINDOW_MS } from "@codecast/chat";
 import { useNowWhen } from "../hooks/useCoarseNow";
 import { useGuardedBooleanState } from "../hooks/use-guarded-boolean-state";
 import { isAskTool } from "@codecast/render/toolKinds";
-import { resolveSessionSkills } from "../lib/sessionSkills";
 import { GOAL_COMMAND } from "../lib/builtinCommands";
 import { latestUsageOf } from "../lib/messageReducer";
-import { StableContextCards } from "./StableContextCards";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { cssZoomOf } from "../lib/cssZoom";
 import {
-  RevealAncestryCtx,
   RevealInBandCtx,
   useHostsReveal,
-  useOpenReveal,
   useRevealAncestryWith,
 } from "../lib/revealHost";
 import {
@@ -139,26 +74,16 @@ import {
 } from "../store/undoActions";
 import { toast } from "sonner";
 import { toastWriteError } from "../lib/dispatch-binding";
-import { goalFrameLine, goalMessageBody } from "@codecast/messages/sessionGoal";
 import {
-  isJumpReadyToScroll,
   shouldFollowStreaming,
-  shouldLoadOlder,
-  shouldLoadNewer,
-  isUnrenderedBox,
-  loadOlderNeedsNoRead,
   jumpRowForMessage,
-  initialScrollEdge,
   settleTimelineItemAtOffset,
   cancelActiveItemSettle,
-  releaseScrollTarget,
   shouldResumeFollow,
-  READER_SCROLL_WINDOW_MS,
 } from "./conversationScroll";
 import {
   deriveHostedRunningPhrase,
   deriveRunningPhrase,
-  shouldShowIdleGap,
   workingSinceForClock,
   isProducingAgentStatus,
 } from "./workingStatus";
@@ -166,7 +91,6 @@ import { quoteToComposer, submitReview } from "../lib/reviewActions";
 import { quoteSelectionIntoReply } from "../lib/quoteSelection";
 import { enterReviewNearCenter } from "../lib/reviewNav";
 import { SelectionQuoteToolbar } from "./SelectionQuoteToolbar";
-import { ReviewComposerContext } from "./reviewContext";
 import { ReviewScrollIndicators } from "./ReviewNavigation";
 import { useReviewNavigation } from "../hooks/useReviewNavigation";
 import { useConversationCommentsSync } from "../hooks/useConversationComments";
@@ -177,15 +101,11 @@ import {
   useExternalEvents,
   externalEventsOldestFirst,
 } from "../hooks/useSyncExternalEvents";
-import { ExternalEventRow } from "./feed/ExternalEventRow";
 import {
-  externalEventRowToExternalEvent,
   isQuietExternalEvent,
   type ExternalEventRecord,
 } from "../lib/externalEvents";
 import { extractFileChanges } from "../lib/fileChangeExtractor";
-import { CommitCard } from "./CommitCard";
-import { PRCard } from "./PRCard";
 import { useIsModernStyle } from "../hooks/useVisualStyle";
 import { sessionDisconnected } from "./conversation/agentStatusPill";
 import { useMutation, useConvex } from "convex/react";
@@ -195,10 +115,7 @@ import { useOwnersFromStore, type HandoffInfo } from "./OwnersBadge";
 import { ThreadSuggestions } from "./org/SuggestionSet";
 import { useAttachCopy } from "../hooks/useAttachCopy";
 import { PERMISSION_SKIP_TOOLS } from "./permission-card";
-import {
-  TeamProposalContext,
-  type TeamProposalRole,
-} from "../hooks/useTeamProposals";
+import { type TeamProposalRole } from "../hooks/useTeamProposals";
 import {
   useSyncMyTeamSuggestions,
   useSyncPendingSuggestions,
@@ -209,7 +126,6 @@ import {
   HostedApprovalSettled,
 } from "./conversation/HostedApprovalCard";
 import {
-  PermissionAnswer,
   PermissionAskCard,
   PermissionRecordLine,
 } from "./conversation/PermissionAsk";
@@ -218,55 +134,22 @@ import {
   DecisionStepperContext,
   usePendingDecisionItems,
 } from "../hooks/useDecisionQueue";
-import { copyToClipboard, shareOrigin, inferHomeDir } from "../lib/utils";
-import { useWorkflowRun, useWorkflows } from "../hooks/useSyncWorkflows";
+import { copyToClipboard, shareOrigin } from "../lib/utils";
+import { useWorkflowRun } from "../hooks/useSyncWorkflows";
 import {
   usePendingMessageStatus,
   usePendingPermissions,
 } from "../hooks/useSyncPendingPermissions";
 import { useAckActiveConversation } from "../hooks/useAckActiveConversation";
-import type { SentFileData } from "./tools/SentFileBlock";
 import { dropScrapedProseTwins } from "../lib/proseTwins";
 import {
-  ImageGalleryProvider,
-  GalleryMessageScope,
-  type GalleryImage,
-} from "./ImageGallery";
-import { HighlightContext } from "./HighlightContext";
-import {
-  instancesFromMatches,
   markActive,
   planActivation,
   searchMarksIn,
   skipDeadHit,
-  stepIndex,
-  walkSearchPages,
-  type MatchInstance,
-  type PendingHit,
 } from "../lib/conversationSearch";
 import { useDeferUntilSettled } from "../hooks/use-defer-until-settled";
-import { FilePathContext } from "../lib/filePathLinks";
-import { WorktreesProvider } from "./worktree/WorktreesContext";
-import {
-  isStickyEligible,
-  pickStickyFallback,
-  stickyPromptContent,
-  mergeNavigatorSources,
-  buildNavigatorRows,
-  resolveStickyPrompt,
-  resolveNavigatorCurrentId,
-  topVisibleIndexFromRects,
-} from "../lib/messageNavigator";
-import {
-  isToolResultCarrier,
-  foldNudgeRuns,
-  nudgeLabel,
-  type NudgeRow,
-  type ChatWakePrompt,
-} from "./sessionMessage";
-import { GhostDrafts } from "./conversation/GhostDrafts";
-import { RelayStreamingReplies } from "./conversation/relay-streaming-replies";
-import { ReaderFaces } from "./conversation/ReadingMarks";
+import { stickyPromptContent } from "../lib/messageNavigator";
 import { ConversationScrollTools } from "./conversation/conversation-scroll-tools";
 import { ConversationShareBar } from "./conversation/conversation-share-bar";
 import {
@@ -274,19 +157,7 @@ import {
   type StickyMessage,
 } from "./conversation/conversation-sticky-prompt";
 import { composerPresenceEnabled } from "../lib/composerPresence";
-import {
-  mountedTranscriptRow,
-  observeComposerBand,
-  publishReadingPosition,
-  transcriptViewportRects,
-} from "./conversation/reading-viewport";
-import {
-  normalizeCastCategory,
-  buildBrowserRowMap,
-  sameBrowserRowMap,
-  type BrowserRowInput,
-  type BrowserRowState,
-} from "./castCommand";
+import { observeComposerBand } from "./conversation/reading-viewport";
 import {
   useInboxStore,
   isConvexId,
@@ -294,20 +165,14 @@ import {
   newProjectStartedBy,
   newProjectHref,
   viewerCommandsSession,
-  convBucketMap,
-  type BucketItem,
   type ForkChild,
-  type InboxSession,
 } from "../store/inboxStore";
 import {
   resolveSimpleView,
   resolveVisualStyle,
 } from "../store/slices/client-state-slice";
 import { computeNewDividerIndex } from "../store/slices/messages-slice";
-import {
-  DispatchNotWiredError,
-  isParkedDispatchError,
-} from "../store/mutativeMiddleware";
+import { isParkedDispatchError } from "../store/mutativeMiddleware";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import { useForkNavigationStore } from "../store/forkNavigationStore";
 import {
@@ -322,9 +187,7 @@ import { createScrollProgressSignal } from "./conversation/scrollProgressSignal"
 import { AskSessionPanel } from "./conversation/AskSessionPanel";
 import { askSideQuestion } from "../lib/sideAnswers";
 import { openSessionAtMessage } from "../lib/openSessionAtMessage";
-import type { MentionItem } from "./editor/MentionList";
 import { useCallsAvailable, useTeamFeature } from "../lib/teamFeatures";
-import { buildMentionItems } from "../hooks/useMentionQuery";
 import {
   ECHO_SKEW_MS,
   isActiveAgentStatus,
@@ -335,95 +198,29 @@ import {
   sessionStartupState,
   SESSION_STARTING_GRACE_MS,
 } from "../lib/sessionLifecycle";
-import { messageRowKey, uniqueRowKeys } from "../lib/messageRowKey";
-import { messageAgentTypes, sameMessageAuthor } from "../lib/messageAuthors";
+import { messageRowKey } from "../lib/messageRowKey";
+import { messageAgentTypes } from "../lib/messageAuthors";
 import {
   useSessionRestart,
   ghostRestartContextFor,
 } from "../hooks/useSessionRestart";
 import { devRenderCount, devCountElements } from "../lib/devRenderCount";
-import { PlanBlock } from "./conversation/blocks/planBlock";
+import { GitDiffPanel } from "./conversation/blocks/turnBlocks";
+import { cleanChatOf } from "../lib/cleanThread";
+import { EMPTY_CHILD_CONVERSATIONS } from "../lib/conversationTurnDefaults";
 import {
-  CastBrowserRowContext,
-  ChatWakeContext,
-  HostedAskingContext,
-  HostedCardShownContext,
-} from "../lib/conversationBlockContexts";
-import { VaultReadyLine } from "./conversation/blocks/VaultRequestCard";
-import {
-  AgentSwitchDivider,
-  BashCommandBlock,
-  ContextRecoveryDivider,
-  ChatWakeBlock,
-  CommandMessageBlock,
-  CompactionSummaryBlock,
-  EscalationDivider,
-  FoldedPromptBlock,
-  HuddleSummaryBlock,
-  InterruptStatusLine,
-  MachineMoveDivider,
-  NudgeLine,
-  ReviveDivider,
-  ScheduledTaskBlock,
-  SessionMessageBlock,
-  SkillExpansionBlock,
-  SystemBlock,
-  TaskNotificationLine,
-  TeammateEventsBlock,
-  WorkflowEventBlock,
-  WorkflowTaskBlock,
-} from "./conversation/blocks/systemBlocks";
-import { CompactTurnCard } from "./conversation/blocks/compactTurnCard";
-import {
-  AgentWorkingBubble,
-  AssistantBlock,
-  CompactCollapsedTurn,
-  ForkSeedMark,
-  GitDiffPanel,
-  StoryTimelineView,
-  ThreadSummaryView,
-  UserPrompt,
-} from "./conversation/blocks/turnBlocks";
-import { cleanChatOf, cleanKeepsSystemRow } from "../lib/cleanThread";
-import {
-  COMPACT_TAIL_HEIGHT,
-  EMPTY_CHILD_CONVERSATIONS,
-  EMPTY_RECEIPT_ENTRIES,
-} from "../lib/conversationTurnDefaults";
-import {
-  FOLD_KEPT_USER_KINDS,
   canAnchorForkChips,
-  classifyUserMessage,
   directUserOf,
-  extractCompactionSummaryContent,
-  isAlwaysVisibleToolCall,
   isHiddenStubMessage,
-  isStickyWorthy,
-  isToolReceiptRow,
   normalizePendingContent,
-  parseCastCommand,
   parseWorkflowEventContent,
-  sameStringArray,
-  stripSystemTags,
 } from "./conversation/classify";
-import {
-  formatMessagePartsForCopy,
-  formatRelativeTime,
-} from "../lib/conversationFormat";
-import {
-  EdgeMessagesIndicator,
-  HandoffMarker,
-  MessagesUnavailableState,
-  SummaryOnlyState,
-  ThreadTailLoader,
-  TimelineRule,
-} from "./conversation/sessionChrome";
+import { HandoffMarker } from "./conversation/sessionChrome";
 import { ConversationHeader } from "./conversation/conversation-header";
 import { ConversationComposerDock } from "./conversation/conversation-composer-dock";
 import { useEffortKeys } from "../hooks/useEffortKeys";
 import {
   DENSITY_BY_CONVERSATION,
-  DENSITY_OPTIONS,
   FEED_DENSITY_CYCLE,
   defaultDensity,
 } from "../lib/conversationDensity";
@@ -432,21 +229,13 @@ import { NewSessionView } from "./conversation/session-controls";
 import { useRoleRecipient } from "./ComposeRolePicker";
 import { focusComposer } from "../lib/composerControl";
 import type {
-  Commit,
-  CondensedReceipt,
   ConversationDensity,
   ConversationViewHandle,
   ConversationViewProps,
-  ImageData,
   Message,
   MessageFeedDensity,
-  PullRequest,
-  ReceiptEntry,
-  TaskRecord,
   TimelineItem,
   ToolCallChangeSelection,
-  ToolResult,
-  UserMessageKind,
 } from "./conversation/types";
 import { useConversationFileDrop } from "../hooks/useConversationFileDrop";
 import { useWorkflowLaunch } from "../hooks/useWorkflowLaunch";
@@ -460,47 +249,48 @@ import { useBrowserAndWakeRows } from "../hooks/useBrowserAndWakeRows";
 import { useSessionImages } from "../hooks/useSessionImages";
 import { useConversationTaskMaps } from "../hooks/useConversationTaskMaps";
 import { keyScopeHasFocus } from "../shortcuts/keyOwnership";
-import { FeatureUpsell } from "./agentFeatures/FeatureUpsell";
-import { useOfferedFeatures } from "./agentFeatures/useFeatureOffer";
-import { pickFeatureMoment, type MomentFeature } from "../lib/featureMoments";
-import { attributeMeasurementsByKey } from "../lib/virtualList/attributeByKey";
-import {
-  createScrollHold,
-  type ScrollHold,
-} from "../lib/virtualList/scrollHold";
-import { visibleInterval, whileWindowVisible } from "../lib/windowVisibleWork";
-import { VLIST_LEGACY } from "../lib/virtualList/legacyFlags";
-import { useScrollSeek } from "../hooks/useScrollSeek";
 import { adjustScrollForResizeRule } from "../lib/virtualList/resizeAdjust";
-import {
-  VIRT_HEIGHT_CACHE,
-  virtHeightKey,
-  recordVirtHeight,
-} from "../lib/virtualList/virt-height-cache";
 import { lazyNamed } from "../lib/lazyNamed";
+import {
+  useTranscriptRowSizing,
+  useTranscriptVirtualizerWiring,
+  scrollTranscriptToEdge,
+  VIRTUAL_PADDING_END,
+  type ScrollToEdge,
+} from "./conversation/use-transcript-virtualizer";
+import {
+  useTranscriptScrollController,
+  type BranchAnchor,
+  type PageAnchor,
+  type PaginationProps,
+} from "./conversation/use-transcript-scroll-controller";
+import { useStickyPromptTracker } from "./conversation/use-sticky-prompt-tracker";
+import { useConversationSearch } from "./conversation/use-conversation-search";
+import { useConversationPaletteCommands } from "./conversation/use-conversation-palette-commands";
+import { useConversationSessionActions } from "./conversation/use-conversation-session-actions";
+import { attributeMeasurementsByKey } from "../lib/virtualList/attributeByKey";
+import { createScrollHold } from "../lib/virtualList/scrollHold";
+import { VLIST_LEGACY } from "../lib/virtualList/legacyFlags";
+import { ConversationProviders } from "./conversation/conversation-providers";
+import { TranscriptVirtualRows } from "./conversation/transcript-virtual-rows";
+import {
+  ConversationDropOverlay,
+  ConversationEmptyFeed,
+  ConversationFeedPreamble,
+  ConversationFeedTail,
+  ConversationStoryFeed,
+  JumpingToMessageToast,
+} from "./conversation/conversation-feed-parts";
+import {
+  createTimelineRowCaches,
+  type TimelineRowContext,
+} from "./conversation/timeline-row-context";
+import {
+  firstRenderedRowAtOrAfter,
+  renderTimelineRow,
+} from "../lib/timeline-rows/timeline-row";
+import { useTimelineRowFacts } from "./conversation/use-timeline-row-facts";
 
-const MOMENT_FEATURES: readonly MomentFeature[] = [
-  "decide",
-  "visual",
-  "publish",
-];
-/** Agent states in which the session is waiting on its human, not working. */
-const AWAITING_HUMAN = new Set(["idle", "waiting", "done"]);
-// Room under the last transcript row. Ghost drafts pull up into it so they sit
-// right under the last message, where a sent draft will land.
-const VIRTUAL_PADDING_END = 100;
-// Debug override that keeps the sticky prompt on where it is disabled. Read
-// once: the scroll check runs every frame, and blocked storage throws.
-const STICKY_FORCE = (() => {
-  try {
-    return (
-      typeof localStorage !== "undefined" &&
-      localStorage.getItem("__STICKY_FORCE") === "1"
-    );
-  } catch {
-    return false;
-  }
-})();
 const api = _typedApi as any;
 
 const CommentDock = lazyNamed(
@@ -510,7 +300,6 @@ const CommentDock = lazyNamed(
 
 const EMPTY_PENDING: any[] = [];
 const EMPTY_MESSAGES: any[] = [];
-const EMPTY_MATCH_INSTANCES: MatchInstance[] = [];
 
 // The forwardRef render function itself. Never call it as a plain function
 // from another component: its hooks would then run on the caller's fiber, and
@@ -684,30 +473,32 @@ const ConversationViewInner = function ConversationView(
   const [highlightedMessageId, setHighlightedMessageId] = useState<
     string | null
   >(null);
-  const [matchInstances, setMatchInstances] = useState<MatchInstance[]>(
-    EMPTY_MATCH_INSTANCES,
-  );
-  const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
-  const [searchStatus, setSearchStatus] = useState<
-    "idle" | "searching" | "done" | "error"
-  >("idle");
-  // The hit the view is bringing into view right now. Navigation points at
-  // it; the activation loop (after the virtualizer) consumes it. Declared
-  // here, above the session-switch reset that clears it during render.
-  const pendingHitRef = useRef<PendingHit | null>(null);
-  // The hit currently shown as active. State, not a DOM attribute set once:
-  // the virtualizer remounts rows and streaming re-renders markdown, and
-  // either one recreates the <mark> without the attribute. An effect below
-  // re-applies it after every render.
-  const [activeHit, setActiveHit] = useState<{
-    messageId: string;
-    localIndex: number;
-  } | null>(null);
-  const activationSeqRef = useRef(0);
-  const [isLocalSearchOpen, setIsLocalSearchOpen] = useState(false);
-  const [localSearchQuery, setLocalSearchQuery] = useState("");
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
-  const localSearchInputRef = useRef<HTMLInputElement>(null);
+  const {
+    highlightQuery,
+    onClearHighlight,
+    matchInstances,
+    currentMatchIndex,
+    setCurrentMatchIndex,
+    searchStatus,
+    pendingHitRef,
+    activeHit,
+    setActiveHit,
+    activationSeqRef,
+    activationTick,
+    isLocalSearchOpen,
+    localSearchQuery,
+    setLocalSearchQuery,
+    localSearchInputRef,
+    showLocalSearch,
+    goToNextMatch,
+    goToPrevMatch,
+    resetSearch,
+  } = useConversationSearch({
+    convex,
+    convexConvId,
+    propHighlightQuery,
+    propClearHighlight,
+  });
   // "Ask this session" (a, the palette, the menu, or Ask in the search pill).
   const [askOpen, setAskOpen] = useState(false);
   const askInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -727,29 +518,6 @@ const ConversationViewInner = function ConversationView(
     },
     [askConversationId, openAskPanel],
   );
-  useWatchEffect(() => {
-    if (!localSearchQuery) {
-      setDebouncedSearchQuery("");
-      return;
-    }
-    const timer = setTimeout(
-      () => setDebouncedSearchQuery(localSearchQuery),
-      300,
-    );
-    return () => clearTimeout(timer);
-  }, [localSearchQuery]);
-  const highlightQuery = isLocalSearchOpen
-    ? debouncedSearchQuery || undefined
-    : propHighlightQuery;
-  const onClearHighlight = useCallback(() => {
-    if (isLocalSearchOpen) {
-      setIsLocalSearchOpen(false);
-      setLocalSearchQuery("");
-      setDebouncedSearchQuery("");
-    } else {
-      propClearHighlight?.();
-    }
-  }, [isLocalSearchOpen, propClearHighlight]);
   const scrollAnchorRef = useRef<number | null>(null); // savedScrollHeight before a loadOlder
   const prevTimelineLengthRef = useRef<number>(0);
   const isNearBottomRef = useRef(true);
@@ -799,22 +567,14 @@ const ConversationViewInner = function ConversationView(
   // (not virtualizer estimates) → pixel-perfect. Re-captured on every scroll
   // while the page is in flight, so it holds where the reader is when the page
   // lands, not where they were when it was asked for.
-  const pageAnchorRef = useRef<{
-    id: string;
-    relTop: number;
-    scrollHeight: number;
-    scrollTop: number;
-    dir: "older" | "newer";
-    until: number;
-    loading?: boolean;
-  } | null>(null);
-  const paginationPropsRef = useRef({
+  const pageAnchorRef = useRef<PageAnchor | null>(null);
+  const paginationPropsRef = useRef<PaginationProps>({
     hasMoreAbove: false,
     hasMoreBelow: false,
     isLoadingOlder: false,
     isLoadingNewer: false,
-    onLoadOlder: undefined as (() => void) | undefined,
-    onLoadNewer: undefined as (() => void) | undefined,
+    onLoadOlder: undefined,
+    onLoadNewer: undefined,
   });
   paginationPropsRef.current = {
     hasMoreAbove: !!hasMoreAbove,
@@ -898,14 +658,7 @@ const ConversationViewInner = function ConversationView(
     setDiffExpanded(false);
     setShowThinking(false);
     setHighlightedMessageId(null);
-    setMatchInstances(EMPTY_MATCH_INSTANCES);
-    setCurrentMatchIndex(0);
-    setSearchStatus("idle");
-    pendingHitRef.current = null;
-    setActiveHit(null);
-    setIsLocalSearchOpen(false);
-    setLocalSearchQuery("");
-    setDebouncedSearchQuery("");
+    resetSearch();
     setShareSelectionMode(false);
     setSelectedMessageIds(new Set());
     setIsImageLightboxActive(false);
@@ -1976,88 +1729,6 @@ const ConversationViewInner = function ConversationView(
   const currentMatchIndexRef = useRef(currentMatchIndex);
   currentMatchIndexRef.current = currentMatchIndex;
 
-  const [activationTick, setActivationTick] = useState(0);
-  const navigateToHit = useCallback(
-    (index: number, dir: 1 | -1, instances: MatchInstance[]) => {
-      const target = instances[index];
-      if (!target) return;
-      setCurrentMatchIndex(index);
-      pendingHitRef.current = {
-        ...target,
-        dir,
-        startedAt: Date.now(),
-        jumped: false,
-        skipped: 0,
-      };
-      setActivationTick((t) => t + 1);
-    },
-    [],
-  );
-  const goToNextMatch = useCallback(() => {
-    if (matchInstances.length === 0) return;
-    navigateToHit(
-      stepIndex(currentMatchIndex, 1, matchInstances.length),
-      1,
-      matchInstances,
-    );
-  }, [matchInstances, currentMatchIndex, navigateToHit]);
-  const goToPrevMatch = useCallback(() => {
-    if (matchInstances.length === 0) return;
-    navigateToHit(
-      stepIndex(currentMatchIndex, -1, matchInstances.length),
-      -1,
-      matchInstances,
-    );
-  }, [matchInstances, currentMatchIndex, navigateToHit]);
-
-  // Every hit across the whole conversation, one bounded server page at a
-  // time (messages.findAllMessagesByContent), so a match outside the loaded
-  // window still counts. A one-shot walk, not a live subscription: a live
-  // query over a long transcript re-ran the full scan on every new message
-  // and yanked the counter back to hit 1 each time. The first page that
-  // carries a hit shows it at once; later pages only grow the counter.
-  const cleanedHighlight = highlightQuery?.trim();
-  const searchGenRef = useRef(0);
-  useWatchEffect(() => {
-    const gen = ++searchGenRef.current;
-    pendingHitRef.current = null;
-    setActiveHit(null);
-    setMatchInstances(EMPTY_MATCH_INSTANCES);
-    setCurrentMatchIndex(0);
-    if (!convexConvId || !cleanedHighlight) {
-      setSearchStatus("idle");
-      return;
-    }
-    setSearchStatus("searching");
-    let shown = false;
-    walkSearchPages(
-      (after) =>
-        convex.query(api.messages.findAllMessagesByContent, {
-          conversation_id: convexConvId,
-          search_term: cleanedHighlight,
-          after_ts: after,
-          ...shareTokenArg(convexConvId),
-        }),
-      (all, done) => {
-        const instances = instancesFromMatches(all);
-        setMatchInstances(instances);
-        if (done) setSearchStatus("done");
-        if (!shown && instances.length > 0) {
-          shown = true;
-          navigateToHit(0, 1, instances);
-        }
-      },
-      () => gen !== searchGenRef.current,
-    ).catch((err: unknown) => {
-      if (gen !== searchGenRef.current) return;
-      console.warn("[ConversationView] conversation search failed", {
-        conversationId: convexConvId,
-        err,
-      });
-      setSearchStatus("error");
-    });
-  }, [convexConvId, cleanedHighlight]);
-
   const jumpToStoryMessage = useCallback(
     (messageId: string, timestamp: number) => {
       setDensity("full");
@@ -2087,135 +1758,19 @@ const ConversationViewInner = function ConversationView(
     [onJumpToTimestamp, setDensity],
   );
 
-  const handleCopyAll = useCallback(() => {
-    if (!convexConvId) {
-      toast.error("No messages to copy");
-      return;
-    }
-
-    const loadFormatted = async (): Promise<string> => {
-      const allMessages: any[] = [];
-      let cursor: string | null = null;
-      // Safety cap: stop after ~100k messages so a corrupt cursor can't infinite-loop.
-      for (let i = 0; i < 500; i++) {
-        const result: any = await convex.query(
-          api.conversationMessages.copyAllMessages,
-          {
-            conversation_id: convexConvId,
-            paginationOpts: { numItems: 200, cursor },
-            ...shareTokenArg(convexConvId),
-          },
-        );
-        if (!result) break;
-        if (result.page?.length) allMessages.push(...result.page);
-        if (result.isDone) break;
-        cursor = result.continueCursor;
-      }
-      return allMessages
-        .filter(
-          (msg: any) =>
-            msg.role !== "system" && msg.subtype !== "compact_boundary",
-        )
-        .map((msg: any) => {
-          const ts = new Date(msg.timestamp).toLocaleString();
-          const label = msg.role === "user" ? "User" : "Assistant";
-          const text = formatMessagePartsForCopy(
-            msg.content,
-            msg.tool_calls,
-            msg.tool_results,
-          );
-          if (!text) return null;
-          return `[${ts}] ${label}:\n${text}\n`;
-        })
-        .filter(Boolean)
-        .join("\n");
-    };
-
-    toast.info("Loading all messages...");
-
-    // Pagination requires multiple awaits, which lose transient user activation
-    // and cause both execCommand("copy") and navigator.clipboard.writeText to
-    // fail. ClipboardItem with a Promise is the one clipboard API that keeps
-    // the write bound to the original gesture across async work.
-    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-      const item = new ClipboardItem({
-        "text/plain": loadFormatted().then((text) => {
-          if (!text) throw new Error("empty");
-          return new Blob([text], { type: "text/plain" });
-        }),
-      });
-      navigator.clipboard
-        .write([item])
-        .then(() => toast.success("Conversation copied to clipboard"))
-        .catch((err: unknown) => {
-          if (err instanceof Error && err.message === "empty") {
-            toast.error("No messages to copy");
-          } else {
-            toast.error("Failed to copy to clipboard");
-          }
-        });
-      return;
-    }
-
-    loadFormatted()
-      .then((text) => {
-        if (!text) {
-          toast.error("No messages to copy");
-          return;
-        }
-        return copyToClipboard(text).then(() =>
-          toast.success("Conversation copied to clipboard"),
-        );
-      })
-      .catch(() => toast.error("Failed to copy to clipboard"));
-  }, [convex, convexConvId]);
-
-  const buildResumeCommand = useCallback(
-    (targetAgent: "claude" | "codex"): string | null => {
-      if (!conversation) return null;
-      const projectDir = conversation.project_path || conversation.git_root;
-      const cdPrefix = projectDir ? `cd ${projectDir} && ` : "";
-      const sourceAgent =
-        conversation.agent_type === "codex" ? "codex" : "claude";
-      if (targetAgent === sourceAgent && targetAgent === "codex") {
-        const codexId = managedSession?.session_id || conversation.session_id;
-        if (!codexId) return null;
-        return `${cdPrefix}codex resume ${codexId}`;
-      }
-      const resumeId =
-        conversation.short_id ||
-        managedSession?.session_id ||
-        conversation.session_id;
-      if (!resumeId) return null;
-      return `${cdPrefix}cast resume ${resumeId}${targetAgent !== sourceAgent ? ` --as ${targetAgent}` : ""}`;
-    },
-    [
-      conversation?.short_id,
-      managedSession?.session_id,
-      conversation?.session_id,
-      conversation?.agent_type,
-      conversation?.project_path,
-      conversation?.git_root,
-    ],
-  );
-
-  const handleCopyResumeCommand = useCallback(
-    async (targetAgent: "claude" | "codex") => {
-      try {
-        const cmd = buildResumeCommand(targetAgent);
-        if (!cmd) {
-          toast.error("No session to resume");
-          return;
-        }
-        await copyToClipboard(cmd);
-        toast.success(`Resume command copied (${targetAgent})`);
-      } catch {
-        toast.error("Failed to copy");
-      }
-    },
-    [buildResumeCommand],
-  );
-
+  const { handleCopyAll, handleCopyResumeCommand, togglePublicProfilePin } =
+    useConversationSessionActions({
+      convex,
+      convexConvId,
+      conversationId: conversation?._id,
+      profilePinned: !!conversation?.profile_pinned_at,
+      shortId: conversation?.short_id,
+      sessionId: conversation?.session_id,
+      agentType: conversation?.agent_type,
+      projectDir: conversation?.project_path || conversation?.git_root,
+      managedSessionId: managedSession?.session_id,
+      isOwner,
+    });
   // Extract usage from loaded messages (local)
   const latestUsage = useMemo(() => {
     if (!messages || messages.length === 0) return undefined;
@@ -2226,324 +1781,31 @@ const ConversationViewInner = function ConversationView(
   // monolith does not re-render when a streaming TodoWrite updates the store.
   // (See useConversationTaskStats.)
 
-  // Key a message row by its STABLE client id (present on both the optimistic
-  // copy as `_clientId` and the server echo as `client_id`, equal by
-  // construction) so the pending→synced handoff reuses the SAME DOM node
-  // instead of unmounting the optimistic row and mounting a fresh server row.
-  // The `_id` flips at that handoff (clientId → Convex id); keying on it makes
-  // the virtualizer destroy+recreate+re-measure the row — a one-frame blank
-  // that, in a brand-new session where this is the only row, reads as the
-  // message disappearing for a beat before it "syncs in".
-  // uniqueRowKeys then de-collides the full set: synced data CAN carry the same
-  // client_id on two messages (a delivery ack once stamped it on the harness's
-  // boot <task-notification> turn AND on the real echo), and rows sharing a key
-  // garble the virtualizer — overlapping ghost copies accreting on re-renders.
-  const rowKeys = useMemo(
-    () =>
-      uniqueRowKeys(
-        timeline.map((item) => {
-          if (item.type === "message")
-            return messageRowKey(item.data as Message);
-          if (item.type === "commit")
-            return `commit-${(item.data as any).sha || (item.data as any)._id}`;
-          if (item.type === "external_event")
-            return `event-${(item.data as any)._id}`;
-          return `pr-${(item.data as any)._id}`;
-        }),
-      ),
-    [timeline],
-  );
-  const getItemKey = useCallback(
-    (index: number) => rowKeys[index] ?? index,
-    [rowKeys],
-  );
-
-  // Height-cache discriminator. In compact and condensed a row's height depends
-  // on its disclosure state (compact: card vs full turn; condensed: the owner
-  // row grows by its opened tool group), so the key must flip with that —
-  // otherwise a toggled row reads a stale cached height and the virtualizer
-  // mis-lays the list. The Modern style draws every row at other heights (its
-  // type, its rows, whole images), so its heights are cached apart: switching
-  // styles never reuses the other style's measurements.
-  const rowDensityKey = useCallback(
-    (index: number): string => {
-      const base = `${foldWorkingTurns ? `${feedDensity}:fold` : feedDensity}${modernStyle ? ":m" : ""}`;
-      if (feedDensity === "full") return base;
-      const item = timeline[index];
-      if (item?.type !== "message") return base;
-      const msg = item.data as Message;
-      const groupKey = foldTurns
-        ? turnAggregates.turnKeyOf.get(msg._id)
-        : msg._id;
-      const expanded = groupKey ? expandedGroups.has(groupKey) : false;
-      return `${base}:${expanded ? "e" : "c"}`;
-    },
-    [
-      feedDensity,
-      foldWorkingTurns,
-      foldTurns,
-      timeline,
-      turnAggregates,
-      expandedGroups,
-      modernStyle,
-    ],
-  );
-
-  const estimateUncachedSize = useCallback(
-    (index: number) => {
-      const item = timeline[index];
-      if (!item) return 100;
-
-      if (item.type === "commit") return 80;
-      // A git event is one line plus its pill row. Everything below this point
-      // reads item.data as a Message, so a non-message type must return here.
-      if (item.type === "external_event") return 44;
-      if (item.type === "pull_request") return 120;
-
-      const msg = item.data as Message;
-      if (cleanRows && msg.role === "assistant")
-        return cleanRows.has(msg._id) ? 120 : 0;
-      if (
-        cleanRows &&
-        msg.role === "system" &&
-        !cleanKeepsSystemRow(msg.content, msg.subtype)
-      )
-        return 0;
-      // Compact: a collapsed turn is one card on the first assistant message; the
-      // rest of the turn is height 0 until expanded.
-      if (foldTurns && msg.role === "assistant") {
-        const turnKey = turnAggregates.turnKeyOf.get(msg._id);
-        if (turnKey && !expandedGroups.has(turnKey)) {
-          const lastText = turnAggregates.lastTextOf.get(turnKey);
-          if (lastText) return msg._id === lastText ? COMPACT_TAIL_HEIGHT : 0;
-          return turnAggregates.firstAssistOf.get(turnKey) === msg._id ? 64 : 0;
-        }
-      }
-      if (feedDensity === "condensed" && msg.role === "assistant") {
-        // Tool-only messages folded into an earlier segment's receipt never
-        // render: their tools show inside the owner's opened group.
-        if (turnAggregates.absorbed.has(msg._id)) return 0;
-        const hasTextContent = msg.content && msg.content.trim().length > 0;
-        const receiptToolCount =
-          turnAggregates.receiptOf
-            .get(msg._id)
-            ?.reduce((n, e) => n + e.tools.length, 0) ?? 0;
-        const groupHeight =
-          receiptToolCount > 0 && expandedGroups.has(msg._id)
-            ? Math.min(receiptToolCount * 36, 400)
-            : 0;
-        if (msg.tool_calls?.some((tc) => isAlwaysVisibleToolCall(tc)))
-          return 200 + groupHeight;
-        // A tool-only receipt owner is just the one receipt row (plus its open group).
-        if (!hasTextContent && receiptToolCount > 0) return 28 + groupHeight;
-        if (groupHeight) return 200 + groupHeight;
-      }
-
-      if (msg.role === "system") return 8;
-      if (msg.role === "user") {
-        const kind = userMsgKindMap.get(msg._id);
-        if (
-          foldWorkingTurns &&
-          !FOLD_KEPT_USER_KINDS.has(kind?.kind ?? "normal")
-        )
-          return 0;
-        switch (kind?.kind) {
-          case "command":
-            return 120;
-          case "bash_input":
-            return 130;
-          case "bash_output":
-            return commandExpansionMap.consumed.has(msg._id) ? 0 : 110;
-          case "interrupt":
-            return 30;
-          case "machine_move":
-            return commandExpansionMap.consumed.has(msg._id) ? 0 : 40;
-          case "agent_switch":
-            return commandExpansionMap.consumed.has(msg._id) ? 0 : 40;
-          case "session_escalation":
-            return kind.escalation.line ? 110 : 40;
-          case "continuation":
-            return 30;
-          case "screen_recording":
-            return 480;
-          case "normal":
-            if (nudgeRuns.folded.has(msg._id)) return 0;
-            if (nudgeRuns.runs.has(msg._id)) return 36;
-            break;
-          case "skill_expansion":
-            return commandExpansionMap.consumed.has(msg._id) ? 0 : 44;
-          case "task_notification":
-            return 40;
-          case "scheduled_task":
-            return 56;
-          case "goal_round":
-            return 44;
-          case "role_brief":
-            return 44;
-          case "workflow_frame":
-            return kind.frame === "user request" ? 44 : 100;
-          case "teammate_events":
-            return 80;
-          case "task_prompt":
-            return 0;
-          case "compaction_prompt":
-            return 0;
-          case "compaction_summary":
-            return 60;
-          case "noise":
-            return 0;
-          case "tool_results_only":
-            return 0;
-          case "empty":
-            return 0;
-          case "poll_response":
-            return 0;
-        }
-        return 100;
-      }
-      if (msg.role === "assistant") {
-        const hasTextContent = msg.content && msg.content.trim().length > 0;
-        const toolCount = msg.tool_calls?.length || 0;
-        if (
-          !hasTextContent &&
-          !msg.thinking &&
-          !msg.images?.length &&
-          toolCount === 0
-        )
-          return 8;
-        if (!hasTextContent && toolCount > 0)
-          return Math.min(toolCount * 20, 200);
-        return 200;
-      }
-      return 40;
-    },
-    [
-      timeline,
-      feedDensity,
-      foldTurns,
-      foldWorkingTurns,
-      cleanRows,
-      userMsgKindMap,
-      commandExpansionMap,
-      nudgeRuns,
-      turnAggregates,
-      expandedGroups,
-    ],
-  );
-
-  const estimateSize = useCallback(
-    (index: number) => {
-      const estimate = estimateUncachedSize(index);
-      if (estimate === 0) return 0;
-      return (
-        VIRT_HEIGHT_CACHE.get(
-          virtHeightKey(getItemKey(index), rowDensityKey(index)),
-        ) ?? estimate
-      );
-    },
-    [estimateUncachedSize, getItemKey, rowDensityKey],
-  );
-
-  // Mirror @tanstack/virtual-core's default measureElement, but persist every
-  // measured height into VIRT_HEIGHT_CACHE keyed by the stable item key so a
-  // future mount (conversation switch, recycled scroll row) gets an accurate
-  // estimateSize and skips the reflow cascade. Keyed by collapse mode because a
-  // collapsed row renders different content (and height) than an expanded one.
-  //
-  // The element's index comes from its own data-vkey stamp
-  // (attributeMeasurementsByKey after the virtualizer), so the key here is
-  // always the row's own, even mid deferred switch or prepend.
-  const measureElement = useCallback(
-    (
-      element: Element,
-      entry: ResizeObserverEntry | undefined,
-      instance: any,
-    ) => {
-      const horizontal = instance.options.horizontal;
-      const index = instance.indexFromElement(element);
-      if (index < 0) return 0;
-      const key = instance.options.getItemKey(index);
-      const stampedKey = (element as HTMLElement).dataset?.vkey;
-      if (
-        VLIST_LEGACY &&
-        stampedKey !== undefined &&
-        stampedKey !== String(key)
-      ) {
-        return (
-          instance.itemSizeCache.get(key) ??
-          instance.options.estimateSize(index)
-        );
-      }
-      const box = entry?.borderBoxSize?.[0];
-      let size: number;
-      if (isUnrenderedBox(box)) {
-        // The pane went display:none (a background tab): the row has no box, and
-        // its height is whatever it was. Returning that leaves the virtualizer's
-        // cache and VIRT_HEIGHT_CACHE as they are.
-        return (
-          instance.itemSizeCache.get(key) ??
-          VIRT_HEIGHT_CACHE.get(virtHeightKey(key, rowDensityKey(index))) ??
-          instance.options.estimateSize(index)
-        );
-      }
-      if (box) {
-        size = Math.round(horizontal ? box.inlineSize : box.blockSize);
-      } else {
-        // The mount-time call has no observer entry, and is never answered by a
-        // layout read: rows are placed by writing `top` straight into the DOM,
-        // so each read laid the whole page out again, once per mounted row. The
-        // row's known height (this mount, an earlier visit, else the estimate)
-        // stands in; the observer's first entry arrives after this frame's
-        // layout and before its paint, with the real size.
-        return (
-          instance.itemSizeCache.get(key) ??
-          VIRT_HEIGHT_CACHE.get(virtHeightKey(key, rowDensityKey(index))) ??
-          instance.options.estimateSize(index)
-        );
-      }
-      // A fast-scroll placeholder reports its believed height back; keep that
-      // out of the cache, where it would pass for a measurement.
-      if (index >= 0 && (element as HTMLElement).dataset?.seek === undefined)
-        recordVirtHeight(virtHeightKey(key, rowDensityKey(index)), size);
-      return size;
-    },
-    [rowDensityKey],
-  );
-
-  const updateScrollProgress = useCallback(
-    (instance: Virtualizer<HTMLDivElement, Element>) => {
-      if (!scrollProgressRef.current || jumpPendingRef.current) return;
-      const ctx = scrollCtxRef.current;
-      let progress: number;
-      if (ctx.messageCount > 150) {
-        const items = instance.getVirtualItems();
-        if (items.length === 0) return;
-        const centerIdx = items[Math.floor(items.length / 2)].index;
-        progress = Math.max(
-          0,
-          Math.min(
-            1,
-            (ctx.loadedStartIndex +
-              (centerIdx / Math.max(ctx.timelineLen, 1)) * ctx.messagesLen) /
-              ctx.messageCount,
-          ),
-        );
-      } else {
-        const maxScroll =
-          instance.getTotalSize() - (instance.scrollRect?.height ?? 0);
-        progress =
-          maxScroll > 0
-            ? Math.max(0, Math.min(1, (instance.scrollOffset ?? 0) / maxScroll))
-            : 1;
-      }
-      scrollProgressRef.current.style.height = `${progress * 100}%`;
-      navScrollProgress.set(progress);
-    },
-    [navScrollProgress],
-  );
-
-  // The one pending programmatic scroll target (lib/virtualList/scrollHold).
-  const holdRef = useRef<ScrollHold | null>(null);
+  const {
+    getItemKey,
+    rowDensityKey,
+    estimateUncachedSize,
+    estimateSize,
+    measureElement,
+    updateScrollProgress,
+    holdRef,
+  } = useTranscriptRowSizing({
+    timeline,
+    feedDensity,
+    foldTurns,
+    foldWorkingTurns,
+    modernStyle,
+    cleanRows,
+    userMsgKindMap,
+    commandExpansionMap,
+    nudgeRuns,
+    turnAggregates,
+    expandedGroups,
+    scrollProgressRef,
+    jumpPendingRef,
+    scrollCtxRef,
+    navScrollProgress,
+  });
   const virtualizer = useVirtualizer({
     directDomUpdates: true,
     // Rows placed by `top`, not translate3d: a 3D transform makes every row a
@@ -2602,103 +1864,28 @@ const ConversationViewInner = function ConversationView(
   });
   if (!VLIST_LEGACY) attributeMeasurementsByKey(virtualizer);
   holdRef.current ??= createScrollHold(virtualizer, () => containerRef.current);
-  const seek = useScrollSeek(containerRef, () =>
-    virtualizer.getVirtualItems().map((v) => v.key),
-  );
-  useMountEffect(() => () => holdRef.current?.release());
-  // ConversationView stays mounted across switches: the previous
-  // conversation's pending target must not pull the next one.
-  useWatchEffect(() => () => holdRef.current?.release(), [conversation?._id]);
-
-  const rowLayoutsRef = useRef(new Map<string | number, string>());
-  useLayoutEffect(() => {
-    const previous = rowLayoutsRef.current;
-    const layouts = new Map<string | number, string>();
-    const corrections: { index: number; size: number }[] = [];
-    // offsetParent forces a layout; ask only once a row actually needs measuring.
-    let canMeasure: boolean | undefined;
-    for (let index = 0; index < timeline.length; index++) {
-      const key = getItemKey(index);
-      const estimate = estimateUncachedSize(index);
-      const layout = `${rowDensityKey(index)}:${estimate}`;
-      layouts.set(key, layout);
-      if (!previous.has(key) || previous.get(key) === layout) continue;
-      const element = virtualizer.elementsCache.get(key) as
-        | HTMLElement
-        | undefined;
-      canMeasure ??= containerRef.current?.offsetParent != null;
-      const mounted =
-        canMeasure &&
-        element?.isConnected &&
-        element.dataset.index === String(index) &&
-        element.dataset.vkey === String(key);
-      corrections.push({
-        index,
-        size:
-          estimate === 0
-            ? 0
-            : mounted
-              ? element.offsetHeight
-              : estimateSize(index),
-      });
-    }
-    rowLayoutsRef.current = layouts;
-    for (const { index, size } of corrections)
-      virtualizer.resizeItem(index, size);
-  }, [
-    timeline.length,
-    getItemKey,
-    rowDensityKey,
-    estimateUncachedSize,
-    estimateSize,
-    virtualizer,
-  ]);
-
+  const rowLookupRef = useRef({ timeline, getItemKey });
+  rowLookupRef.current = { timeline, getItemKey };
+  const { seek, toggleReceipt, scrollHoldRef, revealRowRef } =
+    useTranscriptVirtualizerWiring({
+      virtualizer,
+      conversationId: conversation?._id,
+      containerRef,
+      timeline,
+      getItemKey,
+      rowDensityKey,
+      estimateUncachedSize,
+      estimateSize,
+      holdRef,
+      toggleGroup,
+      setUserScrolled,
+      userScrolledRef,
+      guestStayAtTopRef,
+      rowLookupRef,
+    });
   scrollToBottomFnRef.current = () => {
     virtualizer.scrollToEnd({ behavior: "auto" });
   };
-
-  // Opening or closing a condensed tool group resizes the CLICKED row at its
-  // bottom (the group nests under the chip). Two things would otherwise move
-  // the reader's spot: (1) the virtualizer's default rule treats a resize of
-  // any row that starts above the viewport top as growth ABOVE the viewport
-  // and shifts scrollTop by the delta — for a long, half-scrolled message that
-  // throws the chip just clicked off the top; (2) with the reader parked at
-  // the tail, anchorTo:'end' re-pins to the bottom on any size change, so the
-  // opened tools push the chip up and away. So a toggle latches userScrolled
-  // (the reader took the view; the tail-follow re-arms the moment they scroll
-  // back down) and names its row for a short window during which that row's
-  // resize leaves scrollTop alone. Every other row follows the rule in
-  // shouldAdjustScrollForResize (the library rule minus its scroll-direction
-  // clause — see there for why).
-  const scrollHoldRef = useRef<{ key: string | number; until: number } | null>(
-    null,
-  );
-  // An inline reveal band is the same case: it opens under the reference the
-  // reader just clicked, so its row's growth (and its fold on close) is below
-  // the visible point and must never move the conversation. The row holding
-  // the open band is held while it is open, and for a moment after it closes
-  // while the row settles back.
-  const openReveal = useOpenReveal();
-  const revealRowRef = useRef<{ key: string; until: number } | null>(null);
-  // Like a receipt toggle, opening one latches userScrolled too, so a band
-  // opened near the tail is never re-pinned to the bottom.
-  useLayoutEffect(() => {
-    const anchor = openReveal?.anchor;
-    const key =
-      anchor && containerRef.current?.contains(anchor)
-        ? anchor.closest<HTMLElement>("[data-vkey]")?.dataset.vkey
-        : undefined;
-    if (key) {
-      revealRowRef.current = { key, until: Infinity };
-      setUserScrolled(true);
-    } else if (revealRowRef.current) {
-      revealRowRef.current = {
-        ...revealRowRef.current,
-        until: Date.now() + 800,
-      };
-    }
-  }, [openReveal, setUserScrolled]);
   adjustScrollForResizeRule(virtualizer, (key) => {
     const hold = scrollHoldRef.current;
     const revealRow = revealRowRef.current;
@@ -2709,191 +1896,19 @@ const ConversationViewInner = function ConversationView(
         Date.now() < revealRow.until)
     );
   });
-  const rowLookupRef = useRef({ timeline, getItemKey });
-  rowLookupRef.current = { timeline, getItemKey };
-  const toggleReceipt = useCallback(
-    (ownerId: string) => {
-      const { timeline: tl, getItemKey: keyOf } = rowLookupRef.current;
-      const index = tl.findIndex(
-        (it) => it.type === "message" && (it.data as Message)._id === ownerId,
-      );
-      if (index >= 0)
-        scrollHoldRef.current = { key: keyOf(index), until: Date.now() + 800 };
-      setUserScrolled(true);
-      toggleGroup(ownerId);
-    },
-    [toggleGroup, setUserScrolled],
-  );
-  // A resize grip (HeightGrip) drags the bottom edge of a frame in a row: the
-  // row is held while it is dragged, so its growth never shifts the rows on
-  // screen, and the tail unpins, so the bottom follows the pointer instead of
-  // the frame climbing away from it.
-  useMountEffect(() => {
-    const sc = containerRef.current;
-    if (!sc) return;
-    const onDown = (e: PointerEvent) => {
-      const grip = (e.target as Element | null)?.closest?.(".height-grip");
-      const key = grip?.closest<HTMLElement>("[data-vkey]")?.dataset.vkey;
-      if (!key) return;
-      scrollHoldRef.current = { key, until: Infinity };
-      setUserScrolled(true);
-      const release = () => {
-        window.removeEventListener("pointerup", release, true);
-        window.removeEventListener("pointercancel", release, true);
-        if (scrollHoldRef.current?.key === key)
-          scrollHoldRef.current = { key, until: Date.now() + 800 };
-      };
-      window.addEventListener("pointerup", release, true);
-      window.addEventListener("pointercancel", release, true);
-    };
-    sc.addEventListener("pointerdown", onDown, true);
-    return () => sc.removeEventListener("pointerdown", onDown, true);
-  });
-
-  // Size-drift self-heal. If a measurement ever landed under the wrong key
-  // (see the attribution guard in measureElement) — or a row changed height
-  // without a ResizeObserver report — the virtualizer's believed size and the
-  // DOM disagree indefinitely: the observer stays silent because the element's
-  // real size isn't changing, and attach-measure echoes the cached belief.
-  // That's the settled overlapping-rows / phantom-void state. Once a second,
-  // outside active scrolling, feed any diverging real height back through
-  // resizeItem — the same entry point an observer report uses — so the list
-  // converges to DOM truth within a tick instead of staying broken until a
-  // remount.
-  useWatchEffect(() => {
-    const tick = () => {
-      // Resolve the container per-tick: at effect time (mount) the ref may not
-      // be attached yet, and the [virtualizer] dep never changes identity, so
-      // an early return here would disable the reconciler for good. Skip while
-      // this pane is hidden (keepalive tab under display:none): every rect
-      // reads 0 there, and feeding those through resizeItem would zero out the
-      // hidden pane's whole layout. A hidden tab (backgrounded, or occluded)
-      // skips too, and the pass runs on visibilitychange instead, so the
-      // layout is right the moment the user comes back.
-      //
-      // The cheap gates come first, ahead of any layout read: a key press
-      // leaves layout dirty, so a read here would force a full synchronous
-      // layout between two keystrokes. While the person types the pass waits
-      // for a pause (typing budget, lib/inputQuiet).
-      if (msUntilInputQuiet(TYPING_QUIET_MS) > 0) return;
-      if (virtualizer.isScrolling) return;
-      const container = containerRef.current;
-      if (!container || container.offsetParent === null) return;
-      const byIndex = new Map(
-        virtualizer.getVirtualItems().map((v) => [v.index, v]),
-      );
-      if (byIndex.size === 0) return;
-      const nearBottom =
-        container.scrollHeight - container.scrollTop - container.clientHeight <
-        100;
-      const corrections: { index: number; size: number }[] = [];
-      for (const el of container.querySelectorAll<HTMLElement>(
-        "[data-index]",
-      )) {
-        const v = byIndex.get(Number(el.dataset.index));
-        if (!v || el.dataset.vkey !== String(v.key)) continue; // mid-commit row — skip
-        // offsetHeight, NOT getBoundingClientRect: rect heights are screen px,
-        // scaled by the in-app CSS zoom. Feeding scaled heights into resizeItem
-        // shrank every row's believed size at zoom-out (rows overlapped into
-        // garble) and the tick re-poisoned them every second. offsetHeight is
-        // the same layout-px border box the virtualizer's own measurements use.
-        const real = el.offsetHeight;
-        if (Math.abs(real - v.size) > 1) {
-          if ((window as any).__RECON_DEBUG)
-            ((window as any).__RECON_LOG ??= []).push({
-              i: v.index,
-              from: v.size,
-              to: real,
-            });
-          corrections.push({ index: v.index, size: real });
-        }
-      }
-      for (const { index, size } of corrections)
-        virtualizer.resizeItem(index, size);
-      // A correction while the reader sits at the tail must keep them there
-      // (same contract as followOnAppend) — without this, healing the sizes
-      // under a bottom-pinned view leaves the last message's tail cut off.
-      if (
-        corrections.length > 0 &&
-        nearBottom &&
-        !userScrolledRef.current &&
-        !guestStayAtTopRef.current
-      )
-        virtualizer.scrollToEnd({ behavior: "auto" });
-    };
-    // Each second's pass waits for an idle moment after a frame, where the
-    // page is already laid out: its reads (every row's height) then cost
-    // nothing, where a timer landing after a DOM change paid a full layout.
-    return whileWindowVisible(() => {
-      let idle: number | null = null;
-      const ric =
-        typeof requestIdleCallback === "function" ? requestIdleCallback : null;
-      const id = setInterval(() => {
-        if (!ric) return tick();
-        if (idle === null)
-          idle = ric(
-            () => {
-              idle = null;
-              tick();
-            },
-            { timeout: 1000 },
-          );
-      }, 1000);
-      return () => {
-        clearInterval(id);
-        if (idle !== null) cancelIdleCallback(idle);
-      };
-    }, tick);
-  }, [virtualizer, userScrolledRef]);
-
-  // Scroll to absolute top or bottom of the loaded list with retries to handle
-  // virtualizer height-estimation drift. Reassigned every render so closures
-  // always capture the latest timeline/virtualizer. bailOnUserScroll stops the
-  // retry ladder as soon as the user scrolls somewhere on purpose (wheel latch)
-  // — used by the initial open-at-bottom pin, where later retries must never
-  // fight a reader who already started moving.
-  const scrollToEdgeRef = useRef<
-    (
-      edge: "top" | "bottom",
-      opts?: { bailOnUserScroll?: boolean; holdMs?: number },
-    ) => void
-  >(() => {});
-  scrollToEdgeRef.current = (edge, opts) => {
-    const sc = containerRef.current;
-    if (!sc) return;
-    if (!VLIST_LEGACY) {
-      holdRef.current?.set(edge, {
-        holdMs: opts?.holdMs ?? 1000,
-        bail: opts?.bailOnUserScroll
-          ? () => userScrolledRef.current
-          : undefined,
-      });
-      return;
-    }
-    const pull = () => {
-      if (opts?.bailOnUserScroll && userScrolledRef.current) return;
-      if (edge === "top") {
-        if (timeline.length > 0)
-          virtualizer.scrollToIndex(0, { align: "start" });
-        sc.scrollTop = 0;
-      } else {
-        if (timeline.length > 0)
-          virtualizer.scrollToIndex(timeline.length - 1, { align: "end" });
-        sc.scrollTop = sc.scrollHeight;
-      }
-      // Force the virtualizer to recompute its visible range against the offset
-      // we just wrote. Programmatic scrollTop writes don't reliably emit a
-      // scroll event (same-value writes, batching), so without this the list can
-      // paint one frame showing the items from the *previous* offset.
-      queueMicrotask(() => {
-        if (sc.isConnected)
-          sc.dispatchEvent(new Event("scroll", { bubbles: true }));
-      });
-    };
-    pull();
-    requestAnimationFrame(pull);
-    [100, 300, 600].forEach((ms) => setTimeout(pull, ms));
-  };
+  const scrollToEdgeRef = useRef<ScrollToEdge>(() => {});
+  scrollToEdgeRef.current = (edge, opts) =>
+    scrollTranscriptToEdge(
+      {
+        containerRef,
+        holdRef,
+        userScrolledRef,
+        virtualizer,
+        timelineLength: timeline.length,
+      },
+      edge,
+      opts,
+    );
 
   // Fork navigation: message selection (Option+j/k to navigate, Option+f to fork)
   const [selectedMessageContent, setSelectedMessageContent] = useState<
@@ -2934,15 +1949,7 @@ const ConversationViewInner = function ConversationView(
   // One-shot anchor for a scroll-stable branch switch: captured at chip-click
   // time, consumed when the target branch renders. Lives in a ref because
   // ConversationView stays mounted across session switches (no key remount).
-  const branchAnchorRef = useRef<{
-    sourceId: string;
-    targetId: string;
-    messageUuid: string;
-    timestamp: number;
-    offset: number;
-    at: number;
-    jumped: boolean;
-  } | null>(null);
+  const branchAnchorRef = useRef<BranchAnchor | null>(null);
 
   // BranchSelector / tree panel: switching branches is a local, store-driven switch —
   // the same instant path the sidebar uses. navigateToSession sets currentSessionId, the
@@ -3234,231 +2241,31 @@ const ConversationViewInner = function ConversationView(
   useMountEffect(() =>
     observeComposerBand(containerRef.current, setMessageInputHeight),
   );
-  useWatchEffect(() => {
-    const el = containerRef.current;
-    if (!el) {
-      if (stickyUserMsgIndices.length === 0 && !fallbackStickyContent) {
-        setActiveStickyMsg(null);
-        setStickyMsgVisible(false);
-        setNavigatorCurrentId(null);
-      }
-      return;
-    }
-    let ticking = false;
-    const check = () => {
-      ticking = false;
-      if ((window as any).__STICKY_DEBUG) {
-        ((window as any).__STICKY_TOP ??= []).push({
-          scrollTop: el.scrollTop,
-          headerHeight,
-          stickyDisabled,
-          jumpPending: !!jumpPendingRef.current,
-          idxCount: stickyUserMsgIndices.length,
-          svrLen: serverUserMessages?.length ?? -1,
-          hasMoreAbove: paginationPropsRef.current.hasMoreAbove,
-          fb: !!fallbackStickyContent,
-        });
-      }
-      // Frozen during a pending jump — the sticky header must not flip to the
-      // target edge before the view actually moves there.
-      if (jumpPendingRef.current) return;
-      const scrollTop = el.scrollTop;
-      const containerRect = el.getBoundingClientRect();
-      const virtualItems = virtualizer.getVirtualItems();
-      const rects = transcriptViewportRects(virtualizer, virtualItems);
-      const { topVisibleIndex, visible } = topVisibleIndexFromRects(
-        rects,
-        containerRect.top,
-        containerRect.bottom,
-      );
-      publishReadingPosition(
-        conversation?._id,
-        rects,
-        topVisibleIndex,
-        containerRect.top,
-        timelineMessageIds,
-      );
-      // A prompt the window does not hold wins over the one it resolved when
-      // it is later and still above the top visible row (pickStickyFallback).
-      const topTs =
-        timeline[Math.max(topVisibleIndex, 0)]?.timestamp ?? Infinity;
-      const laterUnloaded = (resolvedIndex: number | undefined) =>
-        pickStickyFallback(
-          serverUserMessages,
-          loadedMessageIds,
-          topTs,
-          resolvedIndex === undefined
-            ? -Infinity
-            : (timeline[resolvedIndex]?.timestamp ?? -Infinity),
-          stickyEligibleServerIds,
-        );
-      const navAbove = laterUnloaded(
-        resolveStickyPrompt(
-          navigatorTimelineIndices,
-          topVisibleIndex,
-          new Set(),
-        )?.index,
-      );
-      const navId =
-        navAbove?.id ??
-        resolveNavigatorCurrentId(
-          navigatorTimelineIndices,
-          timelineMessageIds,
-          topVisibleIndex,
-          null,
-        );
-      setNavigatorCurrentId(navId);
-
-      const bannerOff = stickyDisabled && !STICKY_FORCE;
-      const stickyInWindow = resolveStickyPrompt(
-        stickyUserMsgIndices,
-        topVisibleIndex,
-        visible,
-      );
-      const stickyAbove = laterUnloaded(stickyInWindow?.index);
-      const stickyResolved = stickyAbove ? null : stickyInWindow;
-      if ((window as any).__STICKY_DEBUG) {
-        ((window as any).__STICKY_LOG ??= []).push({
-          scrollTop,
-          headerHeight,
-          stickyDisabled,
-          idxCount: stickyUserMsgIndices.length,
-          topVisibleIndex,
-          navId,
-          stickyIdx: stickyResolved?.index ?? null,
-          fb: !!fallbackStickyContent,
-          clientHeight: el.clientHeight,
-          hasMoreAbove: paginationPropsRef.current.hasMoreAbove,
-          svrLen: serverUserMessages?.length ?? -1,
-        });
-      }
-
-      if (bannerOff) {
-        setActiveStickyMsg(null);
-        setStickyMsgVisible(false);
-        return;
-      }
-
-      if (stickyResolved) {
-        const item = timeline[stickyResolved.index];
-        if (item?.type !== "message") return;
-        const msg = item.data as Message;
-        const msgId = msg._id;
-        if (dismissedStickyIdsRef.current.has(msgId)) {
-          setActiveStickyMsg(null);
-          setStickyMsgVisible(false);
-          return;
-        }
-        let hideForNextMsg = false;
-        const stickyBottom = headerHeight + stickyHeightRef.current;
-        const nextArrayIdx =
-          stickyUserMsgIndices.indexOf(stickyResolved.index) + 1;
-        if (nextArrayIdx > 0 && nextArrayIdx < stickyUserMsgIndices.length) {
-          const nextTlIdx = stickyUserMsgIndices[nextArrayIdx];
-          const nextVItem = virtualItems.find((v) => v.index === nextTlIdx);
-          if (nextVItem) {
-            const nextDom = mountedTranscriptRow(virtualizer, nextVItem);
-            const nextTop = nextDom
-              ? nextDom.getBoundingClientRect().top - containerRect.top
-              : nextVItem.start - scrollTop;
-            if (nextTop < stickyBottom) hideForNextMsg = true;
-          }
-        }
-        const prevId = prevStickyMsgIdRef.current;
-        if (msgId !== prevId) {
-          if (
-            prevId !== null &&
-            prevId !== "__fallback__" &&
-            prevStickyIdxRef.current !== null
-          ) {
-            stickyGapRef.current = { prevIdx: prevStickyIdxRef.current };
-          }
-          prevStickyMsgIdRef.current = msgId;
-          prevStickyIdxRef.current = stickyResolved.index;
-        }
-        let inGap = false;
-        if (stickyGapRef.current) {
-          const gapVItem = virtualItems.find(
-            (v) => v.index === stickyGapRef.current!.prevIdx,
-          );
-          if (gapVItem) {
-            const prevMsgTopVisual = gapVItem.start - scrollTop;
-            if (prevMsgTopVisual < headerHeight + 200) {
-              inGap = true;
-            } else {
-              stickyGapRef.current = null;
-            }
-          } else {
-            stickyGapRef.current = null;
-          }
-        }
-        setActiveStickyMsg({
-          index: stickyResolved.index,
-          content: msg.content!,
-          id: msgId,
-          fromUserId: msg.from_user_id,
-        });
-        setStickyMsgVisible(
-          !stickyResolved.hidden && !inGap && !hideForNextMsg,
-        );
-      } else if (stickyAbove) {
-        prevStickyMsgIdRef.current = stickyAbove.id;
-        prevStickyIdxRef.current = null;
-        stickyGapRef.current = null;
-        setActiveStickyMsg({
-          index: -1,
-          content: stickyAbove.content,
-          id: stickyAbove.id,
-          fromUserId: stickyAbove.fromUserId,
-        });
-        setStickyMsgVisible(true);
-      } else if (fallbackStickyContent && scrollTop > el.clientHeight) {
-        prevStickyMsgIdRef.current = "__fallback__";
-        prevStickyIdxRef.current = null;
-        stickyGapRef.current = null;
-        setActiveStickyMsg({
-          index: -1,
-          content: fallbackStickyContent,
-          id: "__fallback__",
-        });
-        setStickyMsgVisible(true);
-      } else {
-        prevStickyMsgIdRef.current = null;
-        prevStickyIdxRef.current = null;
-        stickyGapRef.current = null;
-        setActiveStickyMsg(null);
-        setStickyMsgVisible(false);
-      }
-    };
-    // Once per frame, never synchronously in the commit that changed an input:
-    // these inputs move on every streamed message, and each check reads the
-    // boxes of every rendered row.
-    let frame = 0;
-    const schedule = () => {
-      if (!ticking) {
-        ticking = true;
-        frame = requestAnimationFrame(check);
-      }
-    };
-    schedule();
-    el.addEventListener("scroll", schedule, { passive: true });
-    return () => {
-      el.removeEventListener("scroll", schedule);
-      cancelAnimationFrame(frame);
-    };
-  }, [
+  useStickyPromptTracker({
+    containerRef,
+    virtualizer,
+    timeline,
     stickyUserMsgIndices,
     navigatorTimelineIndices,
     timelineMessageIds,
-    virtualizer,
-    timeline,
     fallbackStickyContent,
     serverUserMessages,
     stickyEligibleServerIds,
     loadedMessageIds,
     headerHeight,
     stickyDisabled,
-  ]);
+    setActiveStickyMsg,
+    setStickyMsgVisible,
+    setNavigatorCurrentId,
+    jumpPendingRef,
+    paginationPropsRef,
+    dismissedStickyIdsRef,
+    stickyHeightRef,
+    prevStickyMsgIdRef,
+    prevStickyIdxRef,
+    stickyGapRef,
+    conversationId: conversation?._id,
+  });
 
   const scrollToMessageById = useCallback(
     (messageId: string) => {
@@ -3545,105 +2352,6 @@ const ConversationViewInner = function ConversationView(
     };
   }, [conversation?._id, reviewNavigation, composerCanSend, attachSend]);
 
-  useMountEffect(() => {
-    const scrollContainer = containerRef.current;
-    if (!scrollContainer) return;
-
-    const handleScroll = () => {
-      const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
-      // A hidden tab pane (display:none ancestor) has zero geometry: every
-      // metric reads 0, which computes as "at the bottom" and would overwrite
-      // the latches that remember the real reading position. Those events are
-      // noise — ignore them until the pane is visible again.
-      if (clientHeight === 0) return;
-      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-      const isAtBottom = distanceFromBottom < 100;
-      isNearBottomRef.current = isAtBottom;
-
-      setIsScrollable(scrollHeight > clientHeight + 10);
-      // 200px edge bands hiding the jump buttons; wider than the 100px pin band.
-      setIsNearTop(scrollTop < 200);
-      setIsNearBottom(distanceFromBottom < 200);
-
-      const inFlight = pageAnchorRef.current;
-      if (inFlight && Date.now() <= inFlight.until)
-        capturePageAnchor(scrollContainer, inFlight.dir, inFlight.until);
-
-      const scrolledDown = scrollTop > lastScrollTopRef.current + 2;
-      const scrolledUp = scrollTop < lastScrollTopRef.current - 2;
-      lastScrollTopRef.current = scrollTop;
-
-      // Latch on ANY genuine upward scroll, not only >100px ones, so a small
-      // nudge inside the 100px buffer still registers. The virtualizer owns
-      // bottom-pinning natively now (anchorTo:'end'), so we no longer special-
-      // case library scroll corrections here; the pagination cooldown below
-      // already masks the prepend-driven offset adjustment.
-      if (scrolledUp && Date.now() >= paginationCooldownRef.current) {
-        setUserScrolled(true);
-      }
-
-      const readerMovingDown =
-        scrollbarHeldRef.current ||
-        Date.now() - readerDownAtRef.current < READER_SCROLL_WINDOW_MS;
-      if (
-        shouldResumeFollow({
-          nearBottom: isAtBottom,
-          scrolledDown,
-          readerMovingDown,
-        })
-      ) {
-        setUserScrolled(false);
-      }
-
-      if (scrollProgressRef.current && !jumpPendingRef.current) {
-        const ctx = scrollCtxRef.current;
-        const totalMessages = ctx.messageCount;
-        const isPaginated = totalMessages > 150;
-        let progress: number;
-        if (isPaginated) {
-          const items = virtualizer.getVirtualItems();
-          if (items.length > 0) {
-            const centerIdx = items[Math.floor(items.length / 2)].index;
-            const tLen = Math.max(ctx.timelineLen, 1);
-            progress =
-              totalMessages > 0
-                ? Math.max(
-                    0,
-                    Math.min(
-                      1,
-                      (ctx.loadedStartIndex +
-                        (centerIdx / tLen) * ctx.messagesLen) /
-                        totalMessages,
-                    ),
-                  )
-                : 1;
-          } else {
-            progress = 0;
-          }
-        } else {
-          const maxScroll = scrollHeight - clientHeight;
-          progress = maxScroll > 0 ? scrollTop / maxScroll : 1;
-        }
-        scrollProgressRef.current.style.height = `${progress * 100}%`;
-      }
-
-      // Pagination in BOTH directions is owned by the wheel handler (one page
-      // per scroll gesture — see maybeLoadOlderRef/maybeLoadNewerRef below).
-      // Position-based triggers here proved forgeable: the virtualizer's own
-      // anchor corrections re-cross any band with no user input and rip through
-      // every remaining page (older: ct-33523; newer: end-anchor snap-to-bottom
-      // after each append did the same on the way down).
-    };
-
-    scrollContainer.addEventListener("scroll", handleScroll);
-    const scrollRafId = requestAnimationFrame(handleScroll);
-
-    return () => {
-      cancelAnimationFrame(scrollRafId);
-      scrollContainer.removeEventListener("scroll", handleScroll);
-    };
-  });
-
   // Freeze the reading position across a hidden spell. A background tab pane
   // is display:none, so this container's geometry collapses to zero; on
   // re-show the browser restores scrollTop, but the virtualizer treats the
@@ -3689,520 +2397,51 @@ const ConversationViewInner = function ConversationView(
     return () => ro.disconnect();
   });
 
-  // Load the previous (older) page when the user scrolls the content near the top.
-  // The trigger is the WHEEL handler (below), not a scroll/position observer:
-  // every load consumes an "arm" that only a genuine wheel-up sets, so a page is
-  // pulled once per scroll-up to the top and never again on its own. This is what
-  // tamed the runaway — the virtualizer re-estimates item heights after each
-  // prepend, jerking scrollTop back across any position band with no user input;
-  // the old rAF pump rode that thrash and ripped through every remaining page
-  // from a single scroll. A wheel event is the one signal the virtualizer can't
-  // forge, so loading now tracks the user's hand: stop scrolling and it stops.
-  const TOP_LOAD_TRIGGER_PX = 600;
-  const BOTTOM_LOAD_TRIGGER_PX = 600;
-  // Pixel-perfect pagination: remember the topmost visible message and its exact
-  // viewport offset; the layout effect below pins it right back after the page
-  // mounts (above or below), so the text on screen never moves.
-  // The anchor lives until its load ends (below); `until` only covers a load
-  // that never starts, so it can't be misapplied to a later streaming append.
-  // A page on a long session can take several seconds to arrive.
-  const capturePageAnchor = (
-    sc: HTMLElement,
-    dir: "older" | "newer",
-    until = Date.now() + 15_000,
-  ) => {
-    const scTop = sc.getBoundingClientRect().top;
-    let anchorEl: Element | null = null;
-    for (const m of sc.querySelectorAll('[id^="msg-"]')) {
-      if (m.getBoundingClientRect().bottom > scTop + 1) {
-        anchorEl = m;
-        break;
-      }
-    }
-    pageAnchorRef.current = anchorEl
-      ? {
-          id: anchorEl.id,
-          relTop:
-            (anchorEl.getBoundingClientRect().top - scTop) / cssZoomOf(sc),
-          scrollHeight: sc.scrollHeight,
-          scrollTop: sc.scrollTop,
-          dir,
-          until,
-          loading: pageAnchorRef.current?.loading,
-        }
-      : null;
-  };
-  // A load that ended without rows (an empty page, a failure) drops its anchor.
-  // Rows are merged into the store before the flag clears, so a page that did
-  // land was already pinned by the layout effect below.
-  useWatchEffect(() => {
-    const a = pageAnchorRef.current;
-    if (!a) return;
-    if (isLoadingOlder || isLoadingNewer) a.loading = true;
-    else if (a.loading) pageAnchorRef.current = null;
-  }, [isLoadingOlder, isLoadingNewer]);
-  // Whether the virtual rows alone are taller than the viewport, from the
-  // virtualizer's own numbers (its observed viewport, its measured rows).
-  const virtualListOverfills = () => {
-    const viewport = virtualizer.scrollRect?.height ?? 0;
-    return viewport > 0 && virtualizer.getTotalSize() > viewport;
-  };
-  const maybeLoadOlderRef = useRef<() => void>(() => {});
-  maybeLoadOlderRef.current = () => {
-    const sc = containerRef.current;
-    const pp = paginationPropsRef.current;
-    // The conditions that need no layout first: this runs on every scroll
-    // event, and a read of scrollHeight against a changed page is a full layout.
-    if (
-      !sc ||
-      !pp.onLoadOlder ||
-      !pp.hasMoreAbove ||
-      pp.isLoadingOlder ||
-      pp.isLoadingNewer ||
-      Date.now() < paginationCooldownRef.current
-    )
-      return;
-    // Answered from the virtualizer's own numbers wherever they settle it: a
-    // hidden pane, an unarmed list whose rows overflow the viewport (the
-    // scroller is at least as tall as the virtual rows), and an armed load
-    // whose reader is nowhere near the top (conversationScroll.ts). This runs
-    // on every measurement while a window loads and on every streamed chunk.
-    const observed = virtualizer.scrollRect;
-    if (
-      observed &&
-      loadOlderNeedsNoRead({
-        armed: loadOlderArmedRef.current,
-        viewport: observed.height,
-        totalSize: virtualizer.getTotalSize(),
-        scrollOffset: virtualizer.scrollOffset ?? 0,
-        triggerPx: TOP_LOAD_TRIGGER_PX,
-      })
-    )
-      return;
-    if (sc.clientHeight === 0) return;
-    const underfilled = sc.scrollHeight <= sc.clientHeight;
-    if (!loadOlderArmedRef.current && !underfilled) return;
-    if (
-      !shouldLoadOlder({
-        underfilled,
-        nearTop: sc.scrollTop < TOP_LOAD_TRIGGER_PX,
-        userScrolled: userScrolledRef.current,
-        hasMoreAbove: pp.hasMoreAbove,
-        isLoadingOlder: pp.isLoadingOlder,
-        isLoadingNewer: pp.isLoadingNewer,
-        cooldownActive: Date.now() < paginationCooldownRef.current,
-      })
-    )
-      return;
-    loadOlderArmedRef.current = false; // consume — one page per scroll-up to the top
-    capturePageAnchor(sc, "older");
-    isPaginatingRef.current = true;
-    // Bridge the render gap: isLoadingOlder (a prop derived from paginationStatus)
-    // only flips true on the next render, so a burst of wheel events could
-    // otherwise re-enter loadMore before it lands. The restore effect clears this
-    // cooldown when the page settles; it also self-expires if the load stalls.
-    paginationCooldownRef.current = Date.now() + 700;
-    pp.onLoadOlder();
-  };
-
-  // The newer-direction mirror (reachable only in target mode — a deep-linked
-  // window with content below). Same wheel-armed, anchor-pinned shape as older:
-  // without it, the virtualizer's end-anchor snapped the view to the new bottom
-  // after each append and the position trigger looped through every page.
-  const maybeLoadNewerRef = useRef<() => void>(() => {});
-  maybeLoadNewerRef.current = () => {
-    const sc = containerRef.current;
-    const pp = paginationPropsRef.current;
-    if (
-      !sc ||
-      !pp.onLoadNewer ||
-      !pp.hasMoreBelow ||
-      pp.isLoadingOlder ||
-      pp.isLoadingNewer ||
-      Date.now() < paginationCooldownRef.current
-    )
-      return;
-    // A hidden pane has no geometry to read.
-    if (virtualizer.scrollRect?.height === 0) return;
-    if (!loadNewerArmedRef.current && virtualListOverfills()) return;
-    if (sc.clientHeight === 0) return;
-    if (!loadNewerArmedRef.current && sc.scrollHeight > sc.clientHeight) return;
-    if (
-      !shouldLoadNewer({
-        nearBottom:
-          sc.scrollHeight - sc.scrollTop - sc.clientHeight <
-          BOTTOM_LOAD_TRIGGER_PX,
-        hasMoreBelow: pp.hasMoreBelow,
-        isLoadingOlder: pp.isLoadingOlder,
-        isLoadingNewer: pp.isLoadingNewer,
-        cooldownActive: Date.now() < paginationCooldownRef.current,
-      })
-    )
-      return;
-    loadNewerArmedRef.current = false; // consume — one page per scroll-down to the bottom
-    capturePageAnchor(sc, "newer");
-    isPaginatingRef.current = true;
-    paginationCooldownRef.current = Date.now() + 700;
-    pp.onLoadNewer();
-  };
-
-  const totalSize = virtualizer.getTotalSize();
-  useWatchEffect(() => {
-    updateScrollProgress(virtualizer);
-  }, [
-    conversation?.message_count,
-    messages.length,
-    timeline.length,
-    conversation?.loaded_start_index,
-    totalSize,
+  const { handleCancelJump } = useTranscriptScrollController({
+    conversationId: conversation?._id,
+    containerRef,
     virtualizer,
-    updateScrollProgress,
-  ]);
-
-  // A window shorter than the viewport fills itself, in both directions: no
-  // wheel can arm a load on a list that cannot scroll (a share link opening on
-  // a first page of folded tool calls sat on "Later messages" until the reader
-  // wheeled again, one page per gesture). Re-checked as rows land and loads
-  // end. A landed page holds a short cooldown, so check again once it lapses.
-  useWatchEffect(() => {
-    if (!initialScrollDone) return;
-    const fill = () => {
-      maybeLoadOlderRef.current();
-      maybeLoadNewerRef.current();
-    };
-    fill();
-    const wait = paginationCooldownRef.current - Date.now();
-    if (wait <= 0) return;
-    const timer = setTimeout(fill, wait + 16);
-    return () => clearTimeout(timer);
-  }, [
-    initialScrollDone,
-    timeline.length,
-    totalSize,
+    timeline,
+    messageCount: conversation?.message_count,
+    messagesLength: messages.length,
+    loadedStartIndex: conversation?.loaded_start_index,
     hasMoreAbove,
     hasMoreBelow,
     isLoadingOlder,
     isLoadingNewer,
-  ]);
-
-  // Pixel-perfect page mount, both directions. The virtualizer's own
-  // anchorTo:'end' is estimate-based and doesn't hold the scroll when a page
-  // mounts above (we measured the view snapping to the freshly-loaded content)
-  // — and actively snaps it to the new bottom when a page mounts below while
-  // the user sits at the tail of the window. So we finalize it ourselves: pin
-  // the message captured at trigger time back to the EXACT viewport offset it
-  // had before the load — visible text must not move a pixel.
-  // It runs in a layout effect (after the virtualizer's own anchor write, before
-  // paint) and targets an ABSOLUTE position, so it's idempotent: it composes with
-  // the library anchor instead of fighting it (an additive scrollTop+=delta would
-  // double-compensate). The rAF re-pin catches any late virtualizer/measure write.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    const a = pageAnchorRef.current;
-    if (!a) return;
-    pageAnchorRef.current = null;
-    if (Date.now() > a.until) return;
-    const sc = containerRef.current;
-    if (!sc) return;
-    paginationCooldownRef.current = Date.now() + 500;
-    const pinExact = () => {
-      const el = sc.querySelector(`#${CSS.escape(a.id)}`);
-      if (!el) return false;
-      const correction =
-        (el.getBoundingClientRect().top - sc.getBoundingClientRect().top) /
-          cssZoomOf(sc) -
-        a.relTop;
-      if (correction !== 0) sc.scrollTop += correction;
-      lastScrollTopRef.current = sc.scrollTop;
-      return true;
-    };
-    if (!pinExact()) {
-      // Anchor scrolled out of the render window (the estimate-based virtualizer
-      // didn't hold position): coarse-restore to pull it back into view, then pin
-      // it exactly on the next frame. Older pages mount ABOVE, so position shifts
-      // by how much the content grew; newer pages mount BELOW, so the pre-load
-      // scrollTop is still the right offset (the end-anchor snap is what moved us).
-      if (a.dir === "older") {
-        const grew = sc.scrollHeight - a.scrollHeight;
-        if (grew > 0) {
-          sc.scrollTop += grew;
-          lastScrollTopRef.current = sc.scrollTop;
-        }
-      } else {
-        sc.scrollTop = a.scrollTop;
-        lastScrollTopRef.current = sc.scrollTop;
-      }
-    }
-    requestAnimationFrame(() => {
-      pinExact();
-      paginationCooldownRef.current = 0;
-    });
-  }, [timeline.length]);
-
-  // Pagination bookkeeping only. A timeline growth from loading an older/newer
-  // page must NOT be seen as a fresh append by other effects (the new-item
-  // settle gate at knownItemIdsRef reads isPaginatingRef), so clear the flag
-  // here. Scrolling the tail into view on a genuine new message is handled
-  // natively by the virtualizer (followOnAppend) — no manual scroll.
-  useWatchEffect(() => {
-    const hasNewMessages = timeline.length > prevTimelineLengthRef.current;
-    prevTimelineLengthRef.current = timeline.length;
-    if (!initialScrollDone) return;
-    if (hasNewMessages && isPaginatingRef.current) {
-      isPaginatingRef.current = false;
-    }
-  }, [timeline.length, initialScrollDone]);
-
-  const stopLegacyLandingRef = useRef<(() => void) | null>(null);
-  const stopLandingCooldownRef = useRef<(() => void) | null>(null);
-  useLayoutEffect(
-    () => () => {
-      stopLegacyLandingRef.current?.();
-      stopLandingCooldownRef.current?.();
-    },
-    [conversation?._id],
-  );
-
-  // Initial scroll: authed viewers snap to the live tail; unsigned share-link
-  // visitors stay at the top so the thread reads from the beginning.
-  useLayoutEffect(() => {
-    if (timeline.length === 0 || initialScrollDone) return;
-    const edge = initialScrollEdge({
-      guest: !!openAtTop,
-      hasExplicitTarget: !!(window.location.hash || highlightQuery),
-    });
-    if (edge === null) {
-      setInitialScrollDone(true);
-      return;
-    }
-    // A branch switch carries its own scroll anchor (placed by the effect
-    // below) — opening at the live tail would yank the view away from it.
-    if (branchAnchorRef.current?.targetId === conversation?._id?.toString()) {
-      setInitialScrollDone(true);
-      return;
-    }
-    const scheduleLandingCooldown = (el: HTMLDivElement) => {
-      stopLandingCooldownRef.current?.();
-      const timer = setTimeout(() => {
-        stopLandingCooldownRef.current = null;
-        paginationCooldownRef.current = 0;
-        if (el.isConnected) el.dispatchEvent(new Event("scroll"));
-      }, 1000);
-      stopLandingCooldownRef.current = () => clearTimeout(timer);
-    };
-    const sc = containerRef.current;
-    if (sc && edge === "top") {
-      // Stay at offset 0. Do not run scrollToEdge's retry ladder: that would
-      // keep writing scrollTop=0 for 600ms and fight a guest who started
-      // reading downward. End-follow is already off (guestStayAtTop).
-      paginationCooldownRef.current = Date.now() + 1000;
-      if (timeline.length > 0) virtualizer.scrollToIndex(0, { align: "start" });
-      sc.scrollTop = 0;
-      lastScrollTopRef.current = 0;
-      navScrollProgress.set(0);
-      scheduleLandingCooldown(sc);
-      setInitialScrollDone(true);
-      return;
-    }
-    if (sc) {
-      paginationCooldownRef.current = Date.now() + 1000;
-      // One shot is not enough: the target offset is computed from believed
-      // sizes, which on a cold open are still estimates — as rows measure in,
-      // the "end" moves down by whole screens and a single scrollToIndex
-      // strands the view mid-conversation (anchorTo:'end' can't rescue it
-      // because the tracked offset lags the programmatic write). Re-pin on
-      // the settle ladder, then keep pulling while heights keep settling —
-      // stopping the moment the reader scrolls somewhere on purpose.
-      if (!VLIST_LEGACY) {
-        // Held for a while rather than trusted once: height settling has a long
-        // tail (late images, fonts), and the hold re-aims on each size change
-        // until the reader takes the view.
-        scrollToEdgeRef.current("bottom", {
-          bailOnUserScroll: true,
-          holdMs: 8000,
-        });
-        lastScrollTopRef.current = sc.scrollTop;
-        scheduleLandingCooldown(sc);
-        setInitialScrollDone(true);
-        return;
-      }
-      scrollToEdgeRef.current("bottom", { bailOnUserScroll: true });
-      lastScrollTopRef.current = sc.scrollTop;
-      // Height settling has a long tail (late images, fonts, the drift
-      // reconciler's 1s ticks), and the virtualizer's own end-anchor misses
-      // growth that lands right after a programmatic pull — so hold the pin
-      // for a while rather than trusting one ladder pass. Bails permanently
-      // the moment the reader scrolls somewhere on purpose.
-      const settleStart = Date.now();
-      stopLegacyLandingRef.current?.();
-      const stop = visibleInterval(() => {
-        const el = containerRef.current;
-        if (!el || userScrolledRef.current || Date.now() - settleStart > 8000) {
-          stop();
-          return;
-        }
-        if (el.scrollHeight - el.scrollTop - el.clientHeight > 20)
-          scrollToEdgeRef.current("bottom", { bailOnUserScroll: true });
-      }, 350);
-      stopLegacyLandingRef.current = stop;
-      // Fallback: clear cooldown after virtualizer has had time to measure,
-      // then re-run scroll handler so pagination fires if we're already near top.
-      scheduleLandingCooldown(sc);
-    }
-    setInitialScrollDone(true);
-  }, [
-    timeline.length,
-    highlightQuery,
-    initialScrollDone,
-    virtualizer,
     openAtTop,
-  ]);
-
-  // Detect user scroll-up via wheel events (fires synchronously, no race condition
-  // with the async scroll event). This ensures userScrolledRef is set before any
-  // re-render or auto-correct effect can run. A real wheel-up is also the only
-  // thing that arms an older-page load (consumed per load below) — the signal the
-  // virtualizer can't forge, which is what keeps loading from running away.
-  // Any reader input also cancels the virtualizer's in-flight scroll target
-  // (releaseScrollTarget), which would otherwise pull them back to it. Input
-  // toward the tail is stamped so the scroll handler can tell the reader's
-  // return to the bottom from the virtualizer moving the view.
-  useWatchEffect(() => {
-    const sc = containerRef.current;
-    if (!sc) return;
-    const release = () => {
-      releaseScrollTarget(virtualizer);
-      holdRef.current?.release();
-    };
-    const readerEvents = ["touchmove", "pointerdown", "keydown"] as const;
-    for (const ev of readerEvents)
-      sc.addEventListener(ev, release, { passive: true });
-    const movingDown = () => {
-      readerDownAtRef.current = Date.now();
-    };
-    let touchY: number | null = null;
-    const onTouchStart = (e: TouchEvent) => {
-      touchY = e.touches[0]?.clientY ?? null;
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      const y = e.touches[0]?.clientY;
-      if (y == null) return;
-      if (touchY != null && y < touchY) movingDown();
-      touchY = y;
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t?.isContentEditable || t?.closest?.("input, textarea, select"))
-        return;
-      if (["ArrowDown", "PageDown", "End", " "].includes(e.key)) movingDown();
-    };
-    // A press in the scrollbar gutter (outside the client box) is a drag or a
-    // track click; either may end at the bottom.
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.target !== sc || e.offsetX <= sc.clientWidth) return;
-      scrollbarHeldRef.current = true;
-      const up = () => {
-        scrollbarHeldRef.current = false;
-        movingDown();
-        window.removeEventListener("pointerup", up, true);
-        window.removeEventListener("pointercancel", up, true);
-      };
-      window.addEventListener("pointerup", up, true);
-      window.addEventListener("pointercancel", up, true);
-    };
-    sc.addEventListener("touchstart", onTouchStart, { passive: true });
-    sc.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("keydown", onKeyDown, true);
-    sc.addEventListener("pointerdown", onPointerDown);
-    const onWheel = (e: WheelEvent) => {
-      release();
-      if (e.deltaY > 0) movingDown();
-      if (e.deltaY < 0) {
-        setUserScrolled(true);
-        loadOlderArmedRef.current = true;
-        maybeLoadOlderRef.current(); // load older if this scroll-up reached the top
-      } else if (e.deltaY > 0) {
-        loadNewerArmedRef.current = true;
-        maybeLoadNewerRef.current(); // load newer if this scroll-down reached the bottom
-      }
-    };
-    sc.addEventListener("wheel", onWheel, { passive: true });
-    return () => {
-      sc.removeEventListener("wheel", onWheel);
-      sc.removeEventListener("touchstart", onTouchStart);
-      sc.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("keydown", onKeyDown, true);
-      sc.removeEventListener("pointerdown", onPointerDown);
-      for (const ev of readerEvents) sc.removeEventListener(ev, release);
-    };
-  }, [setUserScrolled, virtualizer]);
-
-  // Bottom-pinning during streaming/new content is native now: anchorTo:'end'
-  // re-pins on every item size change when within scrollEndThreshold of the
-  // bottom, so the hand-rolled ResizeObserver auto-pin (and its shouldPinToBottom
-  // "was I at the bottom?" heuristic) is gone.
-
-  // After a jump (jumpToStart/jumpToEnd) the target page loads and the timeline
-  // swaps to the new window. We scroll to the target edge in a *layout* effect —
-  // the same commit as the swap, before the browser paints — so the user sees a
-  // single jump (old position → edge), never the freshly-loaded content sitting
-  // at the old scroll offset. The jumpDirectionRef guard ensures this fires only
-  // for a real jump (not the button click or normal pagination); the isLoading
-  // guard waits for the real data (the timeline transiently holds stale
-  // normal-mode fallback messages while the first page is loading).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => {
-    if (
-      !isJumpReadyToScroll({
-        direction: jumpDirectionRef.current,
-        hasTimeline: timeline.length > 0,
-        isLoadingOlder: paginationPropsRef.current.isLoadingOlder,
-        isLoadingNewer: paginationPropsRef.current.isLoadingNewer,
-      })
-    )
-      return;
-    const dir = jumpDirectionRef.current!;
-    jumpDirectionRef.current = null;
-    paginationCooldownRef.current = Date.now() + 900;
-    setUserScrolled(dir === "start");
-    if (dir === "end") setGuestStayAtTop(false);
-
-    scrollToEdgeRef.current(dir === "start" ? "top" : "bottom");
-
-    // Indicators were frozen for the whole pending window; snap them to the edge
-    // we just landed on so they move in lockstep with this single jump rather
-    // than lying ("at the top") while the content was still elsewhere.
-    const edgeProgress = dir === "start" ? 0 : 1;
-    if (scrollProgressRef.current)
-      scrollProgressRef.current.style.height = `${edgeProgress * 100}%`;
-    navScrollProgress.set(edgeProgress);
-
-    // Release the freeze NOW, in this same commit. The scroll above is
-    // synchronous, so the paint that shows the edge also shows the spinner
-    // gone and the indicators snapped — truly atomic. Do NOT defer this to a
-    // requestAnimationFrame: a hidden/occluded tab never fires one (macOS
-    // occlusion tracking), so the jump would land but jumpPending stayed set
-    // — stuck spinner, frozen indicators — until the tab was next visible;
-    // and under timeline churn a canceled rAF left it stuck forever. The
-    // pagination cooldown set above self-expires, which also keeps the
-    // scrollToEdge retry tail (100-600ms) from triggering an auto-load.
-    setJumpPending(null);
-  }, [timeline, virtualizer]);
-
-  // Cancel an in-flight jump (clicking the spinner) — leave the user exactly
-  // where they are. Clear jumpDirectionRef FIRST so the completion effect above
-  // won't fire a scroll, hide the spinner, then exit target mode (onJumpToEnd).
-  // We deliberately do NOT scroll: during a start-jump the on-screen content is
-  // still the pre-jump window (the normal subscription is kept alive across the
-  // jump — see useConversationMessages — so that window never collapsed), so
-  // simply dropping the target overlay leaves scrollTop pointing at the same
-  // content. Releasing the freeze lets the indicators recompute to match.
-  const handleCancelJump = useCallback(() => {
-    jumpDirectionRef.current = null;
-    setJumpPending(null);
-    paginationCooldownRef.current = Date.now() + 500;
-    onJumpToEnd?.();
-  }, [onJumpToEnd, setJumpPending]);
+    highlightQuery,
+    onJumpToEnd,
+    initialScrollDone,
+    setInitialScrollDone,
+    setIsScrollable,
+    setIsNearTop,
+    setIsNearBottom,
+    setUserScrolled,
+    setGuestStayAtTop,
+    setJumpPending,
+    updateScrollProgress,
+    navScrollProgress,
+    scrollToEdgeRef,
+    holdRef,
+    userScrolledRef,
+    isNearBottomRef,
+    lastScrollTopRef,
+    readerDownAtRef,
+    scrollbarHeldRef,
+    scrollProgressRef,
+    jumpPendingRef,
+    jumpDirectionRef,
+    scrollCtxRef,
+    pageAnchorRef,
+    paginationPropsRef,
+    paginationCooldownRef,
+    loadOlderArmedRef,
+    loadNewerArmedRef,
+    isPaginatingRef,
+    prevTimelineLengthRef,
+    branchAnchorRef,
+  });
 
   const scrollToHash = useCallback(() => {
     if (!timeline.length || !window.location.hash) return;
@@ -4828,38 +3067,6 @@ const ConversationViewInner = function ConversationView(
     notify: restartNotify,
   });
 
-  const togglePublicProfilePin = useCallback(() => {
-    const convId = conversation?._id;
-    if (!convId || !isOwner) return;
-    const pinned = !!conversation?.profile_pinned_at;
-    void (
-      pinned
-        ? unpinFromProfile({ conversation_id: convId as any })
-        : pinToProfile({ conversation_id: convId as any })
-    )
-      .then(() =>
-        toast.success(
-          pinned
-            ? "Removed from your public profile"
-            : "Pinned — this session is now public on your profile",
-        ),
-      )
-      .catch((error) => {
-        captureException(error);
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "Failed to update profile pin",
-        );
-      });
-  }, [
-    conversation?._id,
-    conversation?.profile_pinned_at,
-    isOwner,
-    pinToProfile,
-    unpinFromProfile,
-  ]);
-
   const codeRouter = useRouter();
   const codeRepository = conversation ? sessionRepository(conversation) : null;
   // A cloud agent session's actions (Create PR, Apply, Archive), in the palette as in the header and the session menu.
@@ -4873,155 +3080,37 @@ const ConversationViewInner = function ConversationView(
     !!conversation?.session_id &&
     !cloudAgentActions.cloud &&
     !isHostedAgentType(conversation?.agent_type);
-  usePaletteSessionCommands(conversation?._id, [
-    ...cloudAgentActions.palette,
-    {
-      key: "view_restart",
-      label: "Restart session",
-      icon: PaletteRestart,
-      available: !!isOwner && hasLocalAgent,
-      run: handleRestartSession,
-    },
-    {
-      key: "view_profile_pin",
-      label: conversation?.profile_pinned_at
-        ? "Unpin from public profile"
-        : "Pin to public profile",
-      icon: PalettePin,
-      available: !!isOwner,
-      run: togglePublicProfilePin,
-    },
-    {
-      key: "view_copy_all",
-      label: "Copy all messages",
-      icon: PaletteCopy,
-      run: handleCopyAll,
-    },
-    {
-      key: "view_resume_claude",
-      label: "Copy Claude resume command",
-      icon: PaletteCopy,
-      available: hasLocalAgent,
-      run: () => {
-        void handleCopyResumeCommand("claude");
-      },
-    },
-    {
-      key: "view_resume_codex",
-      label: "Copy Codex resume command",
-      icon: PaletteCopy,
-      available: hasLocalAgent,
-      run: () => {
-        void handleCopyResumeCommand("codex");
-      },
-    },
-    {
-      key: "view_tmux",
-      label: "Copy tmux attach command",
-      icon: PaletteCopy,
-      available: !!managedSession?.tmux_session,
-      run: copyTmuxAttach,
-    },
-    {
-      key: "view_ask",
-      label: "Ask this session…",
-      icon: PaletteAsk,
-      shortcutAction: "conv.ask",
-      available: true,
-      run: openAskPanel,
-    },
-    {
-      key: "view_search",
-      label: "Search in conversation",
-      icon: PaletteSearch,
-      run: () => {
-        setIsLocalSearchOpen(true);
-        setLocalSearchQuery("");
-        setTimeout(() => localSearchInputRef.current?.focus(), 0);
-      },
-    },
-    {
-      key: "view_thinking",
-      label: showThinking ? "Hide thinking" : "Show thinking",
-      icon: PaletteEye,
-      shortcutAction: "conv.toggleThinking",
-      available: hasAnyThinking,
-      run: () => setShowThinking((s) => !s),
-    },
-    {
-      key: "view_context",
-      label: showSessionContext
-        ? "Hide schedule and plan"
-        : "Show schedule and plan",
-      icon: PaletteEye,
-      available: minimalStyle,
-      run: () => updateUI({ show_session_context: !showSessionContext }),
-    },
-    {
-      key: "view_sticky",
-      label: stickyDisabled
-        ? "Enable sticky headers"
-        : "Disable sticky headers",
-      icon: PalettePin,
-      run: () => {
-        updateUI({ sticky_headers_disabled: !stickyDisabled });
-        setStickyMsgVisible(false);
-        setActiveStickyMsg(null);
-      },
-    },
-    {
-      key: "view_source",
-      label: "Browse repository source",
-      icon: PaletteBranch,
-      available: !!codeRepository,
-      run: () => {
-        if (codeRepository)
-          codeRouter.push(
-            repoTreeHref(codeRepository, conversation?.git_branch || "HEAD"),
-          );
-      },
-    },
-    {
-      key: "view_history",
-      label: "Browse commit history",
-      icon: PaletteBranch,
-      available: !!codeRepository,
-      run: () => {
-        if (codeRepository)
-          codeRouter.push(
-            repoCommitsHref(codeRepository, conversation?.git_branch || "HEAD"),
-          );
-      },
-    },
-    {
-      key: "view_diff",
-      label: diffExpanded ? "Hide git diff" : "Show git diff",
-      icon: PaletteBranch,
-      available: !!conversation?.git_branch,
-      run: () => setDiffExpanded((s) => !s),
-    },
-    {
-      key: "view_branches",
-      label: "Branch map",
-      icon: PaletteBranch,
-      shortcutAction: "conv.toggleTree",
-      available: !!isOwner,
-      run: toggleMap,
-    },
-    {
-      key: "view_density",
-      label: "Cycle message density",
-      icon: PaletteRows,
-      shortcutAction: "conv.cycleDensity",
-      run: () =>
-        setDensity(
-          DENSITY_OPTIONS[
-            (DENSITY_OPTIONS.findIndex((o) => o.value === density) + 1) %
-              DENSITY_OPTIONS.length
-          ].value,
-        ),
-    },
-  ]);
+  useConversationPaletteCommands({
+    conversationId: conversation?._id,
+    cloudPalette: cloudAgentActions.palette,
+    isOwner,
+    hasLocalAgent,
+    onRestart: handleRestartSession,
+    profilePinned: !!conversation?.profile_pinned_at,
+    onTogglePin: togglePublicProfilePin,
+    onCopyAll: handleCopyAll,
+    onCopyResume: handleCopyResumeCommand,
+    hasTmux: !!managedSession?.tmux_session,
+    onCopyTmux: copyTmuxAttach,
+    onOpenAsk: openAskPanel,
+    onOpenSearch: showLocalSearch,
+    showThinking,
+    hasAnyThinking,
+    setShowThinking,
+    showSessionContext,
+    minimalStyle,
+    stickyDisabled,
+    updateUI,
+    setStickyMsgVisible,
+    setActiveStickyMsg,
+    codeRepository,
+    gitBranch: conversation?.git_branch,
+    diffExpanded,
+    setDiffExpanded,
+    onToggleMap: toggleMap,
+    density,
+    setDensity,
+  });
   const knownPrIdsRaw = useMemo(
     () =>
       knownPullRequestIds(
@@ -5106,1162 +3195,70 @@ const ConversationViewInner = function ConversationView(
     deferredQueriesEnabled,
   });
 
-  const getPreviousNonToolResultMessage = (index: number): Message | null => {
-    for (let i = index - 1; i >= 0; i--) {
-      const prevItem = timeline[i];
-      if (!prevItem || prevItem.type !== "message") continue;
-      const prevMsg = prevItem.data as Message;
-      if (prevMsg.role === "user") {
-        const kind = userMsgKindMap.get(prevMsg._id);
-        if (
-          kind?.kind === "tool_results_only" ||
-          kind?.kind === "command" ||
-          kind?.kind === "bash_input" ||
-          kind?.kind === "bash_output"
-        )
-          continue;
-      }
-      return prevMsg;
-    }
-    return null;
-  };
-
-  const nextMessage = (index: number): Message | null => {
-    for (let i = index + 1; i < timeline.length; i++) {
-      if (timeline[i]?.type === "message") return timeline[i].data as Message;
-    }
-    return null;
-  };
-  // Whether the agent's turn after a row ended without a word: it started
-  // working and the next row that starts a turn came before any assistant
-  // text. Rows delivered together before it started are one batch, answered
-  // by the same turn. False while nothing has followed yet.
-  const turnEndedSilent = (index: number): boolean => {
-    let started = false;
-    for (let i = index + 1; i < timeline.length; i++) {
-      const item = timeline[i];
-      if (item?.type !== "message") continue;
-      const m = item.data as Message;
-      if (m.role === "assistant") {
-        if (m.content?.trim()) return false;
-        started = true;
-      } else if (
-        m.role === "user" &&
-        started &&
-        userMsgKindMap.get(m._id)?.kind !== "tool_results_only"
-      )
-        return true;
-    }
-    return false;
-  };
-  // The person's own words before a row: what a hosted notice's Try again sends.
-  const lastPersonWords = (index: number): string | undefined => {
-    for (let i = index - 1; i >= 0; i--) {
-      const item = timeline[i];
-      if (item?.type !== "message") continue;
-      const m = item.data as Message;
-      if (m.role !== "user") continue;
-      const kind = userMsgKindMap.get(m._id)?.kind ?? "normal";
-      if (kind !== "normal" && kind !== "direct_user") continue;
-      const text = m.content?.trim();
-      if (text) return text;
-    }
-    return undefined;
-  };
-  // A hosted turn that failed and was tried again (the person's Try again, or
-  // the engine retrying) reads as one turn: the earlier notices and the
-  // repeated request fold away and the shown notice counts the attempts
-  // (lib/hostedNotice foldHostedRetries, one pass so the two always agree).
-  const retryFold = useMemo(() => {
-    if (!isHostedAgentType(conversation?.agent_type)) return null;
-    const rows: RetryFoldRow[] = [];
-    for (const item of timeline) {
-      if (item?.type !== "message") continue;
-      const m = item.data as Message;
-      const kind =
-        m.role === "user"
-          ? (userMsgKindMap.get(m._id)?.kind ?? "normal")
-          : null;
-      rows.push({ ...m, person: kind === "normal" || kind === "direct_user" });
-    }
-    return {
-      ...foldHostedRetries(rows),
-      personTurns: rows.filter((r) => r.person).length,
-    };
-  }, [timeline, userMsgKindMap, conversation?.agent_type]);
-  // A "continue" account recovery sent after a usage limit (not the person).
-  const isRecoveryContinue = (m: Message | null | undefined): boolean =>
-    !!m &&
-    m.role === "user" &&
-    (isRecoveryContinueClientId(m.client_id) || !!(m as any)._recoveryContinue);
-
-  // Caches for renderItem's per-row derived props (see the assistant branch).
-  // Keyed by the message row object, which the store keeps identity-stable
-  // until the message itself changes; entries validate against the inputs
-  // they were derived from, and reuse the previous array when its contents
-  // did not change (a new timeline array from an unrelated append must not
-  // hand every row a fresh runMessageIds).
-  const assistantRowCacheRef = useRef(
-    new WeakMap<
-      Message,
-      {
-        timeline: TimelineItem[];
-        messageAuthors: typeof messageAuthors;
-        showThinking: boolean;
-        isFirstInSequence: boolean;
-        runMessageIds: string[];
-      }
-    >(),
-  );
-  const assistantRowDerived = (msg: Message, index: number) => {
-    const cache = assistantRowCacheRef.current;
-    const hit = cache.get(msg);
-    if (
-      hit &&
-      hit.timeline === timeline &&
-      hit.messageAuthors === messageAuthors &&
-      hit.showThinking === showThinking
-    )
-      return hit;
-    // Find previous VISIBLE non-commit assistant item to determine if this is first in assistant sequence
-    // Skip invisible assistant messages (those whose content is only system tags with no tool calls/thinking/images)
-    let prevIdx = index - 1;
-    while (prevIdx >= 0) {
-      const checkItem = timeline[prevIdx];
-      if (checkItem.type === "commit") {
-        prevIdx--;
-        continue;
-      }
-      if (checkItem.type !== "message") break;
-      const checkMsg = checkItem.data as Message;
-      if (checkMsg.role !== "assistant") break;
-      const hasVisibleContent =
-        (checkMsg.content &&
-          stripSystemTags(checkMsg.content).trim().length > 0) ||
-        (checkMsg.tool_calls && checkMsg.tool_calls.length > 0) ||
-        (showThinking &&
-          checkMsg.thinking &&
-          checkMsg.thinking.trim().length > 0) ||
-        (checkMsg.images && checkMsg.images.length > 0);
-      if (hasVisibleContent) break;
-      prevIdx--;
-    }
-    const prevItem = prevIdx >= 0 ? timeline[prevIdx] : null;
-    const prevMsg =
-      prevItem?.type === "message" ? (prevItem.data as Message) : null;
-    const isFirstInSequence =
-      !prevMsg ||
-      prevMsg.role !== "assistant" ||
-      !sameMessageAuthor(prevMsg, msg, messageAuthors) ||
-      msg.timestamp - prevMsg.timestamp > GROUP_WINDOW_MS;
-    // Compute all message IDs in the current run (for sharing)
-    let runMessageIds: string[] = [];
-    for (let i = index; i >= 0; i--) {
-      const checkItem = timeline[i];
-      if (!checkItem) break;
-      if (checkItem.type !== "message") continue;
-      const checkMsg = checkItem.data as Message;
-      if (checkMsg.role === "user") break;
-      if (checkMsg.role === "assistant") runMessageIds.unshift(checkMsg._id);
-    }
-    for (let i = index + 1; i < timeline.length; i++) {
-      const checkItem = timeline[i];
-      if (!checkItem) break;
-      if (checkItem.type !== "message") continue;
-      const checkMsg = checkItem.data as Message;
-      if (checkMsg.role === "user") break;
-      if (checkMsg.role === "assistant") runMessageIds.push(checkMsg._id);
-    }
-    if (hit && sameStringArray(hit.runMessageIds, runMessageIds))
-      runMessageIds = hit.runMessageIds;
-    const entry = {
+  const { retryFold, forkAnyMessage, forkTipUuid, featureMoment } =
+    useTimelineRowFacts({
       timeline,
-      messageAuthors,
-      showThinking,
-      isFirstInSequence,
-      runMessageIds,
-    };
-    cache.set(msg, entry);
-    return entry;
-  };
-  const toolResultsCacheRef = useRef(
-    new WeakMap<
-      Message,
-      {
-        globalToolResultMap: typeof globalToolResultMap;
-        results: ToolResult[] | undefined;
-      }
-    >(),
-  );
-  const relevantToolResultsFor = (msg: Message): ToolResult[] | undefined => {
-    const cache = toolResultsCacheRef.current;
-    const hit = cache.get(msg);
-    if (hit && hit.globalToolResultMap === globalToolResultMap)
-      return hit.results;
-    let results = msg.tool_calls
-      ?.map(
-        (tc) =>
-          msg.tool_results?.find((tr) => tr.tool_use_id === tc.id) ||
-          globalToolResultMap[tc.id],
-      )
-      .filter((tr): tr is ToolResult => tr !== undefined);
-    if (
-      hit &&
-      hit.results &&
-      results &&
-      hit.results.length === results.length &&
-      hit.results.every((r, i) => r === results![i])
-    )
-      results = hit.results;
-    cache.set(msg, { globalToolResultMap, results });
-    return results;
-  };
-
-  // Same identity discipline for the condensed/compact per-row objects: a fresh
-  // `{entries, expanded, onToggle}` per render re-rendered every visible row on
-  // every virtualizer pass in condensed view.
-  const receiptCacheRef = useRef(
-    new WeakMap<
-      Message,
-      {
-        entries: ReceiptEntry[];
-        expanded: boolean;
-        toggleReceipt: typeof toggleReceipt;
-        value: CondensedReceipt | undefined;
-      }
-    >(),
-  );
-  const condensedReceiptFor = (
-    msg: Message,
-    entries: ReceiptEntry[],
-    expanded: boolean,
-  ): CondensedReceipt | undefined => {
-    if (!entries.length) return undefined;
-    const cache = receiptCacheRef.current;
-    const hit = cache.get(msg);
-    if (
-      hit &&
-      hit.entries === entries &&
-      hit.expanded === expanded &&
-      hit.toggleReceipt === toggleReceipt
-    )
-      return hit.value;
-    const value = { entries, expanded, onToggle: () => toggleReceipt(msg._id) };
-    cache.set(msg, { entries, expanded, toggleReceipt, value });
-    return value;
-  };
-  const collapseHandlerCacheRef = useRef(
-    new WeakMap<
-      Message,
-      { turnKey: string; toggleGroup: typeof toggleGroup; fn: () => void }
-    >(),
-  );
-  const collapseTurnHandlerFor = (msg: Message, turnKey: string) => {
-    const cache = collapseHandlerCacheRef.current;
-    const hit = cache.get(msg);
-    if (hit && hit.turnKey === turnKey && hit.toggleGroup === toggleGroup)
-      return hit.fn;
-    const fn = () => toggleGroup(turnKey);
-    cache.set(msg, { turnKey, toggleGroup, fn });
-    return fn;
-  };
-
-  // A client that forks natively copies its whole context (grok), so its fork
-  // control is offered on the latest message only; rebuild/API clients fork
-  // from any message. The tip is the last timeline message carrying a uuid.
-  const forkAnyMessage = agentForksFromAnyMessage(conversation?.agent_type);
-  const forkTipUuid = useMemo(() => {
-    if (forkAnyMessage) return undefined;
-    for (let i = timeline.length - 1; i >= 0; i--) {
-      const it = timeline[i];
-      if (it.type === "message" && it.data.message_uuid)
-        return it.data.message_uuid;
-    }
-    return undefined;
-  }, [forkAnyMessage, timeline]);
-  // One agent-feature offer per thread, under the newest assistant message that
-  // makes the case for a feature the viewer has off everywhere: the agent
-  // stopping on a question, drawing a chart in text, pointing at a local HTML
-  // file, or another agent's canvas or page showing what the feature makes.
-  // Read from the messages themselves (lib/featureMoments); no model call.
-  const offeredFeatures = useOfferedFeatures(MOMENT_FEATURES);
-  const momentAwaitsHuman =
-    !!managedSession?.agent_status &&
-    AWAITING_HUMAN.has(managedSession.agent_status);
-  const momentWorking =
-    managedSession?.agent_status === "working" ||
-    managedSession?.agent_status === "thinking";
-  const featureMoment = useMemo(() => {
-    if (!offeredFeatures || isHostedAgentType(conversation?.agent_type))
-      return null;
-    const messages: { id: string; text: string }[] = [];
-    for (const it of timeline) {
-      if (
-        it.type === "message" &&
-        it.data.role === "assistant" &&
-        typeof it.data.content === "string"
-      ) {
-        messages.push({ id: it.data._id, text: it.data.content });
-      }
-    }
-    const offered = new Set(offeredFeatures.split(" "));
-    return pickFeatureMoment(
-      messages,
-      { needsInput: momentAwaitsHuman, working: momentWorking },
-      (slug) => offered.has(slug),
-    );
-  }, [
-    offeredFeatures,
+      userMsgKindMap,
+      agentType: conversation?.agent_type,
+      agentStatus: managedSession?.agent_status,
+    });
+  const [rowCaches] = useState(createTimelineRowCaches);
+  const rowCtx: TimelineRowContext = {
+    caches: rowCaches,
     timeline,
-    momentAwaitsHuman,
-    momentWorking,
-    conversation?.agent_type,
-  ]);
-  const forkHandlerFor = (messageUuid: string | undefined) =>
-    forkHandler &&
-    (forkAnyMessage || (!!messageUuid && messageUuid === forkTipUuid))
-      ? forkHandler
-      : undefined;
-
-  const renderItem = (item: TimelineItem, index: number) => {
-    if (!item || index < 0 || index >= timeline.length) return null;
-    if (item.type === "commit") {
-      const commit = item.data;
-      return (
-        <CommitCard
-          key={commit._id}
-          sha={commit.sha}
-          message={commit.message}
-          timestamp={commit.timestamp}
-          filesChanged={commit.files_changed}
-          insertions={commit.insertions}
-          deletions={commit.deletions}
-          authorName={commit.author_name}
-          authorEmail={commit.author_email}
-          repository={commit.repository}
-          files={commit.files}
-        />
-      );
-    }
-
-    if (item.type === "pull_request") {
-      const pr = item.data;
-      return (
-        <PRCard
-          key={pr._id}
-          _id={pr._id}
-          number={pr.number}
-          title={pr.title}
-          body={pr.body}
-          state={pr.state}
-          repository={pr.repository}
-          author_github_username={pr.author_github_username}
-          head_ref={pr.head_ref}
-          base_ref={pr.base_ref}
-          additions={pr.additions}
-          deletions={pr.deletions}
-          changed_files={pr.changed_files}
-          commits_count={pr.commits_count}
-          files={pr.files}
-          created_at={pr.created_at}
-          updated_at={pr.updated_at}
-          merged_at={pr.merged_at}
-        />
-      );
-    }
-
-    if (item.type === "external_event") {
-      const row = item.data as ExternalEventRecord;
-      return (
-        <div
-          key={row._id}
-          className="mx-auto conv-col px-2 sm:px-4 py-0.5"
-          title="This session's own git activity, and events on the pull request it shepherds"
-        >
-          <ExternalEventRow
-            event={externalEventRowToExternalEvent(row)}
-            density="transcript"
-            omitRefs={["session_id"]}
-          />
-        </div>
-      );
-    }
-
-    const msg = item.data as Message;
-    if (msg.role === "system") {
-      if (foldWorkingTurns && !cleanKeepsSystemRow(msg.content, msg.subtype))
-        return null;
-      if (
-        isLimitNoticeSuperseded(
-          msg.content,
-          msg.subtype,
-          getPreviousNonToolResultMessage(index),
-          isRecoveryContinue(nextMessage(index)),
-        )
-      )
-        return null;
-      return (
-        <SystemBlock
-          key={msg._id}
-          content={msg.content || ""}
-          subtype={msg.subtype}
-          timestamp={msg.timestamp}
-          messageUuid={msg.message_uuid}
-          messageId={msg._id}
-          conversationId={conversation?._id}
-          onStartShareSelection={startShareSelection}
-        />
-      );
-    }
-
-    if (msg.role === "user") {
-      const kind = userMsgKindMap.get(msg._id) ?? { kind: "normal" as const };
-      // A machine sent this; fold mode drops it. A role's wake frame is kept
-      // (FOLD_KEPT_USER_KINDS): it rests as one line saying the role woke and
-      // why, and where the turn's message went (F4.2).
-      if (foldWorkingTurns && !FOLD_KEPT_USER_KINDS.has(kind.kind)) return null;
-      switch (kind.kind) {
-        case "session_handoff":
-          return (
-            <SessionHandoffCard
-              key={msg._id}
-              handoff={kind.handoff}
-              source={handedOffFrom}
-              timestamp={msg.timestamp}
-              convLink={convLink}
-              navigateToSession={navigateToSession}
-            />
-          );
-        case "context_recovery":
-          return (
-            <ContextRecoveryDivider
-              key={msg._id}
-              recovery={kind.recovery}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "tool_results_only":
-        case "compaction_prompt":
-        case "noise":
-        case "empty":
-        case "poll_response":
-          return null;
-        case "command": {
-          const cmdSender = resolveMsgSender(msg);
-          return (
-            <CommandMessageBlock
-              key={msg._id}
-              messageId={msg._id}
-              content={msg.content!}
-              expansion={commandExpansionMap.byCommand.get(msg._id)}
-              timestamp={msg.timestamp}
-              userName={cmdSender.name}
-              avatarUrl={cmdSender.image}
-              agentType={conversation?.agent_type}
-            />
-          );
-        }
-        case "bash_input": {
-          const bashSender = resolveMsgSender(msg);
-          const paired = commandExpansionMap.bashByInput.get(msg._id);
-          return (
-            <BashCommandBlock
-              key={msg._id}
-              messageId={msg._id}
-              command={kind.command}
-              stdout={paired?.stdout}
-              stderr={paired?.stderr}
-              timestamp={msg.timestamp}
-              userName={bashSender.name}
-              avatarUrl={bashSender.image}
-            />
-          );
-        }
-        case "bash_output": {
-          if (commandExpansionMap.consumed.has(msg._id)) return null;
-          const bashSender = resolveMsgSender(msg);
-          return (
-            <BashCommandBlock
-              key={msg._id}
-              messageId={msg._id}
-              stdout={kind.stdout}
-              stderr={kind.stderr}
-              timestamp={msg.timestamp}
-              userName={bashSender.name}
-              avatarUrl={bashSender.image}
-            />
-          );
-        }
-        case "interrupt":
-          // A hosted conversation's stop is told by its own notice
-          // (HostedStatusLine); a plain "user interrupted" says nothing to
-          // someone who only stopped typing.
-          if (isHostedAgentType(conversation?.agent_type))
-            return kind.tone === "amber" ? (
-              <InterruptStatusLine key={msg._id} label="You stopped this" />
-            ) : null;
-          return (
-            <InterruptStatusLine
-              key={msg._id}
-              label={kind.tone === "amber" ? "turn aborted" : undefined}
-              tone={kind.tone}
-            />
-          );
-        case "machine_move":
-          if (commandExpansionMap.consumed.has(msg._id)) return null;
-          return (
-            <MachineMoveDivider
-              key={msg._id}
-              content={msg.content || ""}
-              destination={kind.destination}
-              fromLabel={kind.fromLabel}
-              machineChanged={kind.machineChanged}
-              extra={commandExpansionMap.machineMoveExtra.get(msg._id)}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "agent_switch":
-          if (commandExpansionMap.consumed.has(msg._id)) return null;
-          return (
-            <AgentSwitchDivider
-              key={msg._id}
-              toLabel={kind.toLabel}
-              fromLabel={kind.fromLabel}
-              content={msg.content || ""}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "session_escalation":
-          return (
-            <EscalationDivider
-              key={msg._id}
-              escalation={kind.escalation}
-              conversationShortId={
-                conversation?.short_id ??
-                (conversation?._id
-                  ? String(conversation._id).slice(0, 7)
-                  : undefined)
-              }
-              timestamp={msg.timestamp}
-            />
-          );
-        case "background_agent_stopped":
-          return (
-            <InterruptStatusLine
-              key={msg._id}
-              label={
-                kind.agentName
-                  ? `background agent "${kind.agentName}" stopped`
-                  : "background agent stopped"
-              }
-              tone="amber"
-            />
-          );
-        case "continuation":
-          return (
-            <InterruptStatusLine
-              key={msg._id}
-              label="session continued"
-              tone="sky"
-            />
-          );
-        case "skill_expansion":
-          if (commandExpansionMap.consumed.has(msg._id)) return null;
-          return (
-            <SkillExpansionBlock
-              key={msg._id}
-              content={msg.content!}
-              timestamp={msg.timestamp}
-              cmdName={kind.cmdName}
-              collapsed={condensedFeed}
-            />
-          );
-        case "task_notification":
-          return (
-            <TaskNotificationLine
-              key={msg._id}
-              content={msg.content!}
-              timestamp={msg.timestamp}
-              agentNameToChildMap={agentNameToChildMap}
-            />
-          );
-        case "scheduled_task":
-          return (
-            <ScheduledTaskBlock
-              key={msg._id}
-              content={msg.content!}
-              timestamp={msg.timestamp}
-              hosted={isHostedAgentType(conversation?.agent_type)}
-              unanswered={turnEndedSilent(index)}
-            />
-          );
-        case "goal_round": {
-          const line = goalFrameLine(kind.frame);
-          return (
-            <FoldedPromptBlock
-              key={msg._id}
-              label={line.label}
-              preview={line.detail}
-              content={goalMessageBody(msg.content!)}
-              timestamp={msg.timestamp}
-            />
-          );
-        }
-        case "role_brief":
-          return (
-            <FoldedPromptBlock
-              key={msg._id}
-              label="Role brief"
-              preview={stripSystemTags(msg.content!)
-                .trim()
-                .split("\n")[0]
-                .replace(/\*\*/g, "")}
-              content={stripSystemTags(msg.content!).trim()}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "workflow_frame":
-          // The launching session's ask is context, folded; the computed task
-          // is this agent's brief from the workflow script, not the person's words.
-          if (kind.frame === "user request")
-            return (
-              <FoldedPromptBlock
-                key={msg._id}
-                label="Request"
-                preview={kind.body.split("\n")[0]}
-                content={kind.body}
-                timestamp={msg.timestamp}
-              />
-            );
-          return (
-            <WorkflowTaskBlock
-              key={msg._id}
-              body={kind.body}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "session_message":
-          // A hosted conversation reads a message sent into it as words in
-          // the thread: no sender header, no jump to the sending turn, which
-          // are a developer's provenance.
-          if (isHostedAgentType(conversation?.agent_type)) {
-            return (
-              <UserPrompt
-                key={msg._id}
-                content={kind.body}
-                timestamp={msg.timestamp}
-                messageId={msg._id}
-                messageUuid={msg.message_uuid}
-                conversationId={conversation?._id}
-                collapsed={false}
-                userName={
-                  conversation?.user?.name ||
-                  conversation?.user?.email?.split("@")[0]
-                }
-                isHighlighted={highlightedMessageId === msg._id}
-              />
-            );
-          }
-          return (
-            <SessionMessageBlock
-              key={msg._id}
-              variant={kind.variant === "agent" ? "agent" : "session"}
-              from={kind.from}
-              name={kind.name}
-              body={kind.body}
-              timestamp={msg.timestamp}
-              linkToConversationId={
-                kind.variant === "agent"
-                  ? agentNameToChildMap?.[kind.from]
-                  : undefined
-              }
-              intent={kind.intent}
-            />
-          );
-        case "huddle_summary":
-          return (
-            <HuddleSummaryBlock
-              key={msg._id}
-              huddle={kind.huddle}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "chat_wake":
-          return (
-            <ChatWakeBlock
-              key={msg._id}
-              wake={kind.wake}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "vault_ready":
-          return (
-            <VaultReadyLine
-              key={msg._id}
-              vault={kind.vault}
-              timestamp={msg.timestamp}
-            />
-          );
-        case "task_prompt":
-          return null;
-        case "compaction_summary":
-          return (
-            <CompactionSummaryBlock key={msg._id} content={msg.content!} />
-          );
-        case "plan":
-          return (
-            <PlanBlock
-              key={msg._id}
-              content={kind.planContent}
-              timestamp={msg.timestamp}
-              collapsed={false}
-              messageId={msg._id}
-              conversationId={conversation?._id}
-              onStartShareSelection={startShareSelection}
-            />
-          );
-        case "teammate_events":
-          return (
-            <TeammateEventsBlock
-              key={msg._id}
-              content={msg.content || ""}
-              timestamp={msg.timestamp}
-              spawnedByConversationId={
-                (conversation as any)?.spawned_by_conversation_id
-              }
-              agentNameToChildMap={agentNameToChildMap}
-            />
-          );
-        case "direct_user":
-        case "decision_answer":
-        case "screen_recording":
-        case "normal": {
-          if (
-            !msg.content?.trim() &&
-            !msg.images?.some((img) => !img.tool_use_id)
-          )
-            return null;
-          if (nudgeRuns.folded.has(msg._id)) return null;
-          // A direct send names its sender on the wire, so the bubble is theirs
-          // even when the roster can't resolve the row (no from_user_id yet, or
-          // a sender outside the viewer's team).
-          const msgSender = resolveMsgSender(
-            msg,
-            kind.kind === "direct_user" ? kind.from : undefined,
-          );
-          // A "continue" account recovery sent after a usage limit is part of
-          // that recovery, not something the person said.
-          if (kind.kind === "normal" && isMidWorkReviveNotice(msg.content)) {
-            return (
-              <ReviveDivider
-                key={msg._id}
-                content={msg.content!}
-                timestamp={msg.timestamp}
-              />
-            );
-          }
-          if (kind.kind === "normal" && isMoveInterruptNotice(msg.content)) {
-            return (
-              <ReviveDivider
-                key={msg._id}
-                content={msg.content!}
-                timestamp={msg.timestamp}
-                cause="move"
-              />
-            );
-          }
-          if (kind.kind === "normal" && isRecoveryContinue(msg)) {
-            return (
-              <NudgeLine
-                key={msg._id}
-                messageId={msg._id}
-                text={nudgeLabel(msg.content) ?? (msg.content || "")}
-                count={1}
-                timestamp={msg.timestamp}
-                recovery
-                pending={!!msg._isOptimistic || !!msg._isQueued}
-              />
-            );
-          }
-          const nudgeRun =
-            kind.kind === "normal" ? nudgeRuns.runs.get(msg._id) : undefined;
-          if (nudgeRun) {
-            return (
-              <NudgeLine
-                key={msg._id}
-                messageId={msg._id}
-                text={nudgeRun.text}
-                count={nudgeRun.count}
-                timestamp={msg.timestamp}
-                userName={msgSender.name}
-                avatarUrl={msgSender.image}
-              />
-            );
-          }
-          const userName = msgSender.name;
-          if (retryFold?.hidden.has(msg._id)) return null;
-          // A hosted conversation's approval answer is a quiet receipt line,
-          // and only when it says more than the step's own receipt, which
-          // already reads "Didn't update the note (you said no)" in the step's
-          // words. A plain yes or no drawn again named one action twice and
-          // sat above the ask it answered.
-          if (
-            kind.kind === "decision_answer" &&
-            isHostedAgentType(conversation?.agent_type)
-          ) {
-            if (!approvalAnswerAddsToReceipt(kind.decision.answer)) return null;
-            return (
-              <ApprovalAnswerLine key={msg._id} answer={kind.decision.answer} />
-            );
-          }
-          // A decision answer is a normal user bubble whose body is the chosen
-          // option; the footer carries the question and the way back to the ask.
-          const decision =
-            kind.kind === "decision_answer" ? kind.decision : undefined;
-          const forkSeedParent = isForkSeedClientId(msg.client_id)
-            ? conversation?.forked_from
-            : undefined;
-          const userPrompt = (
-            <UserPrompt
-              key={msg._id}
-              bubble={foldWorkingTurns}
-              content={
-                kind.kind === "direct_user"
-                  ? kind.body
-                  : kind.kind === "screen_recording"
-                    ? kind.recording.caption
-                    : decision
-                      ? decision.answer
-                      : msg.content || ""
-              }
-              screenRecording={
-                kind.kind === "screen_recording" ? kind.recording : undefined
-              }
-              decision={decision}
-              images={msg.images}
-              timestamp={msg.timestamp}
-              messageId={msg._id}
-              messageUuid={msg.message_uuid}
-              conversationId={conversation?._id}
-              collapsed={false}
-              userName={userName}
-              avatarUrl={msgSender.image}
-              isHighlighted={highlightedMessageId === msg._id}
-              shareSelectionMode={shareSelectionMode}
-              isSelectedForShare={selectedMessageIds.has(msg._id)}
-              onToggleShareSelection={handleToggleMessageSelection}
-              onStartShareSelection={startShareSelection}
-              onForkFromMessage={forkHandlerFor(msg.message_uuid)}
-              forkChildren={
-                msg.message_uuid ? forkPointMap[msg.message_uuid] : undefined
-              }
-              onBranchSwitch={handleBranchSwitch}
-              activeBranchId={activeBranchId}
-              loadingBranchId={loadingBranchId}
-              isPending={!!msg._isOptimistic}
-              saveFailed={msg.saveFailed}
-              isQueued={!!msg._isQueued}
-              agentStatus={
-                isSessionDisconnected || conversation?.status !== "active"
-                  ? undefined
-                  : (managedSession?.agent_status as
-                      | LiveAgentStatus
-                      | undefined)
-              }
-              mainDivergentPreview={
-                msg.message_uuid
-                  ? conversation?.main_divergent_previews_by_fork?.[
-                      msg.message_uuid
-                    ]
-                  : undefined
-              }
-            />
-          );
-          // A permission ask's answer reads as its one-line record instead.
-          const prompt = decision ? (
-            <PermissionAnswer key={msg._id} decision={decision}>
-              {userPrompt}
-            </PermissionAnswer>
-          ) : (
-            userPrompt
-          );
-          // A clean thread shows the agent took the message while it works on a reply.
-          if (awaitingReplyTo === msg._id && isSessionConnected)
-            return (
-              <Fragment key={msg._id}>
-                {prompt}
-                <AgentWorkingBubble />
-              </Fragment>
-            );
-          if (!forkSeedParent) return prompt;
-          return (
-            <Fragment key={msg._id}>
-              <ForkSeedMark
-                parentId={forkSeedParent}
-                parentTitle={conversation?.forked_from_details?.title}
-                parentUsername={conversation?.forked_from_details?.username}
-                convLink={convLink}
-              />
-              {prompt}
-            </Fragment>
-          );
-        }
-      }
-    }
-
-    if (msg.role === "assistant") {
-      const wfEvent = parseWorkflowEventContent(msg.content);
-      if (msg.subtype === "workflow_event" || wfEvent) {
-        if (
-          wfEvent?.__wf === "workflow_run" &&
-          wfEvent.run_id &&
-          wfRunCardOwner.get(wfEvent.run_id) !== msg._id
-        )
-          return null;
-        return (
-          <WorkflowEventBlock
-            key={msg._id}
-            content={msg.content || ""}
-            workflowRun={workflowRun as any}
-            onGateChoice={handleGateChoice}
-          />
-        );
-      }
-
-      // A hosted turn's stop notice: one calm block with its action. Try
-      // again sends the person's last words again (folded into this turn, see
-      // retryFold), and only the last row's notice offers anything.
-      const notice = hostedNoticeKind(msg);
-      if (notice) {
-        if (retryFold?.hidden.has(msg._id)) return null;
-        const asked = lastPersonWords(index);
-        return (
-          <HostedNotice
-            key={msg._id}
-            kind={notice}
-            content={msg.content || ""}
-            conversationId={conversation?._id}
-            retryText={asked}
-            live={!nextMessage(index)}
-            retries={(retryFold?.attempts.get(msg._id) ?? 1) - 1}
-          />
-        );
-      }
-
-      // Fold mode draws only what the agent said and the cards waiting on the
-      // person, each as a bubble; the rest of the turn draws nothing.
-      const clean = cleanRows?.get(msg._id);
-      if (cleanRows && !clean) return null;
-
-      const prevMsgForCompaction = getPreviousNonToolResultMessage(index);
-      if (
-        prevMsgForCompaction?.role === "user" &&
-        userMsgKindMap.get(prevMsgForCompaction._id)?.kind ===
-          "compaction_prompt"
-      ) {
-        const summaryContent = extractCompactionSummaryContent(
-          msg.content || "",
-        );
-        if (!summaryContent) return null;
-        return (
-          <CompactionSummaryBlock key={msg._id} content={summaryContent} />
-        );
-      }
-
-      // Skip empty "No response requested." messages
-      if (isHiddenStubMessage(msg)) return null;
-
-      // Per-message derived props (first-in-sequence, the run's ids), cached on
-      // the message row so a re-render that changed neither the timeline nor the
-      // thinking toggle hands AssistantBlock the SAME arrays — memo(AssistantBlock)
-      // holds and the row is skipped. Without this every virtualizer range
-      // change re-rendered every visible row (fresh arrays each pass).
-      const { isFirstInSequence, runMessageIds } = assistantRowDerived(
-        msg,
-        index,
-      );
-
-      // Turn-level behavior for the compact feed.
-      const turnKey = turnAggregates.turnKeyOf.get(msg._id);
-      const turnExpanded = turnKey ? expandedGroups.has(turnKey) : false;
-      // Compact: a collapsed turn shows the bottom ~300px of its final reply with
-      // the top faded out; the rest of the turn renders nothing until expanded. A
-      // turn with no text (tool-only) falls back to a one-line card.
-      if (foldTurns && turnKey && !turnExpanded) {
-        const lastText = turnAggregates.lastTextOf.get(turnKey);
-        if (lastText) {
-          if (msg._id !== lastText) return null;
-          return (
-            <CompactCollapsedTurn
-              key={msg._id}
-              content={msg.content || ""}
-              onExpand={() => toggleGroup(turnKey)}
-            />
-          );
-        }
-        if (turnAggregates.firstAssistOf.get(turnKey) !== msg._id) return null;
-        const stats = turnAggregates.statsOf.get(turnKey);
-        return (
-          <CompactTurnCard
-            key={msg._id}
-            preview={stats?.preview || ""}
-            messageCount={stats?.messages || 0}
-            toolCount={stats?.tools || 0}
-            workedMs={stats ? stats.endedAt - stats.startedAt : 0}
-            onExpand={() => toggleGroup(turnKey)}
-          />
-        );
-      }
-      // Condensed: a tool-only message folded into an earlier segment's receipt
-      // never renders on its own — its tools show inside the owner's group.
-      if (feedDensity === "condensed" && turnAggregates.absorbed.has(msg._id))
-        return null;
-      // An expanded compact turn renders at full density (nothing clipped); the
-      // collapse control sits on its first message.
-      const effectiveDensity: MessageFeedDensity =
-        feedDensity === "compact" ? "full" : feedDensity;
-      const isTurnFirst = turnKey
-        ? turnAggregates.firstAssistOf.get(turnKey) === msg._id
-        : false;
-      // Condensed: this message's segment tools fold into one receipt rendered
-      // inline right after its text — where the activity happened. Opening it
-      // reveals the group under the chip, inside this same row.
-      const receiptEntries =
-        feedDensity === "condensed"
-          ? (turnAggregates.receiptOf.get(msg._id) ?? EMPTY_RECEIPT_ENTRIES)
-          : EMPTY_RECEIPT_ENTRIES;
-      const condensedReceipt = condensedReceiptFor(
-        msg,
-        receiptEntries,
-        expandedGroups.has(msg._id),
-      );
-      const onCollapseTurn =
-        foldTurns && turnKey && isTurnFirst
-          ? collapseTurnHandlerFor(msg, turnKey)
-          : undefined;
-
-      const relevantToolResults = relevantToolResultsFor(msg);
-
-      const assistantBlock = (
-        <AssistantBlock
-          key={msg._id}
-          content={clean ? clean.text : msg.content}
-          timestamp={msg.timestamp}
-          thinking={clean ? undefined : msg.thinking}
-          showThinking={showThinking}
-          toolCalls={clean ? clean.tools : msg.tool_calls}
-          toolResults={relevantToolResults}
-          images={clean ? undefined : msg.images}
-          messageId={msg._id}
-          messageUuid={msg.message_uuid}
-          conversationId={conversation?._id}
-          density={clean ? "full" : effectiveDensity}
-          condensedReceipt={clean ? undefined : condensedReceipt}
-          globalToolResultMap={
-            condensedReceipt ? globalToolResultMap : undefined
-          }
-          onCollapseTurn={onCollapseTurn}
-          childConversationMap={conversation?.child_conversation_map}
-          childConversations={conversation?.child_conversations}
-          agentNameToChildMap={agentNameToChildMap}
-          showHeader={clean ? clean.header : isFirstInSequence}
-          bubble={!!clean}
-          toolCallChangeSelectionMap={toolCallChangeSelectionMap}
-          isHighlighted={highlightedMessageId === msg._id}
-          runMessageIds={runMessageIds}
-          shareSelectionMode={shareSelectionMode}
-          isSelectedForShare={selectedMessageIds.has(msg._id)}
-          onToggleShareSelection={handleToggleMessageSelection}
-          onStartShareSelection={startShareSelection}
-          agentType={messageAuthors.get(msg._id)}
-          taskSubjectMap={taskSubjectMap}
-          taskRecordMap={taskRecordMap}
-          onForkFromMessage={forkHandlerFor(msg.message_uuid)}
-          forkChildren={
-            msg.message_uuid ? forkPointMap[msg.message_uuid] : undefined
-          }
-          onBranchSwitch={handleBranchSwitch}
-          activeBranchId={activeBranchId}
-          loadingBranchId={loadingBranchId}
-          mainDivergentPreview={
-            msg.message_uuid
-              ? conversation?.main_divergent_previews_by_fork?.[
-                  msg.message_uuid
-                ]
-              : undefined
-          }
-          model={msg.model}
-          onSendInlineMessage={
-            canAnswerSession ? handleSendInlineMessage : undefined
-          }
-          isConversationActive={conversation?.status === "active"}
-          globalImageMap={globalImageMap}
-          globalFileMap={globalFileMap}
-        />
-      );
-      // A hosted reply that offers to connect mail and calendar carries the
-      // button to do it, as its standing instructions promise.
-      // The conversation's first finished answer offers the same errand as a
-      // routine, when the errand is one that repeats (HostedNotice routineOffer).
-      const hostedLast =
-        isHostedAgentType(conversation?.agent_type) && !nextMessage(index);
-      const offer =
-        hostedLast && !offersMailConnect(msg.content)
-          ? routineOffer(
-              msg.content,
-              lastPersonWords(index),
-              retryFold?.personTurns ?? 0,
-              managedSession?.agent_status === "working",
-            )
-          : null;
-      const connectChip = !hostedLast ? null : offersMailConnect(
-          msg.content,
-        ) ? (
-        <MailConnectChip key={`${msg._id}:connect`} />
-      ) : offer ? (
-        <RoutineOfferChip
-          key={`${msg._id}:routine`}
-          offer={offer}
-          onAsk={handleSendInlineMessage}
-        />
-      ) : null;
-      const featureChip =
-        featureMoment?.id === msg._id ? (
-          <FeatureUpsell
-            key={`${msg._id}:feature`}
-            slug={featureMoment.moment.slug}
-            variant="quiet"
-            reason={featureMoment.moment.reason}
-            className="mb-4 mt-0.5 pl-[42px] pr-4"
-          />
-        ) : null;
-      if (connectChip || featureChip)
-        return (
-          <Fragment key={msg._id}>
-            {assistantBlock}
-            {connectChip}
-            {featureChip}
-          </Fragment>
-        );
-      return assistantBlock;
-    }
-
-    return null;
+    conversation,
+    userMsgKindMap,
+    commandExpansionMap,
+    nudgeRuns,
+    turnAggregates,
+    cleanRows,
+    awaitingReplyTo,
+    messageAuthors,
+    foldWorkingTurns,
+    foldTurns,
+    feedDensity,
+    condensedFeed,
+    showThinking,
+    expandedGroups,
+    toggleGroup,
+    toggleReceipt,
+    retryFold,
+    featureMoment,
+    handedOffFrom,
+    convLink,
+    navigateToSession,
+    resolveMsgSender,
+    agentNameToChildMap,
+    highlightedMessageId,
+    shareSelectionMode,
+    selectedMessageIds,
+    onToggleShareSelection: handleToggleMessageSelection,
+    onStartShareSelection: startShareSelection,
+    forkHandler,
+    forkAnyMessage,
+    forkTipUuid,
+    forkPointMap,
+    onBranchSwitch: handleBranchSwitch,
+    activeBranchId,
+    loadingBranchId,
+    isSessionDisconnected,
+    isSessionConnected,
+    agentStatus: managedSession?.agent_status,
+    wfRunCardOwner,
+    workflowRun,
+    onGateChoice: handleGateChoice,
+    globalToolResultMap,
+    globalImageMap,
+    globalFileMap,
+    toolCallChangeSelectionMap,
+    taskSubjectMap,
+    taskRecordMap,
+    canAnswerSession,
+    onSendInlineMessage: handleSendInlineMessage,
   };
-
-  // The "New" rule sits above the first unseen row that draws something. An
-  // unseen row folded into a group that started before it (a tool call joining
-  // the receipt above) renders nothing, and a rule over it would point at an
-  // empty tail; when every unseen row is folded away there is no rule at all.
-  let newRuleIndex = -1;
-  if (firstUnseenIndex >= 0) {
-    for (let i = firstUnseenIndex; i < timeline.length; i++) {
-      if (renderItem(timeline[i], i)) {
-        newRuleIndex = i;
-        break;
-      }
-    }
-  }
+  const renderItem = (item: TimelineItem, index: number) =>
+    renderTimelineRow(rowCtx, item, index);
+  const newRuleIndex = firstRenderedRowAtOrAfter(rowCtx, firstUnseenIndex);
 
   // "Continued in" chips at the feed's end. Derived per (children, inline map,
   // messages) change rather than per render — it walked all loaded messages
@@ -6293,10 +3290,8 @@ const ConversationViewInner = function ConversationView(
 
   const openLocalSearch = useCallback(() => {
     if (propHighlightQuery) propClearHighlight?.();
-    setIsLocalSearchOpen(true);
-    setLocalSearchQuery("");
-    setTimeout(() => localSearchInputRef.current?.focus(), 0);
-  }, [propHighlightQuery, propClearHighlight]);
+    showLocalSearch();
+  }, [propHighlightQuery, propClearHighlight, showLocalSearch]);
 
   const toggleThinking = useCallback(() => {
     setShowThinking((s) => !s);
@@ -6480,1054 +3475,498 @@ const ConversationViewInner = function ConversationView(
     !isHostedConv;
 
   const el = (
-    <ReferenceScopeContext.Provider value={referenceScope}>
-      <HighlightContext.Provider value={highlightQuery}>
-        <FilePathContext.Provider value={filePathCtx}>
-          <WorktreesProvider repository={codeRepository}>
-            <ChangesProvider
-              repository={codeRepository}
-              BranchFeed={WebBranchFeed}
-            >
-              <CastBrowserRowContext.Provider value={browserRowMap}>
-                <BrowserSessionContext.Provider value={browserSession}>
-                  <RevealAncestryCtx.Provider value={revealAncestry}>
-                    <ChatWakeContext.Provider value={chatWakeMap}>
-                      <HostedAskingContext.Provider
-                        value={hostedAsking === true}
-                      >
-                        <HostedCardShownContext.Provider value={hostedOwnCard}>
-                          <ImageGalleryProvider
-                            conversationId={conversation?._id}
-                            onJumpToMessage={scrollToMessageById}
-                            quotable={showMessageInput && effectiveIsOwner}
-                          >
-                            <ReviewComposerContext.Provider
-                              value={reviewComposer}
-                            >
-                              <TeamProposalContext.Provider
-                                value={teamProposals}
-                              >
-                                <main
-                                  data-cc-conversation
-                                  data-cc-context={
-                                    showSessionContext ? "" : undefined
-                                  }
-                                  data-reveal-chrome={
-                                    inRevealBand
-                                      ? "band"
-                                      : hostingReveal
-                                        ? "host"
-                                        : undefined
-                                  }
-                                  className="relative flex flex-col bg-sol-bg h-full overflow-x-clip"
-                                  style={
-                                    commentRailW
-                                      ? { paddingRight: commentRailW }
-                                      : undefined
-                                  }
-                                  onDragEnter={handleDragEnter}
-                                  onDragOver={handleDragOver}
-                                  onDragLeave={handleDragLeave}
-                                  onDrop={handleDrop}
-                                >
-                                  {feedObservedTurn && (
-                                    <FencedObservedTurnFeeder
-                                      conversationId={conversation?._id}
-                                    />
-                                  )}
-                                  {steerClaimFeeder}
-                                  {isDragging &&
-                                    !isHostedAgentType(
-                                      conversation?.agent_type,
-                                    ) && (
-                                      <div
-                                        className="absolute inset-0 z-50 flex items-center justify-center bg-sol-bg/95"
-                                        style={{
-                                          animation: "fadeIn 150ms ease-out",
-                                        }}
-                                      >
-                                        <div className="border-2 border-dashed border-sol-cyan rounded-xl p-12 text-center">
-                                          <svg
-                                            className="w-10 h-10 mx-auto mb-3 text-sol-cyan"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                          >
-                                            <path
-                                              strokeLinecap="round"
-                                              strokeLinejoin="round"
-                                              strokeWidth={1.5}
-                                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                            />
-                                          </svg>
-                                          <p className="text-sol-cyan text-sm font-medium">
-                                            Drop images or a screen recording
-                                          </p>
-                                        </div>
-                                      </div>
-                                    )}
-                                  <ConversationHeader
-                                    conversation={conversation}
-                                    messages={messages}
-                                    headerRef={bindHeader}
-                                    embedded={embedded}
-                                    deskClass={deskClass}
-                                    isImageLightboxActive={
-                                      isImageLightboxActive
-                                    }
-                                    hideHeader={hideHeader}
-                                    hideHeaderTitle={hideHeaderTitle}
-                                    onBack={onBack}
-                                    headerLeft={headerLeft}
-                                    headerExtra={headerExtra}
-                                    headerEnd={headerEnd}
-                                    subHeaderContent={subHeaderContent}
-                                    isOwner={isOwner}
-                                    effectiveIsOwner={effectiveIsOwner}
-                                    simpleViewPref={simpleViewPref}
-                                    minimalStyle={minimalStyle}
-                                    showSessionContext={showSessionContext}
-                                    stickyDisabled={stickyDisabled}
-                                    diffExpanded={diffExpanded}
-                                    density={density}
-                                    hasAnyThinking={hasAnyThinking}
-                                    showThinking={showThinking}
-                                    hasLocalAgent={hasLocalAgent}
-                                    isHeaderRestarting={isHeaderRestarting}
-                                    chatOn={chatOn}
-                                    callsAvailable={callsAvailable}
-                                    agentStatus={managedSession?.agent_status}
-                                    tmuxSession={managedSession?.tmux_session}
-                                    managedSessionId={
-                                      managedSession?.session_id
-                                    }
-                                    isSessionDisconnected={
-                                      isSessionDisconnected
-                                    }
-                                    isConversationLive={isConversationLive}
-                                    isSessionLive={isSessionLive}
-                                    composerHostsControl={composerHostsControl}
-                                    sessionControlOpen={sessionControlOpen}
-                                    onSessionControlOpenChange={
-                                      setSessionControlOpen
-                                    }
-                                    codeRepository={codeRepository}
-                                    cloudAgentActions={cloudAgentActions}
-                                    parentLinkId={parentLinkId}
-                                    handedOffFrom={handedOffFrom}
-                                    handedOffTo={handedOffTo}
-                                    forkFamily={forkFamily}
-                                    treePopoverOpen={treePopoverOpen}
-                                    conversationTeamId={conversationTeamId}
-                                    lastBrowserPage={lastBrowserPage}
-                                    sessionGalleryItems={sessionGalleryItems}
-                                    filePathBase={filePathBase}
-                                    latestUsage={latestUsage}
-                                    restartPhase={restartPhase}
-                                    restartStripStage={restartStripStage}
-                                    restartFailure={restartFailure}
-                                    restartStartedAt={restartStartedAt}
-                                    senderContext={senderContext}
-                                    navigatorCurrentId={navigatorCurrentId}
-                                    activeStickyId={activeStickyMsg?.id ?? null}
-                                    navScrollProgress={navScrollProgress}
-                                    onNavigatorSelect={handleNavigatorSelect}
-                                    highlightQuery={highlightQuery}
-                                    isLocalSearchOpen={isLocalSearchOpen}
-                                    localSearchInputRef={localSearchInputRef}
-                                    localSearchQuery={localSearchQuery}
-                                    onLocalSearchQueryChange={
-                                      setLocalSearchQuery
-                                    }
-                                    onClearHighlight={onClearHighlight}
-                                    onPrevMatch={goToPrevMatch}
-                                    onNextMatch={goToNextMatch}
-                                    searchStatus={searchStatus}
-                                    matchCount={matchInstances.length}
-                                    currentMatchIndex={currentMatchIndex}
-                                    convLink={convLink}
-                                    navigateToSession={navigateToSession}
-                                    onCopyLink={copyConversationLink}
-                                    onCopyTmuxAttach={copyTmuxAttach}
-                                    onCopyAll={handleCopyAll}
-                                    onCopyResumeCommand={
-                                      handleCopyResumeCommand
-                                    }
-                                    onOpenSearch={openLocalSearch}
-                                    onOpenAskPanel={openAskPanel}
-                                    onSetDensity={setDensity}
-                                    onToggleThinking={toggleThinking}
-                                    onToggleStickyHeaders={toggleStickyHeaders}
-                                    onToggleSessionContext={
-                                      toggleSessionContext
-                                    }
-                                    onToggleDiff={toggleDiff}
-                                    onTogglePublicProfilePin={
-                                      togglePublicProfilePin
-                                    }
-                                    onRestartSession={handleRestartSession}
-                                    onOpenSessionControl={openSessionControl}
-                                    onToggleMap={toggleMap}
-                                  />
+    <ConversationProviders
+      referenceScope={referenceScope}
+      highlightQuery={highlightQuery}
+      filePathCtx={filePathCtx}
+      repository={codeRepository}
+      browserRowMap={browserRowMap}
+      browserSession={browserSession}
+      revealAncestry={revealAncestry}
+      chatWakeMap={chatWakeMap}
+      hostedAsking={hostedAsking === true}
+      hostedCardShown={hostedOwnCard}
+      galleryConversationId={conversation?._id}
+      onJumpToMessage={scrollToMessageById}
+      galleryQuotable={showMessageInput && effectiveIsOwner}
+      reviewComposer={reviewComposer}
+      teamProposals={teamProposals}
+    >
+      <main
+        data-cc-conversation
+        data-cc-context={showSessionContext ? "" : undefined}
+        data-reveal-chrome={
+          inRevealBand ? "band" : hostingReveal ? "host" : undefined
+        }
+        className="relative flex flex-col bg-sol-bg h-full overflow-x-clip"
+        style={commentRailW ? { paddingRight: commentRailW } : undefined}
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {feedObservedTurn && (
+          <FencedObservedTurnFeeder conversationId={conversation?._id} />
+        )}
+        {steerClaimFeeder}
+        {isDragging && !isHostedAgentType(conversation?.agent_type) && (
+          <ConversationDropOverlay />
+        )}
+        <ConversationHeader
+          conversation={conversation}
+          messages={messages}
+          headerRef={bindHeader}
+          embedded={embedded}
+          deskClass={deskClass}
+          isImageLightboxActive={isImageLightboxActive}
+          hideHeader={hideHeader}
+          hideHeaderTitle={hideHeaderTitle}
+          onBack={onBack}
+          headerLeft={headerLeft}
+          headerExtra={headerExtra}
+          headerEnd={headerEnd}
+          subHeaderContent={subHeaderContent}
+          isOwner={isOwner}
+          effectiveIsOwner={effectiveIsOwner}
+          simpleViewPref={simpleViewPref}
+          minimalStyle={minimalStyle}
+          showSessionContext={showSessionContext}
+          stickyDisabled={stickyDisabled}
+          diffExpanded={diffExpanded}
+          density={density}
+          hasAnyThinking={hasAnyThinking}
+          showThinking={showThinking}
+          hasLocalAgent={hasLocalAgent}
+          isHeaderRestarting={isHeaderRestarting}
+          chatOn={chatOn}
+          callsAvailable={callsAvailable}
+          agentStatus={managedSession?.agent_status}
+          tmuxSession={managedSession?.tmux_session}
+          managedSessionId={managedSession?.session_id}
+          isSessionDisconnected={isSessionDisconnected}
+          isConversationLive={isConversationLive}
+          isSessionLive={isSessionLive}
+          composerHostsControl={composerHostsControl}
+          sessionControlOpen={sessionControlOpen}
+          onSessionControlOpenChange={setSessionControlOpen}
+          codeRepository={codeRepository}
+          cloudAgentActions={cloudAgentActions}
+          parentLinkId={parentLinkId}
+          handedOffFrom={handedOffFrom}
+          handedOffTo={handedOffTo}
+          forkFamily={forkFamily}
+          treePopoverOpen={treePopoverOpen}
+          conversationTeamId={conversationTeamId}
+          lastBrowserPage={lastBrowserPage}
+          sessionGalleryItems={sessionGalleryItems}
+          filePathBase={filePathBase}
+          latestUsage={latestUsage}
+          restartPhase={restartPhase}
+          restartStripStage={restartStripStage}
+          restartFailure={restartFailure}
+          restartStartedAt={restartStartedAt}
+          senderContext={senderContext}
+          navigatorCurrentId={navigatorCurrentId}
+          activeStickyId={activeStickyMsg?.id ?? null}
+          navScrollProgress={navScrollProgress}
+          onNavigatorSelect={handleNavigatorSelect}
+          highlightQuery={highlightQuery}
+          isLocalSearchOpen={isLocalSearchOpen}
+          localSearchInputRef={localSearchInputRef}
+          localSearchQuery={localSearchQuery}
+          onLocalSearchQueryChange={setLocalSearchQuery}
+          onClearHighlight={onClearHighlight}
+          onPrevMatch={goToPrevMatch}
+          onNextMatch={goToNextMatch}
+          searchStatus={searchStatus}
+          matchCount={matchInstances.length}
+          currentMatchIndex={currentMatchIndex}
+          convLink={convLink}
+          navigateToSession={navigateToSession}
+          onCopyLink={copyConversationLink}
+          onCopyTmuxAttach={copyTmuxAttach}
+          onCopyAll={handleCopyAll}
+          onCopyResumeCommand={handleCopyResumeCommand}
+          onOpenSearch={openLocalSearch}
+          onOpenAskPanel={openAskPanel}
+          onSetDensity={setDensity}
+          onToggleThinking={toggleThinking}
+          onToggleStickyHeaders={toggleStickyHeaders}
+          onToggleSessionContext={toggleSessionContext}
+          onToggleDiff={toggleDiff}
+          onTogglePublicProfilePin={togglePublicProfilePin}
+          onRestartSession={handleRestartSession}
+          onOpenSessionControl={openSessionControl}
+          onToggleMap={toggleMap}
+        />
 
-                                  {askOpen && conversation?._id && (
-                                    <AskSessionPanel
-                                      conversationId={String(conversation._id)}
-                                      top={headerHeight}
-                                      inputRef={askInputRef}
-                                      onCite={(messageId) =>
-                                        openSessionAtMessage(
-                                          String(conversation._id),
-                                          messageId,
-                                        )
-                                      }
-                                      onClose={closeAskPanel}
-                                    />
-                                  )}
+        {askOpen && conversation?._id && (
+          <AskSessionPanel
+            conversationId={String(conversation._id)}
+            top={headerHeight}
+            inputRef={askInputRef}
+            onCite={(messageId) =>
+              openSessionAtMessage(String(conversation._id), messageId)
+            }
+            onClose={closeAskPanel}
+          />
+        )}
 
-                                  {showSticky && activeStickyMsg && (
-                                    <ConversationStickyPrompt
-                                      stickyElRef={stickyElRef}
-                                      activeStickyMsg={activeStickyMsg}
-                                      headerHeight={headerHeight}
-                                      messages={messages}
-                                      serverUserMessages={serverUserMessages}
-                                      userMsgKindMap={userMsgKindMap}
-                                      senderContext={senderContext}
-                                      onSelect={handleSelectStickyPrompt}
-                                      onDismiss={handleDismissStickyPrompt}
-                                    />
-                                  )}
+        {showSticky && activeStickyMsg && (
+          <ConversationStickyPrompt
+            stickyElRef={stickyElRef}
+            activeStickyMsg={activeStickyMsg}
+            headerHeight={headerHeight}
+            messages={messages}
+            serverUserMessages={serverUserMessages}
+            userMsgKindMap={userMsgKindMap}
+            senderContext={senderContext}
+            onSelect={handleSelectStickyPrompt}
+            onDismiss={handleDismissStickyPrompt}
+          />
+        )}
 
-                                  {diffExpanded &&
-                                    gitDiffData &&
-                                    (gitDiffData.git_diff?.trim() ||
-                                      gitDiffData.git_diff_staged?.trim()) && (
-                                      <GitDiffPanel
-                                        gitDiff={gitDiffData.git_diff}
-                                        gitDiffStaged={
-                                          gitDiffData.git_diff_staged
-                                        }
-                                      />
-                                    )}
+        {diffExpanded &&
+          gitDiffData &&
+          (gitDiffData.git_diff?.trim() ||
+            gitDiffData.git_diff_staged?.trim()) && (
+            <GitDiffPanel
+              gitDiff={gitDiffData.git_diff}
+              gitDiffStaged={gitDiffData.git_diff_staged}
+            />
+          )}
 
-                                  {/* A pinned lead (the scope page's introduction) sits above the feed, in
+        {/* A pinned lead (the scope page's introduction) sits above the feed, in
           view however far the feed is scrolled; the chronological lead (the
           proposal letter) stays inside it at the transcript's start. */}
-                                  {leadNode && leadPinned && (
-                                    <div
-                                      className="shrink-0 border-b"
-                                      style={{
-                                        borderColor:
-                                          "color-mix(in srgb, var(--sol-border) 22%, transparent)",
-                                      }}
-                                      data-lead-pinned
-                                    >
-                                      {leadNode}
-                                    </div>
-                                  )}
-                                  {/* Open proposals this session posted, pinned over the transcript wherever the thread is opened. A pinned lead (the org drawer's set) already shows them. */}
-                                  {conversation &&
-                                    !(leadNode && leadPinned) && (
-                                      <ErrorBoundary
-                                        name="ThreadSuggestions"
-                                        level="inline"
-                                        fallback={null}
-                                      >
-                                        <ThreadSuggestions
-                                          conversationId={conversation._id.toString()}
-                                        />
-                                      </ErrorBoundary>
-                                    )}
-                                  <div
-                                    className={`flex-1 min-h-0 relative flex ${isImageLightboxActive ? "invisible" : ""}`}
-                                  >
-                                    {(isJumpingToTarget ||
-                                      (targetMessageId &&
-                                        timeline.length === 0)) && (
-                                      <div
-                                        className="absolute inset-x-0 z-20 flex justify-center pt-3 sm:pt-4 pointer-events-none"
-                                        style={{
-                                          top: showSticky
-                                            ? stickyHeightRef.current + 4
-                                            : 0,
-                                          animation: "fadeIn 150ms ease-out",
-                                        }}
-                                      >
-                                        <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-sol-cyan/15 text-sol-cyan border border-sol-cyan/30 backdrop-blur-md text-xs font-medium shadow-md">
-                                          <svg
-                                            className="w-3.5 h-3.5 animate-spin"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                          >
-                                            <circle
-                                              className="opacity-25"
-                                              cx="12"
-                                              cy="12"
-                                              r="10"
-                                              stroke="currentColor"
-                                              strokeWidth="4"
-                                            />
-                                            <path
-                                              className="opacity-75"
-                                              fill="currentColor"
-                                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                            />
-                                          </svg>
-                                          Jumping to message...
-                                        </div>
-                                      </div>
-                                    )}
-                                    {conversation &&
-                                      density !== "story" &&
-                                      density !== "summary" && (
-                                        <ReviewScrollIndicators
-                                          conversationId={conversation._id}
-                                          scrollRef={containerRef}
-                                          messageIds={timelineMessageIds}
-                                          virtualizer={virtualizer}
-                                          topInset={
-                                            showSticky
-                                              ? stickyHeightRef.current
-                                              : 0
-                                          }
-                                        />
-                                      )}
-                                    <div
-                                      ref={containerRef}
-                                      data-sv-feed
-                                      data-cc-density={feedDensity}
-                                      className="flex-1 min-h-0 overflow-y-auto"
-                                      style={{ overflowAnchor: "none" }}
-                                    >
-                                      <div className="flex flex-col min-h-full">
-                                        {conversation &&
-                                        timeline.length === 0 &&
-                                        leadNode &&
-                                        !leadPinned ? (
-                                          <div className="flex-1">
-                                            {leadNode}
-                                          </div>
-                                        ) : !conversation ||
-                                          timeline.length === 0 ? (
-                                          <div
-                                            className={`flex-1 flex flex-col items-center gap-3 ${newSessionPage ? "justify-end pt-6 pb-5" : hideHeader ? "justify-start pt-6" : "justify-start pt-16"}`}
-                                          >
-                                            {conversation &&
-                                              ((conversation as any)
-                                                .content_access ===
-                                              "summary" ? (
-                                                <SummaryOnlyState
-                                                  conversation={
-                                                    conversation as any
-                                                  }
-                                                />
-                                              ) : conversation.fork_status ===
-                                                  "copying" ||
-                                                (conversation.message_count ??
-                                                  0) > 0 ? (
-                                                <MessagesUnavailableState
-                                                  messageCount={
-                                                    conversation.message_count ??
-                                                    0
-                                                  }
-                                                  forkStatus={
-                                                    conversation.fork_status
-                                                  }
-                                                  forkCopied={
-                                                    conversation.fork_copied
-                                                  }
-                                                  forkTotal={
-                                                    conversation.fork_copy_total
-                                                  }
-                                                />
-                                              ) : isOwner ? (
-                                                <NewSessionView
-                                                  conversation={conversation}
-                                                  slots={
-                                                    newSessionPage
-                                                      ? {
-                                                          foot: newSessionFootSlot,
-                                                          below:
-                                                            newSessionBelowSlot,
-                                                        }
-                                                      : undefined
-                                                  }
-                                                  role={
-                                                    newSessionPage
-                                                      ? {
-                                                          picked:
-                                                            roleSend.recipient,
-                                                          onPick:
-                                                            roleSend.setRecipient,
-                                                          onDone: () => {
-                                                            focusComposer();
-                                                          },
-                                                        }
-                                                      : undefined
-                                                  }
-                                                  agentControls={{
-                                                    showWorkflow,
-                                                    onToggleWorkflow: () =>
-                                                      setShowWorkflow(
-                                                        (v) => !v,
-                                                      ),
-                                                    selectedWorkflowId,
-                                                    onSelectWorkflow:
-                                                      setSelectedWorkflowId,
-                                                    workflows: workflows as any,
-                                                  }}
-                                                />
-                                              ) : (
-                                                // Starting a session is the owner's: a teammate or a share-link
-                                                // guest sees that nothing has happened yet, not the picker.
-                                                <p className="text-sm text-sol-text-dim">
-                                                  No messages yet.
-                                                </p>
-                                              ))}
-                                          </div>
-                                        ) : (
-                                          <>
-                                            {/* Where the session came from and what it was briefed with are
-              machine context: fold mode (foldWorkingTurns) renders none of it. */}
-                                            {conversation?.parent_conversation_id &&
-                                              !hasMoreAbove &&
-                                              !foldWorkingTurns && (
-                                                <div className="conv-col mx-auto px-2 sm:px-3 md:px-4 pt-2 pb-1">
-                                                  <Link
-                                                    href={convLink(
-                                                      conversation.parent_conversation_id,
-                                                    )}
-                                                    className="inline-flex items-center gap-1.5 text-xs text-sol-cyan/70 hover:text-sol-cyan transition-colors"
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
-                                                      />
-                                                    </svg>
-                                                    Spawned from parent session
-                                                  </Link>
-                                                </div>
-                                              )}
-                                            {conversation?.fork_status ===
-                                              "copying" && (
-                                              <div className="conv-col mx-auto px-2 sm:px-3 md:px-4 pt-2 pb-1">
-                                                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-sol-cyan/10 border border-sol-cyan/30 text-sol-cyan text-meta">
-                                                  <svg
-                                                    className="w-3 h-3 animate-spin"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                  >
-                                                    <circle
-                                                      className="opacity-25"
-                                                      cx="12"
-                                                      cy="12"
-                                                      r="10"
-                                                      stroke="currentColor"
-                                                      strokeWidth="4"
-                                                    />
-                                                    <path
-                                                      className="opacity-75"
-                                                      fill="currentColor"
-                                                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                    />
-                                                  </svg>
-                                                  <span className="tabular-nums">
-                                                    Copying messages from parent
-                                                    {conversation.fork_copy_total
-                                                      ? ` · ${(conversation.fork_copied ?? 0).toLocaleString()} / ${conversation.fork_copy_total.toLocaleString()}`
-                                                      : ` · ${(conversation.fork_copied ?? 0).toLocaleString()} copied`}
-                                                  </span>
-                                                </div>
-                                              </div>
-                                            )}
-                                            {/* Context the session was started with — anchored to the transcript
-              start, so only when the whole top is loaded (never floating above a
-              mid-conversation window). */}
-                                            {conversation?.stable_context &&
-                                              !hasMoreAbove &&
-                                              !isLoadingOlder &&
-                                              !foldWorkingTurns && (
-                                                <StableContextCards
-                                                  stableContext={
-                                                    conversation.stable_context
-                                                  }
-                                                />
-                                              )}
-                                            {leadNode &&
-                                              !leadPinned &&
-                                              !hasMoreAbove &&
-                                              !isLoadingOlder &&
-                                              leadNode}
-                                            {density === "story" ||
-                                            density === "summary" ? (
-                                              <div className="conv-col mx-auto px-4 sm:px-5 md:px-6">
-                                                {density === "story" ? (
-                                                  <StoryTimelineView
-                                                    conversationId={
-                                                      convexConvId
-                                                    }
-                                                    userName={
-                                                      conversation?.user
-                                                        ?.name ||
-                                                      conversation?.user?.email?.split(
-                                                        "@",
-                                                      )[0]
-                                                    }
-                                                    avatarUrl={
-                                                      conversation?.user
-                                                        ?.avatar_url
-                                                    }
-                                                    onJump={jumpToStoryMessage}
-                                                  />
-                                                ) : (
-                                                  <ThreadSummaryView
-                                                    conversationId={
-                                                      convexConvId
-                                                    }
-                                                    userName={
-                                                      conversation?.user
-                                                        ?.name ||
-                                                      conversation?.user?.email?.split(
-                                                        "@",
-                                                      )[0]
-                                                    }
-                                                    avatarUrl={
-                                                      conversation?.user
-                                                        ?.avatar_url
-                                                    }
-                                                    onJump={jumpToStoryMessage}
-                                                  />
-                                                )}
-                                              </div>
-                                            ) : (
-                                              <div
-                                                ref={virtualizer.containerRef}
-                                                style={{
-                                                  width: "100%",
-                                                  position: "relative",
-                                                }}
-                                              >
-                                                {/* Earlier messages indicator at top (chevron, or spinner while loading) */}
-                                                {(hasMoreAbove ||
-                                                  isLoadingOlder) && (
-                                                  <EdgeMessagesIndicator
-                                                    dir="up"
-                                                    loading={!!isLoadingOlder}
-                                                  >
-                                                    {conversation?.message_count &&
-                                                    messages.length <
-                                                      conversation.message_count
-                                                      ? `${conversation.message_count - messages.length} earlier messages`
-                                                      : "Scroll up to load more"}
-                                                  </EdgeMessagesIndicator>
-                                                )}
-                                                {virtualizer
-                                                  .getVirtualItems()
-                                                  .map((virtualItem) => {
-                                                    const item =
-                                                      timeline[
-                                                        virtualItem.index
-                                                      ];
-                                                    if (
-                                                      seek.placeholder(
-                                                        virtualItem.key,
-                                                      )
-                                                    ) {
-                                                      return (
-                                                        <div
-                                                          key={virtualItem.key}
-                                                          data-index={
-                                                            virtualItem.index
-                                                          }
-                                                          data-vkey={String(
-                                                            virtualItem.key,
-                                                          )}
-                                                          data-seek=""
-                                                          ref={
-                                                            virtualizer.measureElement
-                                                          }
-                                                          style={{
-                                                            position:
-                                                              "absolute",
-                                                            left: 0,
-                                                            width: "100%",
-                                                            height:
-                                                              virtualItem.size,
-                                                          }}
-                                                        />
-                                                      );
-                                                    }
-                                                    const content = renderItem(
-                                                      item,
-                                                      virtualItem.index,
-                                                    );
-                                                    // Only once the scan is complete: pages land oldest first, so dimming
-                                                    // earlier would grey out recent rows whose hits are not counted yet.
-                                                    const itemId =
-                                                      item.type === "message"
-                                                        ? (item.data as Message)
-                                                            ._id
-                                                        : item.type === "commit"
-                                                          ? `commit-${(item.data as any).sha || (item.data as any)._id}`
-                                                          : item.type ===
-                                                              "external_event"
-                                                            ? `event-${(item.data as any)._id}`
-                                                            : `pr-${(item.data as any)._id}`;
-                                                    const isNew =
-                                                      newItemIdsRef.current.has(
-                                                        itemId,
-                                                      );
-                                                    const isToolRow =
-                                                      item.type === "message" &&
-                                                      isToolReceiptRow(
-                                                        item.data as Message,
-                                                        showThinking,
-                                                      );
-                                                    const isForkSelected =
-                                                      forkSelectionIdx !==
-                                                        null &&
-                                                      forkSelectionIdx ===
-                                                        virtualItem.index;
-                                                    const isBelowForkSelection =
-                                                      forkSelectionIdx !==
-                                                        null &&
-                                                      virtualItem.index >
-                                                        forkSelectionIdx;
-                                                    // A row's rules draw even when the row itself renders nothing: a
-                                                    // turn that died on a tool result ends on an empty row, and the
-                                                    // idle stamp and trailing handoffs must not vanish with it.
-                                                    const isTail =
-                                                      virtualItem.index ===
-                                                      timeline.length - 1;
-                                                    const showNewRule =
-                                                      virtualItem.index ===
-                                                      newRuleIndex;
-                                                    const rulesHere =
-                                                      handoffRulesAt(
-                                                        virtualItem.index,
-                                                      );
-                                                    // A hosted transcript never ends on a time rule: below the last
-                                                    // reply it read as the divider of a message that never came.
-                                                    const showIdleGap =
-                                                      isTail &&
-                                                      !isHostedConv &&
-                                                      shouldShowIdleGap({
-                                                        lastActivityAt,
-                                                        now,
-                                                        hasMoreBelow:
-                                                          !!hasMoreBelow,
-                                                        agentStatus:
-                                                          managedSession?.agent_status,
-                                                      });
-                                                    const tailRules =
-                                                      isTail && !hasMoreBelow
-                                                        ? handoffRulesAt(
-                                                            timeline.length,
-                                                          )
-                                                        : undefined;
-                                                    const visible =
-                                                      !!content ||
-                                                      showNewRule ||
-                                                      !!rulesHere ||
-                                                      showIdleGap ||
-                                                      !!tailRules ||
-                                                      (isTail &&
-                                                        !hasMoreBelow &&
-                                                        !!hostedTailCard);
-                                                    return (
-                                                      <div
-                                                        key={virtualItem.key}
-                                                        data-index={
-                                                          virtualItem.index
-                                                        }
-                                                        data-vkey={String(
-                                                          virtualItem.key,
-                                                        )}
-                                                        ref={
-                                                          virtualizer.measureElement
-                                                        }
-                                                        style={{
-                                                          position: "absolute",
-                                                          left: 0,
-                                                          width: "100%",
-                                                          ...(visible
-                                                            ? {}
-                                                            : {
-                                                                height: 0,
-                                                                overflow:
-                                                                  "hidden",
-                                                              }),
-                                                        }}
-                                                      >
-                                                        {visible && (
-                                                          <div
-                                                            className={`relative conv-col mx-auto px-4 sm:px-5 md:px-6 ${condensedFeed || isToolRow ? "py-px" : "py-0.5 sm:py-1"} ${isNew ? "animate-message-in" : ""} ${isForkSelected ? "ring-2 ring-sol-cyan/60 bg-sol-cyan/5 rounded-lg" : ""} ${isBelowForkSelection ? "opacity-30 pointer-events-none" : ""} transition-opacity`}
-                                                          >
-                                                            {showNewRule && (
-                                                              <TimelineRule
-                                                                color="var(--sol-orange)"
-                                                                label="New messages"
-                                                              >
-                                                                <span className="text-mark font-semibold uppercase tracking-[0.15em] text-sol-orange">
-                                                                  New
-                                                                </span>
-                                                              </TimelineRule>
-                                                            )}
-                                                            {rulesHere}
-                                                            {content && (
-                                                              <GalleryMessageScope
-                                                                messageId={
-                                                                  item.type ===
-                                                                  "message"
-                                                                    ? (
-                                                                        item.data as Message
-                                                                      )._id
-                                                                    : undefined
-                                                                }
-                                                              >
-                                                                {content}
-                                                              </GalleryMessageScope>
-                                                            )}
-                                                            {showIdleGap && (
-                                                              <TimelineRule
-                                                                color="var(--sol-border)"
-                                                                className="mt-5 mb-1"
-                                                                faint
-                                                              >
-                                                                <span className="text-meta text-sol-text-dim/60">
-                                                                  {formatRelativeTime(
-                                                                    lastActivityAt,
-                                                                  )}
-                                                                </span>
-                                                              </TimelineRule>
-                                                            )}
-                                                            {tailRules}
-                                                            {isTail &&
-                                                              !hasMoreBelow &&
-                                                              hostedTailCard}
-                                                            {item.type ===
-                                                              "message" &&
-                                                              conversation &&
-                                                              composerPresenceEnabled(
-                                                                conversation,
-                                                              ) && (
-                                                                <ReaderFaces
-                                                                  conversationId={conversation._id.toString()}
-                                                                  messageId={
-                                                                    (
-                                                                      item.data as Message
-                                                                    )._id
-                                                                  }
-                                                                />
-                                                              )}
-                                                          </div>
-                                                        )}
-                                                      </div>
-                                                    );
-                                                  })}
-                                              </div>
-                                            )}
-                                            {/* Other people's drafts, live, where they will land. */}
-                                            {!hasMoreBelow && conversation && (
-                                              <RelayStreamingReplies
-                                                conversationId={conversation._id.toString()}
-                                                messages={messages}
-                                                agentStatus={
-                                                  managedSession?.agent_status
-                                                }
-                                              />
-                                            )}
-                                            {!hasMoreBelow &&
-                                              conversation &&
-                                              composerPresenceEnabled(
-                                                conversation,
-                                              ) && (
-                                                <div
-                                                  style={{
-                                                    marginTop: -(
-                                                      VIRTUAL_PADDING_END - 16
-                                                    ),
-                                                  }}
-                                                >
-                                                  <GhostDrafts
-                                                    conversationId={conversation._id.toString()}
-                                                    populate={
-                                                      effectiveIsOwner
-                                                        ? (t, o) =>
-                                                            populateInputRef.current?.(
-                                                              t,
-                                                              o,
-                                                            )
-                                                        : undefined
-                                                    }
-                                                  />
-                                                </div>
-                                              )}
-                                            {/* Later pages exist only in target mode (a deep-linked window); in
-              normal mode hasMoreBelow is always false, so the first-page load
-              that lights isLoadingNewer never shows this. */}
-                                            {hasMoreBelow && (
-                                              <div className="conv-col w-full mx-auto px-4 sm:px-5 md:px-6">
-                                                <ThreadTailLoader
-                                                  loading={!!isLoadingNewer}
-                                                />
-                                              </div>
-                                            )}
-                                            {handedOffTo && !hasMoreBelow && (
-                                              <div className="conv-col mx-auto px-4 sm:px-5 md:px-6">
-                                                <SessionHandoffNotice
-                                                  details={handedOffTo}
-                                                  convLink={convLink}
-                                                  navigateToSession={
-                                                    navigateToSession
-                                                  }
-                                                />
-                                              </div>
-                                            )}
-                                            {continuationChildren.length > 0 &&
-                                              !hasMoreBelow &&
-                                              (() => {
-                                                return (
-                                                  <div className="conv-col mx-auto px-2 sm:px-3 md:px-4 pt-3 pb-8">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                      <span className="text-mark text-sol-text-secondary uppercase tracking-wider font-medium">
-                                                        Continued in
-                                                      </span>
-                                                      {continuationChildren.map(
-                                                        (child) => (
-                                                          <Link
-                                                            key={child._id}
-                                                            href={convLink(
-                                                              child._id,
-                                                            )}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs bg-sol-cyan/15 text-sol-text-secondary border border-sol-cyan/30 hover:bg-sol-cyan/25 hover:text-sol-text transition-colors max-w-[400px]"
-                                                          >
-                                                            <svg
-                                                              className="w-2.5 h-2.5 flex-shrink-0"
-                                                              fill="none"
-                                                              viewBox="0 0 24 24"
-                                                              stroke="currentColor"
-                                                            >
-                                                              <path
-                                                                strokeLinecap="round"
-                                                                strokeLinejoin="round"
-                                                                strokeWidth={2}
-                                                                d="M13 7l5 5m0 0l-5 5m5-5H6"
-                                                              />
-                                                            </svg>
-                                                            <span className="truncate min-w-0">
-                                                              {child.title}
-                                                            </span>
-                                                          </Link>
-                                                        ),
-                                                      )}
-                                                    </div>
-                                                  </div>
-                                                );
-                                              })()}
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
+        {leadNode && leadPinned && (
+          <div
+            className="shrink-0 border-b"
+            style={{
+              borderColor:
+                "color-mix(in srgb, var(--sol-border) 22%, transparent)",
+            }}
+            data-lead-pinned
+          >
+            {leadNode}
+          </div>
+        )}
+        {/* Open proposals this session posted, pinned over the transcript wherever the thread is opened. A pinned lead (the org drawer's set) already shows them. */}
+        {conversation && !(leadNode && leadPinned) && (
+          <ErrorBoundary
+            name="ThreadSuggestions"
+            level="inline"
+            fallback={null}
+          >
+            <ThreadSuggestions conversationId={conversation._id.toString()} />
+          </ErrorBoundary>
+        )}
+        <div
+          className={`flex-1 min-h-0 relative flex ${isImageLightboxActive ? "invisible" : ""}`}
+        >
+          {(isJumpingToTarget ||
+            (targetMessageId && timeline.length === 0)) && (
+            <JumpingToMessageToast
+              top={showSticky ? stickyHeightRef.current + 4 : 0}
+            />
+          )}
+          {conversation && density !== "story" && density !== "summary" && (
+            <ReviewScrollIndicators
+              conversationId={conversation._id}
+              scrollRef={containerRef}
+              messageIds={timelineMessageIds}
+              virtualizer={virtualizer}
+              topInset={showSticky ? stickyHeightRef.current : 0}
+            />
+          )}
+          <div
+            ref={containerRef}
+            data-sv-feed
+            data-cc-density={feedDensity}
+            className="flex-1 min-h-0 overflow-y-auto"
+            style={{ overflowAnchor: "none" }}
+          >
+            <div className="flex flex-col min-h-full">
+              {conversation &&
+              timeline.length === 0 &&
+              leadNode &&
+              !leadPinned ? (
+                <div className="flex-1">{leadNode}</div>
+              ) : !conversation || timeline.length === 0 ? (
+                <ConversationEmptyFeed
+                  conversation={conversation}
+                  newSessionPage={newSessionPage}
+                  hideHeader={hideHeader}
+                  isOwner={isOwner}
+                  slots={
+                    newSessionPage
+                      ? { foot: newSessionFootSlot, below: newSessionBelowSlot }
+                      : undefined
+                  }
+                  role={
+                    newSessionPage
+                      ? {
+                          picked: roleSend.recipient,
+                          onPick: roleSend.setRecipient,
+                          onDone: () => {
+                            focusComposer();
+                          },
+                        }
+                      : undefined
+                  }
+                  agentControls={{
+                    showWorkflow,
+                    onToggleWorkflow: () => setShowWorkflow((v) => !v),
+                    selectedWorkflowId,
+                    onSelectWorkflow: setSelectedWorkflowId,
+                    workflows: workflows as any,
+                  }}
+                />
+              ) : (
+                <>
+                  <ConversationFeedPreamble
+                    parentHref={
+                      conversation?.parent_conversation_id &&
+                      !hasMoreAbove &&
+                      !foldWorkingTurns
+                        ? convLink(conversation.parent_conversation_id)
+                        : null
+                    }
+                    forkCopying={conversation?.fork_status === "copying"}
+                    forkCopied={conversation?.fork_copied}
+                    forkCopyTotal={conversation?.fork_copy_total}
+                    stableContext={conversation?.stable_context}
+                    showStableContext={
+                      !hasMoreAbove && !isLoadingOlder && !foldWorkingTurns
+                    }
+                    lead={
+                      leadNode &&
+                      !leadPinned &&
+                      !hasMoreAbove &&
+                      !isLoadingOlder
+                        ? leadNode
+                        : null
+                    }
+                  />
+                  {density === "story" || density === "summary" ? (
+                    <ConversationStoryFeed
+                      density={density}
+                      conversationId={convexConvId}
+                      userName={
+                        conversation?.user?.name ||
+                        conversation?.user?.email?.split("@")[0]
+                      }
+                      avatarUrl={conversation?.user?.avatar_url}
+                      onJump={jumpToStoryMessage}
+                    />
+                  ) : (
+                    <TranscriptVirtualRows
+                      listRef={virtualizer.containerRef}
+                      virtualItems={virtualizer.getVirtualItems()}
+                      measureElement={virtualizer.measureElement}
+                      timeline={timeline}
+                      isSeekPlaceholder={seek.placeholder}
+                      renderItem={renderItem}
+                      newItemIds={newItemIdsRef.current}
+                      showThinking={showThinking}
+                      condensedFeed={condensedFeed}
+                      forkSelectionIdx={forkSelectionIdx}
+                      newRuleIndex={newRuleIndex}
+                      handoffRulesAt={handoffRulesAt}
+                      isHostedConv={isHostedConv}
+                      lastActivityAt={lastActivityAt}
+                      now={now}
+                      hasMoreAbove={hasMoreAbove}
+                      hasMoreBelow={hasMoreBelow}
+                      isLoadingOlder={isLoadingOlder}
+                      earlierLabel={
+                        conversation?.message_count &&
+                        messages.length < conversation.message_count
+                          ? `${conversation.message_count - messages.length} earlier messages`
+                          : "Scroll up to load more"
+                      }
+                      agentStatus={managedSession?.agent_status}
+                      hostedTailCard={hostedTailCard}
+                      presenceConversationId={
+                        conversation && composerPresenceEnabled(conversation)
+                          ? conversation._id.toString()
+                          : null
+                      }
+                    />
+                  )}
+                  <ConversationFeedTail
+                    conversationId={
+                      conversation ? conversation._id.toString() : null
+                    }
+                    presenceEnabled={
+                      !!conversation && composerPresenceEnabled(conversation)
+                    }
+                    messages={messages}
+                    agentStatus={managedSession?.agent_status}
+                    hasMoreBelow={hasMoreBelow}
+                    isLoadingNewer={isLoadingNewer}
+                    ghostDraftsMarginTop={-(VIRTUAL_PADDING_END - 16)}
+                    populate={
+                      effectiveIsOwner
+                        ? (t, o) => populateInputRef.current?.(t, o)
+                        : undefined
+                    }
+                    handedOffTo={handedOffTo}
+                    convLink={convLink}
+                    navigateToSession={navigateToSession}
+                    continuationLinks={continuationChildren.map((child) => ({
+                      id: child._id,
+                      title: child.title,
+                      href: convLink(child._id),
+                    }))}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+        </div>
 
-                                  <ConversationComposerDock
-                                    conversation={conversation}
-                                    embedded={embedded}
-                                    effectiveIsOwner={effectiveIsOwner}
-                                    showMessageInput={showMessageInput}
-                                    newSessionPage={newSessionPage}
-                                    runLogEnded={runLogEnded}
-                                    permissionsHoldComposer={
-                                      permissionsHoldComposer
-                                    }
-                                    ownerComposerMounted={ownerComposerMounted}
-                                    composerHostsControl={composerHostsControl}
-                                    inRevealBand={inRevealBand}
-                                    bandComposerOpen={bandComposerOpen}
-                                    onOpenBandComposer={handleOpenBandComposer}
-                                    messageInputRef={messageInputRef}
-                                    onNewSessionFootSlot={setNewSessionFootSlot}
-                                    onNewSessionBelowSlot={
-                                      setNewSessionBelowSlot
-                                    }
-                                    scopedComposerControl={
-                                      scopedComposerControl
-                                    }
-                                    composerNode={composerNode}
-                                    composerPlaceholder={composerPlaceholder}
-                                    onSendOverride={onSendOverride}
-                                    onSubmitWithIntent={onSubmitWithIntent}
-                                    onSendAndAdvance={onSendAndAdvance}
-                                    onSendAndDismiss={
-                                      onSendAndDismiss ?? sendAndStashFallback
-                                    }
-                                    autoFocusInput={autoFocusInput}
-                                    isWaitingForResponse={isWaitingForResponse}
-                                    isThinking={isThinking}
-                                    isConversationLive={isConversationLive}
-                                    workingSinceTs={workingSinceForClock(
-                                      latestMessageTimestamp,
-                                      now,
-                                    )}
-                                    workingPhrase={workingPhrase}
-                                    isSessionDisconnected={
-                                      isSessionDisconnected
-                                    }
-                                    isSessionStarting={isSessionStarting}
-                                    isSessionReady={isSessionReady}
-                                    agentStatus={composerAgentStatus(
-                                      managedSession?.agent_status,
-                                      {
-                                        active:
-                                          conversation?.status === "active",
-                                        disconnected: isSessionDisconnected,
-                                      },
-                                    )}
-                                    deliveryStatus={
-                                      managedSession?.agent_status as any
-                                    }
-                                    pendingPermissions={pendingPermissions}
-                                    permissionRole={permissionRole}
-                                    proposalConvId={proposalConvId}
-                                    hasAskUserQuestion={hasAskUserQuestion}
-                                    selectedMessageContent={
-                                      selectedMessageContent
-                                    }
-                                    selectedMessageUuid={selectedMessageUuid}
-                                    onClearSelection={handleClearSelection}
-                                    onForkFromMessage={forkHandler}
-                                    onForkTail={forkTailHandler}
-                                    onSendEscape={handleSendEscape}
-                                    onOpenNavigator={handleOpenNavigator}
-                                    populateInputRef={populateInputRef}
-                                    effectiveMode={effectiveMode}
-                                    modeSwitching={modeSwitching}
-                                    onCycleMode={handleCycleMode}
-                                    onMessageSent={handleMessageSent}
-                                    onLightboxChange={setIsImageLightboxActive}
-                                    dropFilesRef={dropFilesRef}
-                                    onWorkflowLaunch={
-                                      showWorkflow && selectedWorkflowId
-                                        ? handleWorkflowLaunch
-                                        : undefined
-                                    }
-                                    onSideQuestion={
-                                      !newSessionPage && !onSendOverride
-                                        ? handleSideQuestion
-                                        : undefined
-                                    }
-                                    askOpen={askOpen}
-                                    onCloseAskPanel={closeAskPanel}
-                                    roleRecipientName={
-                                      roleSend.recipient?.name ?? null
-                                    }
-                                    onSendToRole={sendToRole}
-                                    workflowRun={workflowRun}
-                                    onGateRespond={handleGateRespond}
-                                    skills={
-                                      newSessionPage || onSendOverride
-                                        ? sessionSkills
-                                        : composerSkills
-                                    }
-                                    filePaths={sessionFilePaths}
-                                    mentionItemsRef={mentionItemsRef}
-                                    onMentionQuery={handleMentionQuery}
-                                    sessionControlOpen={sessionControlOpen}
-                                    onSessionControlOpenChange={
-                                      setSessionControlOpen
-                                    }
-                                    forkFamily={forkFamily}
-                                    treePopoverOpen={treePopoverOpen}
-                                    mapDrill={mapDrill}
-                                    forkAnyMessage={forkAnyMessage}
-                                    onToggleMap={toggleMap}
-                                    onCloseMap={closeMap}
-                                    onSwitchToConversation={
-                                      handleTreeSwitchConversation
-                                    }
-                                    onForkFromBranch={handleForkFromBranch}
-                                    onRewindCurrent={handleRewindCurrent}
-                                    onForkReply={handleForkReply}
-                                    decisionItem={decisionItem}
-                                    pendingDecisions={pendingDecisions}
-                                    decisionStepper={decisionStepper}
-                                    inlineApproval={inlineApproval}
-                                    targetMessageId={targetMessageId}
-                                    targetNonce={targetNonce}
-                                    onScrollToMessage={scrollToMessageById}
-                                  />
-                                  <ConversationScrollTools
-                                    timelineLength={timeline.length}
-                                    conversationId={conversation?._id}
-                                    presenceEnabled={
-                                      !!conversation &&
-                                      composerPresenceEnabled(conversation)
-                                    }
-                                    containerRef={containerRef}
-                                    timelineMessageIds={timelineMessageIds}
-                                    scrollProgressRef={scrollProgressRef}
-                                    headerHeight={headerHeight}
-                                    messageInputHeight={messageInputHeight}
-                                    commentRailW={commentRailW}
-                                    hasMoreAbove={hasMoreAbove}
-                                    hasMoreBelow={hasMoreBelow}
-                                    isLoadingOlder={isLoadingOlder}
-                                    isLoadingNewer={isLoadingNewer}
-                                    jumpPending={jumpPending}
-                                    isNearTop={isNearTop}
-                                    isNearBottom={isNearBottom}
-                                    isScrollable={isScrollable}
-                                    userScrolled={userScrolled}
-                                    guestStayAtTop={guestStayAtTop}
-                                    onJumpToTop={handleJumpTopClick}
-                                    onJumpToBottom={handleJumpBottomClick}
-                                    onJumpToMessage={handleJumpToReaderMessage}
-                                  />
+        <ConversationComposerDock
+          conversation={conversation}
+          embedded={embedded}
+          effectiveIsOwner={effectiveIsOwner}
+          showMessageInput={showMessageInput}
+          newSessionPage={newSessionPage}
+          runLogEnded={runLogEnded}
+          permissionsHoldComposer={permissionsHoldComposer}
+          ownerComposerMounted={ownerComposerMounted}
+          composerHostsControl={composerHostsControl}
+          inRevealBand={inRevealBand}
+          bandComposerOpen={bandComposerOpen}
+          onOpenBandComposer={handleOpenBandComposer}
+          messageInputRef={messageInputRef}
+          onNewSessionFootSlot={setNewSessionFootSlot}
+          onNewSessionBelowSlot={setNewSessionBelowSlot}
+          scopedComposerControl={scopedComposerControl}
+          composerNode={composerNode}
+          composerPlaceholder={composerPlaceholder}
+          onSendOverride={onSendOverride}
+          onSubmitWithIntent={onSubmitWithIntent}
+          onSendAndAdvance={onSendAndAdvance}
+          onSendAndDismiss={onSendAndDismiss ?? sendAndStashFallback}
+          autoFocusInput={autoFocusInput}
+          isWaitingForResponse={isWaitingForResponse}
+          isThinking={isThinking}
+          isConversationLive={isConversationLive}
+          workingSinceTs={workingSinceForClock(latestMessageTimestamp, now)}
+          workingPhrase={workingPhrase}
+          isSessionDisconnected={isSessionDisconnected}
+          isSessionStarting={isSessionStarting}
+          isSessionReady={isSessionReady}
+          agentStatus={composerAgentStatus(managedSession?.agent_status, {
+            active: conversation?.status === "active",
+            disconnected: isSessionDisconnected,
+          })}
+          deliveryStatus={managedSession?.agent_status as any}
+          pendingPermissions={pendingPermissions}
+          permissionRole={permissionRole}
+          proposalConvId={proposalConvId}
+          hasAskUserQuestion={hasAskUserQuestion}
+          selectedMessageContent={selectedMessageContent}
+          selectedMessageUuid={selectedMessageUuid}
+          onClearSelection={handleClearSelection}
+          onForkFromMessage={forkHandler}
+          onForkTail={forkTailHandler}
+          onSendEscape={handleSendEscape}
+          onOpenNavigator={handleOpenNavigator}
+          populateInputRef={populateInputRef}
+          effectiveMode={effectiveMode}
+          modeSwitching={modeSwitching}
+          onCycleMode={handleCycleMode}
+          onMessageSent={handleMessageSent}
+          onLightboxChange={setIsImageLightboxActive}
+          dropFilesRef={dropFilesRef}
+          onWorkflowLaunch={
+            showWorkflow && selectedWorkflowId
+              ? handleWorkflowLaunch
+              : undefined
+          }
+          onSideQuestion={
+            !newSessionPage && !onSendOverride ? handleSideQuestion : undefined
+          }
+          askOpen={askOpen}
+          onCloseAskPanel={closeAskPanel}
+          roleRecipientName={roleSend.recipient?.name ?? null}
+          onSendToRole={sendToRole}
+          workflowRun={workflowRun}
+          onGateRespond={handleGateRespond}
+          skills={
+            newSessionPage || onSendOverride ? sessionSkills : composerSkills
+          }
+          filePaths={sessionFilePaths}
+          mentionItemsRef={mentionItemsRef}
+          onMentionQuery={handleMentionQuery}
+          sessionControlOpen={sessionControlOpen}
+          onSessionControlOpenChange={setSessionControlOpen}
+          forkFamily={forkFamily}
+          treePopoverOpen={treePopoverOpen}
+          mapDrill={mapDrill}
+          forkAnyMessage={forkAnyMessage}
+          onToggleMap={toggleMap}
+          onCloseMap={closeMap}
+          onSwitchToConversation={handleTreeSwitchConversation}
+          onForkFromBranch={handleForkFromBranch}
+          onRewindCurrent={handleRewindCurrent}
+          onForkReply={handleForkReply}
+          decisionItem={decisionItem}
+          pendingDecisions={pendingDecisions}
+          decisionStepper={decisionStepper}
+          inlineApproval={inlineApproval}
+          targetMessageId={targetMessageId}
+          targetNonce={targetNonce}
+          onScrollToMessage={scrollToMessageById}
+        />
+        <ConversationScrollTools
+          timelineLength={timeline.length}
+          conversationId={conversation?._id}
+          presenceEnabled={
+            !!conversation && composerPresenceEnabled(conversation)
+          }
+          containerRef={containerRef}
+          timelineMessageIds={timelineMessageIds}
+          scrollProgressRef={scrollProgressRef}
+          headerHeight={headerHeight}
+          messageInputHeight={messageInputHeight}
+          commentRailW={commentRailW}
+          hasMoreAbove={hasMoreAbove}
+          hasMoreBelow={hasMoreBelow}
+          isLoadingOlder={isLoadingOlder}
+          isLoadingNewer={isLoadingNewer}
+          jumpPending={jumpPending}
+          isNearTop={isNearTop}
+          isNearBottom={isNearBottom}
+          isScrollable={isScrollable}
+          userScrolled={userScrolled}
+          guestStayAtTop={guestStayAtTop}
+          onJumpToTop={handleJumpTopClick}
+          onJumpToBottom={handleJumpBottomClick}
+          onJumpToMessage={handleJumpToReaderMessage}
+        />
 
-                                  <ConversationShareBar
-                                    open={shareSelectionMode}
-                                    selectedMessageIds={selectedMessageIds}
-                                    messages={messages}
-                                    conversationTitle={conversation?.title}
-                                    chatOn={chatOn}
-                                    onClose={handleCloseShareSelection}
-                                  />
-                                  <SelectionQuoteToolbar
-                                    conversationId={conversation?._id ?? ""}
-                                  />
-                                  {conversation && hostsCommentRail && (
-                                    <Suspense fallback={null}>
-                                      <CommentDock
-                                        conversationId={conversation._id.toString()}
-                                        onJumpToMessage={scrollToMessageById}
-                                      />
-                                    </Suspense>
-                                  )}
-                                </main>
-                              </TeamProposalContext.Provider>
-                            </ReviewComposerContext.Provider>
-                          </ImageGalleryProvider>
-                        </HostedCardShownContext.Provider>
-                      </HostedAskingContext.Provider>
-                    </ChatWakeContext.Provider>
-                  </RevealAncestryCtx.Provider>
-                </BrowserSessionContext.Provider>
-              </CastBrowserRowContext.Provider>
-            </ChangesProvider>
-          </WorktreesProvider>
-        </FilePathContext.Provider>
-      </HighlightContext.Provider>
-    </ReferenceScopeContext.Provider>
+        <ConversationShareBar
+          open={shareSelectionMode}
+          selectedMessageIds={selectedMessageIds}
+          messages={messages}
+          conversationTitle={conversation?.title}
+          chatOn={chatOn}
+          onClose={handleCloseShareSelection}
+        />
+        <SelectionQuoteToolbar conversationId={conversation?._id ?? ""} />
+        {conversation && hostsCommentRail && (
+          <Suspense fallback={null}>
+            <CommentDock
+              conversationId={conversation._id.toString()}
+              onJumpToMessage={scrollToMessageById}
+            />
+          </Suspense>
+        )}
+      </main>
+    </ConversationProviders>
   );
   devCountElements("ConversationView2", el, performance.now() - renderStart);
   return el;
