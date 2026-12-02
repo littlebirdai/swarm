@@ -61,7 +61,7 @@ function seed(objects: Record<string, any>) {
       },
       m2: { _id: "m2", name: "people", title: "People", manifest: PEOPLE },
     },
-    modObjects: objects,
+    extRows: objects,
   } as any);
 }
 

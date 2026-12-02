@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  extCollectionForObjectKind,
   extCollectionCapability,
   projectExtRowKeys,
   validateExtCollection,
@@ -189,5 +190,45 @@ describe("projectExtRowKeys", () => {
 
   test("names the collection capability", () => {
     expect(extCollectionCapability("read", "cards")).toBe("read:ext.cards");
+  });
+});
+
+describe("extCollectionForObjectKind", () => {
+  test("projects a mod object kind to a workspace collection named by its prefix", () => {
+    expect(
+      extCollectionForObjectKind({
+        prefix: "bug",
+        fields: {
+          severity: { type: "enum", options: ["p0", "p1"] },
+          notes: { type: "markdown" },
+          owner: { type: "person" },
+          due: { type: "date" },
+          points: { type: "number" },
+          link: { type: "url" },
+          open: { type: "bool" },
+        },
+      }),
+    ).toEqual({
+      ok: true,
+      collection: {
+        name: "bug",
+        prefix: "bug",
+        home: "workspace",
+        fields: {
+          severity: { type: "enum", options: ["p0", "p1"] },
+          notes: { type: "string" },
+          owner: { type: "string" },
+          due: { type: "string" },
+          points: { type: "number" },
+          link: { type: "url" },
+          open: { type: "bool" },
+        },
+      },
+    });
+  });
+
+  test("refuses a kind whose prefix codecast reserves", () => {
+    const result = extCollectionForObjectKind({ prefix: "pr" });
+    expect(result.ok).toBe(false);
   });
 });

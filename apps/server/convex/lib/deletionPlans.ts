@@ -401,7 +401,6 @@ function plans() {
     byTeam("plan_templates", "by_team_id"),
     byTeam("user_sends", "by_team_timestamp"),
     byTeam("mods", "by_team_id", { children: modRows }),
-    byWorkspace("mod_objects", "by_workspace_updated"),
     byWorkspace("ext_grants", "by_workspace_state"),
     byWorkspace("ext_rows", "by_workspace_updated"),
     byTeam("agent_definitions", "by_team_id"),

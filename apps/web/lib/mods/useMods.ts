@@ -14,9 +14,9 @@ import { useWatchEffect } from "../../hooks/useWatchEffect";
 
 const api = _api as any;
 
-/** Feeds the store's `mods` and `modObjects` collections. Mounted once, in HostFeeders. */
+/** Feeds the store's `mods` and `extRows` collections. Mounted once, in HostFeeders. */
 export function useSyncMods(): void {
-  useSyncCollection("modObjects", api.modObjects.webList, {});
+  useSyncCollection("extRows", api.extRows.webList, {});
   const activeTeamId = useInboxStore((s) => s.clientState.ui?.active_team_id);
   // The team's shared mods, and what their local halves publish, come with the active team.
   const teamArgs =
@@ -180,9 +180,7 @@ export function useObjectRow(shortId: string): {
 } {
   useModHostVersion();
   const id = shortId.toLowerCase();
-  const stored = useInboxStore((s) =>
-    objectByShortId((s as any).modObjects, id),
-  );
+  const stored = useInboxStore((s) => objectByShortId((s as any).extRows, id));
   const ext = externalObjectRef(id);
   const runtime = ext ? modHost.byName(ext.kind.mod) : undefined;
   const surface = useMemo<ModSurface | null>(

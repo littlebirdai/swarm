@@ -1,4 +1,5 @@
 import { hasOwnerStanding } from "./lib/participant-access.rules";
+import { buildModObjectCreateArgs } from "./lib/ext-objects.state";
 import type { Doc } from "./_generated/dataModel";
 import {
   admitLiveOnDevice,
@@ -4370,10 +4371,10 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       on,
     });
   },
-  createModObject: async (ctx, _userId, [opts]: [any]) => {
+  createModObject: async (ctx, userId, [opts]: [any], result) => {
     return await (ctx as any).runMutation(
-      (api as any).modObjects.webCreate,
-      opts,
+      api.extRows.webCreate,
+      buildModObjectCreateArgs(userId, opts, result),
     );
   },
   updateModObject: async (
@@ -4381,7 +4382,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     _userId,
     [id, patch]: [string, Record<string, unknown>],
   ) => {
-    await (ctx as any).runMutation((api as any).modObjects.webUpdate, {
+    await (ctx as any).runMutation(api.extRows.webUpdate, {
       id,
       ...patch,
     });

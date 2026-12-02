@@ -1,160 +1,37 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./functions";
+import { heldKeysFor, parseWorkspaceKey } from "./lib/accessKeys";
+import { extKeyOf, extKeySlotFor } from "@codecast/mods/ext-collections";
+import { OBJECT_SHORT_ID_RE } from "@codecast/mods/mods";
+import { verifyApiToken } from "./apiTokens";
 import {
-  accessStampFor,
-  authorizedFor,
-  computeWorkspaceKeyDb,
-  heldKeysFor,
-  parseWorkspaceKey,
-  resolveWorkspaceKey,
-} from "./lib/accessKeys";
-import { canAccessConversation } from "./lib/access";
-import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
-import { authorizeExtensionCall } from "@codecast/mods/ext-grants";
+  KEY_INDEX,
+  authorizeExtCollection,
+  insertRow,
+  patchRow,
+  readable,
+  readableIn,
+  requireUser,
+  rowForWrite,
+} from "./lib/ext-row-store.state";
 import {
-  extCollectionCapability,
-  extKeyOf,
-  extKeySlotFor,
-  projectExtRowKeys,
-  validateExtCollection,
-  validateExtRowFields,
-  type ExtCollectionDecl,
-} from "@codecast/mods/ext-collections";
+  CLI_LIST_MAX,
+  OBJECTS_PER_WORKSPACE,
+  createObject,
+  grantObjectKind,
+  kindFor,
+  kindsIn,
+  objectByShortId,
+  updateObject,
+} from "./lib/ext-objects.state";
+import type { ModObjectKind } from "@codecast/mods/mods";
 import type { Doc, Id } from "./_generated/dataModel";
 import { wireBytes } from "./lib/convex-wire.bytes";
 import { SNAPSHOT_MAX_BYTES } from "./lib/scope-snapshot.budget";
 import { headFor } from "./lib/sync-head.state";
 
 const LIST_LIMIT = 200;
-const TITLE_MAX = 500;
-const STATUS_MAX = 64;
-const BODY_MAX = 64 * 1024;
-
-type Ctx = { db: any };
-type Mode = "read" | "write";
-
-async function requireUser(ctx: any): Promise<Id<"users">> {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
-  return userId;
-}
-
-export async function authorizeExtCollection(
-  ctx: Ctx,
-  userId: Id<"users">,
-  args: { workspace: string; extension_id: string; collection: string },
-  mode: Mode,
-  held?: ReadonlySet<string>,
-): Promise<ExtCollectionDecl> {
-  const keys = held ?? (await heldKeysFor(ctx, userId));
-  const grantRow = await grantRowFor(ctx, args.workspace, args.extension_id);
-  const capability = extCollectionCapability(mode, args.collection);
-  const decision = authorizeExtensionCall({
-    grant: grantStateOf(grantRow, args.extension_id, args.workspace),
-    capability,
-    callerHasWorkspaceAccess: keys.has(args.workspace),
-  });
-  if (!decision.allowed) throw new Error(decision.message);
-  const declared = (grantRow?.collections ?? []).find(
-    (c: any) => c?.name === args.collection,
-  );
-  const parsed = declared ? validateExtCollection(declared) : null;
-  if (!parsed?.ok)
-    throw new Error(
-      `${args.extension_id} declares no collection "${args.collection}"`,
-    );
-  return parsed.collection;
-}
-
-function checkText(title: string, status?: string, body?: string): string {
-  const trimmed = title.trim();
-  if (!trimmed) throw new Error("A row needs a title");
-  if (trimmed.length > TITLE_MAX)
-    throw new Error(`A title is at most ${TITLE_MAX} characters`);
-  if (status !== undefined && status.length > STATUS_MAX)
-    throw new Error(`A status is at most ${STATUS_MAX} characters`);
-  if (body !== undefined && body.length > BODY_MAX)
-    throw new Error(`A body is at most ${BODY_MAX} characters`);
-  return trimmed;
-}
-
-async function homeFor(
-  ctx: Ctx,
-  userId: Id<"users">,
-  collection: ExtCollectionDecl,
-  workspace: string,
-  held: ReadonlySet<string>,
-  args: { project_id?: Id<"projects">; conversation_id?: Id<"conversations"> },
-): Promise<{
-  project_id?: Id<"projects">;
-  conversation_id?: Id<"conversations">;
-}> {
-  if (collection.home === "workspace") {
-    if (args.project_id || args.conversation_id)
-      throw new Error(`${collection.name} rows live in the workspace`);
-    return {};
-  }
-  if (collection.home === "project") {
-    if (!args.project_id || args.conversation_id)
-      throw new Error(`${collection.name} rows need a project`);
-    const project = await ctx.db.get(args.project_id);
-    if (
-      !project ||
-      (await resolveWorkspaceKey(ctx, project)) !== workspace ||
-      !authorizedFor(
-        await accessStampFor(ctx, "projects", project),
-        String(userId),
-        held,
-      )
-    )
-      throw new Error("That project is not in this workspace");
-    return { project_id: args.project_id };
-  }
-  if (!args.conversation_id || args.project_id)
-    throw new Error(`${collection.name} rows need a conversation`);
-  const conversation = await ctx.db.get(args.conversation_id);
-  if (
-    !conversation ||
-    !(await canAccessConversation(ctx, userId, conversation))
-  )
-    throw new Error("That conversation is not one you can read");
-  const conversationWorkspace = await computeWorkspaceKeyDb(ctx, {
-    user_id: conversation.user_id,
-    conversation_id: conversation._id,
-  });
-  if (conversationWorkspace !== workspace)
-    throw new Error("Forbidden: that conversation is not in this workspace");
-  return { conversation_id: args.conversation_id };
-}
-
-function teamIdOf(ctx: Ctx, workspace: string): Id<"teams"> | undefined {
-  const ws = parseWorkspaceKey(workspace);
-  if (ws?.type !== "team") return undefined;
-  return ctx.db.normalizeId("teams", ws.teamId) ?? undefined;
-}
-
-const KEY_FIELDS = ["k1", "k2", "k3", "k4"] as const;
-const KEY_INDEX = {
-  k1: "by_workspace_ext_k1",
-  k2: "by_workspace_ext_k2",
-  k3: "by_workspace_ext_k3",
-  k4: "by_workspace_ext_k4",
-} as const;
-
-function keyPatch(
-  collection: ExtCollectionDecl,
-  fields: Record<string, unknown>,
-) {
-  const keys = projectExtRowKeys(collection, fields);
-  return Object.fromEntries(KEY_FIELDS.map((k) => [k, keys[k]]));
-}
-
-function cleanFields(fields: Record<string, unknown>) {
-  return Object.fromEntries(
-    Object.entries(fields).filter(([, value]) => value !== null),
-  );
-}
 
 export const createRow = mutation({
   args: {
@@ -171,75 +48,9 @@ export const createRow = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx);
     const held = await heldKeysFor(ctx, userId);
-    const collection = await authorizeExtCollection(
-      ctx,
-      userId,
-      args,
-      "write",
-      held,
-    );
-    const title = checkText(args.title, args.status, args.body);
-    const valid = validateExtRowFields(collection, args.fields ?? {});
-    if (!valid.ok) throw new Error(valid.error);
-    const fields = cleanFields(valid.fields);
-    const home = await homeFor(
-      ctx,
-      userId,
-      collection,
-      args.workspace,
-      held,
-      args,
-    );
-    const last = await ctx.db
-      .query("ext_rows")
-      .withIndex("by_workspace_prefix_number", (q) =>
-        q.eq("workspace", args.workspace).eq("prefix", collection.prefix),
-      )
-      .order("desc")
-      .first();
-    const number = (last?.number ?? 0) + 1;
-    const now = Date.now();
-    const team_id = teamIdOf(ctx, args.workspace);
-    const keys = projectExtRowKeys(collection, fields);
-    const id = await ctx.db.insert("ext_rows", {
-      extension_id: args.extension_id,
-      collection: collection.name,
-      workspace: args.workspace,
-      ...(team_id ? { team_id } : {}),
-      user_id: userId,
-      ...home,
-      prefix: collection.prefix,
-      number,
-      short_id: `${collection.prefix}-${number}`,
-      title,
-      ...(args.status !== undefined ? { status: args.status } : {}),
-      ...keys,
-      fields,
-      ...(args.body !== undefined ? { body: args.body } : {}),
-      created_at: now,
-      updated_at: now,
-    });
-    return { id, short_id: `${collection.prefix}-${number}` };
+    return await insertRow(ctx, userId, held, args);
   },
 });
-
-async function rowForWrite(
-  ctx: any,
-  userId: Id<"users">,
-  id: Id<"ext_rows">,
-): Promise<{ row: Doc<"ext_rows">; collection: ExtCollectionDecl }> {
-  const row = await ctx.db.get(id);
-  const held = await heldKeysFor(ctx, userId);
-  if (!row || !held.has(row.workspace)) throw new Error("Row not found");
-  const collection = await authorizeExtCollection(
-    ctx,
-    userId,
-    row,
-    "write",
-    held,
-  );
-  return { row, collection };
-}
 
 export const updateRow = mutation({
   args: {
@@ -252,21 +63,12 @@ export const updateRow = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx);
     const { row, collection } = await rowForWrite(ctx, userId, args.id);
-    const patch: Record<string, unknown> = { updated_at: Date.now() };
-    if (args.title !== undefined)
-      patch.title = checkText(args.title, args.status, args.body);
-    else checkText(row.title, args.status, args.body);
-    if (args.status !== undefined) patch.status = args.status;
-    if (args.body !== undefined) patch.body = args.body;
-    if (args.fields !== undefined) {
-      const valid = validateExtRowFields(collection, args.fields);
-      if (!valid.ok) throw new Error(valid.error);
-      const fields = cleanFields({ ...(row.fields ?? {}), ...valid.fields });
-      patch.fields = fields;
-      Object.assign(patch, keyPatch(collection, fields));
-    }
-    await ctx.db.patch(row._id, patch);
-    return { id: row._id, short_id: row.short_id };
+    return await patchRow(ctx, row, collection, {
+      title: args.title,
+      status: args.status,
+      fields: args.fields,
+      body: args.body,
+    });
   },
 });
 
@@ -292,21 +94,6 @@ export const deleteRow = mutation({
     return { id: row._id };
   },
 });
-
-async function readable(
-  ctx: Ctx,
-  userId: Id<"users">,
-  row: Doc<"ext_rows"> | null,
-  held: ReadonlySet<string>,
-): Promise<boolean> {
-  if (!row) return false;
-  try {
-    await authorizeExtCollection(ctx, userId, row, "read", held);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export const getRow = query({
   args: { id: v.id("ext_rows") },
@@ -491,5 +278,236 @@ export const scopeSnapshot = query({
       done: true,
       ...(anchor !== undefined ? { snapshotPosition: anchor } : {}),
     };
+  },
+});
+
+export const webList = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return [];
+    const held = await heldKeysFor(ctx, userId);
+    const cache = new Map<string, boolean>();
+    const out: Doc<"ext_rows">[] = [];
+    for (const key of held) {
+      const rows = await ctx.db
+        .query("ext_rows")
+        .withIndex("by_workspace_updated", (q) => q.eq("workspace", key))
+        .order("desc")
+        .take(OBJECTS_PER_WORKSPACE);
+      for (const row of rows)
+        if (!row.archived && (await readableIn(ctx, userId, held, cache, row)))
+          out.push(row);
+    }
+    return out;
+  },
+});
+
+const objectPatchArgs = {
+  title: v.optional(v.string()),
+  status: v.optional(v.string()),
+  fields: v.optional(v.any()),
+  body: v.optional(v.string()),
+  archived: v.optional(v.boolean()),
+};
+
+const objectCreateArgs = {
+  prefix: v.string(),
+  title: v.string(),
+  status: v.optional(v.string()),
+  fields: v.optional(v.any()),
+  body: v.optional(v.string()),
+};
+
+export const webCreate = mutation({
+  args: {
+    ...objectCreateArgs,
+    workspace: v.string(),
+    client_key: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx);
+    return await createObject(ctx, userId, args);
+  },
+});
+
+export const webUpdate = mutation({
+  args: { id: v.id("ext_rows"), ...objectPatchArgs },
+  handler: async (ctx, { id, ...patch }) => {
+    const userId = await requireUser(ctx);
+    return await updateObject(ctx, userId, id, patch);
+  },
+});
+
+export const webGrantKind = mutation({
+  args: { workspace: v.string(), prefix: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUser(ctx);
+    return await grantObjectKind(ctx, userId, args);
+  },
+});
+
+async function tokenUser(
+  ctx: any,
+  apiToken: string,
+): Promise<Id<"users"> | null> {
+  const result = await verifyApiToken(ctx, apiToken);
+  return result ? (result.userId as Id<"users">) : null;
+}
+
+async function answer<T>(
+  run: () => Promise<T>,
+): Promise<T | { error: string }> {
+  try {
+    return await run();
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function cliWorkspace(args: { team_id?: Id<"teams"> }): string | undefined {
+  return args.team_id ? `team:${String(args.team_id)}` : undefined;
+}
+
+export const cliCreate = mutation({
+  args: {
+    api_token: v.string(),
+    ...objectCreateArgs,
+    team_id: v.optional(v.id("teams")),
+  },
+  handler: async (ctx, { api_token, team_id, ...args }) => {
+    const userId = await tokenUser(ctx, api_token);
+    if (!userId) return { error: "Unauthorized" };
+    return await answer(() =>
+      createObject(ctx, userId, {
+        ...args,
+        workspace: cliWorkspace({ team_id }),
+      }),
+    );
+  },
+});
+
+export const cliUpdate = mutation({
+  args: { api_token: v.string(), short_id: v.string(), ...objectPatchArgs },
+  handler: async (ctx, { api_token, short_id, ...patch }) => {
+    const userId = await tokenUser(ctx, api_token);
+    if (!userId) return { error: "Unauthorized" };
+    const row = await objectByShortId(ctx, userId, short_id);
+    if (!row) return { error: `no object ${short_id} you can read` };
+    return await answer(() => updateObject(ctx, userId, row._id, patch));
+  },
+});
+
+export const cliGrant = mutation({
+  args: {
+    api_token: v.string(),
+    prefix: v.string(),
+    team_id: v.optional(v.id("teams")),
+  },
+  handler: async (ctx, args) => {
+    const userId = await tokenUser(ctx, args.api_token);
+    if (!userId) return { error: "Unauthorized" };
+    return await answer(() =>
+      grantObjectKind(ctx, userId, {
+        prefix: args.prefix,
+        workspace: cliWorkspace(args),
+      }),
+    );
+  },
+});
+
+export const cliGet = query({
+  args: { api_token: v.string(), short_id: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await tokenUser(ctx, args.api_token);
+    if (!userId) return { error: "Unauthorized" };
+    if (!OBJECT_SHORT_ID_RE.test(args.short_id.toLowerCase()))
+      return {
+        error: `"${args.short_id}" is not an object id (<prefix>-<number>)`,
+      };
+    const row = await objectByShortId(ctx, userId, args.short_id);
+    if (!row) return { error: `no object ${args.short_id} you can read` };
+    const declared = await kindFor(
+      ctx,
+      row.workspace,
+      row.prefix,
+      row.extension_id,
+    );
+    return { object: row, kind: declared?.kind ?? null };
+  },
+});
+
+export const cliList = query({
+  args: {
+    api_token: v.string(),
+    prefix: v.optional(v.string()),
+    status: v.optional(v.string()),
+    limit: v.optional(v.number()),
+    team_id: v.optional(v.id("teams")),
+    personal: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await tokenUser(ctx, args.api_token);
+    if (!userId) return { error: "Unauthorized" };
+    const held = await heldKeysFor(ctx, userId);
+    const keys = args.team_id
+      ? [`team:${String(args.team_id)}`].filter((k) => held.has(k))
+      : args.personal
+        ? [`user:${String(userId)}`]
+        : [...held];
+    const prefix = args.prefix?.toLowerCase();
+    const cache = new Map<string, boolean>();
+    const out: Doc<"ext_rows">[] = [];
+    for (const key of keys) {
+      const listed = prefix
+        ? ctx.db
+            .query("ext_rows")
+            .withIndex("by_workspace_prefix_number", (q) =>
+              q.eq("workspace", key).eq("prefix", prefix),
+            )
+            .order("desc")
+        : ctx.db
+            .query("ext_rows")
+            .withIndex("by_workspace_updated", (q) => q.eq("workspace", key))
+            .order("desc");
+      for (const row of await listed.take(CLI_LIST_MAX))
+        if (
+          !row.archived &&
+          (!args.status || row.status === args.status) &&
+          (await readableIn(ctx, userId, held, cache, row))
+        )
+          out.push(row);
+    }
+    out.sort((a, b) => b.updated_at - a.updated_at);
+    const kinds: Record<string, ModObjectKind> = {};
+    for (const row of out)
+      if (!kinds[row.prefix]) {
+        const declared = await kindFor(
+          ctx,
+          row.workspace,
+          row.prefix,
+          row.extension_id,
+        );
+        if (declared) kinds[row.prefix] = declared.kind;
+      }
+    return {
+      objects: out.slice(0, Math.min(args.limit ?? 50, CLI_LIST_MAX)),
+      kinds,
+    };
+  },
+});
+
+export const cliKinds = query({
+  args: { api_token: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await tokenUser(ctx, args.api_token);
+    if (!userId) return { error: "Unauthorized" };
+    const held = await heldKeysFor(ctx, userId);
+    const kinds: (ModObjectKind & { mod: string })[] = [];
+    for (const key of held)
+      for (const { mod, kind } of await kindsIn(ctx, key))
+        if (!kinds.some((k) => k.prefix === kind.prefix))
+          kinds.push({ ...kind, mod });
+    return { kinds };
   },
 });

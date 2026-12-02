@@ -687,7 +687,6 @@ import type * as migrations from "../migrations.js";
 import type * as modCalls from "../modCalls.js";
 import type * as modLocal from "../modLocal.js";
 import type * as modLogs from "../modLogs.js";
-import type * as modObjects from "../modObjects.js";
 import type * as modSecrets from "../modSecrets.js";
 import type * as modelCalls from "../modelCalls.js";
 import type * as mods from "../mods.js";
@@ -1630,7 +1629,6 @@ declare const fullApi: ApiFromModules<{
   modCalls: typeof modCalls;
   modLocal: typeof modLocal;
   modLogs: typeof modLogs;
-  modObjects: typeof modObjects;
   modSecrets: typeof modSecrets;
   modelCalls: typeof modelCalls;
   mods: typeof mods;

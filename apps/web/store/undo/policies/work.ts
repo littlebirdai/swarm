@@ -873,12 +873,12 @@ export const WORK_UNDO_POLICY: UndoPolicy = {
   updateModObject: {
     spec: {
       label: (ctx) => {
-        const cells = cellsOf(ctx, "modObjects").filter(
+        const cells = cellsOf(ctx, "extRows").filter(
           (c) => c.field !== "updated_at",
         );
         if (!cells.length || cells.some((c) => c.before === undefined))
           return null;
-        const before = ctx.before?.modObjects?.[ctx.args[0] as string];
+        const before = ctx.before?.extRows?.[ctx.args[0] as string];
         const added =
           ctx.args[1] && typeof ctx.args[1] === "object"
             ? Object.keys(((ctx.args[1] as any).fields ?? {}) as object).filter(
@@ -890,9 +890,9 @@ export const WORK_UNDO_POLICY: UndoPolicy = {
           : `Edited ${quoted(before?.short_id ?? before?.title, "object")}`;
       },
       inverse: (ctx) =>
-        rowIds(cellsOf(ctx, "modObjects")).flatMap((id) => {
+        rowIds(cellsOf(ctx, "extRows")).flatMap((id) => {
           const patch: Record<string, unknown> = {};
-          for (const c of cellsOf(ctx, "modObjects")) {
+          for (const c of cellsOf(ctx, "extRows")) {
             if (c.id === id && c.field && c.field !== "updated_at")
               patch[c.field] = c.before;
           }

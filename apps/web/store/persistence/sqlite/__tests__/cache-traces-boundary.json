@@ -8,7 +8,7 @@
         "to": "ready(owner)",
         "writes": [
           "idbOwner=userA",
-          "epoch=v119-a1-g1:userA",
+          "epoch=v120-a1-g1:userA",
           "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
@@ -22,7 +22,7 @@
         "writes": [
           "idbOwner=userB",
           "idbOutbox=1",
-          "epoch=v119-a2-g1:userB",
+          "epoch=v120-a2-g1:userB",
           "sqliteCurrentUser=userB",
           "sqliteThreadUnread={\"count\":1}"
         ]
@@ -43,10 +43,10 @@
       }
     ],
     "timeline": [
-      "ls:epoch=v119-a1-g1:userA",
-      "worker:init=v119-a1-g1:userA",
-      "ls:epoch=v119-a2-g1:userB",
-      "worker:init=v119-a2-g1:userB"
+      "ls:epoch=v120-a1-g1:userA",
+      "worker:init=v120-a1-g1:userA",
+      "ls:epoch=v120-a2-g1:userB",
+      "worker:init=v120-a2-g1:userB"
     ],
     "loaded": {
       "currentUser": {
@@ -67,7 +67,7 @@
         "to": "ready(owner)",
         "writes": [
           "idbOwner=userA",
-          "epoch=v119-a1-g1:userA",
+          "epoch=v120-a1-g1:userA",
           "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
@@ -89,7 +89,7 @@
         "from": "ready(owner)",
         "event": "reset+purge(blocked)",
         "to": "ready(owner)",
-        "writes": ["epoch=v119-a2-g1:userA"]
+        "writes": ["epoch=v120-a2-g1:userA"]
       },
       {
         "window": "w1",
@@ -99,20 +99,20 @@
         "writes": [
           "idbOwner=userB",
           "idbOutbox=0",
-          "epoch=v119-a3-g1:userB",
+          "epoch=v120-a3-g1:userB",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
       }
     ],
     "timeline": [
-      "ls:epoch=v119-a1-g1:userA",
-      "worker:init=v119-a1-g1:userA",
-      "worker:init=v119-a2-g1:userA",
-      "ls:epoch=v119-a2-g1:userA",
-      "worker:init=v119-a2-g1:userA",
-      "ls:epoch=v119-a3-g1:userB",
-      "worker:init=v119-a3-g1:userB"
+      "ls:epoch=v120-a1-g1:userA",
+      "worker:init=v120-a1-g1:userA",
+      "worker:init=v120-a2-g1:userA",
+      "ls:epoch=v120-a2-g1:userA",
+      "worker:init=v120-a2-g1:userA",
+      "ls:epoch=v120-a3-g1:userB",
+      "worker:init=v120-a3-g1:userB"
     ],
     "purgeOutcome": "complete"
   }

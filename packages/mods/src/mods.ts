@@ -163,7 +163,7 @@ export const MOD_COLLECTIONS = {
   chat: "chatMessages",
   labels: "buckets",
   /** Mod-defined objects (manifest `objects`), every kind in one collection. */
-  objects: "modObjects",
+  objects: "extRows",
 } as const;
 export type ModCollection = keyof typeof MOD_COLLECTIONS;
 export const MOD_COLLECTION_NAMES = Object.keys(
@@ -198,11 +198,10 @@ export type ModSidebar = { id: string; title: string };
 // -- Objects ------------------------------------------------------------------
 //
 // A mod can define a new kind of first-class object: `bug-14`, `inc-3`. Rows
-// live in one shared table (mod_objects) with a workspace access key like
-// tasks, so a kind is a declaration, not a migration. Its short id is a live
-// pill wherever codecast renders prose, every kind gets a list page, a detail
-// page and `cast obj <prefix>` verbs for agents, and the declaring mod can
-// draw its own card and page for it.
+// live in ext_rows while the workspace grants the mod that collection. Its
+// short id is a live pill wherever codecast renders prose, every kind gets a
+// list page, a detail page and `cast obj <prefix>` verbs for agents, and the
+// declaring mod can draw its own card and page for it.
 
 export const MOD_OBJECT_FIELD_TYPES = [
   "text",

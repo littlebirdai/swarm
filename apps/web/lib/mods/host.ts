@@ -817,8 +817,7 @@ export class ModRuntime {
         this.needWrite("objects");
         const ref = String(a0 ?? "");
         const row =
-          (store.modObjects ?? {})[ref] ??
-          objectByShortId(store.modObjects, ref);
+          (store.extRows ?? {})[ref] ?? objectByShortId(store.extRows, ref);
         if (!row) throw new Error(`no object ${ref}`);
         this.needOwnKind(row.prefix);
         const patch = a1 && typeof a1 === "object" ? a1 : {};

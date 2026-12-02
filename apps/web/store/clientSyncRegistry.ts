@@ -773,13 +773,13 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "modState", idKind: "convex" },
     feeds: ["modLocal.webState"],
   },
-  // Objects of the kinds mods declare (bug-14, inc-3): one collection for
-  // every kind, rows carrying a workspace access key like tasks.
-  modObjects: {
-    persistence: { kind: "collection", key: "modObjects", idKind: "convex" },
+  // Extension rows (ext_rows): objects of the kinds mods declare (bug-14),
+  // each readable only while its workspace grants the mod that collection.
+  extRows: {
+    persistence: { kind: "collection", key: "extRows", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    feeds: ["modObjects.webList"],
+    feeds: ["extRows.webList"],
   },
   plans: {
     persistence: { kind: "collection", key: "plans", idKind: "convex" },
@@ -2561,7 +2561,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   shipTargets: "shared",
   savedViews: "shared",
   mods: "shared",
-  modObjects: "shared",
+  extRows: "shared",
   modState: "shared",
   plans: "shared",
   projects: "shared",

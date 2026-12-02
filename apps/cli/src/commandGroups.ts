@@ -351,6 +351,7 @@ mod's folder (cast mod types rewrites it).`,
     description: `Bugs, incidents and the other objects your mods declare (bug-14, inc-3): file them, list them, move them along
 
   cast obj kinds                         every kind, its statuses and fields
+  cast obj grant <prefix> [--team t]     let the workspace store that kind
   cast obj ls <prefix> [--status s] [--all]
   cast obj create <prefix> "<title>" [--set field=value]... [--body -]
   cast obj show <id> | set <id> [--status s] [--set field=value] | done <id> | archive <id>
