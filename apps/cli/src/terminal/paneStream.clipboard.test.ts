@@ -12,7 +12,6 @@ import {
   PANE_CLIPBOARD_POLL_MS,
   PANE_CLIPBOARD_WINDOW_MS,
   PANE_MAX_CLIPBOARD_CHARS,
-  bytesToHex,
 } from "@codecast/daemon/terminalStream";
 
 function clock() {
@@ -268,29 +267,39 @@ describe("paneBufferReader", () => {
   });
 });
 
+function relay(
+  now: () => number,
+  watchUntil: number,
+  input?: { at: number; bytes: number[] },
+) {
+  let takes = 0;
+  return {
+    publishFrame: () => true,
+    publishClipboard: () => {},
+    takeInput: () =>
+      input && ++takes === input.at ? [input.bytes] : ([] as number[][]),
+    watching: () => now() < watchUntil,
+    interactive: () => false,
+    close: () => {},
+  };
+}
+
+const screen = () => ({
+  frame: "screen",
+  cols: 80,
+  rows: 24,
+  cursorX: 0,
+  cursorY: 0,
+});
+
 describe("runPaneStream with the bridge", () => {
-  test("typed input arms the window and the new buffer is pushed", async () => {
+  test("typed input arms the window and the new buffer is offered", async () => {
     const c = clock();
-    let pushes = 0;
     let names = ["buffer1"];
     const offers: string[] = [];
     await runPaneStream("cc-test", {
-      capture: () => ({
-        frame: "screen",
-        cols: 80,
-        rows: 24,
-        cursorX: 0,
-        cursorY: 0,
-      }),
-      push: async () => {
-        pushes++;
-        if (pushes === 2)
-          return {
-            stop: false,
-            input: bytesToHex(new TextEncoder().encode("\r")),
-          };
-        return { stop: pushes > 40 };
-      },
+      capture: screen,
+      relay: relay(c.now, 8_000, { at: 2, bytes: [0x0d] }),
       write: () => {
         names = ["buffer2", "buffer1"];
       },
@@ -309,17 +318,10 @@ describe("runPaneStream with the bridge", () => {
 
   test("without typing, the loop looks at tmux only on the maintenance clock", async () => {
     const c = clock();
-    let pushes = 0;
     let asked = 0;
     await runPaneStream("cc-test", {
-      capture: () => ({
-        frame: "screen",
-        cols: 80,
-        rows: 24,
-        cursorX: 0,
-        cursorY: 0,
-      }),
-      push: async () => ({ stop: ++pushes > 20 }),
+      capture: screen,
+      relay: relay(c.now, 8_000),
       write: () => {},
       now: c.now,
       sleep: async (ms) => c.advance(ms),
@@ -335,31 +337,5 @@ describe("runPaneStream with the bridge", () => {
     expect(asked).toBeLessThanOrEqual(
       Math.ceil(c.now() / PANE_CLIPBOARD_MAINTAIN_MS) + 1,
     );
-  });
-
-  test("Esc then an arrow, drained together, reach the pane as two writes", async () => {
-    const c = clock();
-    let pushes = 0;
-    const writes: number[][] = [];
-    await runPaneStream("cc-test", {
-      capture: () => ({
-        frame: "screen",
-        cols: 80,
-        rows: 24,
-        cursorX: 0,
-        cursorY: 0,
-      }),
-      push: async () => {
-        pushes++;
-        if (pushes === 2) return { stop: false, input: "1b1b5b41" };
-        return { stop: pushes > 6 };
-      },
-      write: (_t, b) => {
-        writes.push(b);
-      },
-      now: c.now,
-      sleep: async (ms) => c.advance(ms),
-    });
-    expect(writes).toEqual([[0x1b], [0x1b, 0x5b, 0x41]]);
   });
 });

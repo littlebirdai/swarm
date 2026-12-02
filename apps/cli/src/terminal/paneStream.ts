@@ -1,33 +1,3 @@
-// Capture loop behind the `stream_pane` daemon command: publish one tmux pane's
-// screen so a browser on ANOTHER machine can watch it.
-//
-// The integrated terminal's normal transport is a loopback PTY WebSocket
-// (terminalServer.ts) and it is unreachable from any other device by design.
-// This is the second, much cheaper transport: repeated `capture-pane` snapshots
-// pushed to the relay in apps/server/convex/terminalStream.ts. No PTY and
-// no attach — screens out, keystrokes in, nothing else.
-//
-// The loop is driven by a LEASE the viewer renews, and every push carries the
-// answer back: `stop` means nobody is watching any more. So there is no stop
-// command to deliver and no teardown to miss — a closed tab, a killed browser
-// and a dead network all end the loop the same way, within one lease.
-//
-// TYPING RIDES THE SAME REPLY. Keystrokes the viewer queued come back in the
-// push answer and go into the pane with `send-keys -H`, which writes the exact
-// bytes with no key-name parsing anywhere in the path. Two consequences worth
-// keeping in mind: input can only flow while a lease is live (the relay clears
-// the buffer only for an authorized push), and it arrives at the loop's
-// cadence — hence the faster tick while someone is mid-sentence.
-//
-// Unchanged screens are not pushed. An agent thinking quietly for a minute
-// costs one small heartbeat every few seconds, not 150 frames.
-//
-// A screen leaves this machine only through redactSecrets, the same pass a
-// transcript takes: a pane that just ran `cast vault get` or `env` shows real
-// values, and the relay keeps frames for a day. redactFrame matches each line
-// as the program wrote it, with colors stripped and wrapped rows rejoined, so
-// a value wider than the pane is caught too.
-
 import { redactSecrets } from "../redact.js";
 import { tmuxRun } from "../tmux.js";
 import {
@@ -45,13 +15,12 @@ import {
   PANE_HEARTBEAT_MS,
   PANE_MAX_CLIPBOARD_CHARS,
   PANE_INPUT_CHUNK_BYTES,
-  PANE_INPUT_POLL_MS,
   PANE_LEASE_MS,
   PANE_TYPING_INTERVAL_MS,
   PANE_TYPING_WINDOW_MS,
-  hexToBytes,
   isValidPaneTarget,
 } from "@codecast/daemon/terminalStream";
+import { TERMINAL_MAX_SCREEN_BYTES } from "@codecast/relay-contract";
 
 export interface PaneSnapshot {
   frame: string;
@@ -61,175 +30,135 @@ export interface PaneSnapshot {
   cursorY: number;
 }
 
-export interface PaneFramePush {
-  target: string;
-  frame?: string;
-  cols?: number;
-  rows?: number;
-  cursor_x?: number;
-  cursor_y?: number;
-  error?: string;
+export type PaneFrame =
+  | {
+      screen: {
+        text: string;
+        cols: number;
+        rows: number;
+        cursor_x: number;
+        cursor_y: number;
+      };
+      error: null;
+    }
+  | { screen: null; error: string };
+
+export interface PaneRelay {
+  publishFrame: (frame: PaneFrame) => boolean;
+  publishClipboard: (text: string) => void;
+  takeInput: () => number[][];
+  watching: (now: number) => boolean;
+  interactive: (now: number) => boolean;
+  close: () => void;
 }
 
 export interface PaneStreamDeps {
-  /** Read the pane now. null = the pane is gone (or tmux is). */
   capture: (target: string) => PaneSnapshot | null;
-  /** Publish to the relay. Returns the relay's answer, or null if the push
-   *  itself failed (network, server down). `input` is whatever the viewer typed
-   *  since the previous push, as hex. */
-  push: (
-    msg: PaneFramePush,
-  ) => Promise<{ stop: boolean; input?: string; fast?: boolean } | null>;
-  /** Type raw bytes into the pane. */
+  relay: PaneRelay;
   write: (target: string, bytes: number[]) => void;
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   log?: (msg: string) => void;
-  /** The clipboard bridge (see watchClipboard). Absent = no bridge. */
   clipboard?: PaneClipboardDeps;
 }
 
-/**
- * tmux paste buffers, offered to the viewer. An app that copies inside tmux
- * (Claude Code's /copy writes OSC 52) reaches the clipboard of whatever
- * terminal is attached, never a phone watching through the relay; with
- * set-clipboard on, tmux also keeps the text as a buffer. So for a short
- * window after the viewer types, the loop looks for a buffer that was not
- * there when the window opened and sends it to the relay as a clipboard offer
- * the viewer can take with one tap.
- */
 export interface PaneClipboardDeps {
-  /** The pane's tmux buffer names, newest first, or null when tmux cannot say. */
   list: () => string[] | null;
-  /** One buffer's text, or null. */
   read: (name: string) => string | null;
-  /** Publish the offer. A failure (an older relay without the route) costs nothing else. */
   push: (text: string) => Promise<unknown>;
-  /** The stream ended: undo what the bridge changed on the pane's server. */
   close?: () => void;
 }
 
-/** Give up after this many consecutive failed pushes. Long enough to ride out
- *  a reconnect, short enough that a machine that lost the server doesn't keep
- *  capturing a pane nobody can see. */
-const MAX_PUSH_FAILURES = 6;
+const HARD_DEADLINE_MS = PANE_LEASE_MS * 30;
 
-/**
- * Stream one pane until the lease lapses, the pane dies, or pushing stops
- * working. Pure w.r.t. its deps so the whole protocol is testable without tmux
- * or a network.
- */
 export async function runPaneStream(
   target: string,
   deps: PaneStreamDeps,
 ): Promise<void> {
   let lastFrame: string | null = null;
   let lastPushAt = 0;
-  let failures = 0;
-  // "A human has this pane focused." The relay says so on every push, because
-  // only it can see the viewer. It governs BOTH how often we look at the pane
-  // and how often we push an unchanged one — the second is what matters, since
-  // a push is the only thing that collects waiting keystrokes, and a quiet pane
-  // produces none on its own.
-  let fast = false;
-  // While this is in the future the loop stays at the typing cadence regardless
-  // of focus. A delivered keystroke sets it, so a burst keeps the loop quick
-  // and a pause lets it settle back without anyone announcing anything.
   let typingUntil = 0;
-  // A lease is already live when the command is dispatched — this is the
-  // backstop for a relay that stops answering, not the real deadline.
-  const hardDeadline = deps.now() + PANE_LEASE_MS * 30;
+  const hardDeadline = deps.now() + HARD_DEADLINE_MS;
   const clip = deps.clipboard
     ? clipboardWatch(deps.clipboard, deps.now, deps.log)
     : null;
   clip?.maintain();
 
   for (;;) {
-    if (deps.now() > hardDeadline) {
+    const now = deps.now();
+    if (now > hardDeadline) {
       deps.log?.(`[PANE] ${target}: hard deadline reached, stopping`);
+      return;
+    }
+    if (!deps.relay.watching(now)) {
+      deps.log?.(`[PANE] ${target}: no viewer is watching, stopping`);
       return;
     }
 
     const snap = deps.capture(target);
     if (!snap) {
-      // Report it once so the viewer says "pane is gone" instead of spinning
-      // on "connecting", then stop: a dead pane does not come back under the
-      // same name.
-      await deps.push({ target, error: "pane is gone" });
+      deps.relay.publishFrame({ screen: null, error: "pane is gone" });
       deps.log?.(`[PANE] ${target}: pane not found, stopping`);
       return;
     }
 
-    const frame = redactFrame(snap.frame, snap.cols);
-    const changed = frame !== lastFrame;
-    // An unchanged screen is normally worth one write every few seconds. While
-    // someone is focused on the pane it is worth several a second instead —
-    // not for the picture, which hasn't moved, but because this request is the
-    // only thing that collects their keystrokes.
-    const heartbeat =
-      fast || deps.now() < typingUntil ? PANE_INPUT_POLL_MS : PANE_HEARTBEAT_MS;
-    const due = deps.now() - lastPushAt >= heartbeat;
-    if (changed || due) {
-      const answer = await deps.push(
-        changed
-          ? {
-              target,
-              frame,
-              cols: snap.cols,
-              rows: snap.rows,
-              cursor_x: snap.cursorX,
-              cursor_y: snap.cursorY,
-            }
-          : { target },
-      );
-      if (!answer) {
-        if (++failures >= MAX_PUSH_FAILURES) {
-          deps.log?.(`[PANE] ${target}: ${failures} failed pushes, stopping`);
-          return;
-        }
-      } else {
-        failures = 0;
+    const text = fitScreen(redactFrame(snap.frame, snap.cols));
+    if (text !== lastFrame || deps.now() - lastPushAt >= PANE_HEARTBEAT_MS) {
+      const sent = deps.relay.publishFrame({
+        screen: {
+          text,
+          cols: snap.cols,
+          rows: snap.rows,
+          cursor_x: snap.cursorX,
+          cursor_y: snap.cursorY,
+        },
+        error: null,
+      });
+      if (sent) {
+        lastFrame = text;
         lastPushAt = deps.now();
-        fast = !!answer.fast;
-        if (changed) lastFrame = frame;
-        if (answer.stop) {
-          deps.log?.(`[PANE] ${target}: lease lapsed, stopping`);
-          return;
-        }
-        if (answer.input) {
-          const bytes = hexToBytes(answer.input);
-          if (bytes === null) {
-            deps.log?.(`[PANE] ${target}: dropped malformed input`);
-          } else if (bytes.length) {
-            // Armed BEFORE the write: tmux copies inside send-keys, so a
-            // baseline taken after it would already name the new buffer.
-            clip?.arm();
-            // A lone Esc and the key after it, drained together, would reach
-            // the pane as one Meta chord (Esc Up read as Meta-Up): each run
-            // goes in on its own write, a beat apart.
-            const runs = splitLoneEscape(bytes);
-            for (let r = 0; r < runs.length; r++) {
-              if (r > 0) await deps.sleep(ESCAPE_GAP_MS);
-              deps.write(target, runs[r]!);
-            }
-            typingUntil = deps.now() + PANE_TYPING_WINDOW_MS;
-            // Don't sleep: the whole point of the fast path is that the
-            // keystroke's effect reaches the person who typed it promptly, and
-            // the next capture is where they see it.
-            continue;
-          }
+      }
+    }
+
+    const runs = deps.relay.takeInput();
+    if (runs.length) {
+      clip?.arm();
+      for (const bytes of runs) {
+        const parts = splitLoneEscape(bytes);
+        for (let r = 0; r < parts.length; r++) {
+          if (r > 0) await deps.sleep(ESCAPE_GAP_MS);
+          deps.write(target, parts[r]!);
         }
       }
+      typingUntil = deps.now() + PANE_TYPING_WINDOW_MS;
+      continue;
     }
 
     clip?.maintain();
     clip?.tick();
     await deps.sleep(
-      fast || deps.now() < typingUntil
+      deps.relay.interactive(deps.now()) || deps.now() < typingUntil
         ? PANE_TYPING_INTERVAL_MS
         : PANE_CAPTURE_INTERVAL_MS,
     );
   }
+}
+
+function wireBytes(text: string): number {
+  return Buffer.byteLength(JSON.stringify(text));
+}
+
+export function fitScreen(text: string): string {
+  if (wireBytes(text) <= TERMINAL_MAX_SCREEN_BYTES) return text;
+  let plain = text.replace(ESCAPE_RE, "");
+  while (wireBytes(plain) > TERMINAL_MAX_SCREEN_BYTES) {
+    const newline = plain.indexOf("\n");
+    plain =
+      newline < 0
+        ? plain.slice(Math.ceil(plain.length / 2))
+        : plain.slice(newline + 1);
+  }
+  return plain;
 }
 
 /** A server user option holding the set-clipboard value the bridge replaced. */
@@ -564,29 +493,26 @@ export function writePane(target: string, bytes: number[]): boolean {
   return true;
 }
 
-// One loop per pane, however many browsers are watching: the relay row is
-// shared, so a second viewer just extends the same lease. A repeated
-// stream_pane command for a pane already streaming is a no-op.
 const active = new Map<string, Promise<void>>();
 
 export function isPaneStreaming(target: string): boolean {
   return active.has(target);
 }
 
-/** Start the loop for `target` unless it is already running. */
 export function startPaneStream(
   target: string,
   deps: Omit<PaneStreamDeps, "capture" | "write" | "now" | "sleep"> &
     Partial<Pick<PaneStreamDeps, "capture" | "write" | "now" | "sleep">>,
-): void {
+): boolean {
   if (active.has(target)) {
     deps.log?.(`[PANE] ${target}: already streaming`);
-    return;
+    deps.relay.close();
+    return false;
   }
   const full: PaneStreamDeps = {
     capture: deps.capture ?? capturePane,
     write: deps.write ?? writePane,
-    push: deps.push,
+    relay: deps.relay,
     now: deps.now ?? (() => Date.now()),
     sleep: deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
     log: deps.log,
@@ -600,9 +526,11 @@ export function startPaneStream(
     })
     .finally(() => {
       active.delete(target);
+      full.relay.close();
       try {
         full.clipboard?.close?.();
       } catch {}
     });
   active.set(target, run);
+  return true;
 }

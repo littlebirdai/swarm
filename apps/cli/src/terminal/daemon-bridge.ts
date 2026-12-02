@@ -3,7 +3,14 @@ import { refreshKnownVault } from "../known-value-redaction.js";
 import { deviceId } from "../remote/device.js";
 import { isManagedTmuxName } from "../resumeCommand.js";
 import { hasTmux } from "../tmux.js";
-import { isPaneStreaming, startPaneStream, writePane } from "./paneStream.js";
+import { connectPaneRelay, type PaneGrantRequest } from "./pane-relay.js";
+import {
+  isPaneStreaming,
+  paneBufferReader,
+  restoreStrandedClipboardBridges,
+  startPaneStream,
+  writePane,
+} from "./paneStream.js";
 import { startTeamPaneStream } from "./team-pane-stream.js";
 import { reapStaleTerminalSessions } from "./terminalServer.js";
 
@@ -56,11 +63,6 @@ export async function streamTerminalPane(
   log: Log,
   recordOutcome: RecordOutcome,
 ): Promise<void> {
-  // A browser on another machine wants to watch a pane here. It can't
-  // reach the loopback PTY, so publish the pane's screen to the relay
-  // instead, and take keystrokes back on the same request. It stops on
-  // its own when the viewer's lease lapses; the lease is also what
-  // authorizes input (apps/cli/src/terminal/paneStream.ts).
   const parsed = commandArgs ? JSON.parse(commandArgs) : {};
   if (parsed && typeof parsed === "object" && "team_watch" in parsed) {
     const started = await startTeamPaneStream(
@@ -73,7 +75,8 @@ export async function streamTerminalPane(
     return;
   }
   const target = typeof parsed.target === "string" ? parsed.target : "";
-  if (!isValidPaneTarget(target)) {
+  const hub = typeof parsed.hub === "string" ? parsed.hub : "";
+  if (!isValidPaneTarget(target) || !hub) {
     recordOutcome(
       undefined,
       `stream_pane: invalid target ${JSON.stringify(parsed.target)}`,
@@ -88,35 +91,32 @@ export async function streamTerminalPane(
     return;
   }
   const alreadyRunning = isPaneStreaming(target);
-  // Frames go out through redactSecrets: take the Vault's current values
-  // first, as a `cast vault` read does, so one stored a moment ago is in.
   if (!alreadyRunning) await refreshKnownVault();
+  const relay = connectPaneRelay({
+    hub,
+    requestGrant: paneGrantRequest(siteUrl, config.auth_token, target),
+    WebSocket,
+    now: Date.now,
+    setTimer(callback, delayMs) {
+      const timer = setTimeout(callback, delayMs);
+      return () => clearTimeout(timer);
+    },
+    random: Math.random,
+    log,
+  });
+  const buffers = paneBufferReader(target);
   startPaneStream(target, {
     log,
+    relay,
     write: (pane, bytes) => {
       if (writePane(pane, bytes)) observePaneInput(pane, bytes);
     },
-    push: async (msg) => {
-      try {
-        const res = await fetch(`${siteUrl}/cli/terminal/frame`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            api_token: config.auth_token,
-            device_id: deviceId(),
-            ...msg,
-          }),
-        });
-        if (!res.ok) return null;
-        return (await res.json()) as {
-          stop: boolean;
-          input?: string;
-          fast?: boolean;
-        };
-      } catch {
-        return null;
-      }
-    },
+    clipboard: buffers
+      ? {
+          ...buffers,
+          push: async (text) => relay.publishClipboard(text),
+        }
+      : undefined,
   });
   recordOutcome(
     JSON.stringify({
@@ -130,7 +130,52 @@ export async function streamTerminalPane(
   );
 }
 
+export function paneGrantRequest(
+  siteUrl: string,
+  token: string | undefined,
+  target: string,
+): PaneGrantRequest {
+  return async (signal) => {
+    if (!token) return { status: "unauthenticated" };
+    const response = await fetch(`${siteUrl}/cli/terminal/relay-grant`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        api_token: token,
+        device_id: deviceId(),
+        target,
+      }),
+      signal,
+    });
+    if (!response.ok) return { status: "unavailable" };
+    const body = (await response.json()) as {
+      status?: string;
+      url?: unknown;
+      token?: unknown;
+      hub?: unknown;
+    };
+    if (
+      body.status === "ok" &&
+      typeof body.url === "string" &&
+      typeof body.token === "string" &&
+      typeof body.hub === "string"
+    )
+      return { status: "ok", url: body.url, token: body.token, hub: body.hub };
+    return {
+      status:
+        body.status === "denied" ||
+        body.status === "unauthenticated" ||
+        body.status === "rate_limited"
+          ? body.status
+          : "unavailable",
+    };
+  };
+}
+
 export function startTerminalMaintenance(tmuxExec: TmuxExec, log: Log): void {
+  setTimeout(() => {
+    if (hasTmux()) restoreStrandedClipboardBridges();
+  }, 5_000).unref?.();
   // Reap idle panel terminals on boot and periodically (see terminalServer.ts).
   setTimeout(() => {
     void reapStaleTerminalSessions(log);

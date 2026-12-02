@@ -1,22 +1,18 @@
-// The pane relay's protocol, pinned without tmux or a network.
-//
-// Everything expensive about this feature is a policy decision, not tmux: how
-// often it writes, when it stops, and what it does when the far end goes quiet.
-// runPaneStream takes all of that through deps, so the tests below ARE the
-// contract — a change in write volume or in stop behaviour breaks one of them.
-
 import { afterEach, describe, expect, test } from "bun:test";
+import { TERMINAL_MAX_SCREEN_BYTES } from "@codecast/relay-contract";
 import { setKnownValuesForTest } from "../known-value-redaction.js";
 import {
   runPaneStream,
   capturePane,
+  fitScreen,
   redactFrame,
-  type PaneFramePush,
+  type PaneFrame,
   type PaneSnapshot,
 } from "./paneStream.js";
 import {
   PANE_CAPTURE_INTERVAL_MS,
   PANE_HEARTBEAT_MS,
+  PANE_TYPING_INTERVAL_MS,
   bytesToHex,
   hexToBytes,
   isValidPaneTarget,
@@ -26,25 +22,23 @@ function snap(frame: string): PaneSnapshot {
   return { frame, cols: 80, rows: 24, cursorX: 3, cursorY: 5 };
 }
 
-/** Drive the loop on a clock we control: sleeps advance time instantly, so a
- *  test covering a minute of streaming runs in microseconds. */
 function harness(opts: {
   screens: Array<string | null> | ((tick: number) => string | null);
-  answer?: (
-    n: number,
-  ) => { stop: boolean; input?: string; fast?: boolean } | null;
+  watchUntil?: number;
+  interactive?: boolean;
+  inputs?: Record<number, number[][]>;
+  accept?: (attempt: number) => boolean;
 }) {
-  const pushes: PaneFramePush[] = [];
-  /** Bytes the loop typed into the pane, with the clock time it happened. */
+  const frames: PaneFrame[] = [];
   const writes: Array<{ at: number; bytes: number[] }> = [];
-  /** Clock time of each capture, so a test can assert the loop re-read the pane
-   *  without sleeping first. */
   const captures: number[] = [];
   let clock = 0;
   let tick = 0;
+  let attempts = 0;
+  const watchUntil = opts.watchUntil ?? 16_000;
   const screens = opts.screens;
   return {
-    pushes,
+    frames,
     writes,
     captures,
     now: () => clock,
@@ -59,9 +53,21 @@ function harness(opts: {
           tick++;
           return s === null ? null : snap(s);
         },
-        push: async (msg) => {
-          pushes.push(msg);
-          return opts.answer ? opts.answer(pushes.length) : { stop: false };
+        relay: {
+          publishFrame: (frame) => {
+            if (opts.accept && !opts.accept(++attempts)) return false;
+            frames.push(frame);
+            return true;
+          },
+          publishClipboard: () => {},
+          takeInput: () => {
+            const runs = opts.inputs?.[tick] ?? [];
+            if (opts.inputs) delete opts.inputs[tick];
+            return runs;
+          },
+          watching: (now) => now < watchUntil,
+          interactive: () => opts.interactive ?? false,
+          close: () => {},
         },
         write: (_t, bytes) => {
           writes.push({ at: clock, bytes });
@@ -74,44 +80,26 @@ function harness(opts: {
   };
 }
 
+const texts = (frames: PaneFrame[]) =>
+  frames.map((frame) => frame.screen?.text ?? frame.error);
+
 describe("runPaneStream", () => {
   afterEach(() => setKnownValuesForTest(null));
 
-  test("an unchanged screen is not re-pushed — only heartbeats", async () => {
-    // 40 ticks of a totally static pane. At a 400ms capture interval that is
-    // 16 seconds of wall clock: one opening frame plus a heartbeat every four
-    // seconds, NOT 40 writes.
-    let n = 0;
-    const h = harness({
-      screens: () => "idle screen",
-      answer: () => (++n >= 8 ? { stop: true } : { stop: false }),
-    });
+  test("an unchanged screen is sent once and then only on the heartbeat", async () => {
+    const h = harness({ screens: () => "idle screen" });
     await h.run();
-
-    const frames = h.pushes.filter((p) => p.frame !== undefined);
-    const beats = h.pushes.filter((p) => p.frame === undefined);
-    expect(frames.length).toBe(1);
-    expect(beats.length).toBeGreaterThan(0);
-    // Heartbeats are spaced, not per-tick.
-    expect(h.now()).toBeGreaterThanOrEqual(
-      PANE_HEARTBEAT_MS * (beats.length - 1),
-    );
+    expect(h.frames.length).toBe(1 + Math.floor(15_999 / PANE_HEARTBEAT_MS));
+    expect(h.captures.length).toBe(16_000 / PANE_CAPTURE_INTERVAL_MS);
   });
 
-  test("every change is pushed, with geometry and cursor", async () => {
-    const h = harness({
-      screens: ["one", "two", "three"],
-      answer: (n) => ({ stop: n >= 3 }),
-    });
+  test("every change is sent with geometry and cursor", async () => {
+    const h = harness({ screens: ["one", "two", "three"], watchUntil: 1000 });
     await h.run();
-
-    const frames = h.pushes.filter((p) => p.frame !== undefined);
-    expect(frames.map((f) => f.frame)).toEqual(["one", "two", "three"]);
-    expect(frames[0]).toMatchObject({
-      cols: 80,
-      rows: 24,
-      cursor_x: 3,
-      cursor_y: 5,
+    expect(texts(h.frames).slice(0, 3)).toEqual(["one", "two", "three"]);
+    expect(h.frames[0]).toEqual({
+      screen: { text: "one", cols: 80, rows: 24, cursor_x: 3, cursor_y: 5 },
+      error: null,
     });
   });
 
@@ -121,12 +109,12 @@ describe("runPaneStream", () => {
     ]);
     const h = harness({
       screens: ["$ cast vault get zz-pane\nzz-pane-value-91c2\n$ "],
-      answer: (n) => ({ stop: n >= 1 }),
+      watchUntil: 1,
     });
     await h.run();
-    expect(h.pushes[0]!.frame).toBe(
+    expect(texts(h.frames)).toEqual([
       "$ cast vault get zz-pane\n[redacted:known:zz-pane]\n$ ",
-    );
+    ]);
   });
 
   test("a value wider than the pane, split across rows, is masked in every row it spans", () => {
@@ -163,154 +151,110 @@ describe("runPaneStream", () => {
     expect(redactFrame(frame, 80)).toBe(frame);
   });
 
-  test("a lapsed lease stops the loop — no stop message needed", async () => {
-    const h = harness({
-      screens: ["a", "b", "c", "d", "e"],
-      answer: () => ({ stop: true }),
-    });
+  test("a lapsed lease stops the loop before it reads the pane", async () => {
+    const h = harness({ screens: () => "x", watchUntil: 0 });
     await h.run();
-    // The very first push comes back "nobody is watching", so it never captures
-    // a second time.
-    expect(h.pushes.length).toBe(1);
+    expect(h.captures).toEqual([]);
+    expect(h.frames).toEqual([]);
+  });
+
+  test("the loop stops when viewers stop renewing", async () => {
+    const h = harness({ screens: (t) => `screen ${t}`, watchUntil: 2_000 });
+    await h.run();
+    expect(h.now()).toBe(2_000);
+    expect(h.captures.at(-1)).toBeLessThan(2_000);
   });
 
   test("a vanished pane reports once and stops", async () => {
-    const h = harness({ screens: ["a", null, "c"] });
+    const h = harness({ screens: ["live", null] });
     await h.run();
-    expect(h.pushes.length).toBe(2);
-    expect(h.pushes[1]).toEqual({ target: "cc-test", error: "pane is gone" });
+    expect(texts(h.frames)).toEqual(["live", "pane is gone"]);
+    expect(h.frames[1]).toEqual({ screen: null, error: "pane is gone" });
   });
 
-  test("pushes that fail are retried, then give up", async () => {
-    // A relay that never answers must not leave the daemon capturing forever.
-    const h = harness({ screens: (t) => `screen ${t}`, answer: () => null });
-    await h.run();
-    expect(h.pushes.length).toBe(6);
-  });
-
-  test("a transient push failure does not end the stream", async () => {
-    let n = 0;
+  test("a frame the relay could not take is sent again, so no screen is lost", async () => {
     const h = harness({
-      screens: (t) => `screen ${t}`,
-      answer: () => {
-        n++;
-        if (n <= 3) return null; // three dropped pushes in a row
-        return { stop: n >= 8 };
-      },
+      screens: ["first", "second", "second", "second"],
+      watchUntil: 2_000,
+      accept: (attempt) => attempt !== 2,
     });
     await h.run();
-    expect(h.pushes.length).toBe(8);
+    expect(texts(h.frames).slice(0, 2)).toEqual(["first", "second"]);
   });
 
-  test("a frame is re-sent after a failed push, so no screen is lost", async () => {
-    // The failure is what makes this subtle: the screen changed, the push
-    // dropped, and the NEXT capture is identical. Treating that as "unchanged"
-    // would strand the viewer on a stale screen until the pane happened to
-    // change again.
-    let n = 0;
-    const h = harness({
-      screens: () => "the only screen",
-      answer: () => {
-        n++;
-        if (n === 1) return null;
-        return { stop: true };
-      },
-    });
-    await h.run();
-    const frames = h.pushes.filter((p) => p.frame !== undefined);
-    expect(frames.length).toBe(2);
-    expect(frames[1].frame).toBe("the only screen");
+  test("a screen over the frame cap loses colors first, then its oldest rows", () => {
+    const row = "\x1b[31m" + "x".repeat(70) + "\x1b[0m";
+    const big = Array.from({ length: 2_500 }, () => row).join("\n");
+    const fitted = fitScreen(big);
+    expect(Buffer.byteLength(JSON.stringify(fitted))).toBeLessThanOrEqual(
+      TERMINAL_MAX_SCREEN_BYTES,
+    );
+    expect(fitted).not.toContain("\x1b");
+    expect(big.endsWith(fitted.split("\n").at(-1)!)).toBe(false);
+    expect(fitted.split("\n").at(-1)).toBe("x".repeat(70));
+    expect(fitScreen("small")).toBe("small");
   });
 });
 
 describe("runPaneStream typing", () => {
-  test("input from the relay is typed into the pane, decoded", async () => {
-    let n = 0;
+  test("keystrokes from the relay are typed into the pane in order", async () => {
     const h = harness({
       screens: () => "prompt",
-      // "hi\r" — an ordinary thing to send an agent.
-      answer: () =>
-        ++n === 1 ? { stop: false, input: "68690d" } : { stop: true },
+      inputs: { 1: [[0x68, 0x69], [0x0d]] },
+      watchUntil: 1_000,
     });
     await h.run();
-    expect(h.writes.length).toBe(1);
-    expect(h.writes[0].bytes).toEqual([0x68, 0x69, 0x0d]);
+    expect(h.writes.map((write) => write.bytes)).toEqual([
+      [0x68, 0x69],
+      [0x0d],
+    ]);
   });
 
-  test("malformed input is dropped, not half-typed", async () => {
-    // A truncated or corrupted payload must not reach the pane at all: typing
-    // the first half of someone's keystrokes into an agent is worse than
-    // typing none of them.
-    let n = 0;
+  test("a lone Esc and the key after it go in as separate writes", async () => {
     const h = harness({
       screens: () => "prompt",
-      answer: () =>
-        ++n === 1 ? { stop: false, input: "68zz" } : { stop: true },
+      inputs: { 1: [[0x1b, 0x1b, 0x5b, 0x41]] },
+      watchUntil: 1_000,
     });
     await h.run();
-    expect(h.writes.length).toBe(0);
+    expect(h.writes.map((write) => write.bytes)).toEqual([
+      [0x1b],
+      [0x1b, 0x5b, 0x41],
+    ]);
   });
 
   test("a keystroke is followed by an immediate re-capture, not a sleep", async () => {
-    // The echo is the whole point: whoever typed sees nothing until the next
-    // capture, so the loop must not nap first.
-    let n = 0;
     const h = harness({
       screens: (t) => (t < 2 ? "prompt" : "prompt hi"),
-      answer: () => {
-        n++;
-        if (n === 1) return { stop: false, input: "6869" };
-        return n >= 2 ? { stop: true } : { stop: false };
-      },
+      inputs: { 1: [[0x68, 0x69]] },
+      watchUntil: 1_000,
     });
     await h.run();
-    // The write landed on the first capture, and the SECOND capture happened at
-    // the same instant — no sleep between typing and looking.
-    expect(h.writes[0].at).toBe(0);
+    expect(h.writes[0]!.at).toBe(0);
     expect(h.captures.slice(0, 2)).toEqual([0, 0]);
   });
 
   test("typing speeds the loop up, and it settles back on its own", async () => {
-    // One keystroke, then silence. The ticks right after it are at the typing
-    // cadence; once the window passes, the loop returns to watching speed.
-    let n = 0;
     const h = harness({
       screens: (t) => `screen ${t}`,
-      answer: () =>
-        ++n === 1 ? { stop: false, input: "61" } : { stop: n > 60 },
+      inputs: { 1: [[0x61]] },
+      watchUntil: 6_000,
     });
     await h.run();
-    // 3s of typing window at 100ms, then 400ms ticks: 60 pushes must span
-    // clearly more than the window and clearly less than 60 watching ticks.
-    expect(h.now()).toBeGreaterThan(3_000);
-    expect(h.now()).toBeLessThan(60 * PANE_CAPTURE_INTERVAL_MS);
+    const gaps = h.captures.slice(1).map((at, i) => at - h.captures[i]!);
+    expect(gaps.slice(1, 10)).toEqual(Array(9).fill(PANE_TYPING_INTERVAL_MS));
+    expect(gaps.at(-1)).toBe(PANE_CAPTURE_INTERVAL_MS);
   });
 
-  test("a focused viewer gets fast heartbeats on a pane that never changes", async () => {
-    // Input can only travel on a push, so a quiet pane still has to push while
-    // someone is at the keyboard — otherwise their first keystroke waits out
-    // the idle heartbeat.
-    let n = 0;
+  test("a focused viewer gets the typing cadence on a pane that never changes", async () => {
     const h = harness({
       screens: () => "static",
-      answer: () => ({ stop: ++n >= 10, fast: true }),
+      interactive: true,
+      watchUntil: 1_000,
     });
     await h.run();
-    // 10 pushes inside the time ONE idle heartbeat would have taken.
-    expect(h.pushes.length).toBe(10);
-    expect(h.now()).toBeLessThan(PANE_HEARTBEAT_MS);
-  });
-
-  test("an unfocused viewer costs the same as before typing existed", async () => {
-    let n = 0;
-    const h = harness({
-      screens: () => "static",
-      answer: () => ({ stop: ++n >= 5, fast: false }),
-    });
-    await h.run();
-    // Opening frame plus four heartbeats, one per PANE_HEARTBEAT_MS.
-    expect(h.pushes.filter((p) => p.frame !== undefined).length).toBe(1);
-    expect(h.now()).toBeGreaterThanOrEqual(4 * PANE_HEARTBEAT_MS);
+    expect(h.captures.length).toBe(1_000 / PANE_TYPING_INTERVAL_MS);
+    expect(h.frames.length).toBe(1);
   });
 });
 
