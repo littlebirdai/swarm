@@ -11,7 +11,7 @@ import {
   localGrantOf,
   localGrantRefusal,
   localGrantWorkspace,
-} from "./lib/local-mod-grant";
+} from "./lib/localModGrant";
 
 /**
  * The local tier of codecast mods (plan pl-839): the half of a mod that the

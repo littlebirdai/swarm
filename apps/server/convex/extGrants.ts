@@ -10,7 +10,7 @@ import {
 } from "@codecast/mods/ext-grants";
 import { validateExtCollections } from "@codecast/mods/ext-collections";
 import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
-import { failOpenLocalCalls } from "./lib/local-mod-grant";
+import { failOpenLocalCalls } from "./lib/localModGrant";
 import type { Doc, Id } from "./_generated/dataModel";
 
 const EXTENSION_ID_RE = /^[a-z0-9][a-z0-9._-]{0,79}$/;

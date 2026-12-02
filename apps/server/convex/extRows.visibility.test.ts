@@ -216,7 +216,7 @@ describe("revoking a grant blocks the extension at once", () => {
     const local = await t.query(api.modLocal.cliLocalMods, {
       api_token: token,
     });
-    expect(local.mods[0].grant).toBeNull();
+    expect(local.mods?.[0]?.grant).toBeNull();
     expect(await publish()).toEqual({
       error: "the extension grant is missing",
     });
@@ -226,8 +226,8 @@ describe("revoking a grant blocks the extension at once", () => {
       capabilities: ["host.exec:sh"],
     });
     expect(
-      (await t.query(api.modLocal.cliLocalMods, { api_token: token })).mods[0]
-        .grant,
+      (await t.query(api.modLocal.cliLocalMods, { api_token: token })).mods?.[0]
+        ?.grant,
     ).toMatchObject({ state: "granted", capabilities: ["host.exec:sh"] });
     expect(await publish()).toMatchObject({ ok: true });
 
@@ -238,9 +238,9 @@ describe("revoking a grant blocks the extension at once", () => {
         method: "refs",
         args: null,
       });
-      expect((await grant(action)).state).toBe(
-        action === "suspend" ? "suspended" : "revoked",
-      );
+      expect(await grant(action)).toMatchObject({
+        state: action === "suspend" ? "suspended" : "revoked",
+      });
       expect(await t.run(async (ctx) => ctx.db.get(call))).toMatchObject({
         status: "failed",
         error: `the extension grant is ${action === "suspend" ? "suspended" : "revoked"}`,

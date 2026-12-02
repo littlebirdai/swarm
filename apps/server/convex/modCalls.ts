@@ -3,7 +3,7 @@ import { mutation, query } from "./functions";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
 import { ownMod, reachesMod, tokenUser } from "./modLocal";
-import { localGrantOf, localGrantRefusal } from "./lib/local-mod-grant";
+import { localGrantOf, localGrantRefusal } from "./lib/localModGrant";
 
 /**
  * Calls from a mod's UI into its local half ($.local.call), as a queue: the

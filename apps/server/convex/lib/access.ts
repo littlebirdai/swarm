@@ -17,7 +17,7 @@ import {
   teamVisibleConvTeam,
 } from "../privacy";
 import { forbidden, notFound } from "./auth";
-import { recomputeExtRowsForConversation } from "./ext-row-workspace";
+import { recomputeExtRowsForConversation } from "./extRowWorkspace";
 import {
   accessStampFor,
   accessStampFromDoc,

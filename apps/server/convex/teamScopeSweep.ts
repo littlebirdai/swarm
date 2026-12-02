@@ -3,7 +3,7 @@ import { internalMutation, internalAction } from "./functions";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { computeWorkspaceKeyDb, linkedConversationId } from "./lib/access";
-import { expectedExtRowWorkspace } from "./lib/ext-row-workspace";
+import { expectedExtRowWorkspace } from "./lib/extRowWorkspace";
 
 // Workspace reconciler + backfill for the stored ACCESS key on work items.
 //
