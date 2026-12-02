@@ -5,6 +5,7 @@ import {
   releaseRelayGrants,
   RELAY_PROTOCOL_VERSION,
   RELAY_SUPPORTED_VERSIONS,
+  TerminalInputLedger,
   type RelayClientFrame,
   type RelayGrantClaims,
   type RelayGrantState,
@@ -20,6 +21,7 @@ import { hubKey, type HubRegistry, type HubSubscription } from "./hubs";
 import { Outbox, type Control } from "./outbox";
 import type { RelayConnection, RelayOptions, RelaySocket } from "./relay";
 import {
+  type Publication,
   publicationFor,
   signalAtSend,
   signalTtl,
@@ -35,7 +37,43 @@ const capabilities = [
   "session_liveness",
   "machine_liveness",
   "token_delta",
+  "terminal_frame",
+  "terminal_clipboard",
+  "terminal_watch",
+  "terminal_input",
 ] as const;
+const machineCapabilities: ReadonlySet<string> = new Set([
+  "session_liveness",
+  "machine_liveness",
+  "token_delta",
+  "terminal_frame",
+  "terminal_clipboard",
+  "terminal_watch",
+  "terminal_input",
+]);
+
+export function deliversTo(
+  type: string,
+  recipient: RelayGrantClaims["subject"]["kind"],
+  recipientGrant: RelayHubGrant | null,
+): boolean {
+  switch (type) {
+    case "terminal_frame":
+      return recipient === "user";
+    case "terminal_clipboard":
+      return (
+        recipient === "user" &&
+        (recipientGrant?.publish as readonly string[] | undefined)?.includes(
+          "terminal_input",
+        ) === true
+      );
+    case "terminal_watch":
+    case "terminal_input":
+      return recipient === "machine";
+    default:
+      return true;
+  }
+}
 const version = RELAY_PROTOCOL_VERSION;
 
 function subjectKey(subject: RelayGrantClaims["subject"]) {
@@ -101,6 +139,7 @@ export function openConnection(
   const connectionId = crypto.randomUUID();
 
   const outbox = new Outbox(options.queueCapacity);
+  const inputs = new TerminalInputLedger();
   const memberships = new Map<string, Membership>();
   const enabled = new Set<string>();
   let subject: RelayGrantClaims["subject"] | undefined;
@@ -314,10 +353,7 @@ export function openConnection(
     for (const capability of capabilities)
       if (
         frame.capabilities.includes(capability) &&
-        (subject.kind === "user" ||
-          capability === "session_liveness" ||
-          capability === "machine_liveness" ||
-          capability === "token_delta")
+        (subject.kind === "user" || machineCapabilities.has(capability))
       )
         enabled.add(capability);
     setDeadline(nextGrantDeadline());
@@ -414,28 +450,38 @@ export function openConnection(
       return;
     }
     let member: Membership | undefined;
+    const accept = (publication: Publication) => {
+      const recipient = member;
+      if (
+        !recipient ||
+        !subject ||
+        closed ||
+        closeCode !== undefined ||
+        !enabled.has(publication.frame.type) ||
+        !deliversTo(publication.frame.type, subject.kind, recipient.grant) ||
+        (publication.frame.type === "token_delta" &&
+          (publication.frame.connection_id === connectionId ||
+            subject.kind === "machine"))
+      )
+        return "skipped";
+      const { type } = publication.frame;
+      const queued = outbox.signal(publication, (now) =>
+        subject && deliversTo(type, subject.kind, recipient.grant)
+          ? (recipient.grant?.expires_at_ms ?? 0) - now
+          : 0,
+      );
+      if (queued) return "queued";
+      return type === "terminal_input" ? "overflow" : "skipped";
+    };
     const subscription = yield* registry.subscribe(
       hub,
       subjectKey(owner),
       (publication) =>
         guard(
           Effect.suspend(() => {
-            const recipient = member;
-            if (
-              !recipient ||
-              closed ||
-              closeCode !== undefined ||
-              !enabled.has(publication.frame.type) ||
-              (publication.frame.type === "token_delta" &&
-                (publication.frame.connection_id === connectionId ||
-                  subject?.kind === "machine"))
-            )
-              return Effect.void;
-            outbox.signal(
-              publication,
-              (now) => (recipient.grant?.expires_at_ms ?? 0) - now,
-            );
-            return flush();
+            const outcome = accept(publication);
+            if (outcome === "overflow") return end(1013);
+            return outcome === "queued" ? flush() : Effect.void;
           }),
         ),
       connectionScope,
@@ -454,6 +500,8 @@ export function openConnection(
     updateMembership(member, grant);
     memberships.set(key, member);
     yield* subscriptionStatus(hub, "subscribed");
+    const latest = subscription.latest();
+    if (latest && accept(latest) === "queued") yield* flush();
   });
 
   const publish = Effect.fn("Relay.publish")(function* (
@@ -477,6 +525,11 @@ export function openConnection(
       !permission ||
       !enabled.has(signal.type) ||
       !(deadline > clock.currentTimeMillisUnsafe())
+    )
+      return;
+    if (
+      signal.type === "terminal_input" &&
+      !inputs.accept(owner.id, signal.stream_id, signal.input_seq)
     )
       return;
     if (signal.type === "presence") member.active = signal.state === "active";

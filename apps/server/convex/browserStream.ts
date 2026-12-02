@@ -16,7 +16,7 @@
 import { v } from "convex/values";
 import { query, mutation, internalMutation } from "./functions";
 import { requireUserOrToken } from "./lib/auth";
-import { resolveQueueUser } from "./terminalStream";
+import { resolveQueueUser } from "./lib/terminal-pane-access.rules";
 import {
   BROWSER_RELAY_COMMAND_DEBOUNCE_MS,
   BROWSER_RELAY_INTERACTIVE_TTL_MS,

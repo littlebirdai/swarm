@@ -17,16 +17,24 @@ export const RELAY_MAX_HUBS_PER_CONNECTION = 256;
 
 const session = { kind: oneOf("session"), id };
 const machine = { kind: oneOf("machine"), id };
+const terminal = { kind: oneOf("terminal"), id };
 const user = { kind: oneOf("user"), id };
 
 export const sessionHub = object(session);
 export const machineHub = object(machine);
-export const hub = tagged("kind", { session: sessionHub, machine: machineHub });
+export const terminalHub = object(terminal);
+export const hub = tagged("kind", {
+  session: sessionHub,
+  machine: machineHub,
+  terminal: terminalHub,
+});
 export const sessionHubResponse = responseObject(session);
 export const machineHubResponse = responseObject(machine);
+export const terminalHubResponse = responseObject(terminal);
 export const hubResponse = tagged("kind", {
   session: sessionHubResponse,
   machine: machineHubResponse,
+  terminal: terminalHubResponse,
 });
 
 const userSignals = [
@@ -37,6 +45,14 @@ const userSignals = [
 ] as const;
 const machineSessionSignals = ["session_liveness", "token_delta"] as const;
 export const machineSignal = "machine_liveness";
+export const terminalMachineSignals = [
+  "terminal_frame",
+  "terminal_clipboard",
+] as const;
+export const terminalViewerSignals = [
+  "terminal_watch",
+  "terminal_input",
+] as const;
 
 const readVersion = responseObject({ v: positive });
 const issuance = { issued_at_ms: positive, grant_seq: positive };
@@ -72,6 +88,14 @@ const claims = object({
       machine: object({
         ...machine,
         publish: array(oneOf(machineSignal), 0, 1),
+      }),
+      terminal: object({
+        ...terminal,
+        publish: array(
+          oneOf(...terminalMachineSignals, ...terminalViewerSignals),
+          0,
+          terminalMachineSignals.length,
+        ),
       }),
     }),
     1,
@@ -111,6 +135,11 @@ export const parseRelayGrantClaims = parser((value, path) => {
     if (grant.kind === "session") {
       allowed =
         subject.kind === "machine" ? machineSessionSignals : userSignals;
+    } else if (grant.kind === "terminal") {
+      allowed =
+        subject.kind === "machine"
+          ? terminalMachineSignals
+          : terminalViewerSignals;
     } else if (subject.kind === "machine" && subject.id === grant.id) {
       allowed = [machineSignal];
     }

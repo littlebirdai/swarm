@@ -224,84 +224,19 @@ export const sessionFrameTables = {
     .index("by_user", ["user_id"])
     .index("by_expiry", ["revoked", "expires_at"]),
 
-  // Live screen of one tmux pane on one machine — the transport that lets the
-  // terminal split watch a pane the browser cannot reach on loopback (an agent
-  // running on your Mac mini while you sit at a laptop). See
-  // convex/terminalStream.ts for the lease protocol and why this is snapshots
-  // rather than a byte stream.
-  //
-  // One row per (user, device, pane), reused forever: the daemon overwrites
-  // `frame` in place while a viewer holds the lease, and nothing writes at all
-  // once the lease lapses or the screen stops changing. A row is therefore hot
-  // only while a human is looking at it, and has exactly one writer, so the
-  // usual hot-document contention doesn't apply.
-  terminal_frames: defineTable({
-    user_id: v.id("users"),
-    device_id: v.string(),
-    // tmux target (a managed session name, e.g. "cc-abc123").
-    target: v.string(),
-    // Current screen as tmux printed it (`capture-pane -p -e`): text plus SGR
-    // escapes, no scrollback. Absent until the first capture lands.
-    frame: v.optional(v.string()),
-    // Pane geometry, so the viewer can size its xterm to the real pane instead
-    // of reflowing someone else's columns.
-    cols: v.optional(v.number()),
-    rows: v.optional(v.number()),
-    // Where tmux has the cursor. capture-pane returns text only, so without
-    // this the viewer's cursor parks at the end of the last line instead of in
-    // the agent's input box.
-    cursor_x: v.optional(v.number()),
-    cursor_y: v.optional(v.number()),
-    // Bumped on every pushed frame. The viewer repaints on change; an idle
-    // pane pushes nothing, so this is also how "still connected" is told apart
-    // from "nothing new" (that's `streamer_seen_at`).
-    seq: v.number(),
-    // Why the stream stopped producing (pane gone, tmux missing). Cleared by
-    // the next good frame.
-    error: v.optional(v.string()),
-    // Viewer lease. The daemon keeps capturing while now < watch_until and
-    // stops on its own the moment it lapses — a closed tab, a killed browser
-    // and a lost network all converge on "stop" with no teardown message.
-    watch_until: v.number(),
-    // Last time the daemon pushed anything for this pane (frame or heartbeat).
-    // The viewer shows "connecting" until this moves.
-    streamer_seen_at: v.optional(v.number()),
-    // Last time a stream_pane command was queued for the device. A viewer
-    // renews its lease every few seconds; without this stamp a machine that is
-    // asleep or offline would collect one command row per renewal forever.
-    requested_at: v.optional(v.number()),
-    // While this is in the future a viewer has the pane FOCUSED, so the daemon
-    // polls fast enough that the first keystroke of a sentence isn't swallowed
-    // by the idle heartbeat. Only pushed forward, never cleared on blur: two
-    // tabs on one pane must not switch each other's keyboard off.
-    interactive_until: v.optional(v.number()),
-    // Keystrokes waiting to reach the pane, as lowercase hex. The viewer
-    // appends; the next frame push carries them back and clears this in the
-    // same transaction, which is what makes delivery exactly-once. Small and
-    // short-lived by construction — the daemon drains it a few times a second
-    // while typing, and sendPaneInput refuses to let it grow past a few KB.
-    pending_input: v.optional(v.string()),
-    updated_at: v.number(),
-  }).index("by_user_device_target", ["user_id", "device_id", "target"]),
-
-  // The clipboard offer for one relayed pane: the newest tmux paste buffer the
-  // daemon saw appear while the viewer typed, redacted (paneStream.ts
-  // clipboardWatch). Its own table, keyed like terminal_frames, so a frame
-  // patch (several a second while typing) neither rewrites the text nor
-  // re-runs the viewer's clipboard query. Read back only inside
-  // PANE_CLIPBOARD_TTL_MS; pruneStaleFrames deletes what outlives it.
-  terminal_clipboards: defineTable({
+  terminal_pane_wakes: defineTable({
     user_id: v.id("users"),
     device_id: v.string(),
     target: v.string(),
-    text: v.string(),
-    at: v.number(),
-  }).index("by_user_device_target", ["user_id", "device_id", "target"]),
+    requested_at: v.number(),
+  })
+    .index("by_user_device_target", ["user_id", "device_id", "target"])
+    .index("by_requested_at", ["requested_at"]),
 
   // Live picture of the browser tab one session drives on one machine: the
   // relay that lets a viewer on ANOTHER machine watch it (the loopback watch
-  // socket only reaches the machine the viewer sits at). Same lease protocol
-  // as terminal_frames; see convex/browserStream.ts.
+  // socket only reaches the machine the viewer sits at). A lease renewed by
+  // the viewer keeps it running; see convex/browserStream.ts.
   //
   // One row per (user, device, session key), reused: the daemon overwrites the
   // frame in place while a lease is live and writes nothing once it lapses.

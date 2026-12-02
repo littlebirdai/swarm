@@ -386,7 +386,7 @@ describe("pane stream input observation", () => {
   // reaches the same seam the daemon wires observePaneInput into.
   async function feed(hex: string): Promise<InputIntent | null> {
     let seen: InputIntent | null = null;
-    let pushes = 0;
+    let takes = 0;
     let clock = 0;
     await runPaneStream("cc-claude-abc:0.0", {
       capture: () => ({
@@ -396,8 +396,14 @@ describe("pane stream input observation", () => {
         cursorX: 0,
         cursorY: 0,
       }),
-      push: async () =>
-        pushes++ === 0 ? { stop: false, input: hex } : { stop: true },
+      relay: {
+        publishFrame: () => true,
+        publishClipboard: () => {},
+        takeInput: () => (takes++ === 0 ? [[...Buffer.from(hex, "hex")]] : []),
+        watching: () => takes < 2,
+        interactive: () => false,
+        close: () => {},
+      },
       write: (_target, bytes) => {
         seen = classifyInputBytes(bytes);
       },

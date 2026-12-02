@@ -4708,16 +4708,13 @@
     "swarm/no-comments": 18
   },
   "apps/cli/src/terminal/daemon-bridge.ts": {
-    "swarm/no-comments": 51
+    "swarm/no-comments": 44
   },
   "apps/cli/src/terminal/paneStream.clipboard.test.ts": {
     "swarm/no-comments": 2
   },
-  "apps/cli/src/terminal/paneStream.test.ts": {
-    "swarm/no-comments": 38
-  },
   "apps/cli/src/terminal/paneStream.ts": {
-    "swarm/no-comments": 108
+    "swarm/no-comments": 29
   },
   "apps/cli/src/terminal/terminal-colors.e2e.test.ts": {
     "swarm/no-comments": 5
@@ -7176,9 +7173,9 @@
   "apps/mobile/components/terminal/PaneTerminal.tsx": {
     "react/immutability": 1,
     "react/purity": 1,
-    "react/refs": 5,
+    "react/refs": 4,
     "react/set-state-in-effect": 1,
-    "swarm/no-comments": 55
+    "swarm/no-comments": 45
   },
   "apps/mobile/components/terminal/TerminalOfferBar.tsx": {
     "swarm/no-comments": 9
@@ -9592,7 +9589,7 @@
     "swarm/no-comments": 1
   },
   "apps/server/convex/http.ts": {
-    "swarm/no-comments": 489
+    "swarm/no-comments": 484
   },
   "apps/server/convex/huddleBackfill.test.ts": {
     "swarm/no-comments": 2
@@ -11986,7 +11983,7 @@
     "swarm/no-comments": 34
   },
   "apps/server/convex/schema/chat.tables.ts": {
-    "swarm/no-comments": 271
+    "swarm/no-comments": 270
   },
   "apps/server/convex/schema/conversation-events.tables.ts": {
     "swarm/no-comments": 5
@@ -12061,7 +12058,7 @@
     "swarm/no-comments": 32
   },
   "apps/server/convex/schema/session-sharing.tables.ts": {
-    "swarm/no-comments": 104
+    "swarm/no-comments": 57
   },
   "apps/server/convex/schema/signals.tables.ts": {
     "swarm/no-comments": 65
@@ -12747,14 +12744,8 @@
   "apps/server/convex/teams.viewing.test.ts": {
     "swarm/no-comments": 12
   },
-  "apps/server/convex/terminal-stream.clipboard.test.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/server/convex/terminalStream.agentBox.test.ts": {
-    "swarm/no-comments": 10
-  },
-  "apps/server/convex/terminalStream.ts": {
-    "swarm/no-comments": 80
+  "apps/server/convex/terminal-stream.agent-box.test.ts": {
+    "swarm/no-comments": 2
   },
   "apps/server/convex/testComments.ts": {
     "swarm/no-comments": 7
@@ -23626,9 +23617,6 @@
   "apps/web/lib/__tests__/remotePane.test.ts": {
     "swarm/no-comments": 13
   },
-  "apps/web/lib/__tests__/remotePaneInput.test.ts": {
-    "swarm/no-comments": 21
-  },
   "apps/web/lib/__tests__/renderGallery.test.ts": {
     "swarm/no-comments": 14
   },
@@ -26468,7 +26456,7 @@
     "swarm/no-comments": 12
   },
   "apps/web/lib/terminal/remotePane.ts": {
-    "swarm/no-comments": 45
+    "swarm/no-comments": 3
   },
   "apps/web/lib/terminal/termConnection.ts": {
     "swarm/no-comments": 107
@@ -29077,7 +29065,7 @@
     "swarm/no-comments": 3
   },
   "packages/daemon/src/terminalStream.ts": {
-    "swarm/no-comments": 59
+    "swarm/no-comments": 26
   },
   "packages/decisions/src/approvalAnswers.ts": {
     "swarm/no-comments": 3

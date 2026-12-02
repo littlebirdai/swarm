@@ -1,40 +1,9 @@
-// Remote pane watching — the contract between the browser's terminal split
-// (apps/web/lib/terminal/), the Convex relay (apps/server/convex/
-// terminalStream.ts) and the daemon's capture loop (apps/cli/src/terminal/
-// paneStream.ts).
-//
-// WHY THIS EXISTS. The integrated terminal is a loopback transport: the daemon
-// serves a PTY WebSocket on 127.0.0.1 and the browser reaches it only on the
-// machine it is physically running on. That is right for a real terminal —
-// keystroke latency and byte-rate churn have no business on the sync rail — but
-// it means a pane on another of your machines cannot be watched at all, which
-// is exactly what people want when an agent runs on a home server or a Mac mini.
-//
-// So watching is a DIFFERENT transport with different physics. A viewer does
-// not need the byte stream; it needs the current screen, which tmux hands over
-// whole with `capture-pane -p -e`. Frames go through the rails that already
-// carry daemon traffic: a targeted daemon command starts the capture loop, and
-// each changed screen is pushed to one reused row. Local panes keep the
-// WebSocket; only foreign panes take this path.
-//
-// TYPING RIDES THE REPLY. Keystrokes go the other way on the request the
-// capture loop is ALREADY making: the viewer appends bytes to the row, and the
-// next frame push carries them back in its answer and clears them in the same
-// transaction. So input costs no extra round-trip in either direction, arrives
-// exactly once, and cannot outlive the lease that authorized it.
-//
-// The cost of that is honesty about latency. A keystroke waits for the next
-// capture tick, and its echo waits for the one after — so the loop speeds up
-// while someone is typing and settles back when they stop. It reads like a
-// shell over a slow link: fine for answering an agent, wrong for vim.
-//
-// LEASES, NOT TEARDOWN. The viewer renews a short lease while it is looking.
-// The daemon stops the moment the lease lapses, so a closed tab, a killed
-// browser, a lost network and an idle machine all converge on "stop capturing"
-// without anyone having to deliver a stop message.
-//
-// PURE isomorphic data — safe to import from the daemon, the Convex runtime and
-// the browser.
+// Remote pane watching: the shared constants of the browser's terminal split
+// (apps/web/lib/terminal/remotePane.ts), the Convex wake and grant functions
+// (apps/server/convex/terminalStream.ts, relayGrants.ts) and the daemon's
+// capture loop (apps/cli/src/terminal/paneStream.ts). Screens and keystrokes
+// travel over the WebSocket relay; Convex only wakes the daemon and signs the
+// relay grants. See packages/relay-contract/README.md.
 
 /** How long one renewal keeps the daemon capturing. */
 export const PANE_LEASE_MS = 20_000;
@@ -93,11 +62,11 @@ export const PANE_INPUT_CHUNK_BYTES = 512;
 export const PANE_HEARTBEAT_MS = 4_000;
 
 /** A streamer that hasn't pushed within this window is presumed gone, and the
- *  next renewal queues a fresh stream_pane command. */
+ *  viewer wakes the daemon again. */
 export const PANE_STREAMER_STALE_MS = 6_000;
 
 /** Never queue stream_pane commands faster than this for one pane. Without it,
- *  a machine that is asleep collects one command row per renewal forever. */
+ *  a machine that is asleep collects one command row per wake forever. */
 export const PANE_COMMAND_DEBOUNCE_MS = 5_000;
 
 /** Frames are screens, not scrollback, so this is generous: a 200x60 pane
@@ -108,6 +77,7 @@ export const PANE_MAX_FRAME_BYTES = 256_000;
 /** Args of the `stream_pane` daemon command. */
 export interface StreamPaneArgs {
   target: string;
+  hub: string;
 }
 
 /**
@@ -161,9 +131,3 @@ export const PANE_CLIPBOARD_MAINTAIN_MS = 2_000;
 
 /** How often, inside that window, the loop asks tmux for its newest buffer. */
 export const PANE_CLIPBOARD_POLL_MS = 750;
-
-/** The most clipboard text one offer carries, in UTF-16 characters. */
-export const PANE_MAX_CLIPBOARD_CHARS = 32_000;
-
-/** How long a clipboard offer is read back; terminal_clipboards rows past it are pruned. */
-export const PANE_CLIPBOARD_TTL_MS = 60_000;

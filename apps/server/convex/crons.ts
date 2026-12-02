@@ -230,10 +230,10 @@ for (const [name, handler] of [
 ] as const)
   crons.interval(name, { minutes: 10 }, handler);
 for (const [name, handler] of [
-  ["terminal", internal.terminalStream.pruneStaleFrames],
-  ["browser", internal.browserStream.pruneStaleFrames],
+  ["terminal wakes", internal.terminalStream.pruneStaleWakes],
+  ["browser frames", internal.browserStream.pruneStaleFrames],
 ] as const)
-  crons.interval(`prune stale remote ${name} frames`, { hours: 6 }, handler);
+  crons.interval(`prune stale remote ${name}`, { hours: 6 }, handler);
 
 for (const [name, handler] of [
   ["prune expired team terminal viewers", internal.terminalWatch.pruneExpired],

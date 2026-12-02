@@ -1,80 +1,80 @@
-// Watching a pane that lives on ANOTHER of your machines.
-//
-// The normal terminal transport is a loopback WebSocket to the daemon, and it
-// only ever reaches the machine this browser runs on (see endpoint.ts). When
-// the agent runs somewhere else — a Mac mini, a Linux box — there is no socket
-// to open, so this module supplies the other transport: whole screens relayed
-// through Convex (apps/server/convex/terminalStream.ts), repainted in place.
-//
-// The shape is deliberately different from the socket path, because the physics
-// are: no PTY, no scrollback — just the pane's current screen a few times a
-// second, which is what "watch this agent" actually needs. A lease renewed on a
-// timer is what keeps the far daemon capturing; letting it lapse is how
-// watching stops.
-//
-// Typing works, at relay speed. Keystrokes are queued on the row and collected
-// by the capture loop's next push, so a character takes a couple of hundred
-// milliseconds to reach the pane and about as long again to come back on a
-// frame. That is fine for answering an agent and wrong for a full-screen editor
-// — which is why sends are coalesced rather than fired per keystroke, and why
-// the pane's own geometry always wins over the browser's.
-
-import type { ConvexReactClient } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
-import { PANE_RENEW_MS, bytesToHex } from "@codecast/daemon/terminalStream";
+import {
+  PANE_RENEW_MS,
+  PANE_STREAMER_STALE_MS,
+  bytesToHex,
+} from "@codecast/daemon/terminalStream";
+import {
+  createRelayClient,
+  TERMINAL_CAPABILITIES,
+  type RelayClientOptions,
+} from "@codecast/relay-client";
+import {
+  nextTerminalStream,
+  TERMINAL_MAX_INPUT_BYTES,
+  terminalAcceptsInput,
+  type TerminalStreamEvent,
+  type TerminalStreamState,
+} from "@codecast/relay-contract";
+
+type Mutation = (reference: any, args: any) => Promise<any>;
 
 export interface RemotePaneSource {
-  convex: ConvexReactClient;
+  convex: { mutation: Mutation };
   deviceId: string;
   target: string;
-  /** The conversation the pane belongs to. Required to watch a pane on an
-   *  agent box (a bot account's daemon); the relay authorizes the viewer as
-   *  that session's owner. Own devices need nothing. */
   conversationId?: string;
+  WebSocket?: RelayClientOptions["WebSocket"];
 }
 
 export interface RemotePaneFrame {
   frame: string | null;
-  cols: number | null;
-  rows: number | null;
-  cursor_x: number | null;
-  cursor_y: number | null;
+  cols: number;
+  rows: number;
+  cursor_x: number;
+  cursor_y: number;
   seq: number;
-  error: string | null;
-  streamer_seen_at: number | null;
-  updated_at: number;
+  error: null;
+  streamer_seen_at: number;
 }
 
 export interface RemotePaneHandlers {
   onFrame: (f: RemotePaneFrame) => void;
   onError: (message: string) => void;
+  onClipboard?: (text: string) => void;
+  onState?: (state: TerminalStreamState, canType: boolean) => void;
 }
 
-/** What a live relay connection lets the caller do. */
 export interface RemotePaneConnection {
-  /** Queue keystrokes for the pane. Bytes as xterm produced them (a string of
-   *  char codes 0-255), coalesced and sent in order. `onQueued` runs once the
-   *  relay has accepted the send that carries them (never on a refusal). */
   write: (data: string, onQueued?: () => void) => void;
-  /** Tell the relay whether a human is focused here, which is what buys the
-   *  fast poll that keeps typing responsive. */
   setInteractive: (on: boolean) => void;
-  /** Drop the lease. The far loop stops on its own from the next push. */
   close: () => void;
 }
 
-/** How long keystrokes are gathered before one send. Two keys pressed together
- *  should cost one write, not two; longer than this and typing feels laggy for
- *  no saving, since the far loop polls every 250ms anyway. */
-const INPUT_COALESCE_MS = 40;
+type ViewerGrant =
+  | {
+      status: "ok";
+      url: string;
+      token: string;
+      hub: string;
+      publish: string[];
+      omitted: [];
+    }
+  | { status: "denied"; omitted: { id: string; reason: "inaccessible" }[] }
+  | { status: "unauthenticated" | "unavailable" | "rate_limited" };
 
-/**
- * Hold a lease on the pane and forward every frame the relay publishes.
- *
- * Returns the teardown. Dropping the lease is the ONLY stop signal the far
- * daemon gets, and it needs none other: it learns the lease lapsed from the
- * push it was already making.
- */
+const INPUT_COALESCE_MS = 40;
+const STALE_CHECK_MS = 1_000;
+
+export const REMOTE_PANE_ERRORS = {
+  unknownDevice:
+    "this machine isn't registered to your account, and no session you own runs there",
+  unavailable: "the terminal relay is not available",
+  readOnly: "you can watch this pane but not type in it",
+  notConnected: "not connected to that machine — nothing was typed",
+  notSent: "could not send keystrokes — nothing was typed",
+} as const;
+
 export function connectRemotePane(
   src: RemotePaneSource,
   handlers: RemotePaneHandlers,
@@ -86,40 +86,197 @@ export function connectRemotePane(
       ? { conversation_id: src.conversationId as any }
       : {}),
   };
+  const streamId = crypto.randomUUID();
+  let state: TerminalStreamState = "idle";
   let stopped = false;
   let interactive = false;
+  let canType = false;
+  let hub: { kind: "terminal"; id: string } | null = null;
+  let client: ReturnType<typeof createRelayClient> | null = null;
+  let unsubscribe: (() => void) | null = null;
+  let lastFrameAt = Date.now();
+  let lastScreen: string | null = null;
+  let frameCount = 0;
+  let inputSeq = 0;
+  let firstGrant: ViewerGrant | null = null;
 
-  const renew = async () => {
-    if (stopped) return;
-    try {
-      const res = await src.convex.mutation(api.terminalStream.watchPane, {
-        ...args,
-        interactive,
-      });
-      // The relay only streams your own machines. Anything else is a state the
-      // user can act on (sign in as the right account, register the device),
-      // so say it rather than spinning on "connecting".
-      if (res && res.ok === false)
-        handlers.onError(
-          "this machine isn't registered to your account, and no session you own runs there",
-        );
-    } catch (err) {
-      handlers.onError(
-        err instanceof Error ? err.message : "could not reach the relay",
-      );
-    }
+  const report = (message: string) => {
+    if (!stopped) handlers.onError(message);
   };
 
-  void renew();
-  const timer = setInterval(() => void renew(), PANE_RENEW_MS);
+  const setCanType = (next: boolean) => {
+    if (next === canType) return;
+    canType = next;
+    if (!stopped) handlers.onState?.(state, canType);
+  };
 
-  // Keystrokes: gathered for a beat, then sent as one call. `chain` keeps the
-  // sends strictly ordered — two in flight at once could reach the row in
-  // either order and silently transpose what someone typed.
+  const mint = async (): Promise<ViewerGrant> =>
+    src.convex.mutation(api.terminalStream.mintTerminalViewer, args);
+
+  const wake = () => {
+    void src.convex
+      .mutation(api.terminalStream.wakePane, args)
+      .then((res: { ok: boolean; reason?: string } | null) => {
+        if (!res || res.ok) return;
+        if (res.reason === "rate-limited") {
+          report(REMOTE_PANE_ERRORS.unavailable);
+          return;
+        }
+        report(REMOTE_PANE_ERRORS.unknownDevice);
+        dispatch("denied");
+      })
+      .catch((err: unknown) =>
+        report(
+          err instanceof Error ? err.message : REMOTE_PANE_ERRORS.unavailable,
+        ),
+      );
+  };
+
+  const watch = () => {
+    if (!client || !hub || stopped) return;
+    client.publish({
+      v: 1,
+      type: "terminal_watch",
+      hub,
+      interactive,
+      stream_id: streamId,
+    });
+  };
+
+  function dispatch(event: TerminalStreamEvent) {
+    const result = nextTerminalStream(state, event);
+    const changed = result.state !== state;
+    state = result.state;
+    for (const effect of result.effects) {
+      if (effect === "wake") wake();
+      else watch();
+    }
+    if (changed) handlers.onState?.(state, canType);
+    if (state === "stopped") teardown();
+  }
+
+  const onSignal = (signal: any) => {
+    if (stopped) return;
+    if (signal.type === "terminal_clipboard") {
+      handlers.onClipboard?.(signal.text);
+      return;
+    }
+    if (signal.type !== "terminal_frame") return;
+    lastFrameAt = Date.now();
+    dispatch("frame");
+    if (signal.error !== null) {
+      report(signal.error);
+      return;
+    }
+    const { text, cols, rows, cursor_x, cursor_y } = signal.screen;
+    const screen = JSON.stringify([text, cols, rows, cursor_x, cursor_y]);
+    handlers.onFrame({
+      frame: screen === lastScreen ? null : text,
+      cols,
+      rows,
+      cursor_x,
+      cursor_y,
+      seq: ++frameCount,
+      error: null,
+      streamer_seen_at: lastFrameAt,
+    });
+    lastScreen = screen;
+  };
+
+  const start = async () => {
+    let grant: ViewerGrant;
+    try {
+      grant = await mint();
+    } catch (err) {
+      report(
+        err instanceof Error ? err.message : REMOTE_PANE_ERRORS.unavailable,
+      );
+      dispatch("denied");
+      return;
+    }
+    if (stopped) return;
+    if (grant.status !== "ok") {
+      report(
+        grant.status === "denied"
+          ? REMOTE_PANE_ERRORS.unknownDevice
+          : REMOTE_PANE_ERRORS.unavailable,
+      );
+      dispatch("denied");
+      return;
+    }
+    firstGrant = grant;
+    hub = { kind: "terminal", id: grant.hub };
+    canType = grant.publish.includes("terminal_input");
+    const paneHub = hub;
+    client = createRelayClient({
+      capabilities: [...TERMINAL_CAPABILITIES],
+      WebSocket: src.WebSocket ?? (globalThis.WebSocket as any),
+      now: () => performance.now(),
+      setTimer(callback, delayMs) {
+        const timer = setTimeout(callback, delayMs);
+        return () => clearTimeout(timer);
+      },
+      random: Math.random,
+      async getToken() {
+        const next = firstGrant ?? (await mint());
+        firstGrant = null;
+        if (next.status === "ok" && next.hub !== paneHub.id)
+          return {
+            status: "denied",
+            omitted: [
+              { id: paneHub.id, kind: "terminal", reason: "inaccessible" },
+            ],
+          };
+        if (next.status === "ok") {
+          setCanType(next.publish.includes("terminal_input"));
+          return {
+            status: "ok",
+            url: next.url,
+            token: next.token,
+            omitted: [],
+          };
+        }
+        if (next.status === "denied")
+          return {
+            status: "denied",
+            omitted: [
+              { id: paneHub.id, kind: "terminal", reason: "inaccessible" },
+            ],
+          };
+        return { status: next.status };
+      },
+      onStatus(_hub, status) {
+        if (status === "ready") dispatch("relay_ready");
+        else if (status === "denied") {
+          report(REMOTE_PANE_ERRORS.unknownDevice);
+          dispatch("denied");
+        } else if (status === "unavailable") dispatch("relay_lost");
+      },
+    });
+    unsubscribe = client.subscribe(paneHub, (event) => {
+      if (event.type === "signal") onSignal(event.signal);
+    });
+    dispatch("start");
+  };
+
+  void start();
+
+  const heartbeat = setInterval(watch, PANE_RENEW_MS);
+  const staleCheck = setInterval(() => {
+    if (
+      (state === "subscribing" ||
+        state === "streaming" ||
+        state === "reconnecting") &&
+      Date.now() - lastFrameAt > PANE_STREAMER_STALE_MS
+    ) {
+      lastFrameAt = Date.now();
+      dispatch("stale");
+    }
+  }, STALE_CHECK_MS);
+
   let outbox = "";
   let outboxQueued: Array<() => void> = [];
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
-  let chain: Promise<unknown> = Promise.resolve();
 
   const flush = () => {
     flushTimer = null;
@@ -130,58 +287,40 @@ export function connectRemotePane(
     outbox = "";
     const queued = outboxQueued;
     outboxQueued = [];
-    const data = bytesToHex(bytes);
-    chain = chain
-      .then(() =>
-        src.convex.mutation(api.terminalStream.sendPaneInput, {
-          ...args,
-          data,
-        }),
-      )
-      .then((res: any) => {
-        if (!res || res.ok) {
-          for (const cb of queued) cb();
-          return;
-        }
-        // Every refusal means the keystroke did NOT land, so each one has to
-        // say so — a terminal that silently drops input is worse than one that
-        // is plainly disconnected.
-        handlers.onError(
-          res.reason === "no-streamer"
-            ? "not connected to that machine — nothing was typed"
-            : res.reason === "backlog"
-              ? "too much unsent input — that machine isn't keeping up"
-              : "this pane isn't being watched any more",
-        );
-      })
-      .catch((err) => {
-        handlers.onError(
-          err instanceof Error ? err.message : "could not send keystrokes",
-        );
+    if (!canType) {
+      report(REMOTE_PANE_ERRORS.readOnly);
+      return;
+    }
+    if (!client || !hub || !terminalAcceptsInput(state)) {
+      report(REMOTE_PANE_ERRORS.notConnected);
+      return;
+    }
+    for (let at = 0; at < bytes.length; at += TERMINAL_MAX_INPUT_BYTES) {
+      const sent = client.publish({
+        v: 1,
+        type: "terminal_input",
+        hub,
+        stream_id: streamId,
+        input_seq: ++inputSeq,
+        data: bytesToHex(bytes.subarray(at, at + TERMINAL_MAX_INPUT_BYTES)),
       });
+      if (sent !== true) {
+        report(REMOTE_PANE_ERRORS.notSent);
+        return;
+      }
+    }
+    for (const callback of queued) callback();
   };
 
-  const watch = src.convex.watchQuery(api.terminalStream.getPane, args, {});
-  const unsubscribe = watch.onUpdate(() => {
-    let value: RemotePaneFrame | null | undefined;
-    try {
-      value = watch.localQueryResult() as RemotePaneFrame | null | undefined;
-    } catch (err) {
-      // A relay function missing from the deployment (a web build that shipped
-      // ahead of a convex deploy) throws here. Report it and stay quiet rather
-      // than re-throwing into React's render path.
-      handlers.onError(
-        err instanceof Error ? err.message : "relay unavailable",
-      );
-      return;
-    }
-    if (!value) return;
-    if (value.error) {
-      handlers.onError(value.error);
-      return;
-    }
-    handlers.onFrame(value);
-  });
+  function teardown() {
+    if (stopped) return;
+    stopped = true;
+    clearInterval(heartbeat);
+    clearInterval(staleCheck);
+    if (flushTimer) clearTimeout(flushTimer);
+    unsubscribe?.();
+    client?.close();
+  }
 
   return {
     write: (data, onQueued) => {
@@ -193,16 +332,11 @@ export function connectRemotePane(
     setInteractive: (on) => {
       if (stopped || on === interactive) return;
       interactive = on;
-      // Renew right away rather than waiting out the timer: focus is the signal
-      // that speeds the far loop up, and a several-second delay before the
-      // keyboard works would read as the feature being broken.
-      if (on) void renew();
+      watch();
     },
     close: () => {
-      stopped = true;
-      clearInterval(timer);
-      if (flushTimer) clearTimeout(flushTimer);
-      unsubscribe();
+      if (state !== "stopped") dispatch("close");
+      teardown();
     },
   };
 }

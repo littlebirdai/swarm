@@ -154,9 +154,9 @@ export const DAEMON_COMMANDS = [
   "get_terminal_endpoint",
   // Watch a tmux pane on THIS device for a browser that can't reach it on
   // loopback (the pane runs on another of the user's machines). args:
-  // StreamPaneArgs — { target }. The daemon captures the pane's screen while
-  // the viewer's lease is live and pushes changed frames to /cli/terminal/frame;
-  // the lease lapsing is what stops it. Old daemons: "Unknown command" (the
+  // StreamPaneArgs — { target, hub }. The daemon captures the pane's screen and
+  // publishes it to the relay hub while viewers renew their watch there; the
+  // watch lapsing is what stops it. Old daemons: "Unknown command" (the
   // split reports the machine can't stream and offers the ssh command instead).
   // See packages/daemon/src/terminalStream.ts.
   "stream_pane",

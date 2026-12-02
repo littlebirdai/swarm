@@ -8,6 +8,8 @@ import {
   RELAY_MAX_GRANTS_PER_TOKEN,
   sessionHub,
   sessionHubResponse,
+  terminalHub,
+  terminalHubResponse,
 } from "./authorization";
 import {
   array,
@@ -24,10 +26,19 @@ import {
   type Reader,
   RelayParseError,
   responseObject,
+  RELAY_MAX_TERMINAL_FRAME_BYTES,
   string,
   tagged,
+  text,
   token,
 } from "./read";
+import {
+  relayFrameLimit,
+  RELAY_SERVER_ENVELOPE_BYTES,
+  TERMINAL_MAX_CLIPBOARD_BYTES,
+  TERMINAL_MAX_INPUT_BYTES,
+  TERMINAL_MAX_SCREEN_BYTES,
+} from "./terminal-stream";
 
 const versions = array(positive, 1, 8);
 const capabilities = array(string(/^[a-z][a-z0-9_]{0,31}$/), 0, 16);
@@ -40,6 +51,34 @@ const presence = { ...session, type: oneOf("presence") };
 const active = { state: oneOf("active"), in_draft: boolean };
 const left = { state: oneOf("left"), in_draft: oneOf(false) };
 const grantRequest = { ...v1, request_id: id };
+const terminal = { ...v1, hub: terminalHub };
+const terminalResponse = { ...v1, hub: terminalHubResponse };
+const screen = {
+  text: text(TERMINAL_MAX_SCREEN_BYTES),
+  cols: positive,
+  rows: positive,
+  cursor_x: count,
+  cursor_y: count,
+};
+const paneError = text(256, 1);
+const clipboardText = text(TERMINAL_MAX_CLIPBOARD_BYTES, 1);
+const inputData = string(
+  new RegExp(`^(?:[0-9a-f]{2}){1,${TERMINAL_MAX_INPUT_BYTES}}$`),
+);
+const terminalWatch = { interactive: boolean, stream_id: id };
+const terminalInput = { stream_id: id, input_seq: positive, data: inputData };
+
+function terminalFrame<T extends { screen: unknown; error: unknown }>(
+  read: Reader<T>,
+): Reader<T> {
+  return (value, path) => {
+    const parsed = read(value, path);
+    if ((parsed.screen === null) === (parsed.error === null)) {
+      throw new RelayParseError("invalid_field", `${path}.screen`);
+    }
+    return parsed;
+  };
+}
 
 const clientFrame = tagged("type", {
   connect: object({
@@ -86,6 +125,30 @@ const clientFrame = tagged("type", {
     text: nonEmptyText,
   }),
   machine_liveness: object({ ...machine, type: oneOf(machineSignal) }),
+  terminal_frame: terminalFrame(
+    object({
+      ...terminal,
+      type: oneOf("terminal_frame"),
+      frame_seq: positive,
+      screen: nullable(object(screen)),
+      error: nullable(paneError),
+    }),
+  ),
+  terminal_clipboard: object({
+    ...terminal,
+    type: oneOf("terminal_clipboard"),
+    text: clipboardText,
+  }),
+  terminal_watch: object({
+    ...terminal,
+    type: oneOf("terminal_watch"),
+    ...terminalWatch,
+  }),
+  terminal_input: object({
+    ...terminal,
+    type: oneOf("terminal_input"),
+    ...terminalInput,
+  }),
 });
 
 const ordering = { ...v1, connection_id: id, seq: positive };
@@ -209,9 +272,52 @@ const relayFrame = tagged("type", {
     hub: machineHubResponse,
     type: oneOf(machineSignal),
   }),
+  terminal_frame: terminalFrame(
+    responseObject({
+      ...timedSignal,
+      ...terminalResponse,
+      machine_id: id,
+      type: oneOf("terminal_frame"),
+      frame_seq: positive,
+      screen: nullable(responseObject(screen)),
+      error: nullable(paneError),
+    }),
+  ),
+  terminal_clipboard: responseObject({
+    ...timedSignal,
+    ...terminalResponse,
+    machine_id: id,
+    type: oneOf("terminal_clipboard"),
+    text: clipboardText,
+  }),
+  terminal_watch: responseObject({
+    ...timedSignal,
+    ...terminalResponse,
+    user_id: id,
+    type: oneOf("terminal_watch"),
+    ...terminalWatch,
+  }),
+  terminal_input: responseObject({
+    ...timedSignal,
+    ...terminalResponse,
+    user_id: id,
+    type: oneOf("terminal_input"),
+    ...terminalInput,
+  }),
 });
 
 export type RelayClientFrame = ReturnType<typeof clientFrame>;
 export type RelayServerFrame = ReturnType<typeof relayFrame>;
-export const parseRelayClientFrame = parser(clientFrame);
-export const parseRelayServerFrame = parser(relayFrame);
+export const parseRelayClientFrame = parser(
+  clientFrame,
+  RELAY_MAX_TERMINAL_FRAME_BYTES,
+  (frame) => relayFrameLimit(frame.type),
+);
+export const parseRelayServerFrame = parser(
+  relayFrame,
+  RELAY_MAX_TERMINAL_FRAME_BYTES + RELAY_SERVER_ENVELOPE_BYTES,
+  (frame) =>
+    frame.type.startsWith("terminal_")
+      ? relayFrameLimit(frame.type) + RELAY_SERVER_ENVELOPE_BYTES
+      : relayFrameLimit(frame.type),
+);

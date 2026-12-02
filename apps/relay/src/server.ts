@@ -1,4 +1,4 @@
-import { RELAY_MAX_FRAME_BYTES } from "@codecast/relay-contract";
+import { RELAY_MAX_TERMINAL_FRAME_BYTES } from "@codecast/relay-contract";
 import { Relay, type RelayConnection } from "@codecast/relay/effect";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -34,8 +34,8 @@ export function startRelayServer(config: ServerConfig) {
       return new Response(null, { status: 426 });
     },
     websocket: {
-      maxPayloadLength: RELAY_MAX_FRAME_BYTES,
-      backpressureLimit: RELAY_MAX_FRAME_BYTES * 2,
+      maxPayloadLength: RELAY_MAX_TERMINAL_FRAME_BYTES,
+      backpressureLimit: RELAY_MAX_TERMINAL_FRAME_BYTES * 4,
       closeOnBackpressureLimit: true,
       perMessageDeflate: false,
       open(ws) {

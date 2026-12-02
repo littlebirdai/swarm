@@ -1,495 +1,258 @@
-// Relay for watching a tmux pane that lives on another machine.
-//
-// The integrated terminal is a loopback PTY: the browser opens a WebSocket to
-// 127.0.0.1 and only the machine it runs on ever answers. That is the right
-// transport for a terminal you type into, and the wrong one for the common
-// case of "the agent runs on my Mac mini and I'm on the laptop" — there is no
-// path at all today. This module is the second transport for exactly that case:
-// screens instead of bytes, on the rails that already carry daemon traffic.
-//
-// THE PROTOCOL, END TO END
-//   1. The viewer calls watchPane every few seconds. Each call extends a short
-//      lease on one row, and queues a `stream_pane` daemon command only when no
-//      streamer has been heard from lately.
-//   2. The daemon captures the pane, and pushes a frame whenever the screen
-//      changes (plus a heartbeat while it doesn't). pushFrame answers with the
-//      lease deadline, so the capture loop learns it is unwatched from the very
-//      request it was already making.
-//   3. The viewer subscribes to getPane and repaints on `seq`.
-//   4. Keystrokes go back the other way on that same answer: sendPaneInput
-//      appends bytes to the row, and the next push carries them out and clears
-//      them in one transaction — so input is exactly-once and free of extra
-//      round-trips, and it cannot outlive the lease that authorized it.
-//
-// Nobody sends a stop. The lease lapsing IS the stop, which is what makes a
-// closed tab, a crashed browser and a dropped network behave identically.
-//
-// COST. One row per watched pane, reused forever, with a single writer — so
-// the hot-document contention that rules byte streams out of Convex doesn't
-// arise. An unwatched pane costs nothing; an idle watched pane costs one small
-// write every few seconds; a pane printing continuously costs a couple of
-// small writes a second, and only while a human is looking at it. A FOCUSED
-// pane costs a few small writes a second even when quiet, because that is the
-// price of a keystroke not waiting on a heartbeat — see PANE_INPUT_POLL_MS.
-//
-// OWNERSHIP. You may watch panes on YOUR OWN devices, and on an AGENT BOX — a
-// machine whose daemon signs in as a bot account on your team — for a session
-// you own there (resolveReachableRunnerDevice in devices.ts, the same rule the
-// attach pill uses). A teammate's machine is out of scope on purpose: relaying
-// it would mean writing commands into a person's daemon queue, which is a
-// bigger decision than a terminal view. A bot has no person behind it.
-
-import { v } from "convex/values";
-import { query, mutation, internalMutation } from "./functions";
-import { requireUserOrToken } from "./lib/auth";
-import { terminalPublisher } from "./lib/terminalPublisher";
-import { deviceHasFencedTerminal, usesFencedTerminal } from "./lib/claims";
-import { resolveReachableRunnerDevice } from "./devices";
+import { getAuthSessionId, getAuthUserId } from "@convex-dev/auth/server";
+import { ConvexError, v } from "convex/values";
+import {
+  terminalViewerPublish,
+  type RelayGrantClaims,
+} from "@codecast/relay-contract";
 import {
   PANE_COMMAND_DEBOUNCE_MS,
-  PANE_LEASE_MS,
-  PANE_CLIPBOARD_TTL_MS,
-  PANE_MAX_CLIPBOARD_CHARS,
-  PANE_MAX_FRAME_BYTES,
-  PANE_INTERACTIVE_TTL_MS,
-  PANE_MAX_PENDING_INPUT_BYTES,
-  PANE_STREAMER_STALE_MS,
-  hexToBytes,
   isValidPaneTarget,
 } from "@codecast/daemon/terminalStream";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
+import { internalMutation, mutation } from "./functions";
+import { requireUser } from "./lib/auth";
+import { terminalPublisher } from "./lib/terminalPublisher";
+import { terminalPaneHub } from "./lib/terminal-pane-hub.rules";
+import { paneArgs, terminalPaneAccess } from "./lib/terminal-pane-access.rules";
+import { checkRateLimit, RateLimitError } from "./rateLimit";
+import {
+  machineRelayGrantConfig,
+  RELAY_GRANT_REQUESTS_PER_MINUTE,
+  RELAY_GRANT_TTL_MS,
+  relayId,
+  signRelayGrant,
+} from "./relayGrants";
 
-/**
- * Whose daemon queue and frame rows a pane lives under. Your own device: you.
- * A device the viewer reaches through a conversation — an agent box whose bot
- * daemon runs a session they own (resolveReachableRunnerDevice) — the runner
- * account, because that is the daemon that will answer the stream command and
- * push the frames. The browser relay (browserStream.ts) applies the same rule.
- * Null is the "unknown-device" answer: not yours, not
- * reachable through that conversation, or a conversation/device mismatch.
- */
-async function resolveQueueDevice(
-  ctx: any,
-  userId: any,
-  args: { device_id: string; conversation_id?: any },
-): Promise<{ userId: any; device: any } | null> {
-  if (args.conversation_id) {
-    const conv = await ctx.db.get(args.conversation_id);
-    if (!conv) return null;
-    const reach = await resolveReachableRunnerDevice(ctx, userId, conv);
-    if (!reach || reach.device.device_id !== args.device_id) return null;
-    return { userId: reach.runnerUserId, device: reach.device };
-  }
-  const device = await ctx.db
-    .query("devices")
-    .withIndex("by_user_device", (q: any) =>
-      q.eq("user_id", userId).eq("device_id", args.device_id),
-    )
-    .first();
-  return device ? { userId, device } : null;
-}
+const WAKE_PRUNE_AFTER_MS = 24 * 60 * 60 * 1000;
+const WAKE_PRUNE_LIMIT = 500;
+const WAKES_PER_MINUTE = 30;
+const omittedHub = v.object({
+  id: v.string(),
+  reason: v.literal("inaccessible"),
+});
 
-export async function resolveQueueUser(
-  ctx: any,
-  userId: any,
-  args: { device_id: string; conversation_id?: any },
-): Promise<any | null> {
-  return (await resolveQueueDevice(ctx, userId, args))?.userId ?? null;
-}
-
-async function findClipboard(
-  ctx: any,
-  userId: any,
-  device_id: string,
-  target: string,
-) {
-  return await ctx.db
-    .query("terminal_clipboards")
-    .withIndex("by_user_device_target", (q: any) =>
-      q.eq("user_id", userId).eq("device_id", device_id).eq("target", target),
-    )
-    .first();
-}
-
-async function findRow(
-  ctx: any,
-  userId: any,
-  device_id: string,
-  target: string,
-) {
-  return await ctx.db
-    .query("terminal_frames")
-    .withIndex("by_user_device_target", (q: any) =>
-      q.eq("user_id", userId).eq("device_id", device_id).eq("target", target),
-    )
-    .first();
-}
-
-/**
- * Take or renew a viewer's lease on a pane, queueing the capture command when
- * nothing is currently streaming.
- *
- * Called on a timer for as long as the split is open, so it is written to be
- * boring: at most one row patch, and a command insert only when the stream is
- * actually cold.
- */
-export const watchPane = mutation({
-  // Session auth OR an api token, the same pair every other function here
-  // resolves. The browser is the normal caller; a token lets the CLI hold a
-  // lease too (`cast watch`, and the relay's end-to-end test).
-  args: {
-    device_id: v.string(),
-    target: v.string(),
-    /** The viewer has this pane focused, so keystrokes are imminent and the far
-     *  loop should poll fast enough that the first one isn't swallowed. */
-    interactive: v.optional(v.boolean()),
-    /** The conversation this pane belongs to. Lets a session owner watch a
-     *  pane on an agent box (a bot account's daemon); without it the relay
-     *  is own-device only. */
-    conversation_id: v.optional(v.id("conversations")),
-    api_token: v.optional(v.string()),
-  },
+export const wakePane = mutation({
+  args: paneArgs,
   handler: async (ctx, args) => {
-    const viewerId = await requireUserOrToken(ctx, args.api_token);
-    if (!isValidPaneTarget(args.target)) throw new Error("Invalid pane target");
-
-    // Your device, or an agent box reached through a session you own. This is
-    // also what makes the command insert safe: it lands in a daemon queue the
-    // viewer is entitled to — their own, or the bot's that runs their session.
-    const userId = await resolveQueueUser(ctx, viewerId, args);
-    if (!userId)
+    const viewer = await requireUser(ctx);
+    const access = await terminalPaneAccess(ctx, viewer, args);
+    if (!access)
       return { ok: false as const, reason: "unknown-device" as const };
-
     const now = Date.now();
-    const row = await findRow(ctx, userId, args.device_id, args.target);
-    const watch_until = now + PANE_LEASE_MS;
-
-    const streamerCold =
-      !row || now - (row.streamer_seen_at ?? 0) > PANE_STREAMER_STALE_MS;
-    const commandCold =
-      !row || now - (row.requested_at ?? 0) > PANE_COMMAND_DEBOUNCE_MS;
-    const dispatch = streamerCold && commandCold;
-
-    if (dispatch) {
-      await ctx.db.insert("daemon_commands", {
-        user_id: userId,
-        command: "stream_pane" as const,
-        args: JSON.stringify({ target: args.target }),
-        created_at: now,
-        target_device_id: args.device_id,
-      });
-    }
-
-    // Only ever pushed forward. A blurred viewer lets it expire rather than
-    // clearing it, so two tabs on the same pane can't switch each other's
-    // keyboard off.
-    const interactive_until = args.interactive
-      ? Math.max(row?.interactive_until ?? 0, now + PANE_INTERACTIVE_TTL_MS)
-      : row?.interactive_until;
-
-    // A new lease after a lapsed one starts with no clipboard offer: the last
-    // viewer's copy is not this one's to take.
-    if (row && row.watch_until < now) {
-      const clip = await findClipboard(
+    const wake = await ctx.db
+      .query("terminal_pane_wakes")
+      .withIndex("by_user_device_target", (q) =>
+        q
+          .eq("user_id", access.queueUser)
+          .eq("device_id", args.device_id)
+          .eq("target", args.target),
+      )
+      .first();
+    if (wake && now - wake.requested_at < PANE_COMMAND_DEBOUNCE_MS)
+      return { ok: true as const, dispatched: false, hub: access.hub };
+    try {
+      await checkRateLimit(
         ctx,
-        userId,
-        args.device_id,
-        args.target,
+        viewer,
+        "terminalStream.wake",
+        WAKES_PER_MINUTE,
       );
-      if (clip) await ctx.db.delete(clip._id);
+    } catch (error) {
+      if (error instanceof RateLimitError)
+        return { ok: false as const, reason: "rate-limited" as const };
+      throw error;
     }
-
-    if (row) {
-      await ctx.db.patch(row._id, {
-        watch_until,
-        interactive_until,
-        updated_at: now,
-        ...(dispatch ? { requested_at: now } : {}),
-        // A new lease after a lapsed one starts clean: the last stream's
-        // "pane is gone" is not this viewer's answer until a stream says so.
-        ...(row.watch_until < now && row.error !== undefined
-          ? { error: undefined }
-          : {}),
-      });
-    } else {
-      await ctx.db.insert("terminal_frames", {
-        user_id: userId,
-        device_id: args.device_id,
-        target: args.target,
-        seq: 0,
-        watch_until,
-        interactive_until,
-        updated_at: now,
-        ...(dispatch ? { requested_at: now } : {}),
-      });
-    }
-
-    return { ok: true as const, dispatched: dispatch };
-  },
-});
-
-/** The current screen, as the viewer subscribes to it. */
-export const getPane = query({
-  args: {
-    device_id: v.string(),
-    target: v.string(),
-    conversation_id: v.optional(v.id("conversations")),
-    api_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const viewerId = await requireUserOrToken(ctx, args.api_token);
-    const userId = await resolveQueueUser(ctx, viewerId, args);
-    if (!userId) return null;
-    const row = await findRow(ctx, userId, args.device_id, args.target);
-    if (!row) return null;
-    return {
-      frame: row.frame ?? null,
-      cols: row.cols ?? null,
-      rows: row.rows ?? null,
-      cursor_x: row.cursor_x ?? null,
-      cursor_y: row.cursor_y ?? null,
-      seq: row.seq,
-      error: row.error ?? null,
-      streamer_seen_at: row.streamer_seen_at ?? null,
-      updated_at: row.updated_at,
-    };
-  },
-});
-
-/**
- * The pane's clipboard offer, on its own: a subscriber is sent a new result
- * only when it changes, so the text crosses the wire once per offer rather
- * than riding every frame of getPane.
- */
-export const getPaneClipboard = query({
-  args: {
-    device_id: v.string(),
-    target: v.string(),
-    conversation_id: v.optional(v.id("conversations")),
-    api_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const viewerId = await requireUserOrToken(ctx, args.api_token);
-    const userId = await resolveQueueUser(ctx, viewerId, args);
-    if (!userId) return null;
-    const clip = await findClipboard(ctx, userId, args.device_id, args.target);
-    // Stale offers are not read back, whatever is still stored.
-    if (!clip || Date.now() - clip.at > PANE_CLIPBOARD_TTL_MS) return null;
-    return { clipboard: clip.text, clipboard_at: clip.at };
-  },
-});
-
-/**
- * Daemon push of a clipboard offer: text that reached a tmux paste buffer
- * while the viewer was typing. Its own mutation rather than a field on
- * cliPushFrame, so a daemon that sends it to a deployment without it loses the
- * offer and nothing else. Only a pane someone is watching takes one.
- */
-export const cliPushClipboard = mutation({
-  args: {
-    api_token: v.string(),
-    device_id: v.string(),
-    target: v.string(),
-    text: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const userId = await terminalPublisher(
-      ctx,
-      args.api_token,
-      args.device_id,
-      true,
-    );
-    if (!userId) return { ok: false as const };
-    if (!isValidPaneTarget(args.target)) throw new Error("Invalid pane target");
-    const row = await findRow(ctx, userId, args.device_id, args.target);
-    const now = Date.now();
-    if (!row || row.watch_until < now || !args.text)
-      return { ok: false as const };
-    let text = args.text.slice(0, PANE_MAX_CLIPBOARD_CHARS);
-    if (/[\ud800-\udbff]$/.test(text)) text = text.slice(0, -1);
-    const existing = await findClipboard(
-      ctx,
-      userId,
-      args.device_id,
-      args.target,
-    );
-    if (existing) await ctx.db.patch(existing._id, { text, at: now });
-    else
-      await ctx.db.insert("terminal_clipboards", {
-        user_id: userId,
-        device_id: args.device_id,
-        target: args.target,
-        text,
-        at: now,
-      });
-    return { ok: true as const };
-  },
-});
-
-/**
- * Daemon push. `frame` absent means "nothing changed" — a heartbeat that keeps
- * the viewer's connected indicator honest without rewriting the screen.
- *
- * The reply is how the capture loop learns whether to keep going: it already
- * makes this request, so the lease costs no extra round-trip.
- */
-export const cliPushFrame = mutation({
-  args: {
-    api_token: v.string(),
-    device_id: v.string(),
-    target: v.string(),
-    frame: v.optional(v.string()),
-    cols: v.optional(v.number()),
-    rows: v.optional(v.number()),
-    cursor_x: v.optional(v.number()),
-    cursor_y: v.optional(v.number()),
-    error: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const userId = await terminalPublisher(
-      ctx,
-      args.api_token,
-      args.device_id,
-      true,
-    );
-    if (!userId) return { watch_until: 0, stop: true, fast: false };
-    if (!isValidPaneTarget(args.target)) throw new Error("Invalid pane target");
-
-    const now = Date.now();
-    const row = await findRow(ctx, userId, args.device_id, args.target);
-    // No row means nobody ever asked for this pane — a stale command from a
-    // previous boot, say. Telling the daemon to stop is the whole answer.
-    if (!row) return { watch_until: 0, stop: true, fast: false };
-
-    const patch: Record<string, unknown> = {
-      streamer_seen_at: now,
-      updated_at: now,
-    };
-    if (args.frame !== undefined) {
-      patch.frame =
-        args.frame.length > PANE_MAX_FRAME_BYTES
-          ? args.frame.slice(0, PANE_MAX_FRAME_BYTES)
-          : args.frame;
-      patch.seq = row.seq + 1;
-      patch.cols = args.cols;
-      patch.rows = args.rows;
-      patch.cursor_x = args.cursor_x;
-      patch.cursor_y = args.cursor_y;
-      // A good frame clears whatever went wrong before it.
-      patch.error = undefined;
-    }
-    if (args.error !== undefined) {
-      patch.error = args.error;
-      patch.seq = row.seq + 1;
-    }
-    // Hand back whatever the viewer typed and clear it in the SAME transaction.
-    // That is what makes delivery exactly-once: a push that never reaches the
-    // daemon also never cleared the buffer, so the next one carries the same
-    // keystrokes rather than losing them.
-    const fenced =
-      !!row.pending_input &&
-      (await usesFencedTerminal(ctx, userId, args.device_id));
-    const input = fenced ? "" : (row.pending_input ?? "");
-    if (row.pending_input) patch.pending_input = undefined;
-
-    await ctx.db.patch(row._id, patch);
-
-    return {
-      watch_until: row.watch_until,
-      stop: row.watch_until < now,
-      input: input || undefined,
-      // "Someone is at the keyboard" — poll fast enough that their next
-      // keystroke doesn't wait on a heartbeat. Input in hand says the same
-      // thing even if the focus stamp hasn't landed yet.
-      fast: !!input || now < (row.interactive_until ?? 0),
-    };
-  },
-});
-
-/**
- * Keystrokes, from the viewer toward the pane.
- *
- * This only queues them. Delivery happens on the capture loop's next push,
- * which is already in flight — so typing adds one small write per burst and no
- * polling at all.
- *
- * Refusing is better than buffering here. Input that piles up because the far
- * machine stopped collecting would eventually arrive as a paragraph typed into
- * an agent's prompt long after the person who wrote it walked away, so a dead
- * streamer and a full buffer both say no and let the UI show it.
- */
-export const sendPaneInput = mutation({
-  args: {
-    device_id: v.string(),
-    target: v.string(),
-    /** Lowercase hex, exactly as xterm produced the bytes. */
-    data: v.string(),
-    conversation_id: v.optional(v.id("conversations")),
-    api_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const viewerId = await requireUserOrToken(ctx, args.api_token);
-    if (!isValidPaneTarget(args.target)) throw new Error("Invalid pane target");
-    if (hexToBytes(args.data) === null)
-      throw new Error("Invalid input encoding");
-
-    const queue = await resolveQueueDevice(ctx, viewerId, args);
-    if (!queue) return { ok: false as const, reason: "not-watching" as const };
-    const { userId } = queue;
-    if (await deviceHasFencedTerminal(ctx, queue.device._id))
-      return { ok: false as const, reason: "stale" as const };
-    const row = await findRow(ctx, userId, args.device_id, args.target);
-    if (!row) return { ok: false as const, reason: "not-watching" as const };
-
-    const now = Date.now();
-    if (now - (row.streamer_seen_at ?? 0) > PANE_STREAMER_STALE_MS) {
-      return { ok: false as const, reason: "no-streamer" as const };
-    }
-
-    const pending = (row.pending_input ?? "") + args.data;
-    // Hex is two characters a byte.
-    if (pending.length > PANE_MAX_PENDING_INPUT_BYTES * 2) {
-      return { ok: false as const, reason: "backlog" as const };
-    }
-
-    // Typing is also proof someone is watching, so it extends the lease. Without
-    // this, a long silent think between keystrokes could let the lease lapse
-    // under an active typist.
-    await ctx.db.patch(row._id, {
-      pending_input: pending,
-      watch_until: Math.max(row.watch_until, now + PANE_LEASE_MS),
-      updated_at: now,
+    await ctx.db.insert("daemon_commands", {
+      user_id: access.queueUser,
+      command: "stream_pane" as const,
+      args: JSON.stringify({ target: args.target, hub: access.hub }),
+      created_at: now,
+      target_device_id: args.device_id,
     });
-    return { ok: true as const };
+    if (wake) await ctx.db.patch(wake._id, { requested_at: now });
+    else
+      await ctx.db.insert("terminal_pane_wakes", {
+        user_id: access.queueUser,
+        device_id: args.device_id,
+        target: args.target,
+        requested_at: now,
+      });
+    return { ok: true as const, dispatched: true, hub: access.hub };
   },
 });
 
-/**
- * Drop rows nobody has watched for a day (crons.ts).
- *
- * A row is only meaningful while a lease is live; afterwards it is a screen of
- * dead text pinned per pane, and panes are minted per session. Deleting is
- * safe because watchPane recreates the row on the next look.
- */
-export const pruneStaleFrames = internalMutation({
+export const pruneStaleWakes = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-    const rows = await ctx.db.query("terminal_frames").take(2000);
-    let deleted = 0;
-    for (const r of rows) {
-      if (r.updated_at < cutoff) {
-        await ctx.db.delete(r._id);
-        deleted++;
-      }
-    }
-    // Clipboard offers keep nothing past their TTL.
-    const clipCutoff = Date.now() - PANE_CLIPBOARD_TTL_MS;
-    for (const c of await ctx.db.query("terminal_clipboards").take(2000)) {
-      if (c.at < clipCutoff) {
-        await ctx.db.delete(c._id);
-        deleted++;
-      }
-    }
-    return { deleted };
+    const rows = await ctx.db
+      .query("terminal_pane_wakes")
+      .withIndex("by_requested_at", (q) =>
+        q.lt("requested_at", Date.now() - WAKE_PRUNE_AFTER_MS),
+      )
+      .take(WAKE_PRUNE_LIMIT);
+    for (const row of rows) await ctx.db.delete(row._id);
+    return { deleted: rows.length };
+  },
+});
+
+const terminalGrantResult = v.union(
+  v.object({
+    status: v.literal("ok"),
+    url: v.string(),
+    token: v.string(),
+    ttl_ms: v.number(),
+    hub: v.string(),
+    publish: v.array(v.string()),
+    omitted: v.array(omittedHub),
+  }),
+  v.object({ status: v.literal("denied"), omitted: v.array(omittedHub) }),
+  v.object({ status: v.literal("unauthenticated") }),
+  v.object({ status: v.literal("unavailable") }),
+  v.object({ status: v.literal("rate_limited") }),
+);
+
+async function userGrantDeadline(ctx: MutationCtx, userId: Id<"users">) {
+  const identity = await ctx.auth.getUserIdentity();
+  const rawSessionId = await getAuthSessionId(ctx);
+  const sessionId = rawSessionId
+    ? ctx.db.normalizeId("authSessions", rawSessionId)
+    : null;
+  const session = sessionId ? await ctx.db.get(sessionId) : null;
+  const jwtDeadlineMs =
+    typeof identity?.exp === "number" ? identity.exp * 1000 : undefined;
+  if (
+    (sessionId && session?.userId !== userId) ||
+    (session && !Number.isFinite(session.expirationTime)) ||
+    (jwtDeadlineMs !== undefined && !Number.isFinite(jwtDeadlineMs))
+  )
+    return null;
+  return Math.min(
+    session?.expirationTime ?? Infinity,
+    jwtDeadlineMs ?? Infinity,
+  );
+}
+
+async function signTerminalGrant(
+  ctx: MutationCtx,
+  config: NonNullable<ReturnType<typeof machineRelayGrantConfig>>,
+  rateUser: Id<"users">,
+  rateKey: string,
+  subject: RelayGrantClaims["subject"],
+  hub: string,
+  publish: RelayGrantClaims["grants"][number]["publish"],
+  deadline: number,
+) {
+  const now = Date.now();
+  const expires = Math.floor(Math.min(now + RELAY_GRANT_TTL_MS, deadline));
+  if (expires <= now) return { status: "unauthenticated" } as const;
+  try {
+    const issuance = await checkRateLimit(
+      ctx,
+      rateUser,
+      rateKey,
+      RELAY_GRANT_REQUESTS_PER_MINUTE,
+      1,
+      expires,
+      now,
+    );
+    if (!issuance) return { status: "unavailable" } as const;
+    const token = await signRelayGrant(config, {
+      subject,
+      issued_at_ms: issuance.issuedAtMs,
+      grant_seq: issuance.sequence,
+      expires_at_ms: expires,
+      grants: [
+        {
+          kind: "terminal",
+          id: hub,
+          publish,
+        } as RelayGrantClaims["grants"][number],
+      ],
+    });
+    return {
+      status: "ok" as const,
+      url: config.url,
+      token,
+      ttl_ms: expires - issuance.issuedAtMs,
+      hub,
+      publish: Array.from(publish, String),
+      omitted: [] as { id: string; reason: "inaccessible" }[],
+    };
+  } catch (error) {
+    if (error instanceof RateLimitError)
+      return { status: "rate_limited" } as const;
+    throw new ConvexError("unavailable");
+  }
+}
+
+export const mintTerminalViewer = mutation({
+  args: paneArgs,
+  returns: terminalGrantResult,
+  handler: async (ctx, args) => {
+    const config = machineRelayGrantConfig();
+    if (!config) return { status: "unavailable" } as const;
+    const userId = await getAuthUserId(ctx);
+    if (!userId || !(await ctx.db.get(userId)))
+      return { status: "unauthenticated" } as const;
+    const deadline = await userGrantDeadline(ctx, userId);
+    if (deadline === null) return { status: "unauthenticated" } as const;
+    const access = await terminalPaneAccess(ctx, userId, args);
+    if (!access)
+      return {
+        status: "denied" as const,
+        omitted: [{ id: args.target, reason: "inaccessible" as const }],
+      };
+    return signTerminalGrant(
+      ctx,
+      config,
+      userId,
+      "terminalStream.grant",
+      { kind: "user", id: userId },
+      access.hub,
+      terminalViewerPublish(access.rung),
+      deadline,
+    );
+  },
+});
+
+export const mintTerminalMachine = mutation({
+  args: { api_token: v.string(), device_id: v.string(), target: v.string() },
+  returns: terminalGrantResult,
+  handler: async (ctx, args) => {
+    const config = machineRelayGrantConfig();
+    if (!config) return { status: "unavailable" } as const;
+    const owner = await terminalPublisher(
+      ctx,
+      args.api_token,
+      args.device_id,
+      true,
+    );
+    if (!owner) return { status: "unauthenticated" } as const;
+    const device = await ctx.db
+      .query("devices")
+      .withIndex("by_user_device", (q) =>
+        q.eq("user_id", owner).eq("device_id", args.device_id),
+      )
+      .first();
+    if (
+      !device ||
+      !relayId.test(args.device_id) ||
+      !isValidPaneTarget(args.target)
+    )
+      return {
+        status: "denied" as const,
+        omitted: [{ id: args.target, reason: "inaccessible" as const }],
+      };
+    return signTerminalGrant(
+      ctx,
+      config,
+      owner,
+      `terminalStream.grant:${device._id}`,
+      { kind: "machine", id: device._id },
+      await terminalPaneHub(owner, args.device_id, args.target),
+      ["terminal_frame", "terminal_clipboard"],
+      Infinity,
+    );
   },
 });

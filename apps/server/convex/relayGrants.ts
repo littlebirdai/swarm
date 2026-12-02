@@ -21,13 +21,15 @@ import { presenceIdentity } from "./lib/presenceIdentity";
 import { canOwnerOrTeamAccess, checkConversationAccess } from "./privacy";
 import { checkRateLimit, isRateLimited, RateLimitError } from "./rateLimit";
 
-const TTL_MS = 60_000;
+export const RELAY_GRANT_TTL_MS = 60_000;
+const TTL_MS = RELAY_GRANT_TTL_MS;
 const SHARED_TTL_MS = 15_000;
 const VIEWER_HUB_PREFIX = "viewer:";
 const VIEWER_SIGNALS = ["presence", "draft_cursor", "reading_cursor"] as const;
 const MAX_VIEWER_IDENTITIES = 32;
-const REQUESTS_PER_MINUTE = 120;
-const relayId = /^[A-Za-z0-9_:-]{1,128}$/u;
+export const RELAY_GRANT_REQUESTS_PER_MINUTE = 120;
+const REQUESTS_PER_MINUTE = RELAY_GRANT_REQUESTS_PER_MINUTE;
+export const relayId = /^[A-Za-z0-9_:-]{1,128}$/u;
 const encoder = new TextEncoder();
 const omittedHub = v.object({
   id: v.string(),
@@ -350,7 +352,7 @@ export function machineRelayGrantConfig() {
   return config && url && isRelayGrantUrl(url) ? { ...config, url } : null;
 }
 
-async function signRelayGrant(
+export async function signRelayGrant(
   { audience, key }: NonNullable<ReturnType<typeof relayGrantConfig>>,
   claims: Omit<RelayGrantClaims, "v" | "audience">,
 ) {

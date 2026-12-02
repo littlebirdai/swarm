@@ -65,53 +65,15 @@ test("the viewer gets only the screen and cannot reach the interactive relay", a
   const { lease, push } = await start();
   const relay = { ...args, device_id: deviceId, target };
   expect(
-    await owner.mutation(api.terminalStream.watchPane, {
-      ...relay,
-      interactive: true,
-    }),
-  ).toMatchObject({ ok: true });
+    await owner.mutation(api.terminalStream.wakePane, relay),
+  ).toMatchObject({ ok: true, dispatched: true });
+  expect(await viewer.mutation(api.terminalStream.wakePane, relay)).toEqual({
+    ok: false,
+    reason: "unknown-device",
+  });
   expect(
-    await owner.mutation(api.terminalStream.cliPushFrame, {
-      api_token: push.api_token,
-      device_id: deviceId,
-      target,
-      frame: "owner-only screen",
-    }),
-  ).toMatchObject({ stop: false });
-  expect(
-    await owner.mutation(api.terminalStream.cliPushClipboard, {
-      api_token: push.api_token,
-      device_id: deviceId,
-      target,
-      text: "owner-only clipboard",
-    }),
-  ).toEqual({ ok: true });
-  expect(
-    await owner.query(api.terminalStream.getPaneClipboard, relay),
-  ).toMatchObject({ clipboard: "owner-only clipboard" });
-  expect(
-    await owner.mutation(api.terminalStream.sendPaneInput, {
-      ...relay,
-      data: "61",
-    }),
-  ).toEqual({ ok: true });
-
-  expect(await viewer.query(api.terminalStream.getPane, relay)).toBeNull();
-  expect(
-    await viewer.query(api.terminalStream.getPaneClipboard, relay),
-  ).toBeNull();
-  expect(
-    await viewer.mutation(api.terminalStream.watchPane, {
-      ...relay,
-      interactive: true,
-    }),
-  ).toMatchObject({ ok: false });
-  expect(
-    await viewer.mutation(api.terminalStream.sendPaneInput, {
-      ...relay,
-      data: "61",
-    }),
-  ).toMatchObject({ ok: false });
+    await viewer.mutation(api.terminalStream.mintTerminalViewer, relay),
+  ).not.toMatchObject({ status: "ok" });
   expect(await viewer.query(watch.watchers, args)).toEqual([]);
   expect(await viewer.query(watch.screen, lease)).toEqual({
     connecting: false,
@@ -142,12 +104,6 @@ test("the viewer gets only the screen and cannot reach the interactive relay", a
       remaining_ms: expect.any(Number),
     },
   ]);
-  expect(
-    await t.run(
-      async ({ db }) =>
-        (await db.query("terminal_frames").first())?.pending_input,
-    ),
-  ).toBe("61");
 });
 
 test("lowering one viewer's rung ends their watch at once and leaves others watching", async () => {
@@ -339,7 +295,7 @@ test("a share cannot be used to watch another conversation and retries do not di
     await t.run(({ db }) => db.query("daemon_commands").collect()),
   ).toHaveLength(2);
   expect(
-    await owner.mutation(api.terminalStream.watchPane, {
+    await owner.mutation(api.terminalStream.wakePane, {
       device_id: "other-device",
       target,
     }),
@@ -406,7 +362,7 @@ test("a team agent machine keeps the existing relay for its session owner", asyn
   expect(await viewer.mutation(watch.open, args)).toBeNull();
   expect(await viewer.query(watch.status, args)).toBeNull();
   expect(
-    await viewer.mutation(api.terminalStream.watchPane, {
+    await viewer.mutation(api.terminalStream.wakePane, {
       ...args,
       device_id: deviceId,
       target,
@@ -488,42 +444,6 @@ test("a publisher needs a token bound to the exact runner device", async () => {
   const before = await lastUsed();
   expect(await t.mutation(watch.cliPush, push)).toEqual({ stop: false });
   expect(await lastUsed()).toEqual(before);
-  await owner.mutation(api.terminalStream.watchPane, {
-    device_id: deviceId,
-    target,
-  });
-  expect(
-    await owner.mutation(api.terminalStream.cliPushFrame, {
-      device_id: deviceId,
-      target,
-      api_token: "missing",
-      frame,
-    }),
-  ).toMatchObject({ stop: true });
-  expect(
-    await t.mutation(api.terminalStream.cliPushFrame, {
-      device_id: deviceId,
-      target,
-      api_token: unbound,
-      frame,
-    }),
-  ).toMatchObject({ stop: false });
-  expect(
-    await t.mutation(api.terminalStream.cliPushClipboard, {
-      device_id: deviceId,
-      target,
-      api_token: unbound,
-      text: "sample clipboard",
-    }),
-  ).toEqual({ ok: true });
-  expect(
-    await t.mutation(api.terminalStream.cliPushFrame, {
-      device_id: deviceId,
-      target,
-      api_token: presentToken(otherSecret, wrongDevice),
-      frame,
-    }),
-  ).toMatchObject({ stop: true });
 });
 
 test("the machine binds the pane before the screen streams, and a different first frame ends watching", async () => {
