@@ -1001,9 +1001,13 @@ export const updateAgentStatus = mutation({
     if (!session) return { applied: false, reason: "missing_session" };
     if (session.user_id.toString() !== authUserId.toString())
       return { applied: false, reason: "not_owner" };
-    if (!(await canExecuteConversation(ctx, authUserId, args.conversation_id)))
-      return { applied: false, reason: "not_owner" };
-    return await applyAgentStatus(ctx, session, args);
+    const conversation = await executableConversation(
+      ctx,
+      authUserId,
+      args.conversation_id,
+    );
+    if (!conversation) return { applied: false, reason: "not_owner" };
+    return await applyAgentStatus(ctx, session, args, conversation);
   },
 });
 
@@ -1048,8 +1052,9 @@ async function applyAgentStatus(
   ctx: MutationCtx,
   session: Doc<"managed_sessions">,
   args: AgentStatusWrite,
+  conversation?: Doc<"conversations">,
 ) {
-  const patch = await writeAgentStatus(ctx, session, args);
+  const patch = await writeAgentStatus(ctx, session, args, conversation);
   if (!patch) return { applied: false, reason: "stale_status" };
 
   // A turn just ended. A session in a huddle (fed its live transcript)

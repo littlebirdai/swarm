@@ -16,6 +16,7 @@ import { hasRecentPendingDaemonCommand } from "./daemonCommandUtils";
 import { cancelTasksBoundToConversation } from "./lib/agentTaskRows";
 import { cancelQueuedMessagesOnKill } from "./pendingMessages";
 import { releaseSubagentSlot, subagentEnded } from "./subagentFleet";
+import { detachSharedBlocker } from "./lib/shared-blocker.state";
 import { cascadeTakesDown, nestedGroupForHide } from "./lib/closeAside";
 
 // ---------------------------------------------------------------------------
@@ -488,6 +489,7 @@ export async function applyHideTransition(
     // settle note would revive the lead the person just closed).
     if (opts?.close) await releaseSubagentSlot(ctx, doc);
     else if (!doc?.persistent) await subagentEnded(ctx, doc, "killed");
+    if (doc) await detachSharedBlocker(ctx, doc, Date.now());
     // Dismiss retires the session — a standing schedule that injects
     // into it must die with it, or its next fire would silently
     // resurrect a session the user just retired. User gestures only:

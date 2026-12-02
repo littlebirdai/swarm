@@ -9,7 +9,7 @@ import {
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
-import { ExecutionCoordinator } from "./coordinator.js";
+import { CrashLoopHoldCoordinator } from "./crash-loop-hold-coordinator.js";
 import { isOwnedBinding, RuntimeDriverRegistry } from "./driver.js";
 import {
   FileExecutionOperationJournal,
@@ -56,7 +56,7 @@ const maxPilotLeaseRetryDelayMs = 30_000;
 export class DaemonExecutionRuntime {
   readonly daemonBootId: string;
   readonly controlPlane: ConvexExecutionControlPlane;
-  readonly coordinator: ExecutionCoordinator;
+  readonly coordinator: CrashLoopHoldCoordinator;
   readonly drivers: RuntimeDriverRegistry;
   private readonly ownerDeviceId: string;
   readonly ownedPilot?: CodexOwnedPilot;
@@ -136,7 +136,7 @@ export class DaemonExecutionRuntime {
         boot: this.daemonBootId,
         onLog: this.onLog,
       });
-    this.coordinator = new ExecutionCoordinator({
+    this.coordinator = new CrashLoopHoldCoordinator({
       controlPlane: this.controlPlane,
       drivers: this.drivers,
       journal,
@@ -256,6 +256,7 @@ export class DaemonExecutionRuntime {
   async forgetConversation(conversationId: string): Promise<void> {
     this.stopPilotPoll(conversationId);
     this.ownedPilot?.registry.forgetConversation(conversationId);
+    this.coordinator.clearStartHold(conversationId);
   }
 
   interruptConversation(id: string, req: OwnedInterruptRequest) {
@@ -306,6 +307,7 @@ export class DaemonExecutionRuntime {
     for (const id of [...this.deferredWakes.keys()])
       if (!present.has(id)) this.deferredWakes.cancel(id);
     this.startGate?.retain(present);
+    this.coordinator.retainStartHolds(present);
     await this.ownedPilot?.children.retain(this.activeChildren, present);
   }
 
@@ -368,6 +370,7 @@ export class DaemonExecutionRuntime {
 
   private async processItem(item: ExecutionWorkItem): Promise<void> {
     if (this.stopped) return;
+    this.coordinator.admitFromServer(item.conversationId);
     this.ownedPilot?.registry.pruneOlderEpochs(
       item.conversationId,
       item.currentEpoch,

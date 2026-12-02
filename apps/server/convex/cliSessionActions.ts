@@ -13,6 +13,7 @@ import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { applyHideTransition } from "./cleanup";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import {
+  clearStartHold,
   patchConversationLifecycle,
   stampConversationHide,
 } from "./lib/sessionStatusWriter";
@@ -452,6 +453,7 @@ export const cliRestartSession = mutation({
       "restart",
     );
     const { wasHidden, patch } = resurfaceHiddenSession(conv);
+    await clearStartHold(ctx, conv);
     const { deduplicated, rearmed } = await enqueueKillAndResume(
       ctx,
       conv.user_id,

@@ -30,6 +30,7 @@ import {
   type BeforeSteer,
 } from "./codex-pilot-provider-bridge.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
+import { CrashLoopHoldCoordinator } from "./crash-loop-hold-coordinator.js";
 
 type FetchEdge = (
   operation: string,
@@ -654,6 +655,8 @@ export class CodexPilotDelivery {
       if (outcome.status !== "delivered" && outcome.status !== "duplicate") {
         return false;
       }
+      if (coordinator instanceof CrashLoopHoldCoordinator)
+        coordinator.noteTurnDelivered(binding.conversationId);
     }
     return false;
   }

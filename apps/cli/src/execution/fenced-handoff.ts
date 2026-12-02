@@ -338,7 +338,12 @@ export async function processExecutionItems(
       try {
         await handle(item);
       } catch (error) {
-        if (isStoppedConversationError(error)) return;
+        if (
+          isStoppedConversationError(error) ||
+          (error instanceof ExecutionCoordinatorError &&
+            error.code === "START_HELD")
+        )
+          return;
         const owned = item.bindings.some(
           ({ request, binding }) =>
             request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||

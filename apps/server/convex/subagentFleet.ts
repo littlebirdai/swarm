@@ -49,6 +49,12 @@ import {
   isAdmissionRefusal,
   type AdmissionGrant,
 } from "./lib/session-admission.state";
+import { startGate } from "@codecast/sessions/crash-loop-hold";
+import { recordStartFailure } from "./lib/crash-loop-hold.state";
+import {
+  detachSharedBlocker,
+  scheduleStartHoldRecheck,
+} from "./lib/shared-blocker.state";
 
 /** Everything a queued row needs to start later exactly as it would have now. */
 export interface QueuedStart {
@@ -227,6 +233,7 @@ export async function drainFleet(
         subagent_queued_start: undefined,
         subagent_held_since: undefined,
         subagent_recheck_at: undefined,
+        subagent_resume_note: undefined,
       });
       continue;
     }
@@ -266,9 +273,16 @@ export async function drainFleet(
     );
   };
   const held = new Map<string, HeldDecision>();
+  const gated = new Set<string>();
+  for (const doc of docs)
+    if (
+      doc.subagent_slot === "queued" &&
+      (doc.shared_blocker_id || !startGate(doc.start_hold, now).admit)
+    )
+      gated.add(String(doc._id));
   const tentative = new Map<string, number>();
   for (const doc of docs
-    .filter((d) => d.subagent_slot === "queued")
+    .filter((d) => d.subagent_slot === "queued" && !gated.has(String(d._id)))
     .sort((a, b) => {
       const x = slotRowOf(a),
         y = slotRowOf(b);
@@ -283,7 +297,9 @@ export async function drainFleet(
     if (device) tentative.set(device, (tentative.get(device) ?? 0) + 1);
   }
   const started = drainQueue(
-    docs.filter((d) => !held.has(String(d._id))).map(slotRowOf),
+    docs
+      .filter((d) => !held.has(String(d._id)) && !gated.has(String(d._id)))
+      .map(slotRowOf),
   );
   const promoted: string[] = [];
   for (const id of started) {
@@ -319,8 +335,14 @@ export async function drainFleet(
       subagent_queued_start: undefined,
       subagent_held_since: undefined,
       subagent_recheck_at: undefined,
+      subagent_resume_note: undefined,
     });
     promoted.push(id);
+    if (!start && doc.subagent_resume_note)
+      await enqueuePendingMessage(ctx, doc, doc.user_id, {
+        content: doc.subagent_resume_note,
+        client_id: `fleet-resume:${doc._id}:${doc.subagent_slot_at ?? 0}`,
+      });
     // A row queued before this code knew how to start it has nothing to run;
     // it still takes the slot it was given, and its owner sees it idle.
     if (start) {
@@ -329,7 +351,20 @@ export async function drainFleet(
         targetDeviceId: target ?? null,
       });
       if (!ok) {
-        await ctx.db.patch(doc._id, { subagent_slot: undefined });
+        promoted.pop();
+        await ctx.db.patch(doc._id, {
+          subagent_slot: "queued",
+          subagent_slot_at: doc.subagent_slot_at,
+          subagent_queued_start: start,
+        });
+        const record = await recordStartFailure(
+          ctx,
+          doc._id,
+          now,
+          "START_NOT_FILED: the start command could not be filed",
+        );
+        if (record.held)
+          await scheduleStartHoldRecheck(ctx, doc._id, record.hold, now);
         continue;
       }
     }
@@ -453,6 +488,8 @@ export async function subagentEnded(
   outcome: SubagentOutcome,
 ): Promise<void> {
   const fresh = await releaseSubagentSlot(ctx, conv);
+  if (fresh && outcome !== "blocked")
+    await detachSharedBlocker(ctx, fresh, Date.now());
   if (fresh) await settleWorktree(ctx, fresh, outcome);
 }
 
@@ -472,6 +509,7 @@ export async function releaseSubagentSlot(
       subagent_queued_start: undefined,
       subagent_held_since: undefined,
       subagent_recheck_at: undefined,
+      subagent_resume_note: undefined,
     });
     await drainFleet(ctx, fresh.user_id);
   }

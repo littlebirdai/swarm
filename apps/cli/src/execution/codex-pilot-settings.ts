@@ -537,7 +537,9 @@ export function isTerminalOwnedFailure(error: unknown): boolean {
   if (error instanceof OwnedOpenError) return error.terminal;
   if (
     error instanceof ExecutionCoordinatorError &&
-    (error.code === "START_BUSY" || error.failure?.retryable === true)
+    (error.code === "START_BUSY" ||
+      error.code === "START_HELD" ||
+      error.failure?.retryable === true)
   )
     return false;
   if (

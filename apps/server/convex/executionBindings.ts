@@ -1,3 +1,4 @@
+import { settleStartFailure } from "./fleetBlockers";
 import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { isConversationExecutionStopped } from "./lib/sessionStarts";
@@ -1809,6 +1810,13 @@ export const publishStartFailedBeforeEffect = mutation({
         now: Date.now(),
         moveId: args.move_id,
         moveBearer: args.api_token,
+        onRecorded: () =>
+          settleStartFailure(
+            ctx,
+            args.conversation_id,
+            { code: args.failure_code, message: args.failure_message },
+            Date.now(),
+          ),
       },
     ),
 });
@@ -1838,6 +1846,13 @@ export const publishStartAmbiguous = mutation({
         now: Date.now(),
         moveId: args.move_id,
         moveBearer: args.api_token,
+        onRecorded: () =>
+          settleStartFailure(
+            ctx,
+            args.conversation_id,
+            { code: args.failure_code, message: args.failure_message },
+            Date.now(),
+          ),
       },
     ),
 });
