@@ -56,6 +56,7 @@ const AFTER_CONVERSATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["run_event_cursors", "by_owner", "owner_user_id"],
   ["run_terminal_panes", "by_owner", "owner_user_id"],
   ["run_turn_projections", "by_owner", "owner_user_id"],
+  ["sso_auth_requests", "by_user_id", "user_id"],
   ["authAccounts", "userIdAndProvider", "userId"],
 ];
 
@@ -270,6 +271,7 @@ export const adminDeleteAccount = internalMutation({
       .withIndex("email", (q) => q.eq("email", args.email))
       .unique();
     if (!user) throw new Error("User not found");
+    await assertNoTeamLosesLastRecoveryAdmin(ctx, user._id);
     await ctx.scheduler.runAfter(0, internal.accountDelete.purgeAccount, {
       user_id: user._id,
     });

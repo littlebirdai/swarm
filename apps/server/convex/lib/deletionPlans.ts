@@ -492,6 +492,8 @@ function plans() {
     byTeam("device_enrollments", "by_team"),
     byTeam("team_read_keys", "by_team"),
     byTeam("team_sso_configs", "by_team_id"),
+    byTeam("sso_auth_requests", "by_team_id"),
+    byTeam("sso_assertion_replays", "by_team_id"),
     byTeam("capability_bindings", "by_team_updated"),
     byTeam("capability_events", "by_team_created"),
     byTeam("slack_channel_links", "by_team"),

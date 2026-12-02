@@ -7,6 +7,7 @@ for (const [name, handler] of [
   ["recover pending sync delivery", (internal as any).syncOutbox.recover],
   ["sample sync outbox age", internal.analytics.sampleSyncOutbox],
   ["lapse idle drive and type rungs", internal.participantLapse.sweep],
+  ["sweep lapsed sso sign-in requests", internal.ssoSignIn.sweepExpired],
 ] as const)
   crons.interval(name, { minutes: 1 }, handler, {});
 

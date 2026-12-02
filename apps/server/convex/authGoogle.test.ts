@@ -46,6 +46,7 @@ describe("Google sign-in gate", () => {
       "apple-native",
       "desktop-relay",
       "password",
+      "sso",
     ]);
     expect(await (signInProviders as any)._handler({}, {})).toEqual({
       google: false,
@@ -71,6 +72,7 @@ describe("Google sign-in gate", () => {
       "apple-native",
       "desktop-relay",
       "password",
+      "sso",
     ]);
     const google = (codecastAuthConfig().providers as any[])[0];
     // Sign-in never asks for mail or calendar; those are the connector's grants.

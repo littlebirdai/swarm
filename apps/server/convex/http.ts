@@ -31,6 +31,7 @@ import {
 } from "./vaultMirror";
 import { ipRateLimited } from "./lib/httpRateLimit";
 import { cliAuthRequest } from "./cliAuthHttp";
+import { registerSsoRoutes } from "./lib/sso/sso-http.effects";
 import {
   registerCliPreflight,
   registerCliRoute,
@@ -95,6 +96,8 @@ const cliRoute = (
 ) => registerCliRoute(http, path, handler, opts);
 
 auth.addHttpRoutes(http);
+
+registerSsoRoutes(http);
 
 // IP-keyed rate limit for an unauthenticated HTTP route. Returns a 429 Response to
 // short-circuit the handler when the caller's IP exceeds the window, else null.

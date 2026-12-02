@@ -3,36 +3,43 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import {
   SSO_AUTH_METHODS,
   effectiveSsoPhase,
-  evaluateSsoAdmission,
-  initialTeamSsoState,
   normalizeSsoDomains,
-  ssoGovernsEmail,
   transitionTeamSso,
   type SsoEvent,
   type SsoEventType,
   type SsoPhase,
   type TeamSsoState,
 } from "@codecast/policy/sso-state";
-import { internalQuery, mutation, query } from "./functions";
+import {
+  action,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./functions";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTeamAdmin } from "./lib/access";
 import { computeWorkspaceKey } from "./lib/accessKeys";
 import {
   liveTeamAdminIds,
   ssoIsEnforced,
+  teamSsoClaimsByPhase,
   teamSsoConfig,
   teamSsoStateOf,
+  withLiveRecoveryAdmins,
 } from "./lib/teamSsoConfig";
+import { ssoAdmissionFor } from "./lib/sso/admission.rules";
+import { encryptSsoClientSecret } from "./lib/sso/sso-secrets.effects";
+import { parseSamlIdpMetadata } from "./lib/sso/saml-metadata.rules";
+import { probeSsoIdp, type SsoProbeTarget } from "./lib/sso/idp-probe.effects";
 import {
   recordAuthorityEvent,
   type AuthorityEventKind,
 } from "./lib/authorityEvents";
 import { sha256Hex } from "./lib/hash";
-import { encryptRefreshToken } from "./googleOAuth";
-import { connectionKey } from "./tokenConnectors";
 import { ssoProtocolValidator } from "./teamSsoSchema";
 
-const CLIENT_SECRET_HKDF_INFO = "codecast-team-sso-client-secret-v1";
 const MAX_CLIENT_SECRET = 4_000;
 const MAX_METADATA_XML = 512_000;
 const MAX_DOMAINS = 50;
@@ -67,33 +74,7 @@ const CLAIMING_PHASES: SsoPhase[] = [
 const configOf = teamSsoConfig;
 const stateOf = teamSsoStateOf;
 const liveAdminIds = liveTeamAdminIds;
-
-async function withLiveRecoveryAdmins(
-  ctx: any,
-  teamId: Id<"teams">,
-  state: TeamSsoState,
-): Promise<TeamSsoState> {
-  const admins = await liveAdminIds(ctx, teamId);
-  return {
-    ...state,
-    recoveryAdminIds: state.recoveryAdminIds.filter((id) => admins.has(id)),
-  };
-}
-
-async function claimsByPhase(
-  ctx: any,
-  phases: readonly SsoPhase[],
-): Promise<ConfigRow[]> {
-  const sets = await Promise.all(
-    phases.map((phase) =>
-      ctx.db
-        .query("team_sso_configs")
-        .withIndex("by_phase", (q: any) => q.eq("phase", phase))
-        .collect(),
-    ),
-  );
-  return sets.flat();
-}
+const claimsByPhase = teamSsoClaimsByPhase;
 
 async function refuseClaimedDomains(
   ctx: any,
@@ -130,16 +111,36 @@ async function requireRecoveryStanding(
     });
 }
 
+async function requireAdminUser(
+  ctx: any,
+  teamId: Id<"teams">,
+  userId: Id<"users">,
+): Promise<Id<"users">> {
+  const team = await ctx.db.get(teamId);
+  if (!team || team.deleted_at) throw new ConvexError({ code: "not_found" });
+  await requireTeamAdmin(ctx, userId, teamId);
+  return userId;
+}
+
 async function requireAdmin(
   ctx: any,
   teamId: Id<"teams">,
 ): Promise<Id<"users">> {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new ConvexError({ code: "unauthenticated" });
-  const team = await ctx.db.get(teamId);
-  if (!team || team.deleted_at) throw new ConvexError({ code: "not_found" });
-  await requireTeamAdmin(ctx, userId, teamId);
-  return userId;
+  return requireAdminUser(ctx, teamId, userId);
+}
+
+async function phaseSeenBy(
+  ctx: any,
+  teamId: Id<"teams">,
+  viewer: Id<"users">,
+  state: TeamSsoState,
+): Promise<SsoPhase> {
+  const phase = effectiveSsoPhase(state, Date.now());
+  if (phase !== "recovery_bypass") return phase;
+  const live = await withLiveRecoveryAdmins(ctx, teamId, state);
+  return live.recoveryAdminIds.includes(String(viewer)) ? phase : "enforced";
 }
 
 function summary(state: TeamSsoState, hasClientSecret: boolean) {
@@ -159,6 +160,9 @@ type RowExtras = {
   client_id?: string | null;
   client_secret_enc?: string | null;
   metadata_xml_sha256?: string | null;
+  saml_idp_entity_id?: string | null;
+  saml_sso_url?: string | null;
+  saml_signing_certs?: string[] | null;
 };
 
 const keepOrSet = (
@@ -202,6 +206,17 @@ async function applyEvent(
     metadata_xml_sha256: cleared
       ? undefined
       : keepOrSet(extras.metadata_xml_sha256, row?.metadata_xml_sha256),
+    saml_idp_entity_id: cleared
+      ? undefined
+      : keepOrSet(extras.saml_idp_entity_id, row?.saml_idp_entity_id),
+    saml_sso_url: cleared
+      ? undefined
+      : keepOrSet(extras.saml_sso_url, row?.saml_sso_url),
+    saml_signing_certs: cleared
+      ? undefined
+      : extras.saml_signing_certs === null
+        ? undefined
+        : (extras.saml_signing_certs ?? row?.saml_signing_certs),
     updated_by: actor,
     updated_at: after.updatedAt,
   };
@@ -292,37 +307,11 @@ export const evaluateSignIn = internalQuery({
     user_id: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
-    const now = Date.now();
-    const claims = (
-      await claimsByPhase(ctx, ["enforced", "recovery_bypass"])
-    ).filter((row) => ssoGovernsEmail(stateOf(row), args.email));
-    let governing: ConfigRow | null = null;
-    if (args.user_id) {
-      for (const row of claims.sort((x, y) => x.created_at - y.created_at)) {
-        const membership = await ctx.db
-          .query("team_memberships")
-          .withIndex("by_user_team", (q) =>
-            q.eq("user_id", args.user_id!).eq("team_id", row.team_id),
-          )
-          .first();
-        if (membership) {
-          governing = row;
-          break;
-        }
-      }
-    }
-    const decision = evaluateSsoAdmission({
-      state: governing
-        ? await withLiveRecoveryAdmins(
-            ctx,
-            governing.team_id,
-            stateOf(governing),
-          )
-        : initialTeamSsoState(0),
-      email: args.email,
-      userId: args.user_id ? String(args.user_id) : null,
-      authMethod: args.auth_method,
-      now,
+    const decision = await ssoAdmissionFor(ctx, {
+      userId: args.user_id ?? null,
+      emails: [args.email],
+      method: args.auth_method,
+      now: Date.now(),
     });
     return {
       decision: decision.decision,
@@ -390,11 +379,7 @@ export const saveDraft = mutation({
           ? null
           : undefined;
     const clientSecretEnc = secret
-      ? await encryptRefreshToken(
-          secret,
-          connectionKey("Enterprise SSO"),
-          CLIENT_SECRET_HKDF_INFO,
-        )
+      ? await encryptSsoClientSecret(secret)
       : args.client_secret !== undefined || protocolChanged
         ? null
         : undefined;
@@ -403,6 +388,28 @@ export const saveDraft = mutation({
       : protocolChanged
         ? null
         : undefined;
+    const metadata =
+      args.protocol === "saml" && args.metadata_xml
+        ? parseSamlIdpMetadata(args.metadata_xml)
+        : null;
+    if (metadata && !metadata.ok)
+      throw new ConvexError({
+        code: "invalid_config",
+        message: `metadata: ${metadata.detail}`,
+      });
+    const samlFields: RowExtras = metadata?.ok
+      ? {
+          saml_idp_entity_id: metadata.metadata.entityId,
+          saml_sso_url: metadata.metadata.ssoUrl,
+          saml_signing_certs: metadata.metadata.signingCerts,
+        }
+      : protocolChanged
+        ? {
+            saml_idp_entity_id: null,
+            saml_sso_url: null,
+            saml_signing_certs: null,
+          }
+        : {};
     const state = await applyEvent(
       ctx,
       args.team_id,
@@ -419,21 +426,78 @@ export const saveDraft = mutation({
         client_id: clientId,
         client_secret_enc: clientSecretEnc,
         metadata_xml_sha256: metadataSha,
+        ...samlFields,
       },
     );
     return { phase: state.phase };
   },
 });
 
-export const recordVerification = mutation({
-  args: { team_id: v.id("teams"), succeeded: v.boolean() },
-  handler: async (ctx, args) => {
-    const actor = await requireAdmin(ctx, args.team_id);
+export const verificationTarget = internalQuery({
+  args: { team_id: v.id("teams"), user_id: v.id("users") },
+  handler: async (ctx, args): Promise<SsoProbeTarget | null> => {
+    await requireAdminUser(ctx, args.team_id, args.user_id);
+    const row = await configOf(ctx, args.team_id);
+    if (!row?.protocol || !row.issuer_url) return null;
+    return {
+      protocol: row.protocol,
+      issuer_url: row.issuer_url,
+      client_id: row.client_id ?? null,
+      has_client_secret: !!row.client_secret_enc,
+      saml_idp_entity_id: row.saml_idp_entity_id ?? null,
+      saml_sso_url: row.saml_sso_url ?? null,
+      saml_signing_cert_count: row.saml_signing_certs?.length ?? 0,
+    };
+  },
+});
+
+export const recordVerificationResult = internalMutation({
+  args: {
+    team_id: v.id("teams"),
+    user_id: v.id("users"),
+    succeeded: v.boolean(),
+  },
+  handler: async (ctx, args): Promise<{ phase: SsoPhase }> => {
+    const actor = await requireAdminUser(ctx, args.team_id, args.user_id);
     const state = await applyEvent(ctx, args.team_id, actor, {
       type: args.succeeded ? "verify_succeeded" : "verify_failed",
       now: Date.now(),
     });
-    return { phase: state.phase };
+    return { phase: await phaseSeenBy(ctx, args.team_id, actor, state) };
+  },
+});
+
+export const verifyConnection = action({
+  args: { team_id: v.id("teams") },
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{
+    phase: SsoPhase;
+    succeeded: boolean;
+    detail: string | null;
+  }> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError({ code: "unauthenticated" });
+    const target: SsoProbeTarget | null = await ctx.runQuery(
+      internal.teamSso.verificationTarget,
+      { team_id: args.team_id, user_id: userId },
+    );
+    if (!target)
+      throw new ConvexError({
+        code: "invalid_transition",
+        message: "save a configuration first",
+      });
+    const probe = await probeSsoIdp(target);
+    const result: { phase: SsoPhase } = await ctx.runMutation(
+      internal.teamSso.recordVerificationResult,
+      { team_id: args.team_id, user_id: userId, succeeded: probe.ok },
+    );
+    return {
+      phase: result.phase,
+      succeeded: probe.ok,
+      detail: probe.ok ? null : probe.detail,
+    };
   },
 });
 

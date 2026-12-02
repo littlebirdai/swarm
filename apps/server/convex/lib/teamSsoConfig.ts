@@ -1,5 +1,6 @@
 import {
   effectiveSsoPhase,
+  type SsoPhase,
   type TeamSsoState,
 } from "@codecast/policy/sso-state";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -92,4 +93,31 @@ export async function assertNoTeamLosesLastRecoveryAdmin(
     if (!team || team.deleted_at) continue;
     await assertSsoRecoveryAdminRemains(ctx, m.team_id, userId);
   }
+}
+
+export async function teamSsoClaimsByPhase(
+  ctx: { db: any },
+  phases: readonly SsoPhase[],
+): Promise<Doc<"team_sso_configs">[]> {
+  const sets = await Promise.all(
+    phases.map((phase) =>
+      ctx.db
+        .query("team_sso_configs")
+        .withIndex("by_phase", (q: any) => q.eq("phase", phase))
+        .collect(),
+    ),
+  );
+  return sets.flat();
+}
+
+export async function withLiveRecoveryAdmins(
+  ctx: { db: any },
+  teamId: Id<"teams">,
+  state: TeamSsoState,
+): Promise<TeamSsoState> {
+  const admins = await liveTeamAdminIds(ctx, teamId);
+  return {
+    ...state,
+    recoveryAdminIds: state.recoveryAdminIds.filter((id) => admins.has(id)),
+  };
 }
