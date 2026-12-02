@@ -9,11 +9,8 @@ import {
   installDesktopInputTracker,
   isElectron,
 } from "../lib/desktop";
-import {
-  isConvexId,
-  mountedPathname,
-  useInboxStore,
-} from "../store/inboxStore";
+import { isConvexId, useInboxStore } from "../store/inboxStore";
+import { mountedPathname } from "../store/slices/inbox-view-filters-slice";
 import { sessionFocusKind } from "../lib/inboxRouting";
 
 import { useWatchEffect } from "./useWatchEffect";

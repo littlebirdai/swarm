@@ -68,7 +68,7 @@ describe("parked convCommand caller policy", () => {
     expect(conversationView).toMatch(
       /sendEscape\(conversationId\)\.catch\(\(err\)/,
     );
-    expect(await source("../inboxStore.ts")).toMatch(
+    expect(await source("../slices/message-send-slice.ts")).toMatch(
       /sendEscape: \(convId: string\) =>\s*get\(\)\.convCommand\(convId, "sendEscapeToSession"/,
     );
     expect(conversationView).toContain(

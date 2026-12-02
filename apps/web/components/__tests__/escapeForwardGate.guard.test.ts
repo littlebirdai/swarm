@@ -28,11 +28,11 @@ describe("Escape is forwarded on every press, stamped with the press time", () =
   const start = src.indexOf("export function useSessionEscape(");
   const dispatch = src.indexOf("sendEscape(conversationId)", start);
   const body = src.slice(start, dispatch);
-  const store = read("../store/inboxStore.ts");
-  const dispatchStart = store.indexOf("  sendEscape: (convId: string) =>\n");
+  const store = read("../store/slices/message-send-slice.ts");
+  const dispatchStart = store.indexOf("    sendEscape: (convId: string) =>\n");
   const storeDispatch = store.slice(
     dispatchStart,
-    store.indexOf("\n    }),", dispatchStart) + 8,
+    store.indexOf("\n      }),", dispatchStart) + 10,
   );
 
   test("every composer sends Escape through the one hook", () => {

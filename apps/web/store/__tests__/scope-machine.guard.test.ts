@@ -54,11 +54,11 @@ function allowedWrite(file: string, key: string, node: ts.Node) {
   if (key === "syncMeta") {
     return (
       (file === "apps/web/store/inboxStore.ts" &&
-        [
-          "recordSyncMeta",
-          "clearSyncMetaInDraft",
-          "clearProtectedInboxMemory",
-        ].includes(owningMethod(node) ?? "")) ||
+        owningMethod(node) === "clearProtectedInboxMemory") ||
+      (file === "apps/web/store/slices/sync-intake-slice.ts" &&
+        owningMethod(node) === "recordSyncMeta") ||
+      (file === "apps/web/store/slices/sync-cleanup-slice.ts" &&
+        owningMethod(node) === "clearSyncMetaInDraft") ||
       (file === "apps/web/store/scope-replay-apply.ts" &&
         owningMethod(node) === "resetScopeCrawl") ||
       [

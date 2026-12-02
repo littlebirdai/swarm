@@ -17,11 +17,8 @@ import {
   defaultCharacterFor,
   type Character,
 } from "@codecast/org/sessionCharacter";
-import {
-  SessionCreatePendingError,
-  useInboxStore,
-  useTrackedStore,
-} from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
+import { SessionCreatePendingError } from "../../store/slices/session-resolution-slice";
 import { defaultNewSessionPath } from "../../store/inbox/utils/project-paths";
 import { withoutUndo } from "../../store/undoStack";
 import {

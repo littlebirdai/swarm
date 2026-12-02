@@ -24,13 +24,13 @@ describe("durable dispatch call-site guards", () => {
     expect(source).toContain(
       "sendMessageWhenReady(sid, fullMessage, undefined, clientId)",
     );
-    const store = await Bun.file(
-      new URL("../inboxStore.ts", import.meta.url),
+    const messageSendSlice = await Bun.file(
+      new URL("../slices/message-send-slice.ts", import.meta.url),
     ).text();
-    const whenReady = store.slice(
-      store.lastIndexOf("  sendMessageWhenReady: ("),
+    const whenReady = messageSendSlice.slice(
+      messageSendSlice.lastIndexOf("    sendMessageWhenReady: ("),
     );
-    expect(whenReady.slice(0, whenReady.indexOf("\n  },\n"))).toContain(
+    expect(whenReady.slice(0, whenReady.indexOf("\n    },\n"))).toContain(
       "awaitConvexId(convId)",
     );
   });
@@ -95,8 +95,8 @@ describe("durable dispatch call-site guards", () => {
   });
 
   test("result-dependent creates use durable receipts and persist their post-create intent", async () => {
-    const store = await Bun.file(
-      new URL("../inboxStore.ts", import.meta.url),
+    const messageSendSlice = await Bun.file(
+      new URL("../slices/message-send-slice.ts", import.meta.url),
     ).text();
     const docsSlice = await Bun.file(
       new URL("../slices/docs-slice.ts", import.meta.url),
@@ -121,7 +121,7 @@ describe("durable dispatch call-site guards", () => {
     for (const action of ["updateBucket", "assignSessionToBucket"]) {
       expect(bucketsSlice).toContain(`${action}: action(`);
     }
-    expect(store).toContain("sendMessage: action(");
+    expect(messageSendSlice).toContain("sendMessage: action(");
 
     const palette = await Bun.file(
       new URL("../../components/CommandPalette.tsx", import.meta.url),

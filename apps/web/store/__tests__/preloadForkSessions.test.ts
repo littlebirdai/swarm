@@ -1,10 +1,9 @@
 import { describe, expect, it, beforeEach } from "bun:test";
+import { useInboxStore, type ForkChild } from "../inboxStore";
 import {
-  useInboxStore,
   sessionRowFromSummary,
   sessionRowFromConversation,
-  type ForkChild,
-} from "../inboxStore";
+} from "../slices/session-seed-slice";
 import { isSessionHidden } from "../inbox/utils/session-classify";
 import { placeSections } from "./placeTestHarness";
 

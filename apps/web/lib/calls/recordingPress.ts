@@ -9,7 +9,8 @@ import {
 } from "@codecast/calls/callRecordings";
 import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
-import { myUserId, useInboxStore } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { myUserId } from "../../store/inbox/utils/viewer-id";
 import {
   isParkedDispatchError,
   isRefusedDispatchError,

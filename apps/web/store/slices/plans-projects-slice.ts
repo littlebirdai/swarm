@@ -210,6 +210,36 @@ export function rejectCreateProjectDraft(
   return ["projects", "initiatives", "pending"];
 }
 
+const CREATED_ROW_COLLECTIONS = {
+  createDoc: "docs",
+  createPlan: "plans",
+  createProject: "projects",
+} as const;
+
+export function seedCreatedRowDraft(
+  draft: Record<string, any>,
+  actionName: string,
+  continuation: { kind: string },
+  row: any,
+): boolean {
+  if (!(actionName in CREATED_ROW_COLLECTIONS)) return false;
+  const collection =
+    draft[
+      CREATED_ROW_COLLECTIONS[
+        actionName as keyof typeof CREATED_ROW_COLLECTIONS
+      ]
+    ];
+  if (
+    continuation.kind === "navigate" &&
+    row &&
+    typeof row._id === "string" &&
+    collection &&
+    !collection[row._id]
+  )
+    collection[row._id] = row;
+  return true;
+}
+
 export function createPlansProjectsSlice(): PlansProjectsSlice {
   return {
     plans: {},

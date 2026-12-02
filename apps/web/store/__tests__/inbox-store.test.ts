@@ -7,20 +7,22 @@ import {
 } from "../inbox-hydration";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
-  awaitTrackedSessionCreateResult,
   feedPagePersistence,
   isConvexId,
   isSessionDismissed,
   isSessionStashed,
   resolveAssigneeInfo,
   resolveSessionAuthor,
-  SessionCreatePendingError,
   sessionsWithPendingSend,
   useInboxStore,
   NEW_SESSION_HOLD_MS,
   releaseExpiredNewSessionHolds,
   type InboxSession,
 } from "../inboxStore";
+import {
+  awaitTrackedSessionCreateResult,
+  SessionCreatePendingError,
+} from "../slices/session-resolution-slice";
 import { computeInboxVisible } from "../inbox/view/inbox-visible";
 import { isFavoriteInStore } from "../inbox/view/inbox-favorites";
 import { findReusableBlankSession } from "../inbox/view/inbox-visual-order";
