@@ -143,10 +143,9 @@ test("a comment hub follows the conversation's access ladder and hashes the thre
     }),
   ).toBeNull();
 
-  const guestGrant = await asUser(w.t, w.guest).mutation(
-    api.relayGrants.mint,
-    { hubs: [hub(expected)] },
-  );
+  const guestGrant = await asUser(w.t, w.guest).mutation(api.relayGrants.mint, {
+    hubs: [hub(expected)],
+  });
   expect(guestGrant).toMatchObject({ status: "ok", ttl_ms: 15_000 });
   if (guestGrant.status !== "ok") throw new Error("expected a grant");
   expect(grantsOf(guestGrant.token)).toEqual([
@@ -172,10 +171,10 @@ test("hub identities and send rights name only people with access", async () => 
     expect.objectContaining({ user_id: w.teammate, user_name: "Teammate" }),
   ]);
   expect(
-    await asUser(w.t, w.stranger).query(
-      api.relayGrants.docPresenceIdentities,
-      { hub: `doc:${w.teamDoc}`, user_ids: people },
-    ),
+    await asUser(w.t, w.stranger).query(api.relayGrants.docPresenceIdentities, {
+      hub: `doc:${w.teamDoc}`,
+      user_ids: people,
+    }),
   ).toEqual([]);
   expect(
     await asUser(w.t, w.owner).query(api.relayGrants.viewerSendRights, {
@@ -205,10 +204,7 @@ test("doc presence has no Convex endpoint and minting it writes no presence rows
     expect(name in docSync).toBe(false);
   const metrics = await asUser(w.t, w.owner).mutation(async (ctx) => {
     await ctx.runMutation(api.relayGrants.mint, {
-      hubs: [
-        hub(`doc:${w.teamDoc}`),
-        hub(`comment:${w.conversation}`),
-      ],
+      hubs: [hub(`doc:${w.teamDoc}`), hub(`comment:${w.conversation}`)],
     });
     return ctx.meta.getTransactionMetrics();
   });

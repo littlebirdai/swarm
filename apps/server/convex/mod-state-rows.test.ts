@@ -116,9 +116,9 @@ describe("a local half's published values", () => {
   test("are readable only by holders of the workspace key", async () => {
     const shared = await seed(true);
     await shared.publish("contact:1", {});
-    expect((await shared.stateOf(shared.ben)).map((r: any) => r.key)).toEqual(
-      ["contact:1"],
-    );
+    expect((await shared.stateOf(shared.ben)).map((r: any) => r.key)).toEqual([
+      "contact:1",
+    ]);
     expect(await shared.stateOf(shared.cat)).toEqual([]);
 
     const own = await seed(false);
@@ -187,13 +187,7 @@ describe("cleanup", () => {
       const step = teamDeletionSteps().find(({ table }) => table === "mods");
       if (!step) throw new Error("Missing team mod purge plan");
       await world.t.run(async (ctx) =>
-        purgeRow(
-          ctx,
-          step,
-          await ctx.db.get(world.mod),
-          { left: 1000 },
-          {},
-        ),
+        purgeRow(ctx, step, await ctx.db.get(world.mod), { left: 1000 }, {}),
       );
       expect(await world.stored()).toEqual([]);
     },

@@ -15,8 +15,7 @@ export type PresenceHub = {
   hub: string;
   tier: PresenceHubTier;
   publish: ReadonlyArray<
-    | (typeof DOC_HUB_SIGNALS)[number]
-    | (typeof COMMENT_HUB_SIGNALS)[number]
+    (typeof DOC_HUB_SIGNALS)[number] | (typeof COMMENT_HUB_SIGNALS)[number]
   >;
 };
 
@@ -62,9 +61,7 @@ async function commentHub(
   const id = ctx.db.normalizeId("conversations", conversationRaw);
   const conversation = id ? await ctx.db.get(id) : null;
   if (!conversation) return null;
-  const tier = tierOf(
-    await checkConversationAccess(ctx, userId, conversation),
-  );
+  const tier = tierOf(await checkConversationAccess(ctx, userId, conversation));
   if (!tier) return null;
   return {
     hub: anchorKey

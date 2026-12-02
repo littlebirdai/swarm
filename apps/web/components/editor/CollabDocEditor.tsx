@@ -339,7 +339,10 @@ function EditorInner({
     const sendPresence = () => {
       if (!editor || editor.isDestroyed) return;
       const { from, to } = editor.state.selection;
-      if (from === lastPosRef.current.cursor && to === lastPosRef.current.anchor)
+      if (
+        from === lastPosRef.current.cursor &&
+        to === lastPosRef.current.anchor
+      )
         return;
       lastPosRef.current = { cursor: from, anchor: to };
       publishCursor({ from, to, version: getVersion(editor.state) });

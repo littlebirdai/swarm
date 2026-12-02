@@ -257,7 +257,10 @@ export function useDocPresence(opts: {
     if (draftCursor === null) {
       if (!sentCursorRef.current) return;
       sentCursorRef.current = false;
-      client.publish({ v: 1, hub: target, type: "draft_cursor", cursor: null }, 0);
+      client.publish(
+        { v: 1, hub: target, type: "draft_cursor", cursor: null },
+        0,
+      );
       return;
     }
     const [revision, head] = draftCursor.split(":").map(Number);
@@ -304,14 +307,11 @@ export function useDocPresence(opts: {
         RELAY_SIGNAL_TTL_MS,
       );
     };
-    let iv: ReturnType<typeof setInterval> | undefined;
-    const t = setTimeout(() => {
-      publishPreview();
-      iv = setInterval(publishPreview, RELAY_REFRESH_MS);
-    }, DRAFT_DEBOUNCE_MS);
+    const t = setTimeout(publishPreview, DRAFT_DEBOUNCE_MS);
+    const iv = setInterval(publishPreview, RELAY_REFRESH_MS);
     return () => {
       clearTimeout(t);
-      if (iv) clearInterval(iv);
+      clearInterval(iv);
     };
   }, [live, client, hub, preview]);
 

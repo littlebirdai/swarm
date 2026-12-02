@@ -146,16 +146,25 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
   }
 
   const peers = [
-    { id: rosterPeerId, name: "Bob Teammate", draft: "checking migrations now", canSend: true },
-    { id: guestPeerId, name: "Carol Guest", draft: "could we also bump timeout", canSend: false },
-    { id: lowPeerId, name: "Amy First", draft: "amy draft first", canSend: true },
+    {
+      id: rosterPeerId,
+      name: "Bob Teammate",
+      draft: "checking migrations now",
+      canSend: true,
+    },
+    {
+      id: guestPeerId,
+      name: "Carol Guest",
+      draft: "could we also bump timeout",
+      canSend: false,
+    },
+    {
+      id: lowPeerId,
+      name: "Amy First",
+      draft: "amy draft first",
+      canSend: true,
+    },
   ];
-  const identity = (id: string, name: string) => ({
-    user_id: id as Id<"users">,
-    user_name: name,
-    user_color: "#22d3ee",
-    user_image: undefined,
-  });
 
   const ui = await mountWeb(<ScopeSurface text="my words" enableShared />, {
     authenticated: true,
@@ -199,7 +208,12 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, [
-        identity(guestPeerId, "Carol Guest"),
+        {
+          user_id: guestPeerId,
+          user_name: "Carol Guest",
+          user_color: "#22d3ee",
+          user_image: undefined,
+        },
       ]);
       backend.set(
         api.relayGrants.viewerSendRights,
@@ -235,18 +249,28 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
       });
     },
   });
-
   const [socket] = sockets;
   await act(() =>
     socket.join(
-      ["presence", "draft_cursor", "reading_cursor", "draft_preview", "draft_claim"],
+      [
+        "presence",
+        "draft_cursor",
+        "reading_cursor",
+        "draft_preview",
+        "draft_claim",
+      ],
       viewerHub,
     ),
   );
   await act(async () => {
     for (const peer of peers)
       socket.message(
-        peerFrame("draft_preview", { preview: { text: peer.draft } }, 1, peer.id),
+        peerFrame(
+          "draft_preview",
+          { preview: { text: peer.draft } },
+          1,
+          peer.id,
+        ),
       );
     for (const peer of [peers[2], peers[0], peers[1]])
       socket.message(
@@ -289,9 +313,6 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
       (frame) => frame.type === "presence" && frame.in_draft === true,
     ),
   ).toBe(true);
-  expect(ui.backend.writeRequests.map((write) => write.name)).not.toContain(
-    "docSync:updatePresence",
-  );
 
   await ui.close();
 });

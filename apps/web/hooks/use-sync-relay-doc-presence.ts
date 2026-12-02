@@ -93,8 +93,7 @@ export function useRelayDocTarget(
 }
 
 export function useSubscribeRelayDoc(target: RelayDocPresence) {
-  const { docId, enabled, client, account, viewer, hub, tier, denied } =
-    target;
+  const { docId, enabled, client, account, viewer, hub, tier, denied } = target;
   useWatchEffect(() => {
     if (!client || !account || !enabled) return;
     const store = useInboxStore.getState();
@@ -151,5 +150,4 @@ export function useSubscribeRelayDoc(target: RelayDocPresence) {
         state.clearRelayViewerPresence(docId);
     };
   }, [client, account, enabled, denied, docId, viewer, hub, tier]);
-
 }

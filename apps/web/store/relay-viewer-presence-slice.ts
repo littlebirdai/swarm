@@ -258,8 +258,7 @@ export function applyRelayViewerSignal(
       return;
     }
     const target =
-      conn ??
-      ((entry.connections[userId] ??= {})[connId] = blankConnection());
+      conn ?? ((entry.connections[userId] ??= {})[connId] = blankConnection());
     if (target.readingSeq >= signal.seq) return;
     target.readingSeq = signal.seq;
     const samePos =
@@ -283,8 +282,7 @@ export function applyRelayViewerSignal(
       return;
     }
     const target =
-      conn ??
-      ((entry.connections[userId] ??= {})[connId] = blankConnection());
+      conn ?? ((entry.connections[userId] ??= {})[connId] = blankConnection());
     if (target.draftCursorSeq >= signal.seq) return;
     target.draftCursorSeq = signal.seq;
     target.draftCursor = signal.cursor;
@@ -413,7 +411,7 @@ export function relayViewerHasPeers(
   );
 }
 
-function resolveIdentity(
+export function resolveIdentity(
   userId: string,
   entry: RelayViewerSessionState,
   roster: readonly any[],
@@ -431,7 +429,7 @@ function resolveIdentity(
   return entry.identities[userId] ?? null;
 }
 
-function activeConnectionIds(
+export function activeConnectionIds(
   entry: RelayViewerSessionState | undefined,
 ): string[] {
   if (!entry || entry.status !== "ready") return [];
@@ -538,37 +536,6 @@ export function relayViewerRows(
   return out;
 }
 
-export type RelayDocCursorRow = {
-  user_id: string;
-  user_name: string;
-  user_color: string;
-  cursor_pos?: number;
-  anchor_pos?: number;
-};
-
-export function relayDocCursorRows(
-  entry: RelayViewerSessionState | undefined,
-  roster: readonly any[],
-): RelayDocCursorRow[] {
-  if (!entry || entry.status !== "ready") return [];
-  const out: RelayDocCursorRow[] = [];
-  for (const userId of activeConnectionIds(entry)) {
-    const identity = resolveIdentity(userId, entry, roster);
-    if (!identity) continue;
-    const cursor = Object.values(entry.connections[userId] ?? {}).find(
-      (conn) => conn.active && conn.draftCursor,
-    )?.draftCursor;
-    out.push({
-      user_id: identity.user_id,
-      user_name: identity.user_name,
-      user_color: identity.user_color,
-      cursor_pos: cursor?.head,
-      anchor_pos: cursor?.anchor,
-    });
-  }
-  return out;
-}
-
 export function relayViewerUnknownSendRights(
   entry: RelayViewerSessionState | undefined,
 ): string[] {
@@ -603,19 +570,6 @@ export function relayViewerRowsSig(
   return `${entry.status}:${parts.length - 2}:${digestStrings(parts)}`;
 }
 
-export function relayDocCursorRowsSig(
-  entry: RelayViewerSessionState | undefined,
-  roster: readonly any[],
-): string {
-  if (!entry) return "";
-  if (entry.status !== "ready") return entry.status;
-  const parts = relayDocCursorRows(entry, roster).map(
-    (row) =>
-      `${row.user_id}:${row.user_name}:${row.cursor_pos ?? ""}:${row.anchor_pos ?? ""}`,
-  );
-  return `${entry.status}:${parts.length}:${digestStrings(parts)}`;
-}
-
 export function relayViewerFaceMembers(
   entry: RelayViewerSessionState | undefined,
   roster: readonly any[],
@@ -634,7 +588,7 @@ export function relayViewerFaceMembers(
   return out;
 }
 
-function digestStrings(parts: readonly string[]): string {
+export function digestStrings(parts: readonly string[]): string {
   let hash = 2166136261;
   for (const part of parts) {
     for (let i = 0; i < part.length; i++) {

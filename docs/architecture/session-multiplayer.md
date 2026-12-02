@@ -6,13 +6,13 @@ Two or more people in one session see each other's words before they land, send 
 
 `hooks/useDocPresence.ts` publishes relay signals for the doc id `compose:<conversationId>`. It sends a draft preview only while someone else is present, or always for a link collaborator. Convex mints the hub grant after `checkConversationAccess` (`relayGrants.mint`). The relay keeps no history. Each signal expires after 15 seconds unless the sender refreshes it.
 
-| signal                                     | sent by                                                           | read by                                                                                     |
-| ------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `presence` with `in_draft`                 | each composer, every 10 seconds                                   | faces everywhere (`PresenceAvatar`), the shared draft (`useSharedDraft`)                    |
-| `draft_preview` `{text}`                   | the composer, 250 ms after the draft changes                      | `GhostDrafts`, `CollabPresenceBar`                                                          |
-| `draft_cursor` `{revision, anchor, head}`  | the composer while its box is in the shared draft                 | `SharedCarets`                                                                              |
-| `reading_cursor` `{message_id, offset}`    | the client, at most twice a second, only when someone else is here | `ReadingMarks` in the scroll gutter                                                         |
-| `draft_claim` `{user_id, text, how}`       | whoever sent or took someone else's draft                         | that author's composer clears the claimed words and says who took them (`useJointComposer`) |
+| signal                                    | sent by                                                            | read by                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `presence` with `in_draft`                | each composer, every 10 seconds                                    | faces everywhere (`PresenceAvatar`), the shared draft (`useSharedDraft`)                    |
+| `draft_preview` `{text}`                  | the composer, 250 ms after the draft changes                       | `GhostDrafts`, `CollabPresenceBar`                                                          |
+| `draft_cursor` `{revision, anchor, head}` | the composer while its box is in the shared draft                  | `SharedCarets`                                                                              |
+| `reading_cursor` `{message_id, offset}`   | the client, at most twice a second, only when someone else is here | `ReadingMarks` in the scroll gutter                                                         |
+| `draft_claim` `{user_id, text, how}`      | whoever sent or took someone else's draft                          | that author's composer clears the claimed words and says who took them (`useJointComposer`) |
 
 Names and faces come from the roster, else from `relayGrants.viewerIdentities`. Whether a person may send comes from `relayGrants.viewerSendRights`, which uses `canSendProductMessage`. A draft from a person who may not send shows as a suggestion.
 

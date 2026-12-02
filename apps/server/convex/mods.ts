@@ -312,8 +312,7 @@ export const cliRemove = mutation({
       .query("mod_secrets")
       .withIndex("by_mod_name", (q) => q.eq("mod_id", modId))
       .collect();
-    for (const r of [...logs, ...calls, ...secrets])
-      await ctx.db.delete(r._id);
+    for (const r of [...logs, ...calls, ...secrets]) await ctx.db.delete(r._id);
     await ctx.db.delete(modId);
     return { ok: true };
   },

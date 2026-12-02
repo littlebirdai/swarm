@@ -1,12 +1,12 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { teamMembersOf } from "../lib/activeTeam";
 import { useTrackedStore } from "../store/inboxStore";
+import { isRelayViewerEntryActive } from "../store/relay-viewer-presence-slice";
 import {
-  isRelayViewerEntryActive,
   relayDocCursorRows,
   relayDocCursorRowsSig,
   type RelayDocCursorRow,
-} from "../store/relay-viewer-presence-slice";
+} from "../store/relay-doc-cursor-rows";
 import {
   useRelayDocTarget,
   useSubscribeRelayDoc,
@@ -59,7 +59,12 @@ export function useDocEditorPresence(
       if (!sentRef.current) return;
       sentRef.current = false;
       c.publish(
-        { v: 1, hub: { kind: "session", id: h }, type: "draft_cursor", cursor: null },
+        {
+          v: 1,
+          hub: { kind: "session", id: h },
+          type: "draft_cursor",
+          cursor: null,
+        },
         0,
       );
       return;
@@ -70,7 +75,11 @@ export function useDocEditorPresence(
         v: 1,
         hub: { kind: "session", id: h },
         type: "draft_cursor",
-        cursor: { revision: cursor.version, anchor: cursor.to, head: cursor.from },
+        cursor: {
+          revision: cursor.version,
+          anchor: cursor.to,
+          head: cursor.from,
+        },
       },
       SIGNAL_TTL_MS,
     );
@@ -82,7 +91,13 @@ export function useDocEditorPresence(
     const target = { kind: "session" as const, id: hub };
     const publishPresence = () =>
       client.publish(
-        { v: 1, hub: target, type: "presence", state: "active", in_draft: false },
+        {
+          v: 1,
+          hub: target,
+          type: "presence",
+          state: "active",
+          in_draft: false,
+        },
         SIGNAL_TTL_MS,
       );
     publishPresence();
@@ -102,18 +117,11 @@ export function useDocEditorPresence(
     };
   }, [live, client, hub]);
 
-  const publishRef = useRef((cursor: DocEditorCursor | null) => {
+  const [publishCursor] = useState(() => (cursor: DocEditorCursor | null) => {
     cursorRef.current = cursor;
     sendCursor();
   });
-  publishRef.current = (cursor) => {
-    cursorRef.current = cursor;
-    sendCursor();
-  };
-  const stableRef = useRef((cursor: DocEditorCursor | null) =>
-    publishRef.current(cursor),
-  );
 
   useSubscribeRelayDoc(target);
-  return { rows, publishCursor: stableRef.current };
+  return { rows, publishCursor };
 }

@@ -455,7 +455,10 @@ test("grant updates correlate a credential with an acknowledgement or a typed re
   }
   expect(
     parseRelayClientFrame(
-      JSON.stringify({ ...grantUpdate, token: "a".repeat(RELAY_MAX_TOKEN_BYTES + 1) }),
+      JSON.stringify({
+        ...grantUpdate,
+        token: "a".repeat(RELAY_MAX_TOKEN_BYTES + 1),
+      }),
     ),
   ).toEqual({
     ok: false,

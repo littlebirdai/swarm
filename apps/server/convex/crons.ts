@@ -59,8 +59,6 @@ crons.interval(
   {},
 );
 
-// Summarize hosted conversations' history past the replayed window
-// (assistant/longHistory.ts): bounded by its own deadline and spend caps.
 // Keep agent-review problem scores current: every 6 hours a batch of the
 // problems with no score or a newer finding, under a $2 daily cap
 // (problemScores.ts). The 15-minute tick collects a batch soon after it ends.
@@ -242,9 +240,9 @@ crons.interval(
   { minutes: 5 },
   internal.terminalWatch.pruneExpired,
 );
-crons.interval(
+crons.hourly(
   "prune expired relay viewer grants",
-  { hours: 1 },
+  { minuteUTC: 25 },
   internal.relayGrants.pruneExpiredViewerGrants,
 );
 

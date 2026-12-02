@@ -8851,7 +8851,7 @@
     "swarm/no-comments": 15
   },
   "apps/server/convex/crons.ts": {
-    "swarm/no-comments": 174
+    "swarm/no-comments": 172
   },
   "apps/server/convex/daemonCommandClaim.test.ts": {
     "swarm/no-comments": 13
@@ -9118,7 +9118,7 @@
     "swarm/no-comments": 19
   },
   "apps/server/convex/docSync.ts": {
-    "swarm/no-comments": 65
+    "swarm/no-comments": 55
   },
   "apps/server/convex/docs.staleWrite.test.ts": {
     "swarm/no-comments": 8
@@ -9799,7 +9799,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/lib/docBody.ts": {
-    "swarm/no-comments": 39
+    "swarm/no-comments": 36
   },
   "apps/server/convex/lib/docSnapshot.test.ts": {
     "swarm/no-comments": 6
@@ -11032,7 +11032,7 @@
     "swarm/no-comments": 6
   },
   "apps/server/convex/modLocal.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 13
   },
   "apps/server/convex/modLogs.ts": {
     "swarm/no-comments": 6
@@ -11416,7 +11416,7 @@
     "swarm/no-comments": 29
   },
   "apps/server/convex/pendingMessages.ts": {
-    "swarm/no-comments": 442
+    "swarm/no-comments": 441
   },
   "apps/server/convex/permissionRules.test.ts": {
     "swarm/no-comments": 1
@@ -11800,7 +11800,7 @@
     "swarm/no-comments": 60
   },
   "apps/server/convex/schema/documents.tables.ts": {
-    "swarm/no-comments": 72
+    "swarm/no-comments": 58
   },
   "apps/server/convex/schema/events.tables.ts": {
     "swarm/no-comments": 28
@@ -11815,7 +11815,7 @@
     "swarm/no-comments": 119
   },
   "apps/server/convex/schema/mods.tables.ts": {
-    "swarm/no-comments": 100
+    "swarm/no-comments": 97
   },
   "apps/server/convex/schema/notifications.tables.ts": {
     "swarm/no-comments": 69
@@ -17427,7 +17427,7 @@
   "apps/web/components/editor/CollabDocEditor.tsx": {
     "react/immutability": 1,
     "react/refs": 17,
-    "swarm/no-comments": 62
+    "swarm/no-comments": 55
   },
   "apps/web/components/editor/ComposeEditor.tsx": {
     "react/display-name": 1,
@@ -21900,9 +21900,8 @@
     "swarm/no-comments": 43
   },
   "apps/web/hooks/useDocPresence.ts": {
-    "react-hooks/exhaustive-deps": 2,
-    "react/refs": 3,
-    "swarm/no-comments": 30
+    "react-hooks/exhaustive-deps": 1,
+    "swarm/no-comments": 10
   },
   "apps/web/hooks/useDormantWake.ts": {
     "swarm/no-comments": 2
@@ -24242,7 +24241,7 @@
     "swarm/no-comments": 3
   },
   "apps/web/lib/commentThread.ts": {
-    "swarm/no-comments": 38
+    "swarm/no-comments": 36
   },
   "apps/web/lib/compactionProgress.ts": {
     "swarm/no-comments": 13

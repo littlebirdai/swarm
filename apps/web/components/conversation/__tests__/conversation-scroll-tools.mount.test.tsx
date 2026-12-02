@@ -203,8 +203,7 @@ test("ConversationScrollTools renders nothing when timeline is empty and support
     />,
     {
       authenticated: true,
-      setup: (backend) => {
-      },
+      setup: (backend) => {},
     },
   );
   expect(

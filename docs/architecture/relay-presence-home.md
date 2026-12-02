@@ -6,11 +6,11 @@ Use the relay for all live presence: session viewers, cursors, draft previews, d
 
 Convex stores no presence. The `doc_presence` table is gone. Every presence signal travels over the relay, and a relay outage shows "Presence unknown" with no Convex fallback.
 
-| Surface                  | Hub                                                | Signals                                                                       | Grant check                                   |
-| ------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------- |
-| Session composer         | `viewer:<conversationId>`                          | `presence`, `draft_cursor`, `reading_cursor`, `draft_preview`, `draft_claim` | `checkConversationAccess` (owner, team, shared) |
-| Comment thread           | `comment:<conversationId>` or `comment:<conversationId>:<anchor key>` | `presence`, `draft_preview`                                    | `checkConversationAccess` (owner, team, shared) |
-| Document editor          | `doc:<docId>`                                      | `presence`, `draft_cursor`                                                    | `canAccessDoc` (workspace key)                |
+| Surface          | Hub                                                                   | Signals                                                                      | Grant check                                     |
+| ---------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| Session composer | `viewer:<conversationId>`                                             | `presence`, `draft_cursor`, `reading_cursor`, `draft_preview`, `draft_claim` | `checkConversationAccess` (owner, team, shared) |
+| Comment thread   | `comment:<conversationId>` or `comment:<conversationId>:<anchor key>` | `presence`, `draft_preview`                                                  | `checkConversationAccess` (owner, team, shared) |
+| Document editor  | `doc:<docId>`                                                         | `presence`, `draft_cursor`                                                   | `canAccessDoc` (workspace key)                  |
 
 The anchor key is a short hash of the thread anchor, because a file thread anchor holds characters that a hub ID cannot hold (`lib/doc-presence-hub.ts`). The web asks `relayGrants.docPresenceTarget` for the hub of a comment or document ID and never builds it.
 
