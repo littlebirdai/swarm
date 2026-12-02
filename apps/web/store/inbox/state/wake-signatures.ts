@@ -3,7 +3,7 @@ import {
   isSessionKilled,
 } from "../../../lib/sessionRetirement";
 import { convHasPendingSend } from "../../inboxOverlays";
-import type { InboxSession, PrStatus } from "../../inboxStore";
+import type { InboxSession } from "../../inboxStore";
 import type { Message } from "../../slices/messages-slice";
 import { makeCollectionSig } from "../../wakeSig";
 import {

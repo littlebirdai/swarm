@@ -17,11 +17,7 @@ import {
   pendingSendWakeSig,
   placementDecisionsSig,
 } from "../state/wake-signatures";
-import {
-  sharedPlacementOf,
-  type RowPlacementEntry,
-  isMemberCandidate,
-} from "../utils/row-adapters";
+import { sharedPlacementOf, isMemberCandidate } from "../utils/row-adapters";
 import {
   isSessionHidden,
   isSpawnedWorker,
@@ -592,8 +588,6 @@ export function placeInboxRows(
 
   const sortTimeOf = (s: InboxSession) =>
     sessionSortTime(s, placements.get(s._id) ?? null, now).at;
-  const sortKeyOf = (s: InboxSession) =>
-    sessionSortTime(s, placements.get(s._id) ?? null, now).key;
 
   const settledQueueOrder = (a: InboxSession, b: InboxSession) =>
     compareDeferred(a, b) || sortTimeOf(a) - sortTimeOf(b);

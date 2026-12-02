@@ -74,11 +74,6 @@ import {
   rehold,
   reorderQueueRows,
 } from "../lib/sharedQueue";
-import {
-  isSessionDismissed,
-  isSessionKilled,
-  isSessionStashed,
-} from "../lib/sessionRetirement";
 export {
   isSessionDismissed,
   isSessionKilled,
@@ -181,16 +176,9 @@ import {
 import {
   BLOCKED_REVIVE_TTL_MS,
   HIDDEN_OVERRIDE_SETTLE_MS,
-  collectInboxOverlayDeps,
-  overlaysAffecting,
   convHasPendingSend,
   pendingRowsUnsettled,
   isInterruptControlMessage,
-  sessionsWithPendingSend,
-  pendingSendIdsOf,
-  freshReviveRequestIds,
-  type DeclaredInboxOverlay,
-  type InboxOverlayDeps,
 } from "./inboxOverlays";
 import { noteSyncApply, monotonicNow } from "./syncActivity";
 export {
@@ -1265,15 +1253,6 @@ export {
   type OrgLensMode,
   type OrgLensSources,
 } from "./orgLens";
-import {
-  ORG_LENS_MODES,
-  isOrgLensMode,
-  groupSessionsForOrgLens,
-  orgLensAvailable,
-  orgLensSourcesOf,
-  type OrgLensMode,
-  type OrgLensSources,
-} from "./orgLens";
 import { patchConversationRows } from "./inbox/state/conversation-row-writes";
 import {
   type SessionsProjectionSlot,
@@ -1287,10 +1266,10 @@ import {
 } from "./inbox/state/held-overlay-facts";
 import { reconcilePendingSendForSession } from "./inbox/state/pending-send";
 import {
-  assignSessionBucketDraft,
+  BUCKETS_AND_READS_SYNC_OPTS,
   createBucketsAndReadsSlice,
+  rejectCreateBucketInDraft,
   type BucketAssignmentItem,
-  type BucketItem,
   type BucketsAndReadsSlice,
 } from "./slices/buckets-and-reads-slice";
 
@@ -1330,24 +1309,12 @@ import {
   EMPTY_KILLED_SHELF,
 } from "./inbox/view/placement-model";
 
-// The manual sort key to give a row dropped at `insertIndex` among `orderedKeys`
-// — the effective keys (manual or creation) of the OTHER rows, newest-first,
-// with the dragged row already removed. A midpoint between its new neighbors
-// keeps a reorder to one write; at either end it steps a gap past the edge row.
 // How long after the last Ctrl+J/K before the "recent" view's live updated_at
 // sort resumes (recentFreezeOrder clears). Long enough to span a burst of j/k,
 // short enough that the list feels live again the moment you stop.
 const RECENT_FREEZE_THAW_MS = 1800;
 let recentThawTimer: ReturnType<typeof setTimeout> | null = null;
 
-// Quick-create pre-warms a server conversation (and a daemon agent) per summon;
-// without reuse, every abandoned summon strands an empty "New Session" row in
-// the inbox forever. Reusing the existing blank session for the same
-// project+agent makes repeated open/abandon cycles converge on ONE pre-warmed
-// session — and resurfaces its draft. The server GC
-// (cleanup.gcEmptyConversations) sweeps what reuse misses. The window stays
-// well inside the GC's 24h grace so a reused id can never be a row the sweep
-// is about to delete.
 // The fresh-launch landing blank before its first send: still a local stub
 // with no create in flight. Once the send materializes it, it is an ordinary
 // new session again.
@@ -3030,15 +2997,7 @@ const STORE_SYNC_OPTS: Record<string, SyncOpts> = {
   // NOT delta: modObjects.webList is the complete visible set. altKey retires
   // an optimistic create stub when the server row with its client_key lands.
   modObjects: { altKey: "client_key" },
-  // altKey supersede for optimistic create-stubs: the incoming server row with
-  // the same name rekeys the stub away (names are per-user and practically
-  // unique; a rare duplicate-name create just retires the stub onto the older
-  // row while the new server row arrives alongside).
-  buckets: { isDelta: true, altKey: "name" },
-  // Optimistic first-assignments add a local stub row keyed `bucketassign-<convId>`;
-  // altKey rekeys that stub onto the server's real (user, conversation) row when
-  // it syncs — the same supersede machinery session create-stubs ride.
-  bucketAssignments: { isDelta: true, altKey: "conversation_id" },
+  ...BUCKETS_AND_READS_SYNC_OPTS,
   // Teammate comments per conversation. isDelta so syncing one conversation's
   // thread never prunes another's; altKey "client_id" rekeys an optimistic stub
   // onto its real server row (the stub carries client_id === its own stub id).
@@ -9141,43 +9100,16 @@ const inboxStoreConfig = (set: any, get: any) => ({
     if (!localResult || typeof localResult !== "object") return false;
 
     if (actionName === "createBucket") {
-      const stubId = localResult.stubId;
-      if (typeof stubId !== "string") return false;
-      for (const assignment of localResult.deferredAssignments ?? []) {
-        const conversationId =
-          get().getConvexId(assignment.conversationId) ??
-          assignment.conversationId;
-        const current = (
-          Object.values(this.bucketAssignments) as BucketAssignmentItem[]
-        ).find((row) => row.conversation_id === conversationId);
-        if (current?.bucket_id === stubId) {
-          assignSessionBucketDraft(
-            this,
-            conversationId,
-            assignment.previous?.bucketId ?? null,
-            true,
-          );
-          setTimeout(() => resumePostCreateBucketIntentFor(conversationId), 0);
-        }
+      const rejected = rejectCreateBucketInDraft(
+        this,
+        localResult,
+        get().getConvexId,
+      );
+      if (!rejected) return false;
+      for (const conversationId of rejected.resumeConversationIds) {
+        setTimeout(() => resumePostCreateBucketIntentFor(conversationId), 0);
       }
-      delete this.buckets[stubId];
-      delete this.pending[`buckets:${stubId}`];
-      for (const [key, entry] of Object.entries(this.pending)) {
-        if (
-          entry.type === "field" &&
-          entry.value === stubId &&
-          (key.endsWith(":bucket_id") || key.endsWith(":_postCreateBucketId"))
-        ) {
-          delete this.pending[key];
-        }
-      }
-      return [
-        "buckets",
-        "bucketAssignments",
-        "sessions",
-        "conversations",
-        "pending",
-      ];
+      return rejected.keys;
     }
 
     const createRejection = rejectCreateStubInDraft(

@@ -94,7 +94,7 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
     // Everything — the panel's toggle render included — goes through
     // resolveShowOld / computeInboxVisible, both in the store.
     const allowed = new Map<string, string>([
-      ["store/inboxStore.ts", "computeInboxVisible + setShowOldSessions"],
+      ["store/inboxStore.ts", "setShowOldSessions"],
       ["store/inbox/view/inbox-visible.ts", "computeInboxVisible"],
       ["store/inbox/view/placement-model.ts", "PlaceInboxState input type"],
       [
@@ -111,10 +111,6 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
 
   test("inbox_scope readers are pinned — no new counting path may consult scope directly", () => {
     const allowed = new Map<string, string>([
-      [
-        "store/inboxStore.ts",
-        "the chokepoint (computeInboxVisible/filterInboxScope)",
-      ],
       ["store/inbox/view/inbox-visible.ts", "computeInboxVisible"],
       ["store/inbox/view/inbox-membership.ts", "filterInboxScopeFromState"],
       ["store/inbox/view/placement-model.ts", "PlaceInboxState input type"],

@@ -50,7 +50,7 @@ import {
   nestsWorkers,
 } from "./inbox-nesting";
 import { placeInboxRows } from "./place-inbox-rows";
-import type { PlaceInboxState, PlacedInbox } from "./placement-model";
+import type { PlaceInboxState } from "./placement-model";
 
 export type ScheduleNavSets = {
   absorbed: ReadonlySet<string>;

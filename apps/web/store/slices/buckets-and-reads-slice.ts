@@ -5,10 +5,16 @@ import {
   type DurableCreateContinuation,
 } from "../mutativeMiddleware";
 import { writeAsServerShape } from "../serverShape";
+import type { PendingEntry } from "../syncProtocol";
 import {
   findSessionReadInDraft,
   type SessionReadItem,
 } from "../inbox/state/session-reads";
+
+export const BUCKETS_AND_READS_SYNC_OPTS = {
+  buckets: { isDelta: true, altKey: "name" },
+  bucketAssignments: { isDelta: true, altKey: "conversation_id" },
+} as const;
 
 export type BucketItem = {
   _id: string;
@@ -121,6 +127,53 @@ export function assignSessionBucketDraft(
     bucketId,
     previous,
     optimisticRowId: String(existing?._id ?? `bucketassign-${conversationId}`),
+  };
+}
+
+export function rejectCreateBucketInDraft(
+  draft: BucketsAndReadsDraft & { pending: Record<string, PendingEntry> },
+  localResult: any,
+  getConvexId: (id: string) => string | undefined,
+): { keys: string[]; resumeConversationIds: string[] } | null {
+  const stubId = localResult?.stubId;
+  if (typeof stubId !== "string") return null;
+  const resumeConversationIds: string[] = [];
+  for (const assignment of localResult.deferredAssignments ?? []) {
+    const conversationId =
+      getConvexId(assignment.conversationId) ?? assignment.conversationId;
+    const current = (
+      Object.values(draft.bucketAssignments) as BucketAssignmentItem[]
+    ).find((row) => row.conversation_id === conversationId);
+    if (current?.bucket_id === stubId) {
+      assignSessionBucketDraft(
+        draft,
+        conversationId,
+        assignment.previous?.bucketId ?? null,
+        true,
+      );
+      resumeConversationIds.push(conversationId);
+    }
+  }
+  delete draft.buckets[stubId];
+  delete draft.pending[`buckets:${stubId}`];
+  for (const [key, entry] of Object.entries(draft.pending)) {
+    if (
+      entry.type === "field" &&
+      entry.value === stubId &&
+      (key.endsWith(":bucket_id") || key.endsWith(":_postCreateBucketId"))
+    ) {
+      delete draft.pending[key];
+    }
+  }
+  return {
+    keys: [
+      "buckets",
+      "bucketAssignments",
+      "sessions",
+      "conversations",
+      "pending",
+    ],
+    resumeConversationIds,
   };
 }
 
