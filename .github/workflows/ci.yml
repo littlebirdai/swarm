@@ -432,6 +432,11 @@ jobs:
         working-directory: tests/codex-driver-parity
         run: bun run test
 
+      - name: Local end-to-end harness safety guards
+        if: matrix.suite == 'evals'
+        working-directory: tests/e2e-local
+        run: bun test ./safety-guards.test.ts
+
       - name: Portable CLI script tests
         if: matrix.suite == 'evals'
         working-directory: apps/cli

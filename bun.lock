@@ -1385,6 +1385,13 @@
         "@codecast/test-helpers": "workspace:*",
       },
     },
+    "tests/e2e-local": {
+      "name": "@codecast/test-e2e-local",
+      "dependencies": {
+        "@codecast/cli": "workspace:*",
+        "convex": "^1.31.6",
+      },
+    },
     "tests/fork": {
       "name": "@codecast/test-fork",
     },
@@ -1912,6 +1919,8 @@
     "@codecast/team": ["@codecast/team@workspace:packages/team"],
 
     "@codecast/test-codex-driver-parity": ["@codecast/test-codex-driver-parity@workspace:tests/codex-driver-parity"],
+
+    "@codecast/test-e2e-local": ["@codecast/test-e2e-local@workspace:tests/e2e-local"],
 
     "@codecast/test-fork": ["@codecast/test-fork@workspace:tests/fork"],
 

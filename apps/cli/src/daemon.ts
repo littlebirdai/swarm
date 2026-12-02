@@ -272,7 +272,12 @@ import {
   terminalOfPath,
   type ProcRow,
 } from "./processTable.js";
-import { ProcessLineage } from "./processLineage.js";
+import {
+  filterSameConfigDirDaemons,
+  isLocalOnlyDaemon,
+  ProcessLineage,
+  shouldSkipStaleTmuxSweep,
+} from "./processLineage.js";
 import {
   DEFAULT_HIBERNATE_IDLE_MS,
   DEFAULT_MAX_LIVE_SESSIONS,
@@ -7780,15 +7785,19 @@ async function reconcileLiveClaudeGate(): Promise<void> {
     stampedPanePids.add(Number(pid));
     alive.push(...stamped);
   }
-  try {
-    alive.push(
-      ...unstampedClaudeHolders(
-        await snapshotProcessTableAsync({ timeout: 5000 }),
-        stampedPanePids,
-      ),
-    );
-  } catch {
-    alive.push(...liveClaudeSessions().filter((s) => s.id.startsWith("pid:")));
+  if (!isLocalOnlyDaemon()) {
+    try {
+      alive.push(
+        ...unstampedClaudeHolders(
+          await snapshotProcessTableAsync({ timeout: 5000 }),
+          stampedPanePids,
+        ),
+      );
+    } catch {
+      alive.push(
+        ...liveClaudeSessions().filter((s) => s.id.startsWith("pid:")),
+      );
+    }
   }
   reconcileLiveClaudeSessions(alive);
 }
@@ -34418,19 +34427,16 @@ async function sweepOrphanDaemons(): Promise<void> {
       holder && holder !== process.pid && isProcessRunning(holder)
         ? holder
         : null;
-    const daemons = findOtherDaemonRows(
+    const rows = findOtherDaemonRows(
       await snapshotProcessTableAsync({ timeout: 15_000 }),
-    )
-      .filter((p) => p.pid !== protectedPid)
-      .filter((p) => isProcessRunning(p.pid));
+    );
+    const daemons = (await filterSameConfigDirDaemons(rows, CONFIG_DIR)).filter(
+      (p) => p.pid !== protectedPid && isProcessRunning(p.pid),
+    );
     if (daemons.length === 0) return;
     log(
       `Sweeping ${daemons.length} orphan daemon process(es): ${daemons.map((p) => p.pid).join(", ")}`,
     );
-    // The same budget `cast stop` gives a daemon, because the victim runs the
-    // same shutdown: it drains the retry queue and gives its command leases
-    // back, and both of those have to finish before the hard kill. This sweep
-    // runs off the boot path, so waiting longer costs nothing.
     const { killed } = await killProcessTree(daemons, DAEMON_STOP_SIGKILL_MS);
     if (killed > 0)
       log(`Orphan daemon sweep hard killed ${killed} process(es)`);
@@ -34452,6 +34458,7 @@ async function sweepOrphanDaemons(): Promise<void> {
  * daemon.
  */
 async function sweepStaleTmuxServers(restored = false): Promise<void> {
+  if (shouldSkipStaleTmuxSweep()) return;
   try {
     const procs = await snapshotProcessTableAsync({ timeout: 15_000 });
     const livePid = await liveTmuxServerPid();
