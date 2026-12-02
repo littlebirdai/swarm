@@ -11,7 +11,11 @@ import {
   TranscriptUplinkBridgeError,
   UPLINK_REQUEST_TIMEOUT_MS,
 } from "../src/effect";
-import type { TranscriptUplinkClientLike } from "../src/index";
+import { openSupervisorBus } from "@codecast/edge-supervisor";
+import {
+  openTranscriptUplinkRoute,
+  type TranscriptUplinkClientLike,
+} from "../src/index";
 
 const bridgeLayer = TranscriptUplinkBridge.layer.pipe(
   Layer.provideMerge(SupervisorBus.layer),
@@ -126,4 +130,44 @@ it.effect("a write with no uplink times out at the request limit", () =>
     if (Result.isFailure(outcome))
       expect(outcome.failure.message).toContain("BusTimeoutError");
   }).pipe(Effect.provide(bridgeLayer)),
+);
+
+it.effect(
+  "closing a route before opening settles emits no unhandled rejection and releases the bus",
+  () =>
+    Effect.promise(async () => {
+      const unhandled: unknown[] = [];
+      const onUnhandled = (reason: unknown) => {
+        unhandled.push(reason);
+      };
+      process.on("unhandledRejection", onUnhandled);
+      const bus = await openSupervisorBus();
+      try {
+        let resolveFirst!: (value: TranscriptUplinkClientLike) => void;
+        const firstOpening = new Promise<TranscriptUplinkClientLike>(
+          (resolve) => {
+            resolveFirst = resolve;
+          },
+        );
+        const first = await openTranscriptUplinkRoute(bus, firstOpening);
+        await Promise.all([first.close(), first.close()]);
+        resolveFirst(client());
+
+        let rejectSecond!: (reason: unknown) => void;
+        const secondOpening = new Promise<TranscriptUplinkClientLike>(
+          (_resolve, reject) => {
+            rejectSecond = reject;
+          },
+        );
+        const second = await openTranscriptUplinkRoute(bus, secondOpening);
+        await second.close();
+        rejectSecond(new Error("late open failure"));
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(unhandled).toEqual([]);
+      } finally {
+        process.off("unhandledRejection", onUnhandled);
+        await bus.dispose();
+      }
+    }),
 );

@@ -66,6 +66,7 @@ export function attachTranscriptUplink(
         ),
       );
       void opening.then((uplink) => uplink.close()).catch(() => {});
+      void route.then((open) => open.close()).catch(() => {});
       return false;
     });
   route.catch((error: unknown) =>

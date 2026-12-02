@@ -30,17 +30,26 @@ export async function openTranscriptUplinkRoute(
     await facade.dispose();
     throw error;
   }
-  void opening.then(
-    (client) => facade.run(bridge.attach(client)),
-    (error: unknown) => facade.run(bridge.fail(error)),
-  );
+  let closed = false;
+  let closing: Promise<void> | undefined;
+  void opening
+    .then(
+      (client) => (closed ? undefined : facade.run(bridge.attach(client))),
+      (error: unknown) => (closed ? undefined : facade.run(bridge.fail(error))),
+    )
+    .catch(() => {});
   return {
     submit: (write) => facade.run(bridge.submit(write)),
     waitForReplay: (conversationId) =>
       facade.run(bridge.waitForReplay(conversationId)),
-    close: async () => {
-      await facade.dispose();
-      routedBuses.delete(bus);
-    },
+    close: () =>
+      (closing ??= (async () => {
+        closed = true;
+        try {
+          await facade.dispose();
+        } finally {
+          routedBuses.delete(bus);
+        }
+      })()),
   };
 }
