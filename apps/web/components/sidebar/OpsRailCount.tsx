@@ -11,8 +11,12 @@ import { useOpsAttention } from "../ops/useOpsAttention";
 import { useSourceHealthMap } from "../ops/useSourceHealth";
 import { opsBadge } from "../ops/opsHomeModel";
 import { NavCount } from "./navPrimitives";
+import { useReplicatedKeyGroups } from "../../hooks/use-replicated-key-groups";
+
+const OPS_KEY_GROUPS = ["ops"] as const;
 
 export const OpsRailCount = memo(function OpsRailCount() {
+  useReplicatedKeyGroups(OPS_KEY_GROUPS);
   const items = useOpsAttention(useSourceHealthMap());
   const { n, words } = useMemo(() => opsBadge(items), [items]);
   if (!n) return null;

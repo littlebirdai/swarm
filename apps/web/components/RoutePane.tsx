@@ -13,6 +13,8 @@ import { lazyPage } from "../lib/tabLazyPages";
 import { isFullWidthRoute, PageShell } from "../lib/pageLayout";
 import { RouteFallback } from "./RouteFallback";
 import { TabParamsCtx, parseTabLocation } from "../lib/tabParams";
+import { useReplicatedKeyGroups } from "../hooks/use-replicated-key-groups";
+import { routeKeyGroups } from "../store/replication-key-groups";
 
 const Tasks = lazyPage("@/app/tasks/page", () => import("@/app/tasks/page"));
 const Docs = lazyPage("@/app/docs/page", () => import("@/app/docs/page"));
@@ -617,6 +619,7 @@ export function usePaneScope({
  */
 export function RoutePane(props: PaneScope) {
   const { matched, ctxValue } = usePaneScope(props);
+  useReplicatedKeyGroups(routeKeyGroups(ctxValue.pathname));
 
   if (!matched) return null;
   const Component = matched.component;

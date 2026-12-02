@@ -74,6 +74,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/scope-write-context.ts:committed": "transient",
   "store/cache-eviction.ts:current": "transient",
   "store/replication-key-groups.ts:replicated": CONSTANT,
+  "store/replication-key-groups.ts:REPLICATION_CONTROL_KEYS": CONSTANT,
+  "store/follower-key-residency.ts:NO_JOURNAL": CONSTANT,
   "store/follower-demand.ts:activeDemand": {
     shared:
       "a demand binds only in startSyncReplication, which the sim never calls; its devices wire the runtimes directly",

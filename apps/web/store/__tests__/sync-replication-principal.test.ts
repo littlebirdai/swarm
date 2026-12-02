@@ -4,6 +4,7 @@ import {
   describe,
   expect,
   it,
+  jest,
   mock,
   spyOn,
 } from "bun:test";
@@ -36,6 +37,7 @@ import {
   sqliteMayPrepareEmpty,
 } from "../persistence/sqlite/store-runtime";
 import { useInboxStore } from "../inboxStore";
+import { deferredSharedCacheSource } from "../deferred-cache-policy";
 import { scopedHostPeer } from "./fixtures/scoped-host-peer";
 
 // Replication is scoped to the account a window acts for: channel and lock
@@ -183,6 +185,60 @@ describe("startSyncReplication", () => {
     expect(hub.opened).not.toContain(channel);
     await Promise.resolve();
     expect(hub.opened).not.toContain(channel);
+  });
+
+  it("a window holding the lock while its promotion waits on storage never falls back to solo", async () => {
+    let grant!: () => void;
+    const granted = new Promise<void>((resolve) => {
+      grant = resolve;
+    });
+    g.navigator.locks = {
+      request: (_name: string, _opts: unknown, cb: () => unknown) =>
+        granted.then(() => cb()),
+    };
+    preparePromotion();
+    const stalled = spyOn(
+      cacheStorage.scopeStorage!,
+      "loadReplica",
+    ).mockReturnValue(new Promise(() => {}));
+    const disk = spyOn(cacheStorage, "loadCache").mockResolvedValue({});
+    const peer = scopedHostPeer(replicationChannelName("userA"), "old-host");
+    const oldHost = createReplicationHost({
+      hostId: "old-host",
+      channel: peer.channel,
+      getState: () => ({}),
+      replicatedKeys: [],
+      isCollectionKey: () => false,
+      applyUpdates() {},
+    });
+    const flush = async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    try {
+      startSyncReplication({ eligible: true, principalId: "userA" });
+      await waitUntil(() => g.window.__syncReplication().synced);
+      jest.useFakeTimers();
+      oldHost.publish([{ key: "sessions", upserts: [] }]);
+      await flush();
+      oldHost.stop();
+      peer.close();
+      grant();
+      await flush();
+      expect(g.window.__syncReplication().holdsLock).toBe(true);
+      for (let elapsed = 0; elapsed < 20_000; elapsed += 500) {
+        jest.advanceTimersByTime(500);
+        await flush();
+      }
+      expect(g.window.__syncReplication().synced).toBe(false);
+      expect(g.window.__syncReplication().elected).toBe(false);
+      expect(deferredSharedCacheSource()).not.toBe("disk");
+    } finally {
+      jest.useRealTimers();
+      oldHost.stop();
+      peer.close();
+      stalled.mockRestore();
+      disk.mockRestore();
+    }
   });
 
   it("does not let a solo host prepare an empty cache without election", () => {

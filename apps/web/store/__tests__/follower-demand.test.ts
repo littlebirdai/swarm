@@ -19,10 +19,10 @@ test("every replicated key belongs to exactly one key group", () => {
 
 test("each full window joins with its route's keys, far below the whole slice", () => {
   expect(REPLICATED_STORE_KEYS.length).toBe(169);
-  expect(keysForGroups([]).length).toBe(50);
-  expect(keysForGroups(routeKeyGroups("/conversation/abc")).length).toBe(82);
-  expect(keysForGroups(routeKeyGroups("/chat")).length).toBe(54);
-  expect(keysForGroups(routeKeyGroups("/tasks")).length).toBe(67);
+  expect(keysForGroups([]).length).toBe(54);
+  expect(keysForGroups(routeKeyGroups("/conversation/abc")).length).toBe(86);
+  expect(keysForGroups(routeKeyGroups("/chat")).length).toBe(57);
+  expect(keysForGroups(routeKeyGroups("/tasks")).length).toBe(71);
   expect(keysForGroups(routeKeyGroups("/an-unknown-route")).length).toBe(169);
 });
 
@@ -40,22 +40,22 @@ test("a claim adds its group at once and a release drops it after the grace peri
   try {
     const stay = claimKeyGroups(routeKeyGroups("/conversation/abc"));
     demand.follow();
-    expect(demand.wanted().size).toBe(82);
+    expect(demand.wanted().size).toBe(86);
     expect(evicted).toEqual([
       REPLICATED_STORE_KEYS.filter((key) => !demand.wanted().has(key)),
     ]);
-    expect(demand.released().size).toBe(169 - 82);
+    expect(demand.released().size).toBe(169 - 86);
 
     const work = claimKeyGroups(["work", "docs"]);
-    expect(announced).toEqual([99]);
+    expect(announced).toEqual([103]);
     expect(demand.wanted().has("taskComments")).toBe(true);
     expect(demand.released().has("taskComments")).toBe(false);
 
     work();
     jest.advanceTimersByTime(999);
-    expect(announced).toEqual([99]);
+    expect(announced).toEqual([103]);
     jest.advanceTimersByTime(1);
-    expect(announced).toEqual([99, 83, 82]);
+    expect(announced).toEqual([103, 87, 86]);
     expect(demand.wanted().has("taskComments")).toBe(false);
     expect(evicted.at(-1)).toEqual(["docDetails"]);
     expect(demand.released().has("taskComments")).toBe(true);
@@ -92,7 +92,7 @@ test("a group whose keys hold unacknowledged writes stays until they settle", ()
   }
 });
 
-test("taking the released keys for a promotion stops evicting", () => {
+test("a promotion holds eviction and forgets only the keys it restored", () => {
   jest.useFakeTimers();
   const evicted: string[][] = [];
   const demand = createFollowerDemand({
@@ -104,13 +104,41 @@ test("taking the released keys for a promotion stops evicting", () => {
   });
   try {
     demand.follow();
-    const released = demand.takeReleased();
-    expect(released.length).toBe(169 - 50);
-    expect(demand.released().size).toBe(0);
+    expect(demand.released().size).toBe(169 - 54);
+    demand.hold();
     evicted.length = 0;
     claimKeyGroups(["ops"])();
     jest.advanceTimersByTime(1000);
     expect(evicted).toEqual([]);
+    const before = demand.released().size;
+    const restored = [...demand.released()].slice(0, 3);
+    demand.restored(restored);
+    expect(demand.released().size).toBe(before - 3);
+    for (const key of restored) expect(demand.released().has(key)).toBe(false);
+  } finally {
+    demand.stop();
+  }
+});
+
+test("an unwanted key with an unacknowledged write is evicted once the write settles", () => {
+  jest.useFakeTimers();
+  let pending = true;
+  const evicted: string[][] = [];
+  const demand = createFollowerDemand({
+    initial: [],
+    announce: () => {},
+    evict: (keys) => evicted.push([...keys]),
+    protects: (key) => pending && key === "opsEvents",
+    graceMs: 1000,
+  });
+  try {
+    demand.follow();
+    expect(evicted.flat()).not.toContain("opsEvents");
+    expect(demand.released().has("opsEvents")).toBe(false);
+    pending = false;
+    jest.advanceTimersByTime(1000);
+    expect(evicted.at(-1)).toEqual(["opsEvents"]);
+    expect(demand.released().has("opsEvents")).toBe(true);
   } finally {
     demand.stop();
   }

@@ -3,16 +3,39 @@ import {
   type ClientSyncRegistryEntry,
   type ClientSyncStoreKey,
 } from "./clientSyncRegistry";
-import { cacheStorage, PERSISTENCE_AVAILABLE } from "./idb-cache";
+import {
+  cacheStorage,
+  PERSISTENCE_AVAILABLE,
+  scopePersistenceAccount,
+} from "./idb-cache";
+import { HYDRATION_ON_READ_KEYS } from "./deferred-cache-policy";
+import { _hydrating } from "./persistence/hydration";
+import { isProtectedRow } from "./persistence/sqlite/protected-rows";
 import { hydrateMergeValue } from "./inbox-hydration";
 import { useInboxStore } from "./inboxStore";
 import { dropRevokedRowMap } from "./scope-revocation-gate";
 
+const NO_JOURNAL: ReadonlySet<string> = new Set();
+
 export function keyHasPendingProtection(key: string): boolean {
+  const state = useInboxStore.getState();
   const prefix = `${key}:`;
-  for (const pendingKey in useInboxStore.getState().pending)
+  for (const pendingKey in state.pending)
     if (pendingKey.startsWith(prefix)) return true;
+  const rows = (state as unknown as Record<string, unknown>)[key];
+  if (!rows || typeof rows !== "object" || Array.isArray(rows)) return false;
+  for (const [id, row] of Object.entries(rows))
+    if (isProtectedRow(key, id, row, NO_JOURNAL)) return true;
   return false;
+}
+
+export function followerRestoreReady(principal: string | null): boolean {
+  return (
+    !!principal &&
+    scopePersistenceAccount.current() === principal &&
+    useInboxStore.getState().clientStateInitialized &&
+    !_hydrating
+  );
 }
 
 export function evictFollowerKeys(keys: readonly string[]): void {
@@ -35,7 +58,8 @@ function isEmptyValue(value: unknown): boolean {
   return typeof value === "object" && Object.keys(value).length === 0;
 }
 
-const persisted = (key: string) =>
+const restorable = (key: string) =>
+  !HYDRATION_ON_READ_KEYS.has(key) &&
   !!(
     CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
       | ClientSyncRegistryEntry
@@ -45,11 +69,13 @@ const persisted = (key: string) =>
 export async function restoreFollowerKeys(
   keys: readonly string[],
   current: () => boolean,
+  ready: () => boolean,
   storage: Pick<typeof cacheStorage, "loadCache"> = cacheStorage,
   available = PERSISTENCE_AVAILABLE,
 ): Promise<boolean> {
-  const read = keys.filter(persisted);
+  const read = keys.filter(restorable);
   if (!read.length || !available) return current();
+  if (!ready()) return false;
   let disk: Record<string, unknown> | null;
   try {
     disk = await storage.loadCache(read, {
@@ -65,14 +91,10 @@ export async function restoreFollowerKeys(
   for (const key of read) {
     const value = disk?.[key];
     if (value == null) continue;
-    const merge = hydrateMergeValue(
-      key,
-      dropRevokedRowMap(state, key, value),
-      values[key],
-      state.pending,
-    );
+    const filtered = dropRevokedRowMap(state, key, value);
+    const merge = hydrateMergeValue(key, filtered, values[key], state.pending);
     if (merge.apply) updates[key] = merge.value;
-    else if (isEmptyValue(values[key])) updates[key] = value;
+    else if (isEmptyValue(values[key])) updates[key] = filtered;
   }
   if (Object.keys(updates).length) useInboxStore.setState(updates as never);
   return true;

@@ -16,6 +16,7 @@ import {
   keyHasPendingProtection,
 } from "../follower-key-residency";
 import { useInboxStore } from "../inboxStore";
+import { scopeRecordFixture } from "../../test-helpers/scope-replay-fixtures";
 import {
   keysForGroups,
   routeKeyGroups,
@@ -40,6 +41,8 @@ async function until(condition: () => boolean) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   expect(condition()).toBe(true);
 }
+
+const cid = (id: string) => id.padEnd(32, "0");
 
 const row = (id: string, title: string) => ({
   _id: id,
@@ -129,8 +132,8 @@ function startFollower(name: string, path: string) {
 function hostState() {
   return {
     sessions: { s1: row("s1", "Session") },
-    taskComments: { c1: row("c1", "Comment") },
-    opsEvents: { e1: row("e1", "Ops event") },
+    taskComments: { [cid("c1")]: row(cid("c1"), "Comment") },
+    opsEvents: { [cid("e1")]: row(cid("e1"), "Ops event") },
   };
 }
 
@@ -142,14 +145,14 @@ test("a full follower joins with its route's keys and ignores updates to other k
   await until(() => follower.synced.value);
 
   expect(hellos).toHaveLength(1);
-  expect(hellos[0].length).toBe(82);
+  expect(hellos[0].length).toBe(86);
   expect(hellos[0].length).toBeLessThan(REPLICATED_STORE_KEYS.length);
   expect(new Set(follower.wire)).toEqual(new Set(["sessions"]));
   expect(useInboxStore.getState().sessions.s1?.title).toBe("Session");
   expect(useInboxStore.getState().taskComments).toEqual({});
 
   host.publish([
-    { key: "opsEvents", upserts: [row("e2", "Hidden ops event")] },
+    { key: "opsEvents", upserts: [row(cid("e2"), "Hidden ops event")] },
     { key: "sessions", upserts: [row("s2", "Live session")] },
   ]);
   await until(() => !!useInboxStore.getState().sessions.s2);
@@ -170,10 +173,14 @@ test("a demanded group arrives as a delta of only its keys and then stays live",
   expect([...follower.deltas[0].keys].sort()).toEqual(
     routeDelta("/conversation/one", ["work"]),
   );
-  expect(useInboxStore.getState().taskComments.c1?.title).toBe("Comment");
+  expect(useInboxStore.getState().taskComments[cid("c1")]?.title).toBe(
+    "Comment",
+  );
 
-  host.publish([{ key: "taskComments", upserts: [row("c2", "Live comment")] }]);
-  await until(() => !!useInboxStore.getState().taskComments.c2);
+  host.publish([
+    { key: "taskComments", upserts: [row(cid("c2"), "Live comment")] },
+  ]);
+  await until(() => !!useInboxStore.getState().taskComments[cid("c2")]);
   expect(follower.deltas).toHaveLength(1);
 });
 
@@ -184,7 +191,7 @@ test("releasing a group stops its broadcasts and evicts it from the follower", a
   const follower = startFollower(name, "/conversation/one");
   await until(() => follower.synced.value);
   const release = claimKeyGroups(["work"]);
-  await until(() => !!useInboxStore.getState().taskComments.c1);
+  await until(() => !!useInboxStore.getState().taskComments[cid("c1")]);
 
   release();
   await until(() => !follower.demand.wanted().has("taskComments"));
@@ -192,7 +199,7 @@ test("releasing a group stops its broadcasts and evicts it from the follower", a
   follower.wire.length = 0;
 
   host.publish([
-    { key: "taskComments", upserts: [row("c3", "After release")] },
+    { key: "taskComments", upserts: [row(cid("c3"), "After release")] },
     { key: "sessions", upserts: [row("s3", "Marker")] },
   ]);
   await until(() => !!useInboxStore.getState().sessions.s3);
@@ -206,17 +213,17 @@ test("a follower re-announces its current keys to a host that replaced the old o
   const follower = startFollower(name, "/conversation/one");
   await until(() => follower.synced.value);
   cleanups.push(claimKeyGroups(["ops"]));
-  await until(() => !!useInboxStore.getState().opsEvents.e1);
+  await until(() => !!useInboxStore.getState().opsEvents[cid("e1")]);
 
   first.stop();
   const replacement = startHost(name, "replacement", {
     ...hostState(),
-    opsEvents: { e9: row("e9", "From the new host") },
+    opsEvents: { [cid("e9")]: row(cid("e9"), "From the new host") },
   });
   await until(() => replacement.hellos.length === 1);
   expect(replacement.hellos[0]).toContain("opsEvents");
   expect(replacement.hellos[0]).not.toContain("taskComments");
-  await until(() => !!useInboxStore.getState().opsEvents.e9);
+  await until(() => !!useInboxStore.getState().opsEvents[cid("e9")]);
 });
 
 function routeDelta(path: string, groups: readonly ReplicationKeyGroup[]) {
@@ -225,3 +232,34 @@ function routeDelta(path: string, groups: readonly ReplicationKeyGroup[]) {
     .filter((key) => !before.has(key))
     .sort();
 }
+
+test("a scoped follower takes live scope cursors and retires its acknowledged locks", async () => {
+  const name = `on-demand-cursors-${crypto.randomUUID()}`;
+  const { host } = startHost(name, "host", hostState());
+  const follower = startFollower(name, "/conversation/one");
+  await until(() => follower.synced.value);
+  const scope = "user:cursor-scope";
+  const id = cid("s9");
+  const lock = `sessions:${id}:inbox_stashed_at`;
+  useInboxStore.setState((state) => ({
+    scopeRecords: scopeRecordFixture({ [scope]: { position: 8, v: 1 } }),
+    pending: {
+      ...state.pending,
+      [lock]: {
+        type: "field",
+        value: null,
+        ts: Date.now(),
+        ack: [{ s: scope, p: 9 }],
+      },
+    },
+  }));
+  host.publish([
+    {
+      key: "scopeCursors",
+      hasValue: true,
+      value: { [scope]: { position: 10, v: 1 } },
+    },
+  ]);
+  await until(() => !(lock in useInboxStore.getState().pending));
+  expect(follower.wire).toContain("scopeCursors");
+});

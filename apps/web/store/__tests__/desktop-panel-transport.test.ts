@@ -218,7 +218,7 @@ test.each(["legacy", "scoped"] as const)(
           applyUpdates() {},
         });
       }
-      if (successor === "legacy") jest.advanceTimersByTime(6001);
+      if (successor === "legacy") jest.advanceTimersByTime(7001);
       jest.useRealTimers();
       await replaced.promise;
       replacementHost.publish([

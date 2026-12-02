@@ -32,7 +32,8 @@ export type FollowerDemand = {
   wanted(): ReadonlySet<string>;
   released(): ReadonlySet<string>;
   follow(): void;
-  takeReleased(): readonly string[];
+  hold(): void;
+  restored(keys: readonly string[]): void;
   stop(): void;
 };
 
@@ -53,14 +54,21 @@ export function createFollowerDemand(opts: {
   let wanted = new Set(keysForGroups(held));
   let following = false;
   let stopped = false;
+  let evictRetry: ReturnType<typeof setTimeout> | undefined;
 
   const rebuild = () => {
     wanted = new Set(keysForGroups(held));
   };
   const evictUnwanted = () => {
-    const keys = REPLICATED_STORE_KEYS.filter(
-      (key) => !wanted.has(key) && !released.has(key) && !opts.protects(key),
+    clearTimeout(evictRetry);
+    evictRetry = undefined;
+    if (stopped || !following) return;
+    const unwanted = REPLICATED_STORE_KEYS.filter(
+      (key) => !wanted.has(key) && !released.has(key),
     );
+    const keys = unwanted.filter((key) => !opts.protects(key));
+    if (keys.length < unwanted.length)
+      evictRetry = setTimeout(evictUnwanted, graceMs);
     if (!keys.length) return;
     for (const key of keys) released.add(key);
     opts.evict(keys);
@@ -114,14 +122,17 @@ export function createFollowerDemand(opts: {
       following = true;
       evictUnwanted();
     },
-    takeReleased() {
+    hold() {
       following = false;
-      const keys = [...released];
-      released.clear();
-      return keys;
+      clearTimeout(evictRetry);
+      evictRetry = undefined;
+    },
+    restored(keys) {
+      for (const key of keys) released.delete(key);
     },
     stop() {
       stopped = true;
+      clearTimeout(evictRetry);
       claimListeners.delete(onClaims);
       for (const timer of timers.values()) clearTimeout(timer);
       timers.clear();

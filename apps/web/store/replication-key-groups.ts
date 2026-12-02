@@ -1,10 +1,14 @@
 import { REPLICATED_STORE_KEYS } from "./clientSyncRegistry";
+import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
+
+const [placementProjection] = REPLICATED_EPHEMERAL_KEYS;
+const TRIAL_PREFIX = "trial";
 
 export const REPLICATION_KEY_GROUPS = {
   core: [
     "settingsData",
     "sessions",
-    "sessionsProjection",
+    placementProjection,
     "conversations",
     "liveInboxIdList",
     "teamInboxIdSnapshot",
@@ -52,6 +56,10 @@ export const REPLICATION_KEY_GROUPS = {
     "chatReactions",
     "chatAuthors",
     "chatThreadSummaries",
+    "workflowRuns",
+    "teamDeploys",
+    "anchors",
+    "callList",
   ],
   conversation: [
     "sessionGoals",
@@ -98,9 +106,8 @@ export const REPLICATION_KEY_GROUPS = {
   ],
   docs: ["docDetails"],
   threads: ["threadInbox", "pageThreads"],
-  chat: ["chatSlackLinks", "chatSlackPeople", "anchors", "anchorSpaces"],
+  chat: ["chatSlackLinks", "chatSlackPeople", "anchorSpaces"],
   calls: [
-    "callList",
     "callDetails",
     "meetingBots",
     "meetingCalendarEvents",
@@ -127,7 +134,6 @@ export const REPLICATION_KEY_GROUPS = {
     "secretHistory",
     "workflows",
     "runGraphs",
-    "workflowRuns",
     "capabilityBindings",
     "capabilityState",
     "teamKitItems",
@@ -146,9 +152,7 @@ export const REPLICATION_KEY_GROUPS = {
     "deployTargets",
     "pipelines",
     "checkouts",
-    "teamDeploys",
     "liveFlows",
-    "flowMaps",
     "repoFlows",
     "lineTimeline",
     "lineCards",
@@ -157,6 +161,7 @@ export const REPLICATION_KEY_GROUPS = {
     "lineGraphEditability",
   ],
   ops: [
+    "flowMaps",
     "opsSources",
     "opsGroups",
     "opsSamples",
@@ -178,7 +183,7 @@ export const REPLICATION_KEY_GROUPS = {
     "orgLogRows",
     "orgTemplateInstances",
   ],
-  trial: ["trialCards", "trialProjects", "trialRuns", "trialSpend"],
+  trial: REPLICATED_STORE_KEYS.filter((key) => key.startsWith(TRIAL_PREFIX)),
   settings: [
     "accountPool",
     "migrationCandidates",
@@ -186,6 +191,12 @@ export const REPLICATION_KEY_GROUPS = {
     "moveRehearsals",
   ],
 } as const satisfies Record<string, readonly string[]>;
+
+const REPLICATION_CONTROL_KEYS: ReadonlySet<string> = new Set(["scopeCursors"]);
+
+export function isReplicationControlKey(key: string): boolean {
+  return REPLICATION_CONTROL_KEYS.has(key);
+}
 
 export type ReplicationKeyGroup = keyof typeof REPLICATION_KEY_GROUPS;
 
@@ -196,7 +207,7 @@ export const REPLICATION_GROUP_NAMES = Object.keys(
 const conversationRoute = ["conversation", "decisions", "code"] as const;
 const workRoute = ["work", "docs"] as const;
 const agentsRoute = ["agents"] as const;
-const lineRoute = ["line", "agents"] as const;
+const lineRoute = ["line", "agents", "ops"] as const;
 
 const ROUTE_GROUPS: Record<string, readonly ReplicationKeyGroup[]> = {
   "": conversationRoute,

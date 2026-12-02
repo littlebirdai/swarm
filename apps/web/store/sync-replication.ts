@@ -17,10 +17,14 @@ import {
 } from "./follower-demand";
 import {
   evictFollowerKeys,
+  followerRestoreReady,
   keyHasPendingProtection,
   restoreFollowerKeys,
 } from "./follower-key-residency";
-import { routeKeyGroups } from "./replication-key-groups";
+import {
+  isReplicationControlKey,
+  routeKeyGroups,
+} from "./replication-key-groups";
 import { scopeViewTransportFor } from "./scope-view-transport";
 import { isReplicatedEphemeralKey } from "./replicated-ephemeral-keys";
 import { takeHostRole } from "./host-role";
@@ -218,7 +222,11 @@ export function replicationFollowerFor(
     isCollectionKey: isReplicatedCollectionKey,
     applyUpdates: (batch, origin, hostCommit) => {
       const held = scope?.();
-      const updates = held ? batch.filter(({ key }) => held.has(key)) : batch;
+      const updates = held
+        ? batch.filter(
+            ({ key }) => held.has(key) || isReplicationControlKey(key),
+          )
+        : batch;
       for (const update of updates) {
         if (
           update.key === "docDetails" &&
@@ -485,20 +493,26 @@ export function startSyncReplication(opts: {
       applyUpdatesToStore(message.updates.filter(({ key }) => held.has(key)));
     },
   );
-  let restoring: readonly string[] = [];
-  const restoreReleased = (then: (restored: boolean) => void) => {
-    if (demand)
-      restoring = [...new Set([...restoring, ...demand.takeReleased()])];
-    const pending = restoring;
+  const restoreReleased = (
+    current: () => boolean,
+    then: (restored: boolean) => void,
+  ) => {
+    demand?.hold();
+    const pending = demand ? [...demand.released()] : [];
     if (!pending.length) {
       then(true);
       return;
     }
-    void restoreFollowerKeys(pending, () => !stopped).then((restored) => {
-      if (restored && restoring === pending) restoring = [];
+    void restoreFollowerKeys(pending, current, () =>
+      followerRestoreReady(opts.principalId),
+    ).then((restored) => {
+      if (restored) demand?.restored(pending);
       then(restored);
     });
   };
+  const soloCurrent = () =>
+    !stopped && !elected && !isElectedSyncHost() && !follower?.synced();
+  const electedCurrent = () => !stopped && isElectedSyncHost();
   let stopped = false;
   let elected = false;
   let follower: ReplicationFollower | null = null;
@@ -542,17 +556,16 @@ export function startSyncReplication(opts: {
   const armSoloFallback = () => {
     if (soloTimer) clearTimeout(soloTimer);
     soloTimer = setTimeout(() => {
-      const solo = () => !stopped && !elected && !follower?.synced();
-      if (solo()) restoreReleased(goSolo);
+      if (soloCurrent()) restoreReleased(soloCurrent, goSolo);
     }, SOLO_FALLBACK_MS);
   };
   const goSolo = (restored: boolean) => {
-    const solo = () => !stopped && !elected && !follower?.synced();
     if (!restored) {
-      if (solo()) armSoloFallback();
+      if (soloCurrent()) armSoloFallback();
+      else if (follower?.synced() && !elected) demand?.follow();
       return;
     }
-    if (solo()) {
+    if (soloCurrent()) {
       takeHostRole({
         installWriter: () => {
           setActionTee(null);
@@ -616,8 +629,8 @@ export function startSyncReplication(opts: {
     const retry = () => {
       promotionRetry = setTimeout(becomeElectedHost, 1000);
     };
-    restoreReleased((restored) => {
-      if (stopped || !isElectedSyncHost()) return;
+    restoreReleased(electedCurrent, (restored) => {
+      if (!electedCurrent()) return;
       if (!restored) {
         retry();
         return;
@@ -635,6 +648,8 @@ export function startSyncReplication(opts: {
   ) => {
     if (stopped || !isElectedSyncHost()) return;
     elected = true;
+    demand?.stop();
+    setActiveFollowerDemand(null);
     if (useInboxStore.getState().syncRole === "host") sqliteInvalidateCursor();
     if (soloTimer) clearTimeout(soloTimer);
     takeHostRole({
