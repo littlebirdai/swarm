@@ -210,6 +210,7 @@ export interface PendingMessageForDelivery {
 }
 export type ExecutionControlMutationName =
   | ExecutionBootMutationName
+  | AdoptMutation
   | "beginLegacyQuiescence"
   | "initializeFencedExecution"
   | "activateAfterLegacyQuiescence"
@@ -231,9 +232,15 @@ export type ExecutionControlMutationName =
   | "publishRuntimeDisposition"
   | "activateExecutionSuccessor";
 
+type AdoptMutation =
+  | "sessionAdopt:claimAdopt"
+  | "sessionAdopt:completeAdopt"
+  | "sessionAdopt:failAdopt";
+
 export type ExecutionControlQueryName =
   | "getExecutionAuthority"
-  | "listExecutionWork";
+  | "listExecutionWork"
+  | "sessionAdopt:listAdoptions";
 
 /**
  * A conversation's own lifecycle + inbox visibility, as far as the daemon can
@@ -840,7 +847,7 @@ export class SyncService {
     args: Record<string, unknown>,
   ): Promise<unknown> {
     return this.guarded(() =>
-      this.mutate(`executionBindings:${name}`, {
+      this.mutate(name.includes(":") ? name : `executionBindings:${name}`, {
         ...args,
         api_token: this.executionApiToken(),
       }),
@@ -852,10 +859,13 @@ export class SyncService {
     args: Record<string, unknown>,
   ): Promise<unknown> {
     return this.guarded(() =>
-      this.client.query(`executionBindings:${name}` as any, {
-        ...args,
-        api_token: this.executionApiToken(),
-      }),
+      this.client.query(
+        (name.includes(":") ? name : `executionBindings:${name}`) as any,
+        {
+          ...args,
+          api_token: this.executionApiToken(),
+        },
+      ),
     );
   }
 
@@ -865,7 +875,7 @@ export class SyncService {
     onUpdate: (value: unknown) => void,
   ): () => void {
     return this.getSubscriptionClient().onUpdate(
-      `executionBindings:${name}` as any,
+      (name.includes(":") ? name : `executionBindings:${name}`) as any,
       { ...args, api_token: this.executionApiToken() },
       onUpdate,
     );

@@ -456,6 +456,8 @@ export const NEVER_UNDO_POLICY: UndoPolicy = {
   ),
   moveSessionToDevice: MACHINE,
   forceSessionMove: MACHINE,
+  requestAdopt: MACHINE,
+  dismissAdoptFailure: MACHINE,
   cancelSessionMove: MACHINE,
   chooseSessionMoveDestination: MACHINE,
   markKilling: MACHINE,

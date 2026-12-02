@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from "react";
 import { MessageSquare } from "lucide-react";
+import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { toast } from "sonner";
 import {
   goalCanPause,
@@ -18,6 +19,7 @@ import {
 import type { DecisionStepper } from "../../hooks/useDecisionQueue";
 import type { QueueItem } from "../../lib/decisionQueue";
 import { composerPresenceEnabled } from "../../lib/composerPresence";
+import { conversationProtocol } from "../../lib/conversation-protocol";
 import type { SkillItem } from "../../lib/conversationProcessor";
 import { sessionGoalLedger } from "../../lib/sessionGoalLedger";
 import { useInboxStore } from "../../store/inboxStore";
@@ -158,7 +160,7 @@ export function ConversationComposerDock({
   conversation,
   embedded,
   effectiveIsOwner,
-  showMessageInput,
+  showMessageInput: showMessageInputProp,
   newSessionPage,
   runLogEnded,
   permissionsHoldComposer,
@@ -238,6 +240,16 @@ export function ConversationComposerDock({
   targetNonce,
   onScrollToMessage,
 }: ConversationComposerDockProps) {
+  const remoteInputAllowed = useInboxStore((state) => {
+    if (!conversation?._id || isHostedAgentType(conversation.agent_type))
+      return true;
+    const adoption = state.watchAdoptOptions[conversation._id];
+    if (adoption) return adoption.canInjectRemoteInput.allowed;
+    return (
+      conversationProtocol(state.conversations, conversation._id) === "fenced"
+    );
+  });
+  const showMessageInput = showMessageInputProp && remoteInputAllowed;
   const clearComposerRef = useRef<(() => void) | null>(null);
   const [goalReview, setGoalReview] = useState<{
     objective: string;

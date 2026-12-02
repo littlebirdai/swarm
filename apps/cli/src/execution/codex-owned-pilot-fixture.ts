@@ -280,7 +280,8 @@ export function fixture(
     async executionControlQuery() {
       return { work: initial, pendingWorktreeRetirements: [] };
     },
-    subscribeExecutionControlQuery(_name, args, onUpdate) {
+    subscribeExecutionControlQuery(name, args, onUpdate) {
+      if (name !== "listExecutionWork") return () => {};
       actions.push("subscribed");
       workSubscription = {
         args,

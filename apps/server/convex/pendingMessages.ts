@@ -370,7 +370,7 @@ export async function claimPendingMessageForDaemon(
   const message = await ctx.db.get(messageId);
   if (!message) return null;
   const conversation = await ctx.db.get(message.conversation_id);
-  if (!conversation) return null;
+  if (!conversation || conversation.watch_adopt !== undefined) return null;
   if (
     !canDaemonSeePendingMessage(message, conversation, userId, deviceId) ||
     (await pendingQueueRelinkOf(ctx.db, conversation._id))

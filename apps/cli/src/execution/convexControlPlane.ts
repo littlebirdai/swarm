@@ -1,4 +1,6 @@
 import {
+  FENCED_EXECUTION_PROTOCOL_VERSION,
+  FENCED_RUNTIME_CAPABILITIES,
   parseReadyBinding,
   parseStartedDeliveryPermit,
   type OwnedAgentStatus,
@@ -39,6 +41,18 @@ type ExecutionWorkHandshake = {
   protocolVersion: number;
   capabilities: readonly string[];
 };
+
+export function executionWorkHandshake(
+  ownerDeviceId: string,
+  daemonBootId: string,
+): ExecutionWorkHandshake {
+  return {
+    ownerDeviceId,
+    daemonBootId,
+    protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
+    capabilities: FENCED_RUNTIME_CAPABILITIES,
+  };
+}
 
 function executionWorkArguments(handshake: ExecutionWorkHandshake) {
   return {

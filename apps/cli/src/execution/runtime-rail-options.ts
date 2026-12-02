@@ -1,3 +1,4 @@
+import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
 import type { AttachedFileRef } from "@codecast/daemon/fileAttachment";
 import type { OwnedBootRegistrationOptions } from "./boot-registration.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
@@ -24,3 +25,16 @@ export interface DaemonExecutionRuntimeOptions {
   reportStuck?: OwnedBootRegistrationOptions["reportStuck"];
   startGate?: FencedStartGate;
 }
+
+export type PilotPoll = {
+  binding: ReadyBinding;
+  pilot: CodexOwnedPilot;
+  timer?: ReturnType<typeof setTimeout>;
+  timerToken: number;
+  sendNew: boolean;
+  awaitingSuccessor: boolean;
+  resumeRequested: boolean;
+  resumeGeneration: number;
+  singleClaimAttempt: boolean;
+  leaseRetry?: { attempts: number; delayMs: number };
+};

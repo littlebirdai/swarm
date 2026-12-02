@@ -228,7 +228,11 @@ export const sessionDeliveryTables = {
   conversation_execution_heads: defineTable({
     conversation_id: v.id("conversations"),
     owner_user_id: v.id("users"),
-    protocol_state: v.union(v.literal("legacy-quiescing"), v.literal("fenced")),
+    protocol_state: v.union(
+      v.literal("legacy-quiescing"),
+      v.literal("adopting"),
+      v.literal("fenced"),
+    ),
     protocol_version: v.number(),
     last_pane_instance: v.optional(v.number()),
     current_epoch: v.optional(v.number()),

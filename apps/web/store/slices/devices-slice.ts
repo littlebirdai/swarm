@@ -55,6 +55,13 @@ export type DevicesSliceState = {
   peerTransferCancels: Record<string, number>;
 };
 
+type AdoptArgs = {
+  conversation_id: string;
+  target_agent: string;
+  target_transport: string;
+  retry?: boolean;
+};
+
 export type DevicesSliceActions = {
   setMachineRoster: (devices: MachineCandidate[]) => void;
   setTeamMachines: (rows: TeamMachine[]) => void;
@@ -136,6 +143,10 @@ export type DevicesSliceActions = {
     toRemote: boolean,
     toLabel?: string,
   ) => Promise<any>;
+  requestAdopt: (args: AdoptArgs) => Promise<{ ok: boolean } | undefined>;
+  dismissAdoptFailure: (
+    conversationId: string,
+  ) => Promise<{ ok: boolean } | undefined>;
   forceSessionMove: (
     requestId: string,
     conversationId: string,
@@ -672,6 +683,13 @@ export function createDevicesSlice(): DevicesSlice {
         to_label: toLabel ?? toDeviceId,
       });
     }) as unknown as DevicesSliceActions["moveSessionToDevice"],
+
+    requestAdopt: asyncAction(function (
+      _args: AdoptArgs,
+    ) {}) as unknown as DevicesSliceActions["requestAdopt"],
+    dismissAdoptFailure: asyncAction(function (
+      _conversationId: string,
+    ) {}) as unknown as DevicesSliceActions["dismissAdoptFailure"],
 
     forceSessionMove: asyncAction(function (
       this: DevicesDraft,

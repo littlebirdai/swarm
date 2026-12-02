@@ -31,6 +31,7 @@
     "./taskStats": "./src/taskStats.ts",
     "./threadState": "./src/threadState.ts",
     "./unattended": "./src/unattended.ts",
+    "./watch-adopt-state": "./src/watch-adopt-state.ts",
     "./workState": "./src/workState.ts"
   },
   "devDependencies": {

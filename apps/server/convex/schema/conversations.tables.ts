@@ -472,7 +472,31 @@ export const conversationTables = {
       v.union(v.literal("legacy-quiescing"), v.literal("fenced")),
     ),
     execution_protocol_version: v.optional(v.number()),
+    watch_adopt: v.optional(
+      v.object({
+        phase: v.union(
+          v.literal("observed"),
+          v.literal("adopt_requested"),
+          v.literal("adopting"),
+          v.literal("owned"),
+          v.literal("adopt_failed"),
+        ),
+        adopt_epoch: v.number(),
+        target_agent: v.optional(v.string()),
+        target_transport: v.optional(
+          v.union(v.literal("sdk"), v.literal("app-server"), v.literal("acp")),
+        ),
+        failure_reason: v.optional(v.string()),
+        requested_by: v.optional(v.id("users")),
+        updated_at: v.number(),
+      }),
+    ),
   })
+    .index("by_device_adopt_phase", [
+      "user_id",
+      "owner_device_id",
+      "watch_adopt.phase",
+    ])
     .index("by_user_id", ["user_id"])
     .index("by_user_updated", ["user_id", "updated_at"])
     // Sparse in practice (only banner-parked conversations are true) — lets the

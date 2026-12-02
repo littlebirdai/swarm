@@ -111,11 +111,14 @@ export async function claimExecutionStartInDb(
         retryable: true,
       },
     };
-  if (
-    !head ||
-    head.protocol_state !== "fenced" ||
-    conversation.execution_protocol_state !== "fenced"
-  ) {
+  const adopting =
+    head?.protocol_state === "adopting" &&
+    conversation.watch_adopt?.phase === "adopting" &&
+    conversation.watch_adopt.adopt_epoch === args.epoch;
+  const fenced =
+    head?.protocol_state === "fenced" &&
+    conversation.execution_protocol_state === "fenced";
+  if (!head || (!fenced && !adopting)) {
     return {
       state: "rejected" as const,
       failure: {
@@ -686,7 +689,11 @@ export async function publishStartOutcomeInDb(
     suspected_runtime_id: args.suspectedRuntimeId,
     updated_at: args.now,
   });
-  if (head.current_epoch === args.epoch && !args.failureRetryable)
+  if (
+    head.current_epoch === args.epoch &&
+    !args.failureRetryable &&
+    conversation.watch_adopt?.phase !== "adopting"
+  )
     await patchConversationLifecycle(ctx, args.conversationId, {
       session_error: args.failureMessage,
     });

@@ -196,8 +196,9 @@ describe("fenced daemon runtime rail", () => {
       "mutation:completeDelivery",
       "mutation:claimNextDelivery",
       "subscribe:listExecutionWork:boot-1",
+      "subscribe:sessionAdopt:listAdoptions:boot-1",
     ]);
-    runtime.stop();
+    await runtime.stop();
     expect(calls.at(-1)).toBe("unsubscribe");
   });
 

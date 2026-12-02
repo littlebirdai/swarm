@@ -2668,6 +2668,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   moveRehearsals: "shared",
   sessionCommands: "local",
   forcedMoveOptions: "local",
+  watchAdoptOptions: "local",
   sessionMetricsAggregate: "shared",
   pendingPermissions: "shared",
   ...collabRegistry.replication,

@@ -1,14 +1,16 @@
+import { WatchAdoptFeed } from "./watch-adopt-feed.js";
 import * as path from "node:path";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { randomUUID } from "node:crypto";
 import {
-  FENCED_EXECUTION_PROTOCOL_VERSION,
-  FENCED_RUNTIME_CAPABILITIES,
   OWNED_RUNTIMES,
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
+import {
+  ConvexExecutionControlPlane,
+  executionWorkHandshake,
+} from "./convexControlPlane.js";
 import { CrashLoopHoldCoordinator } from "./crash-loop-hold-coordinator.js";
 import { isOwnedBinding, RuntimeDriverRegistry } from "./driver.js";
 import {
@@ -44,7 +46,10 @@ import {
 } from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
 import type { FencedStartGate } from "./fenced-start-gate.js";
-import type { DaemonExecutionRuntimeOptions } from "./runtime-rail-options.js";
+import type {
+  DaemonExecutionRuntimeOptions,
+  PilotPoll,
+} from "./runtime-rail-options.js";
 export type { DaemonExecutionRuntimeOptions } from "./runtime-rail-options.js";
 import {
   parseExecutionFeed,
@@ -65,6 +70,7 @@ export class DaemonExecutionRuntime {
   private readonly onLog: (message: string) => void;
   private readonly startGate?: FencedStartGate;
   private unsubscribe?: () => void;
+  private readonly adoptions: WatchAdoptFeed;
   private stopped = false;
   private bootRegistration?: import("./boot-registration.js").OwnedBootRegistration;
   private readonly bootOptions: Pick<
@@ -84,21 +90,7 @@ export class DaemonExecutionRuntime {
       this.workChain = next.catch((error) => this.onLog(String(error)));
     },
   );
-  private readonly pilotPolls = new Map<
-    string,
-    {
-      binding: ReadyBinding;
-      pilot: CodexOwnedPilot;
-      timer?: ReturnType<typeof setTimeout>;
-      timerToken: number;
-      sendNew: boolean;
-      awaitingSuccessor: boolean;
-      resumeRequested: boolean;
-      resumeGeneration: number;
-      singleClaimAttempt: boolean;
-      leaseRetry?: { attempts: number; delayMs: number };
-    }
-  >();
+  private readonly pilotPolls = new Map<string, PilotPoll>();
 
   constructor(options: DaemonExecutionRuntimeOptions) {
     this.daemonBootId = options.daemonBootId ?? randomUUID();
@@ -109,6 +101,15 @@ export class DaemonExecutionRuntime {
     this.onLog = options.onLog ?? (() => {});
     this.startGate = options.startGate;
     this.controlPlane = new ConvexExecutionControlPlane(options.transport);
+    this.adoptions = new WatchAdoptFeed({
+      transport: options.transport,
+      ownerDeviceId: this.ownerDeviceId,
+      daemonBootId: this.daemonBootId,
+      launchOwned: (request) => this.coordinator.ensureBinding(request),
+      closeUnclaimed: (id, epoch) =>
+        this.ownedPilot?.children.closeUnclaimed(id, epoch),
+      log: this.onLog,
+    });
     this.drivers =
       options.drivers instanceof RuntimeDriverRegistry
         ? options.drivers
@@ -153,19 +154,13 @@ export class DaemonExecutionRuntime {
     );
   }
 
-  private handshake() {
-    return {
-      ownerDeviceId: this.ownerDeviceId,
-      daemonBootId: this.daemonBootId,
-      protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
-      capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-    };
-  }
-
   private refreshWorkFeed(): void {
     if (this.stopped) return;
     this.unsubscribe?.();
-    const handshake = this.handshake();
+    const handshake = executionWorkHandshake(
+      this.ownerDeviceId,
+      this.daemonBootId,
+    );
     this.unsubscribe = this.controlPlane.subscribeExecutionWork(
       handshake,
       (value) => {
@@ -187,7 +182,10 @@ export class DaemonExecutionRuntime {
       profiles: this.ownedPilot?.profiles,
       ownedAgents: () => this.ownedAgents(),
       onLog: this.onLog,
-      onAccept: () => this.refreshWorkFeed(),
+      onAccept: () => {
+        this.refreshWorkFeed();
+        this.adoptions.start();
+      },
       onStale: () => {
         void this.stop();
       },
@@ -207,7 +205,9 @@ export class DaemonExecutionRuntime {
       await boot.probe();
       if (this.stopped) return;
       await this.applyWorkFeed(
-        await this.controlPlane.listExecutionWork(this.handshake()),
+        await this.controlPlane.listExecutionWork(
+          executionWorkHandshake(this.ownerDeviceId, this.daemonBootId),
+        ),
       );
       boot.startWorkFeed();
       if (this.stopped) return;
@@ -216,7 +216,9 @@ export class DaemonExecutionRuntime {
           .then(() =>
             this.stopped
               ? undefined
-              : this.ownedPilot?.children.retain(this.activeChildren),
+              : this.ownedPilot?.children.retain(
+                  this.adoptions.retain(this.activeChildren),
+                ),
           )
           .catch((error) =>
             this.onLog(`[owned-codex] child sweep failed: ${String(error)}`),
@@ -244,6 +246,7 @@ export class DaemonExecutionRuntime {
     this.ownedPilot?.markStopped();
     this.unsubscribe?.();
     this.unsubscribe = undefined;
+    await this.adoptions.close();
     this.clearAllTimers();
     await this.workChain;
     this.clearAllTimers();
@@ -302,13 +305,14 @@ export class DaemonExecutionRuntime {
   private async reconcileWork(work: ExecutionWorkItem[]): Promise<void> {
     this.activeChildren = activeChildKeys(work);
     const present = new Set(work.map((item) => item.conversationId));
+    const retained = this.adoptions.retain(this.activeChildren, present);
     for (const id of [...this.pilotPolls.keys()])
       if (!present.has(id)) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
       if (!present.has(id)) this.deferredWakes.cancel(id);
     this.startGate?.retain(present);
     this.coordinator.retainStartHolds(present);
-    await this.ownedPilot?.children.retain(this.activeChildren, present);
+    await this.ownedPilot?.children.retain(retained, present);
   }
 
   private clearAllTimers(): void {
@@ -622,9 +626,7 @@ export class DaemonExecutionRuntime {
     await this.drainLegacy(current.binding, current.request);
   }
 
-  private clearPilotPollTimer(
-    poll: NonNullable<ReturnType<typeof this.pilotPolls.get>>,
-  ): void {
+  private clearPilotPollTimer(poll: PilotPoll): void {
     clearTimeout(poll.timer);
     poll.timer = undefined;
     poll.timerToken += 1;
@@ -638,7 +640,7 @@ export class DaemonExecutionRuntime {
   }
 
   private schedulePilotLeaseRetry(
-    poll: NonNullable<ReturnType<typeof this.pilotPolls.get>>,
+    poll: PilotPoll,
     request: EnsureBindingRequest,
     error: CodexPilotLeaseBusy,
   ): boolean {
@@ -726,7 +728,9 @@ export class DaemonExecutionRuntime {
         if (!idle || this.stopped) return;
         if (poll.awaitingSuccessor) {
           const work = parseWork(
-            await this.controlPlane.listExecutionWork(this.handshake()),
+            await this.controlPlane.listExecutionWork(
+              executionWorkHandshake(this.ownerDeviceId, this.daemonBootId),
+            ),
           );
           if (this.stopped) return;
           const item = work.find(
