@@ -223,48 +223,6 @@ test("retaining an image-only send restores the attachment without draft text", 
   expect(ui.store.getState().getDraft(conv)?.draft_message).toBeNull();
 });
 
-test("Suggest has its own icon and busy appearance and never offers Send together", async () => {
-  const conv = id();
-  const fake = fakeBaton();
-  const show = (role: "sender" | "suggester") =>
-    collaborator(conv, fake.control(conv, { role, driver: ana }));
-  const ui = await mountComposer(show("sender"));
-  await act(() =>
-    ui.backend.set(api.docSync.getPresence, [
-      {
-        user_id: ana.id as Id<"users">,
-        user_name: ana.name,
-        user_color: "#123456",
-        user_image: undefined,
-        cursor_pos: undefined,
-        anchor_pos: undefined,
-        claims: undefined,
-        in_draft: undefined,
-        draft_text: "Draft from Ana",
-        can_send: true,
-        updated_at: Date.now(),
-      },
-    ]),
-  );
-  const together = () => ui.container.querySelector("[data-sv-send-together]");
-  expect(together()).not.toBeNull();
-  await ui.rerender(show("suggester"));
-  expect(together()).toBeNull();
-  await ui.type("Suggestion");
-  const suggest = button(ui.container, "Suggest");
-  expect(suggest.querySelector("svg")?.getAttribute("class")).toContain(
-    "lucide-lightbulb",
-  );
-  await act(() => suggest.click());
-  await ui.type("Next draft");
-  expect(suggest.disabled).toBe(true);
-  expect(suggest.querySelector("svg")?.getAttribute("class")).toContain(
-    "animate-spin",
-  );
-  expect(suggest.className).toContain("cursor-not-allowed");
-  await fake.reply("accepted");
-});
-
 test("retry rows can offer Suggest and dismiss an in-doubt delivery", async () => {
   const conv = id();
   const fake = fakeBaton();

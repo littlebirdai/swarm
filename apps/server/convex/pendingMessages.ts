@@ -135,7 +135,6 @@ export { headOfEachQueue, isControlMessage };
 import {
   formatJointMessage,
   jointPartsOf,
-  parseJointMessage,
 } from "@codecast/messages/jointMessage";
 import { quotesWaiting, stampQuotesSent } from "./quoteDrafts";
 import { pendingMessageMatchesProductIntent } from "./lib/pending-message-intent.rules";
@@ -1272,9 +1271,7 @@ export async function performSessionSend(
     content: args.raw
       ? body
       : args.direct
-        ? (await jointTurnVouched(ctx, target._id, senderName, body))
-          ? body
-          : formatUserMessage(senderName ?? "a teammate", body)
+        ? formatUserMessage(senderName ?? "a teammate", body)
         : formatSessionMessage(fromShortId, body, {
             name: fromName,
             intent: args.intent,
@@ -1327,40 +1324,6 @@ export async function performSessionSend(
     arrives,
     auto_owned: autoOwned,
   };
-}
-
-/**
- * A direct send may carry a joint turn ("send together"): the sender's words
- * and the live drafts of others in the session's composer, each part named.
- * The wrapper is the attribution, so it goes out as written only when every
- * part someone else is named on matches that person's draft in the shared
- * composer right now; otherwise the whole body is the sender's, wrapped in
- * their name like any direct send.
- */
-async function jointTurnVouched(
-  ctx: { db: any },
-  conversationId: Id<"conversations">,
-  senderName: string | undefined,
-  body: string,
-): Promise<boolean> {
-  const parts = parseJointMessage(body);
-  if (!parts) return false;
-  const drafts = await ctx.db
-    .query("doc_presence")
-    .withIndex("by_doc", (q: any) =>
-      q.eq("doc_id", `compose:${conversationId}`),
-    )
-    .collect();
-  const fresh = drafts.filter((p: any) => p.updated_at > Date.now() - 30_000);
-  return parts.every(
-    (part) =>
-      part.from === senderName ||
-      fresh.some(
-        (p: any) =>
-          p.user_name === part.from &&
-          (p.draft_text ?? "").trim() === part.body,
-      ),
-  );
 }
 
 export function killedSendMessage(

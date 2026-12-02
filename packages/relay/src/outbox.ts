@@ -85,6 +85,7 @@ function signalKey(frame: Publication["frame"]): string {
   const hub = hubKey(frame.hub);
   switch (frame.type) {
     case "token_delta":
+    case "draft_claim":
       return `${frame.connection_id}|${hub}|${frame.type}|${frame.seq}`;
     case "terminal_input":
       return `${INPUT}${frame.connection_id}|${hub}|${frame.seq}`;

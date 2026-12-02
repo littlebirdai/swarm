@@ -360,10 +360,6 @@ export const advanceCron = internalMutation({
   args: { scheduledAt: v.optional(v.number()) },
   handler: async (ctx, { scheduledAt }): Promise<void> => {
     if (scheduledAt !== undefined) return;
-    if (process.env.SEARCH_MIRROR_CRON_BACKOFF !== "1") {
-      await performMirrorAdvance(ctx, { batch: MAX_BATCH_ROWS });
-      return;
-    }
     const now = Date.now();
     const state = await ctx.db.query("search_mirror_state").first();
     if (

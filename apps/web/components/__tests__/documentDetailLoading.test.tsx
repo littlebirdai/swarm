@@ -26,7 +26,6 @@ async function render(
     {
       path: `/docs/${doc._id}`,
       setup: (backend) => {
-        backend.set(api.docSync.getPresence, []);
         backend.set(api.assistant.incidents.thinkingAvailable, pending);
         backend.set(api.taskMining.webGetDocDetail, pending);
       },

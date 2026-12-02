@@ -1,3 +1,4 @@
+import { MOD_STATE_COLLECTION } from "./lib/modStateRows";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./functions";
@@ -281,6 +282,9 @@ export const scopeSnapshot = query({
   },
 });
 
+const notModState = (q: any) =>
+  q.neq(q.field("collection"), MOD_STATE_COLLECTION);
+
 export const webList = query({
   args: {},
   handler: async (ctx) => {
@@ -294,6 +298,7 @@ export const webList = query({
         .query("ext_rows")
         .withIndex("by_workspace_updated", (q) => q.eq("workspace", key))
         .order("desc")
+        .filter(notModState)
         .take(OBJECTS_PER_WORKSPACE);
       for (const row of rows)
         if (!row.archived && (await readableIn(ctx, userId, held, cache, row)))
@@ -470,7 +475,7 @@ export const cliList = query({
             .query("ext_rows")
             .withIndex("by_workspace_updated", (q) => q.eq("workspace", key))
             .order("desc");
-      for (const row of await listed.take(CLI_LIST_MAX))
+      for (const row of await listed.filter(notModState).take(CLI_LIST_MAX))
         if (
           !row.archived &&
           (!args.status || row.status === args.status) &&

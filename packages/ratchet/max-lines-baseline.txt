@@ -280,7 +280,6 @@ apps/server/convex/devices.ts 1950
 apps/server/convex/dispatch.close.test.ts 1250
 apps/server/convex/dispatch.test.ts 1600
 apps/server/convex/dispatch.ts 6150
-apps/server/convex/docSync.ts 850
 apps/server/convex/docs.staleWrite.test.ts 850
 apps/server/convex/docs.ts 3100
 apps/server/convex/envCases.test.ts 900

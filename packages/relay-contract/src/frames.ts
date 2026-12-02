@@ -47,6 +47,14 @@ const session = { ...v1, hub: sessionHub };
 const machine = { ...v1, hub: machineHub };
 const draftCursor = { revision: count, anchor: count, head: count };
 const readingCursor = { message_id: id, offset: fraction };
+export const RELAY_MAX_DRAFT_TEXT_BYTES = 6000;
+const draftText = text(RELAY_MAX_DRAFT_TEXT_BYTES, 1);
+const draftPreview = { text: draftText };
+const draftClaim = {
+  user_id: id,
+  text: draftText,
+  how: oneOf("joint", "composer", "session"),
+};
 const presence = { ...session, type: oneOf("presence") };
 const active = { state: oneOf("active"), in_draft: boolean };
 const left = { state: oneOf("left"), in_draft: oneOf(false) };
@@ -108,6 +116,16 @@ const clientFrame = tagged("type", {
     ...session,
     type: oneOf("reading_cursor"),
     cursor: nullable(object(readingCursor)),
+  }),
+  draft_preview: object({
+    ...session,
+    type: oneOf("draft_preview"),
+    preview: nullable(object(draftPreview)),
+  }),
+  draft_claim: object({
+    ...session,
+    type: oneOf("draft_claim"),
+    claim: object(draftClaim),
   }),
   baton_heartbeat: object({ ...session, type: oneOf("baton_heartbeat") }),
   session_liveness: object({
@@ -182,6 +200,22 @@ function cursorResponse<const Kind extends string, T>(
   };
 }
 
+function previewResponse() {
+  const read = responseObject({
+    ...userSignal,
+    type: oneOf("draft_preview"),
+    preview: nullable(responseObject(draftPreview)),
+    ttl_ms: count,
+  });
+  return (value: unknown, path: string) => {
+    const parsed = read(value, path);
+    if ((parsed.preview === null) !== (parsed.ttl_ms === 0)) {
+      throw new RelayParseError("invalid_field", `${path}.ttl_ms`);
+    }
+    return parsed;
+  };
+}
+
 const relayFrame = tagged("type", {
   hello: tagged("status", {
     ok: responseObject({
@@ -245,6 +279,12 @@ const relayFrame = tagged("type", {
     "reading_cursor",
     responseObject(readingCursor),
   ),
+  draft_preview: previewResponse(),
+  draft_claim: responseObject({
+    ...userSignal,
+    type: oneOf("draft_claim"),
+    claim: responseObject(draftClaim),
+  }),
   baton_heartbeat: responseObject({
     ...userSignal,
     type: oneOf("baton_heartbeat"),
@@ -317,7 +357,9 @@ export const parseRelayServerFrame = parser(
   relayFrame,
   RELAY_MAX_TERMINAL_FRAME_BYTES + RELAY_SERVER_ENVELOPE_BYTES,
   (frame) =>
-    frame.type.startsWith("terminal_")
+    frame.type.startsWith("terminal_") ||
+    frame.type === "draft_preview" ||
+    frame.type === "draft_claim"
       ? relayFrameLimit(frame.type) + RELAY_SERVER_ENVELOPE_BYTES
       : relayFrameLimit(frame.type),
 );

@@ -14,8 +14,6 @@ import {
   latestVersion,
   getSteps,
   submitSteps,
-  getPresence,
-  updatePresence,
 } from "./docSync";
 
 const OWNER = "u_owner";
@@ -113,17 +111,6 @@ function tables(): Record<string, any[]> {
         version: 2,
         clientId: "c1",
         steps: ["s1"],
-      },
-    ],
-    doc_presence: [
-      {
-        _id: "pres_1",
-        doc_id: PRIVATE_DOC,
-        user_id: OWNER,
-        user_name: "Owner",
-        user_color: "#fff",
-        draft_text: "secret draft",
-        updated_at: Date.now(),
       },
     ],
   };
@@ -235,34 +222,5 @@ describe("docSync OT endpoints require access to the underlying doc", () => {
     await expect(
       run(getSnapshot, OWNER, { id: "garbage-id" }),
     ).rejects.toThrow();
-  });
-});
-
-describe("docSync presence requires access too", () => {
-  test("a stranger cannot read live drafts on a doc they cannot access", async () => {
-    await expect(
-      run(getPresence, STRANGER, { doc_id: PRIVATE_DOC }),
-    ).rejects.toThrow();
-  });
-
-  test("a stranger cannot write presence into a private composer", async () => {
-    await expect(
-      run(updatePresence, STRANGER, {
-        doc_id: `compose:${PRIVATE_CONV}`,
-        draft_text: "hi",
-      }),
-    ).rejects.toThrow();
-  });
-
-  test("a share-link redeemer outside the team reads composer presence", async () => {
-    const rows = await run(getPresence, STRANGER, {
-      doc_id: `compose:${LINKED_CONV}`,
-    });
-    expect(Array.isArray(rows)).toBe(true);
-  });
-
-  test("a teammate reads presence on a team doc", async () => {
-    const rows = await run(getPresence, MEMBER, { doc_id: TEAM_DOC });
-    expect(Array.isArray(rows)).toBe(true);
   });
 });

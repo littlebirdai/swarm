@@ -90,8 +90,6 @@ export function threadKeyFor(messageId?: string | null): string {
   return messageId ? messageId : GLOBAL_THREAD_KEY;
 }
 
-// doc_presence namespace for a thread's typing/co-presence channel. `anchor` is
-// the anchored message id or a file thread key; absent = the global thread.
 export function presenceDocId(
   conversationId: string,
   anchor?: string | null,

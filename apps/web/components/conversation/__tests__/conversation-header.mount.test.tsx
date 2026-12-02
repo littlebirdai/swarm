@@ -153,7 +153,6 @@ function setupBackend(
     api.messages.getConversationImages,
     api.conversationPages.list,
     api.taskReads.webListByConversation,
-    api.docSync.getPresence,
     api.sessionGoals.forConversation,
     api.guestSuggestions.listPending,
     api.quoteDrafts.listForConversation,

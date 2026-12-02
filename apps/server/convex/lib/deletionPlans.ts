@@ -26,6 +26,7 @@ import {
 } from "./callRecordingRuns";
 import { purgeThread } from "../threadReads";
 import { terminalWatchRows } from "./terminalWatchRows";
+import { deleteModState, MOD_STATE_MAX_KEYS } from "./modStateRows";
 import { killConversation } from "./sessionRestartHelpers";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -314,7 +315,6 @@ function plans() {
       field: "id",
       value: (d: any) => String(d._id),
     },
-    under("doc_presence", "by_doc", "doc_id"),
     under("data_queries", "by_doc_qkey", "doc_id"),
     under("live_search", "by_doc", "doc_id"),
   ];
@@ -331,7 +331,6 @@ function plans() {
   ];
   const modRows = [
     under("mod_versions", "by_mod_version", "mod_id"),
-    under("mod_state", "by_mod_key", "mod_id"),
     under("mod_calls", "by_mod_created", "mod_id"),
     under("mod_logs", "by_mod_created", "mod_id"),
     under("mod_secrets", "by_mod_name", "mod_id"),
@@ -400,7 +399,15 @@ function plans() {
     byTeam("saved_views", "by_team_id"),
     byTeam("plan_templates", "by_team_id"),
     byTeam("user_sends", "by_team_timestamp"),
-    byTeam("mods", "by_team_id", { children: modRows }),
+    byTeam("mods", "by_team_id", {
+      children: modRows,
+      before: async (ctx, row, counts) =>
+        addCount(
+          counts,
+          "ext_rows",
+          await deleteModState(ctx, row, 2 * MOD_STATE_MAX_KEYS + 2),
+        ),
+    }),
     byWorkspace("ext_grants", "by_workspace_state"),
     byWorkspace("ext_rows", "by_workspace_updated"),
     byTeam("agent_definitions", "by_team_id"),

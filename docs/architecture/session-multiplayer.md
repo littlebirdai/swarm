@@ -1,17 +1,20 @@
 # Multiplayer inside a session (ct-57531)
 
-Two or more people in one session see each other's words before they land, send together, steer one queue, see where the others are reading, and take suggestions from people who may not send. Everything rides two existing rails: the composer presence row and the pending message row. A session with one person in it writes nothing new.
+Two or more people in one session see each other's words before they land, send together, steer one queue, see where the others are reading, and take suggestions from people who may not send. Presence rides the relay viewer hub `viewer:<conversationId>`. The queue rides the pending message row. Presence writes nothing to Convex.
 
-## Presence: `doc_presence`, doc id `compose:<conversationId>`
+## Presence: relay viewer hub `viewer:<conversationId>`
 
-One row per person, written by `docSync.updatePresence` only while someone else is present (`hooks/useDocPresence.ts`; a link collaborator always announces). Besides `draft_text` the row now carries:
+`hooks/useDocPresence.ts` publishes relay signals for the doc id `compose:<conversationId>`. It sends a draft preview only while someone else is present, or always for a link collaborator. Convex mints the hub grant after `checkConversationAccess` (`relayGrants.mint`). The relay keeps no history. Each signal expires after 15 seconds unless the sender refreshes it.
 
-| field                                 | written by                                                         | read by                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `user_image`                          | server, from the user                                              | faces everywhere (`PresenceAvatar`)                                                         |
-| `can_send`                            | server, `canSendProductMessage` (the same gate a send checks)      | ghost drafts: `false` makes the draft a suggestion                                          |
-| `anchor` `{message_id, offset}`       | the client, at most twice a second, only when `hasCoPresent`       | `ReadingMarks` in the scroll gutter                                                         |
-| `claims` `[{user_id, text, at, how}]` | `docSync.claimDrafts` by whoever sent or took someone else's draft | that author's composer clears the claimed words and says who took them (`useJointComposer`) |
+| signal                                    | sent by                                                            | read by                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `presence` with `in_draft`                | each composer, every 10 seconds                                    | faces everywhere (`PresenceAvatar`), the shared draft (`useSharedDraft`)                    |
+| `draft_preview` `{text}`                  | the composer, 250 ms after the draft changes                       | `GhostDrafts`, `CollabPresenceBar`                                                          |
+| `draft_cursor` `{revision, anchor, head}` | the composer while its box is in the shared draft                  | `SharedCarets`                                                                              |
+| `reading_cursor` `{message_id, offset}`   | the client, at most twice a second, only when someone else is here | `ReadingMarks` in the scroll gutter                                                         |
+| `draft_claim` `{user_id, text, how}`      | whoever sent or took someone else's draft                          | that author's composer clears the claimed words and says who took them (`useJointComposer`) |
+
+Names and faces come from the roster, else from `relayGrants.viewerIdentities`. Whether a person may send comes from `relayGrants.viewerSendRights`, which uses `canSendProductMessage`. A draft from a person who may not send shows as a suggestion.
 
 Surfaces reading presence: `CollabPresenceBar` (one-line strip, "Send together" button), `GhostDrafts` (each other person's full draft at the transcript tail, with accept buttons on suggestions), `ReadingMarks`. Only `useComposerPresence` broadcasts; the others use the read-only `usePresenceRows`.
 
@@ -20,7 +23,7 @@ Surfaces reading presence: `CollabPresenceBar` (one-line strip, "Send together" 
 A turn written by several people is consecutive `<user-message from="Name">` parts, the same wrapper a single direct send uses, so the agent reads one instruction that names every author. `classify.ts` turns it into one `direct_user` bubble naming all authors and `JointParts` draws each part under its name.
 
 - **Send together** (`lib/joint-send.ts`): the presence strip publishes others' drafts as candidates; the button or ⌘⌥↵ arms the composer, and `MessageInput`'s own submit folds them in (`takeJointSend`), so images, quotes and the pending row behave as for any send. The sender then writes claims (`how: "joint"`).
-- A link collaborator's joint send goes through `sendSessionMessage` with `direct`; the server sends it as written only when each part naming someone else matches that person's live draft (`jointTurnVouched`), else wraps the whole body in the sender's name.
+- A link collaborator's joint send goes through `sendSessionMessage` with `direct`. The server holds no drafts, so it cannot prove that a part names its real author. It wraps the whole body in the sender's name.
 
 ## The shared queue: `pending_messages`
 

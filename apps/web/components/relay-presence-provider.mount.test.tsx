@@ -99,10 +99,9 @@ test.each(["localhost", "127.0.0.1", "[::1]"])(
   },
 );
 
-test("missing VITE_RELAY_URL preserves the draft presence query and heartbeat writes", async () => {
+test("missing VITE_RELAY_URL shows no presence and sends nothing to Convex", async () => {
   delete process.env.VITE_RELAY_URL;
-  const docId = "compose:conversation";
-  function LegacyPresence() {
+  function Presence({ docId }: { docId: string }) {
     const present = useDocPresence({
       docId,
       draftText: "Draft",
@@ -113,48 +112,16 @@ test("missing VITE_RELAY_URL preserves the draft presence query and heartbeat wr
   }
   const ui = await mountWeb(
     <RelayPresenceProvider>
-      <LegacyPresence />
+      <Presence docId="compose:conversation" />
+      <Presence docId="comment:conversation" />
     </RelayPresenceProvider>,
-    {
-      clock: true,
-      authenticated: true,
-      setup(backend) {
-        backend.set(api.docSync.getPresence, [
-          {
-            user_id: "peer",
-            user_name: "Peer",
-            user_color: "#fff",
-            user_image: undefined,
-            cursor_pos: undefined,
-            anchor_pos: undefined,
-            draft_text: undefined,
-            can_send: undefined,
-            claims: undefined,
-            in_draft: undefined,
-            updated_at: 1,
-          },
-        ]);
-        backend.mutation(api.docSync.updatePresence, null);
-        backend.mutation(api.docSync.removePresence, null);
-      },
-    },
+    { clock: true, authenticated: true },
   );
-  expect(ui.container.textContent).toBe("Peer");
-  expect(ui.backend.queryRequests).toEqual([
-    { name: "docSync:getPresence", args: { doc_id: docId } },
-  ]);
+  expect(ui.container.textContent).toBe("");
   await ui.clock!.advance(3_000);
   await ui.rerender(null);
-  const update = {
-    name: "docSync:updatePresence",
-    args: { doc_id: docId, draft_text: "Draft" },
-  };
-  expect(ui.backend.mutations).toEqual([
-    update,
-    update,
-    update,
-    { name: "docSync:removePresence", args: { doc_id: docId } },
-  ]);
+  expect(ui.backend.queryRequests).toEqual([]);
+  expect(ui.backend.writeRequests).toEqual([]);
 });
 
 test("two readers share one grant and socket, and both see arrival, departure, and expiry", async () => {

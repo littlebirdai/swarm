@@ -695,13 +695,19 @@ describe("review round 2", () => {
 });
 
 describe("live rig findings", () => {
-  test("a cursor that just moved in the editor counts as typing the server has not received yet", async () => {
+  test("a step that arrived a moment ago counts as typing whose next steps may still be in flight", async () => {
     const w = await world();
     await w.openEditor("first line");
-    await w.human.mutation(api.docSync.updatePresence, {
-      doc_id: String(w.ids.doc),
-      cursor_pos: 12,
-      anchor_pos: 12,
+    await w.human.mutation(api.docSync.submitSteps, {
+      id: w.ids.doc,
+      version: 1,
+      clientId: "tab",
+      steps: ["s"],
+    });
+    await w.human.mutation(api.docSync.submitSnapshot, {
+      id: w.ids.doc,
+      version: 2,
+      content: pmDoc("first line", "Riley's line"),
     });
     const r = await w.post("/cli/docs/patch", {
       api_token: w.tokA,

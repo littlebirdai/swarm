@@ -5,8 +5,9 @@ It uses standard JavaScript and has zero dependencies.
 
 The relay carries transient display data and stores no durable data. The
 kernel record decides who can act. Presence, cursors, and heartbeats cannot
-grant, renew, release, or transfer a claim. Draft text stays in the document
-step log. Messages, prompts, queues, leases, fencing tokens, and commands
+grant, renew, release, or transfer a claim. The shared draft text stays in
+the document step log. Draft previews and draft claims are display data
+(see "Draft previews and claims"). Messages, prompts, queues, leases, fencing tokens, and commands
 stay on the kernel path. Machine pushes are outside v1. Remote terminal
 screens and keystrokes use terminal hubs (see "Terminal hubs").
 
@@ -32,7 +33,8 @@ The verified token payload has these claims:
 | `grants`        | Named hubs `{ kind, id, publish }`. Each grant permits a subscription. An empty publish list permits only a subscription.        |
 
 A hub is `{ kind: "session" | "machine", id }`. A user can publish `presence`,
-`draft_cursor`, `reading_cursor`, and `baton_heartbeat` to granted session hubs.
+`draft_cursor`, `reading_cursor`, `draft_preview`, `draft_claim`, and
+`baton_heartbeat` to granted session hubs.
 A machine can publish `session_liveness` to session hubs for runs it owns.
 Its grant for that session must carry the positive run epoch in `run`.
 The relay drops a signal if its run differs from the current grant, including
@@ -139,12 +141,23 @@ subscribe to the hub before it sends a signal.
 | `presence`         | User via relay    | Session `hub`, `state` of `active` or `left`, and Boolean `in_draft`.                                                                      | Clear the observation on `left` or at TTL expiry.                                                                                                         |
 | `draft_cursor`     | User via relay    | Session `hub` and `cursor` with `revision`, `anchor`, and `head`.                                                                          | Clear only the draft cursor on `null` or expiry. Use positions only with the matching draft revision.                                                     |
 | `reading_cursor`   | User via relay    | Session `hub` and `cursor` with `message_id` and `offset`.                                                                                 | Clear only the reading cursor on `null` or expiry. Use the offset only with the matching message.                                                         |
+| `draft_preview`    | User via relay    | Session `hub` and `preview` with `text`, the sender's unsent words.                                                                        | Clear only the preview on `null` or expiry.                                                                                                               |
+| `draft_claim`      | User via relay    | Session `hub` and `claim` with `user_id`, `text`, and `how` of `joint`, `composer`, or `session`.                                          | Apply the claim only when `user_id` names the receiver. Drop it at expiry.                                                                                |
 | `baton_heartbeat`  | User via relay    | Session `hub`. Match the user to the holder in the kernel record before display.                                                           | Clear the observation at expiry. The claim's lease time comes from the record.                                                                            |
 | `session_liveness` | Machine via relay | Session `hub` and `run`. Reports contact from the machine for that run epoch.                                                              | Drop a signal for any other run. Use the kernel status when the observation expires.                                                                      |
 | `machine_liveness` | Machine via relay | Machine `hub`. Reports contact from the machine that the hub names.                                                                        | Use the kernel status when the observation expires.                                                                                                       |
 
 Draft positions count UTF-16 code units in the shared draft at `revision`.
 A reading offset gives the fraction of the message above the viewport.
+
+### Draft previews and claims
+
+A `draft_preview` shows the words a person is forming in a composer or a
+comment box. A `draft_claim` tells one author that the sender used that
+author's draft, so the author's box can remove the matching text. Text in
+both signals holds at most `RELAY_MAX_DRAFT_TEXT_BYTES` (6,000) UTF-8 bytes.
+One claim frame names one author. The kernel never reads either signal, so
+neither signal can prove authorship.
 
 ### Signal order and expiry
 
@@ -244,7 +257,7 @@ JSON parser semantics. Each parser returns a fresh object.
 | Field                                | Limit                                                                                                                                                 |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | IDs                                  | 1–128 ASCII letters, digits, underscores, colons, or hyphens.                                                                                         |
-| Token                                | 1–6,144 ASCII letters, digits, underscores, periods, or hyphens.                                                                                      |
+| Token                                | 1–7,168 ASCII letters, digits, underscores, periods, or hyphens.                                                                                      |
 | Versions                             | 1–8 entries. Each entry is a positive safe integer.                                                                                                   |
 | Capabilities                         | 0–16 names. Each name starts with a lowercase ASCII letter and has up to 32 lowercase letters, digits, or underscores in total.                       |
 | Token grants                         | 1–16 distinct hubs. The 16-hub limit leaves room for a compact signature envelope within the token byte cap, even with maximal IDs and publish lists. |

@@ -25,7 +25,7 @@ import { resolveActor } from "./actor";
 export async function docLiveState(
   ctx: QueryCtx,
   docId: string,
-): Promise<{ version: number; unsaved: any | null }> {
+): Promise<{ version: number; unsaved: any | null; latest: any | null }> {
   const delta = await ctx.db
     .query("doc_deltas")
     .withIndex("id_version", (q: any) => q.eq("id", docId))
@@ -40,6 +40,7 @@ export async function docLiveState(
   return {
     version: Math.max(delta?.version ?? 0, saved),
     unsaved: delta && delta.version > saved ? delta : null,
+    latest: delta ?? null,
   };
 }
 
@@ -80,24 +81,16 @@ async function personName(
 export async function refuseUnsavedEdits(
   ctx: QueryCtx,
   doc: Doc<"docs">,
-  live?: { unsaved: any | null },
+  live?: { unsaved: any | null; latest: any | null },
   reread = `re-read it with \`cast doc show ${doc._id} --full\``,
 ): Promise<void> {
-  const { unsaved } = live ?? (await docLiveState(ctx, doc._id));
+  const { unsaved, latest } = live ?? (await docLiveState(ctx, doc._id));
   const now = Date.now();
   if (!unsaved) {
-    // Steps a person typed a moment ago may still be on their way: the editor
-    // sends its cursor with every keystroke (CollabDocEditor's presence), so a
-    // cursor that just moved means typing the server may not have yet.
-    const typing = await ctx.db
-      .query("doc_presence")
-      .withIndex("by_doc", (q: any) => q.eq("doc_id", String(doc._id)))
-      .filter((q: any) => q.gt(q.field("updated_at"), now - CURSOR_MOVED_MS))
-      .first();
-    if (typing && typing.cursor_pos !== undefined) {
+    if (latest && now - latest._creationTime < STEP_IN_FLIGHT_MS) {
       throw docConflict(
         "live_edit",
-        `${typing.user_name} is editing it in the editor right now. Nothing was written. Wait a few seconds, ${reread}, and write again.`,
+        `${await personName(ctx, latest.user_id)} is editing it in the editor right now. Nothing was written. Wait a few seconds, ${reread}, and write again.`,
       );
     }
     return;
@@ -117,8 +110,7 @@ export async function refuseUnsavedEdits(
  *  tab that closed or failed to save. */
 const LIVE_EDIT_FRESH_MS = 30_000;
 
-/** A cursor that moved this recently in the editor counts as typing in flight. */
-const CURSOR_MOVED_MS = 3_000;
+const STEP_IN_FLIGHT_MS = 3_000;
 
 function docConflict(
   reason: "stale" | "live_edit" | "no_base",

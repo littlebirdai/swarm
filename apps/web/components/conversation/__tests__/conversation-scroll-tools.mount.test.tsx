@@ -67,7 +67,6 @@ function setupBackend(
     api.messages.getConversationImages,
     api.conversationPages.list,
     api.taskReads.webListByConversation,
-    api.docSync.getPresence,
     api.sessionGoals.forConversation,
     api.guestSuggestions.listPending,
     api.quoteDrafts.listForConversation,
@@ -91,8 +90,6 @@ function setupBackend(
   backend.mutation(api.users.requestTerminalEndpoints, {
     commands: [],
   });
-  backend.mutation(api.docSync.updatePresence, null);
-  backend.mutation(api.docSync.removePresence, null);
 }
 
 test("ConversationView mounts scroll tools and triggers jump callbacks", async () => {
@@ -206,11 +203,7 @@ test("ConversationScrollTools renders nothing when timeline is empty and support
     />,
     {
       authenticated: true,
-      setup: (backend) => {
-        backend.set(api.docSync.getPresence, []);
-        backend.mutation(api.docSync.updatePresence, null);
-        backend.mutation(api.docSync.removePresence, null);
-      },
+      setup: (backend) => {},
     },
   );
   expect(

@@ -59,8 +59,6 @@ crons.interval(
   {},
 );
 
-// Summarize hosted conversations' history past the replayed window
-// (assistant/longHistory.ts): bounded by its own deadline and spend caps.
 // Keep agent-review problem scores current: every 6 hours a batch of the
 // problems with no score or a newer finding, under a $2 daily cap
 // (problemScores.ts). The 15-minute tick collects a batch soon after it ends.
@@ -237,14 +235,16 @@ for (const [name, handler] of [
 ] as const)
   crons.interval(`prune stale remote ${name}`, { hours: 6 }, handler);
 
-for (const [name, handler] of [
-  ["prune expired team terminal viewers", internal.terminalWatch.pruneExpired],
-  [
-    "prune expired relay viewer grants",
-    internal.relayGrants.pruneExpiredViewerGrants,
-  ],
-] as const)
-  crons.interval(name, { minutes: 5 }, handler);
+crons.interval(
+  "prune expired team terminal viewers",
+  { minutes: 5 },
+  internal.terminalWatch.pruneExpired,
+);
+crons.hourly(
+  "prune expired relay viewer grants",
+  { minuteUTC: 25 },
+  internal.relayGrants.pruneExpiredViewerGrants,
+);
 
 crons.interval(
   "refresh plan timestamps from session insights",

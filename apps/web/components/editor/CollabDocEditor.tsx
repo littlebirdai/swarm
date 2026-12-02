@@ -6,8 +6,11 @@ import { getVersion, sendableSteps } from "prosemirror-collab";
 import type { ComposeEditorHandle } from "./ComposeEditor";
 import { AppLoader } from "../AppLoader";
 import { useTiptapSync } from "@convex-dev/prosemirror-sync/tiptap";
-import { useQuery, useMutation, useConvex } from "convex/react";
-import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
+import { useQuery, useConvex } from "convex/react";
+import {
+  useDocEditorPresence,
+  type DocEditorCursor,
+} from "../../hooks/use-doc-editor-presence";
 import { toast } from "sonner";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import {
@@ -212,6 +215,7 @@ function EditorInner({
   docId,
   editable,
   presences,
+  publishCursor,
   getMarkdownRef,
   composeHandleRef,
   onContentChange,
@@ -222,6 +226,7 @@ function EditorInner({
   docId: string;
   editable: boolean;
   presences: PresenceEntry[];
+  publishCursor: (cursor: DocEditorCursor | null) => void;
   getMarkdownRef?: React.MutableRefObject<(() => string) | null>;
   composeHandleRef?: React.MutableRefObject<ComposeEditorHandle | null>;
   onContentChange?: (hasContent: boolean) => void;
@@ -305,9 +310,6 @@ function EditorInner({
     editor.on("update", report);
     return () => editor.off("update", report);
   });
-  const updatePresence = useMutation(api.docSync.updatePresence);
-  const removePresence = useMutation(api.docSync.removePresence);
-  const presenceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastPosRef = useRef<{
     cursor: number | undefined;
     anchor: number | undefined;
@@ -334,37 +336,21 @@ function EditorInner({
 
   useMountEffect(() => {
     if (!editor) return;
-    // `edited`: a change to the text, sent even when the cursor stayed put
-    // (forward delete, formatting), because the server reads a fresh presence
-    // as typing whose steps may still be on their way (convex lib/docBody.ts).
-    let sentAt = 0;
-    const sendPresence = (edited = false) => {
+    const sendPresence = () => {
       if (!editor || editor.isDestroyed) return;
       const { from, to } = editor.state.selection;
       if (
-        !edited &&
         from === lastPosRef.current.cursor &&
         to === lastPosRef.current.anchor
       )
         return;
-      sentAt = performance.now();
       lastPosRef.current = { cursor: from, anchor: to };
-      updatePresence({ doc_id: docId, cursor_pos: from, anchor_pos: to });
+      publishCursor({ from, to, version: getVersion(editor.state) });
     };
-    const onSelection = () => sendPresence();
-    // One send per keystroke, whichever of the two events a transaction
-    // fires first: the other sees the send and stays quiet.
-    const onEdit = () => {
-      if (performance.now() - sentAt > 50) sendPresence(true);
-    };
-    presenceTimerRef.current = setInterval(onSelection, 2000);
-    editor.on("selectionUpdate", onSelection);
-    editor.on("update", onEdit);
+    editor.on("selectionUpdate", sendPresence);
     return () => {
-      if (presenceTimerRef.current) clearInterval(presenceTimerRef.current);
-      editor.off("selectionUpdate", onSelection);
-      editor.off("update", onEdit);
-      removePresence({ doc_id: docId });
+      editor.off("selectionUpdate", sendPresence);
+      publishCursor(null);
     };
   });
 
@@ -432,10 +418,7 @@ function CollabDocEditorLive({
   const editorClass = `doc-editor ${titleFirst ? "doc-editor--title-first " : ""}${className}`;
   const syncApi = api.docSync as unknown as SyncApi;
   const sync = useTiptapSync(syncApi, docId);
-  // Enrichment only (see useDocPresence): a NOT_FOUND here must not unmount
-  // the editor, which reads the doc itself and reports that on its own.
-  const presences =
-    useQueryNoThrow(api.docSync.getPresence, { doc_id: docId }).data || [];
+  const editorPresence = useDocEditorPresence(docId, true);
   const createdRef = useRef(false);
   const extensionsRef = useRef<any[] | null>(null);
 
@@ -581,7 +564,8 @@ function CollabDocEditorLive({
         <EditorInner
           docId={docId}
           editable={editable}
-          presences={presences}
+          presences={editorPresence.rows}
+          publishCursor={editorPresence.publishCursor}
           getMarkdownRef={getMarkdownRef}
           composeHandleRef={composeHandleRef}
           onContentChange={onContentChange}

@@ -11,6 +11,7 @@ import {
 } from "./lib/terminalWatchRows";
 import { deleteBookmarkWithRevision } from "./bookmarkViewWrites";
 import { nextTerminalControl } from "./lib/claims";
+import { deleteModState } from "./lib/modStateRows";
 import { assertNoTeamLosesLastRecoveryAdmin } from "./lib/teamSsoConfig";
 import { endPersonBatons, releaseGrantsBy } from "./lib/participant-rung.state";
 import {
@@ -225,6 +226,16 @@ export async function purgeAccountPass(
     .take(budget);
   for (const b of bookmarks) await deleteBookmarkWithRevision(ctx, b);
   budget -= bookmarks.length;
+  if (budget <= 0) return true;
+
+  const mods = await ctx.db
+    .query("mods")
+    .withIndex("by_user_name", (q) => q.eq("user_id", userId))
+    .collect();
+  for (const mod of mods) {
+    if (budget <= 0) return true;
+    budget -= await deleteModState(ctx, mod, budget);
+  }
   if (budget <= 0) return true;
 
   budget -= await releaseGrantsBy(ctx, userId, budget);

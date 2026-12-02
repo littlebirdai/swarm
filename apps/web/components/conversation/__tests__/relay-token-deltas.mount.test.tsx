@@ -1,4 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
+import { pending } from "../../../test-helpers/testConvex";
 import { act } from "react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -136,6 +137,7 @@ async function mountStreamingSurface(opts: {
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, []);
+      backend.set(api.relayGrants.viewerSendRights, pending);
       backend.set(api.sessionOwnership.listOwners, {
         short_id: "conv-short",
         conversation_id: conversationId,

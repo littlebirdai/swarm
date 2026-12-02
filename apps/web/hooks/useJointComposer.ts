@@ -1,12 +1,9 @@
 import { useRef } from "react";
-import { useMutation } from "convex/react";
 import { toast } from "sonner";
-import { api } from "@codecast/convex/convex/_generated/api";
-import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../store/inboxStore";
 import { useWatchEffect } from "./useWatchEffect";
 import type { PresenceRow } from "./useDocPresence";
-import { composeDocId } from "../lib/composerPresence";
+import { useRelayDraftClaims } from "./use-relay-draft-claims";
 import { formatJointMessage } from "@codecast/messages/jointMessage";
 import {
   draftAfterClaim,
@@ -19,8 +16,8 @@ import {
  * Both halves of "send together" for one composer in a session.
  *
  * Sending: publishes others' live drafts as this composer's joint candidates,
- * and when a joint turn goes out, writes the claims (docSync.claimDrafts) that
- * tell each named author their words were sent.
+ * and when a joint turn goes out, publishes the relay claims that tell each
+ * named author their words were sent.
  *
  * Receiving: watches the claims on others' presence rows for one naming me,
  * and takes the sent words out of my draft (`applyDraft` with what is left),
@@ -37,23 +34,17 @@ export function useJointComposer(opts: {
   claimSent: (sent: JointCandidate[]) => void;
 } {
   const { conversationId, present, me, draft, applyDraft } = opts;
-  const claim = useMutation(api.docSync.claimDrafts);
+  const claim = useRelayDraftClaims(conversationId);
   const myId = useInboxStore((s) =>
     s.currentUser?._id ? String(s.currentUser._id) : null,
   );
-  const docId = composeDocId(conversationId);
 
   const candidates = jointCandidatesOf(present);
   const sig = candidates.map((c) => `${c.user_id}:${c.text}`).join("\u0001");
   const claimSent = (sent: JointCandidate[]) => {
-    claim({
-      doc_id: docId,
-      claims: sent.map((c) => ({
-        user_id: c.user_id as Id<"users">,
-        text: c.text,
-        how: "joint",
-      })),
-    }).catch(() => {});
+    claim(
+      sent.map((c) => ({ user_id: c.user_id, text: c.text, how: "joint" })),
+    );
   };
   useWatchEffect(() => {
     setJointCandidates(conversationId, me, candidates, claimSent);
@@ -64,11 +55,15 @@ export function useJointComposer(opts: {
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const claimSig = present
-    .map((p) => (p.claims ?? []).map((c) => `${c.user_id}@${c.at}`).join(","))
+    .map(
+      (p) =>
+        `${p.can_send === true}:${(p.claims ?? []).map((c) => `${c.user_id}@${c.at}`).join(",")}`,
+    )
     .join("|");
   useWatchEffect(() => {
     if (!myId) return;
     for (const row of present) {
+      if (row.can_send !== true) continue;
       for (const c of row.claims ?? []) {
         const key = `${row.user_id}@${c.at}`;
         if (c.user_id !== myId || handledRef.current.has(key)) continue;
@@ -99,7 +94,7 @@ export function useAcceptSuggestion(
   conversationId: string,
   populate: (text: string, opts?: { append?: boolean }) => void,
 ) {
-  const claim = useMutation(api.docSync.claimDrafts);
+  const claim = useRelayDraftClaims(conversationId);
   return (row: PresenceRow, into: "composer" | "session") => {
     const text = row.draft_text?.trim();
     if (!text) return;
@@ -110,10 +105,7 @@ export function useAcceptSuggestion(
       const clientId = st.addOptimisticMessage(conversationId, content);
       st.sendMessageWhenReady(conversationId, content, undefined, clientId);
     }
-    claim({
-      doc_id: composeDocId(conversationId),
-      claims: [{ user_id: row.user_id as Id<"users">, text, how: into }],
-    }).catch(() => {});
+    claim([{ user_id: row.user_id, text, how: into }]);
   };
 }
 

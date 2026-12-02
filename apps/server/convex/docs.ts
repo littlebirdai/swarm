@@ -3054,11 +3054,6 @@ export const remove = mutation({
       .withIndex("id_version", (q: any) => q.eq("id", docId))
       .collect();
     for (const d of deltas) await ctx.db.delete(d._id);
-    const presence = await ctx.db
-      .query("doc_presence")
-      .withIndex("by_doc", (q: any) => q.eq("doc_id", docId))
-      .collect();
-    for (const p of presence) await ctx.db.delete(p._id);
 
     await ctx.db.delete(args.id);
     return { success: true };

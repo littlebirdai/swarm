@@ -81,7 +81,6 @@ function mount(path: string, opts: { tab?: boolean; trail?: boolean } = {}) {
         backend.set(api.conversationPages.list, pending);
         backend.set(api.devices.listDevices, pending);
         backend.set(api.sessionAdopt.getAdoptState, pending);
-        backend.set(api.docSync.getPresence, pending);
         backend.set(api.externalEvents.listForConversation, pending);
         backend.set(api.guestSuggestions.listPending, pending);
         backend.set(api.messages.getConversationFileChangeIndex, pending);
@@ -107,8 +106,6 @@ function mount(path: string, opts: { tab?: boolean; trail?: boolean } = {}) {
         backend.action(api.orgHealth.healthReport, undefined);
         backend.mutation(api.dispatch.dispatch, null);
         backend.mutation(api.users.requestTerminalEndpoints, undefined);
-        backend.mutation(api.docSync.updatePresence, undefined);
-        backend.mutation(api.docSync.removePresence, undefined);
         if (opts.tab) {
           store.syncTable("clientState", {
             tabs: [{ id: "test-tab", path, title: "", createdAt: 0 }],

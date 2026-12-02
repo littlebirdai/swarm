@@ -265,20 +265,6 @@ export const modTables = {
     .index("by_short_id_at", ["secret_short_id", "at"])
     .index("by_workspace_at", ["workspace", "at"]),
 
-  // What a mod's local half published ($.publish): one value per mod and key,
-  // the latest write wins. The web syncs these into the store, so the
-  // sandboxed half reads them like any other data ($.local.get).
-  mod_state: defineTable({
-    mod_id: v.id("mods"),
-    user_id: v.id("users"),
-    key: v.string(),
-    value: v.any(),
-    device_name: v.optional(v.string()),
-    updated_at: v.number(),
-  })
-    .index("by_mod_key", ["mod_id", "key"])
-    .index("by_user", ["user_id"]),
-
   // A call from a mod's UI to its local half ($.local.call): queued here,
   // claimed by a daemon that runs that half, answered with a result or an error.
   mod_calls: defineTable({

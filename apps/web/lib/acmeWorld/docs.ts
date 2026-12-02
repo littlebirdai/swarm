@@ -139,21 +139,5 @@ export const DOCS_PART: AcmePart = {
   answers: {
     "taskMining:webGetDocDetail": (a) =>
       DOC_DETAIL(Date.now(), String(a?.id ?? "")),
-    "docSync:getPresence": (a) =>
-      a?.doc_id === RETRY_SPEC_ID
-        ? [
-            {
-              _id: cid("presmaya"),
-              doc_id: RETRY_SPEC_ID,
-              user_id: PEOPLE.maya._id,
-              user_name: PEOPLE.maya.name,
-              user_image: PEOPLE.maya.image,
-              name: PEOPLE.maya.name,
-              image: PEOPLE.maya.image,
-              color: "#d33682",
-              updated_at: Date.now() - 4_000,
-            },
-          ]
-        : [],
   },
 };

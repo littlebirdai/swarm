@@ -68,13 +68,10 @@ async function mount(orgView = "people", tree = org, node = <OrgChart />) {
       backend.set(api.org.tree, pending);
       backend.set(api.users.getRecentProjectPaths, []);
       backend.set(api.devices.listDevices, pending);
-      backend.set(api.docSync.getPresence, []);
       backend.set(api.workflows.webList, []);
       backend.set(api.users.getMySkills, { skills: null });
       backend.set(api.accountSwitch.listAccountProfiles, { devices: [] });
       backend.mutation(api.users.requestTerminalEndpoints, undefined);
-      backend.mutation(api.docSync.updatePresence, undefined);
-      backend.mutation(api.docSync.removePresence, undefined);
       backend.set(api.anchors.getAnchorSpace, pending);
       backend.set(api.org.roles, pending);
       backend.set(api.projects.webList, pending);

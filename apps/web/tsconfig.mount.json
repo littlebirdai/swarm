@@ -42,6 +42,8 @@
     "components/conversation/live-composer-control.mount.test.tsx",
     "components/conversation/collab-request-banner.mount.test.tsx",
     "components/conversation/session-control-regressions.mount.test.tsx",
+    "components/conversation/suggest-send-together.mount.test.tsx",
+    "hooks/__tests__/joint-composer-claims.mount.test.tsx",
     "components/conversation/session-move-refusal.mount.test.tsx",
     "components/conversation/careful-move-strip.mount.test.tsx",
     "components/conversation/forced-move-control.mount.test.tsx",

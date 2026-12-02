@@ -27,7 +27,6 @@ function world(agentStatus: string | undefined) {
     pending_messages: [],
     daemon_commands: [],
     team_memberships: [],
-    doc_presence: [],
   };
   fencedSeed(tables);
   let n = 0;

@@ -1,6 +1,6 @@
 export const RELAY_MAX_FRAME_BYTES = 8192;
 export const RELAY_MAX_TERMINAL_FRAME_BYTES = 131072;
-export const RELAY_MAX_TOKEN_BYTES = 6144;
+export const RELAY_MAX_TOKEN_BYTES = 7168;
 
 export type RelayParseErrorCode =
   | "invalid_input"

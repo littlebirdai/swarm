@@ -11,6 +11,7 @@ import { validateManifest } from "@codecast/mods/mods";
 import type { Id } from "./_generated/dataModel";
 import { LOG_CAP } from "./modLogs";
 import { teamSharedMods, withDevice } from "./modLocal";
+import { deleteModState, MOD_STATE_MAX_KEYS } from "./lib/modStateRows";
 
 /**
  * Codecast mods (plan pl-839, packages/mods/src/mods.ts). The CLI pushes a
@@ -302,10 +303,7 @@ export const cliRemove = mutation({
       .query("mod_logs")
       .withIndex("by_mod_created", (q) => q.eq("mod_id", modId))
       .collect();
-    const state = await ctx.db
-      .query("mod_state")
-      .withIndex("by_mod_key", (q) => q.eq("mod_id", modId))
-      .collect();
+    await deleteModState(ctx, got.row, 2 * MOD_STATE_MAX_KEYS + 2);
     const calls = await ctx.db
       .query("mod_calls")
       .withIndex("by_mod_created", (q) => q.eq("mod_id", modId))
@@ -314,8 +312,7 @@ export const cliRemove = mutation({
       .query("mod_secrets")
       .withIndex("by_mod_name", (q) => q.eq("mod_id", modId))
       .collect();
-    for (const r of [...logs, ...state, ...calls, ...secrets])
-      await ctx.db.delete(r._id);
+    for (const r of [...logs, ...calls, ...secrets]) await ctx.db.delete(r._id);
     await ctx.db.delete(modId);
     return { ok: true };
   },

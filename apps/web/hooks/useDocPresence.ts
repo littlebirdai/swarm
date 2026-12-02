@@ -1,13 +1,12 @@
 import { useContext, useRef } from "react";
-import { useMutation } from "convex/react";
-import { useQueryNoThrow } from "./useQueryNoThrow";
-import { api } from "@codecast/convex/convex/_generated/api";
 
 import { useWatchEffect } from "./useWatchEffect";
 import { teamMembersOf } from "../lib/activeTeam";
+import { relayDraftText } from "../lib/relay-draft-text";
 import {
   RelayPresenceAvailableContext,
   RelayPresenceContext,
+  type RelayPresenceClient,
 } from "../lib/relay-presence-context";
 import { useInboxStore, useTrackedStore } from "../store/inboxStore";
 import {
@@ -16,27 +15,18 @@ import {
   relayViewerHasPeers,
   relayViewerMessageAnchorSig,
   relayViewerRows,
+  relayViewerRowsSig,
 } from "../store/relay-viewer-presence-slice";
 import {
   composeConversationId,
   useRelayViewerTargetState,
   useSubscribeRelayViewer,
+  useSyncRelayViewerSendRights,
 } from "./use-sync-relay-viewer-presence";
-// ── Generic live co-presence over the doc_presence backend ───────────────────
-// One ephemeral presence row per (user, doc_id). Anyone watching a doc_id sees
-// who else is there and the words they're forming live (draft_text) — the "type
-// with me" / "is typing…" signal — with no shared OT buffer.
-//
-// doc_id is an arbitrary namespace string. Established conventions:
-//   compose:<conversationId>            — the owner/collab composer co-presence
-//   comment:<conversationId>            — the conversation's global comment thread
-//   comment:<conversationId>:<msgId>    — a per-message anchored comment thread
-//
-// Broadcast (writing our own row: heartbeat + draft pushes + leave-cleanup) is
-// gated: we write iff `forceBroadcast` is set OR someone else is already present.
-// So a passive solo viewer writes nothing, but once anyone joins, everyone there
-// announces themselves. The query is gated by `enabled` (skip until authed;
-// getPresence errors during the auth-loading window otherwise).
+import {
+  useRelayDocTarget,
+  useSubscribeRelayDoc,
+} from "./use-sync-relay-doc-presence";
 
 export type PresenceAnchor = { message_id: string; offset: number };
 
@@ -57,18 +47,29 @@ export type PresenceRow = {
   /** compose: rows only. When the anchor last moved; the heartbeat does not touch it. */
   anchor_at?: number;
   /** compose: rows only. Others' drafts this person just sent as parts of one joint turn. */
-  claims?: Array<{ user_id: string; text: string; at: number; how?: string }>;
+  claims?: Array<{
+    user_id: string;
+    text: string;
+    at: number;
+    how?: string;
+    seq?: number;
+  }>;
 };
 
 const NO_ROWS: PresenceRow[] = [];
 const RELAY_SIGNAL_TTL_MS = 15_000;
 const RELAY_REFRESH_MS = 10_000;
+const DRAFT_DEBOUNCE_MS = 250;
 
 export type PresenceRowsFilter = {
   scope?: "all" | "draft" | "anchors" | "message";
   messageId?: string;
   sharedRevision?: number | null;
 };
+
+function presenceKey(docId: string): string {
+  return composeConversationId(docId) ?? docId;
+}
 
 /** Read-only: who else is on a doc id. Several surfaces may read one id; only one broadcasts. */
 export function usePresenceRows(
@@ -78,54 +79,69 @@ export function usePresenceRows(
 ): PresenceRow[] {
   const relayClient = useContext(RelayPresenceContext);
   const relayAvailable = useContext(RelayPresenceAvailableContext);
-  const convId = composeConversationId(docId);
+  const key = presenceKey(docId);
   const viewerAccount = relayClient?.viewerAccount;
   const scope = filter?.scope ?? "all";
   const messageId = filter?.messageId;
   const sharedRevision = filter?.sharedRevision;
-  const relayScope = scope === "anchors" || scope === "message";
-  const useRelay = Boolean(relayScope && convId && relayAvailable && enabled);
+  const live = Boolean(relayAvailable && enabled);
 
   const st = useTrackedStore([
     (s) => {
-      if (!useRelay || !convId) return "";
-      const entry = s.relayViewerPresence[convId];
+      if (!live) return "";
+      const entry = s.relayViewerPresence[key];
       if (!entry) return "pending";
       const status = entry.status;
       if (!isRelayViewerEntryActive(entry, viewerAccount)) return status;
       const roster = teamMembersOf(s);
-      if (scope === "message" && messageId !== undefined) {
+      if (scope === "message" && messageId !== undefined)
         return relayViewerMessageAnchorSig(entry, roster, messageId);
-      }
-      return relayViewerAnchorsSig(entry, roster);
+      if (scope === "anchors") return relayViewerAnchorsSig(entry, roster);
+      return relayViewerRowsSig(entry, roster, sharedRevision);
     },
   ]);
 
-  const entry = useRelay && convId ? st.relayViewerPresence[convId] : undefined;
-  const relayActive =
-    useRelay && isRelayViewerEntryActive(entry, viewerAccount);
-  const queryLegacy = enabled && !relayScope;
+  if (!live) return NO_ROWS;
+  const entry = st.relayViewerPresence[key];
+  if (!isRelayViewerEntryActive(entry, viewerAccount)) return NO_ROWS;
+  const rows = relayViewerRows(entry, teamMembersOf(st), sharedRevision);
+  if (scope === "message" && messageId !== undefined)
+    return rows.filter((r) => r.anchor?.message_id === messageId);
+  return rows.length === 0 ? NO_ROWS : rows;
+}
 
-  // Presence only decorates the editor: when the doc is gone or the viewer
-  // lost access the query throws NOT_FOUND, and the editor's own doc read says
-  // so. The avatars go empty rather than taking the surface down.
-  const legacyRows = (useQueryNoThrow(
-    api.docSync.getPresence,
-    queryLegacy ? { doc_id: docId } : "skip",
-  ).data ?? NO_ROWS) as PresenceRow[];
-
-  if (!enabled) return NO_ROWS;
-  if (relayActive) {
-    const rows = relayViewerRows(entry, teamMembersOf(st), sharedRevision);
-    if (scope === "message" && messageId !== undefined) {
-      return rows.filter((r) => r.anchor?.message_id === messageId);
-    }
-    return rows.length === 0 ? NO_ROWS : rows;
-  }
-  if (relayScope) {
-    return NO_ROWS;
-  }
-  return legacyRows;
+function useRelayTarget(docId: string, enabled: boolean) {
+  const convId = composeConversationId(docId);
+  const viewerState = useRelayViewerTargetState(
+    convId,
+    enabled && convId !== null,
+  );
+  const viewerAccount = viewerState.client?.viewerAccount;
+  const viewerHub = viewerState.activeTarget?.hub ?? null;
+  const viewerStatus = useInboxStore((s) => {
+    const entry = convId ? s.relayViewerPresence[convId] : undefined;
+    return viewerAccount && entry?.viewer === viewerAccount
+      ? entry.status
+      : undefined;
+  });
+  const doc = useRelayDocTarget(
+    docId,
+    enabled && !docId.startsWith("compose:"),
+  );
+  const parts = { convId, viewerState, doc };
+  if (convId)
+    return {
+      client: viewerState.client,
+      hub: viewerHub,
+      ready: Boolean(
+        viewerHub &&
+        viewerState.client &&
+        viewerState.available &&
+        viewerStatus === "ready",
+      ),
+      ...parts,
+    };
+  return { client: doc.client, hub: doc.hub, ready: doc.ready, ...parts };
 }
 
 export function useDocPresence(opts: {
@@ -151,100 +167,48 @@ export function useDocPresence(opts: {
     enabled,
     forceBroadcast,
   } = opts;
-  const convId = composeConversationId(docId);
-  const viewerState = useRelayViewerTargetState(convId, enabled);
-  const relayClient = viewerState.client;
-  const viewerAccount = relayClient?.viewerAccount;
-  const targetHub = viewerState.activeTarget?.hub;
-  const relayStatus = useInboxStore((s) => {
-    const entry = convId ? s.relayViewerPresence[convId] : undefined;
-    return viewerAccount && entry?.viewer === viewerAccount
-      ? entry.status
-      : undefined;
-  });
-  const hasRelayPeers = useInboxStore((s) =>
-    convId
-      ? relayViewerHasPeers(s.relayViewerPresence[convId], viewerAccount)
-      : false,
+  const key = presenceKey(docId);
+  const relayTarget = useRelayTarget(docId, enabled);
+  const { client, hub, ready } = relayTarget;
+  const viewerAccount = client?.viewerAccount;
+  const hasPeers = useInboxStore((s) =>
+    relayViewerHasPeers(s.relayViewerPresence[key], viewerAccount),
   );
-  const relayReady =
-    Boolean(targetHub && relayClient && viewerState.available) &&
-    relayStatus === "ready";
-  const update = useMutation(api.docSync.updatePresence);
-  const remove = useMutation(api.docSync.removePresence);
   const present = usePresenceRows(docId, enabled, {
     scope: "all",
     sharedRevision: cursorRevision,
   });
   const broadcast = enabled && (forceBroadcast || present.length > 0);
+  const live = ready && enabled && hub !== null && client !== null;
 
-  const draftRef = useRef(draftText);
-  draftRef.current = draftText;
-  const cursorRef = useRef(cursor);
-  cursorRef.current = cursor;
-  const inDraftRef = useRef(inDraft);
-  inDraftRef.current = inDraft;
-  const relayLatestRef = useRef({
-    anchor,
-    hasRelayPeers,
-  });
+  const latestRef = useRef({ anchor, hasPeers, inDraft });
   useWatchEffect(() => {
-    relayLatestRef.current = {
-      anchor,
-      hasRelayPeers,
-    };
-  }, [anchor, hasRelayPeers]);
+    latestRef.current = { anchor, hasPeers, inDraft };
+  }, [anchor, hasPeers, inDraft]);
   const sentReadingRef = useRef(false);
 
-  const push = () =>
-    update({
-      doc_id: docId,
-      draft_text: draftRef.current,
-      cursor_pos: cursorRef.current ?? undefined,
-      in_draft: inDraftRef.current || undefined,
-    }).catch(() => {});
-
-  // Heartbeat while broadcasting (keeps the row inside the 30s stale window),
-  // and clear it on exit so the other side sees us leave promptly.
   useWatchEffect(() => {
-    if (!broadcast) return;
-    push();
-    const iv = setInterval(push, 3000);
-    return () => {
-      clearInterval(iv);
-      remove({ doc_id: docId }).catch(() => {});
-    };
-  }, [broadcast, docId, update, remove]);
-
-  useWatchEffect(() => {
-    if (!broadcast) return;
-    const t = setTimeout(push, 250);
-    return () => clearTimeout(t);
-  }, [draftText, cursor, inDraft, broadcast, docId, update]);
-
-  useWatchEffect(() => {
-    if (!relayReady || !enabled || !targetHub || !relayClient) return;
-    const hub = { kind: "session" as const, id: targetHub };
-    const publishPresence = () => {
-      relayClient.publish(
+    if (!live || !hub || !client) return;
+    const target = { kind: "session" as const, id: hub };
+    const publishPresence = () =>
+      client.publish(
         {
           v: 1,
-          hub,
+          hub: target,
           type: "presence",
           state: "active",
-          in_draft: false,
+          in_draft: latestRef.current.inDraft,
         },
         RELAY_SIGNAL_TTL_MS,
       );
-    };
     const publishReading = () => {
-      const latest = relayLatestRef.current;
-      if (!latest.anchor || !latest.hasRelayPeers) return;
+      const latest = latestRef.current;
+      if (!latest.anchor || !latest.hasPeers) return;
       sentReadingRef.current = true;
-      relayClient.publish(
+      client.publish(
         {
           v: 1,
-          hub,
+          hub: target,
           type: "reading_cursor",
           cursor: {
             message_id: latest.anchor.message_id,
@@ -254,20 +218,18 @@ export function useDocPresence(opts: {
         RELAY_SIGNAL_TTL_MS,
       );
     };
-
     publishPresence();
     const iv = setInterval(() => {
       publishPresence();
       publishReading();
     }, RELAY_REFRESH_MS);
-
     return () => {
       clearInterval(iv);
       sentReadingRef.current = false;
-      relayClient.publish(
+      client.publish(
         {
           v: 1,
-          hub,
+          hub: target,
           type: "presence",
           state: "left",
           in_draft: false,
@@ -275,19 +237,102 @@ export function useDocPresence(opts: {
         0,
       );
     };
-  }, [relayReady, enabled, relayClient, targetHub]);
+  }, [live, client, hub]);
+
+  useWatchEffect(() => {
+    if (!live || !hub || !client) return;
+    client.publish(
+      {
+        v: 1,
+        hub: { kind: "session", id: hub },
+        type: "presence",
+        state: "active",
+        in_draft: inDraft,
+      },
+      RELAY_SIGNAL_TTL_MS,
+    );
+  }, [inDraft]);
+
+  const draftCursor =
+    inDraft && cursor !== null && cursorRevision !== null
+      ? `${cursorRevision}:${cursor}`
+      : null;
+  const sentCursorRef = useRef(false);
+  useWatchEffect(() => {
+    if (!live || !hub || !client) return;
+    const target = { kind: "session" as const, id: hub };
+    if (draftCursor === null) {
+      if (!sentCursorRef.current) return;
+      sentCursorRef.current = false;
+      client.publish(
+        { v: 1, hub: target, type: "draft_cursor", cursor: null },
+        0,
+      );
+      return;
+    }
+    const [revision, head] = draftCursor.split(":").map(Number);
+    const publishCursor = () => {
+      sentCursorRef.current = true;
+      client.publish(
+        {
+          v: 1,
+          hub: target,
+          type: "draft_cursor",
+          cursor: { revision, anchor: head, head },
+        },
+        RELAY_SIGNAL_TTL_MS,
+      );
+    };
+    publishCursor();
+    const iv = setInterval(publishCursor, RELAY_REFRESH_MS);
+    return () => clearInterval(iv);
+  }, [live, client, hub, draftCursor]);
+
+  const preview = broadcast ? relayDraftText(draftText) : null;
+  const sentPreviewRef = useRef(false);
+  useWatchEffect(() => {
+    if (!live || !hub || !client) return;
+    const target = { kind: "session" as const, id: hub };
+    if (preview === null) {
+      if (!sentPreviewRef.current) return;
+      sentPreviewRef.current = false;
+      client.publish(
+        { v: 1, hub: target, type: "draft_preview", preview: null },
+        0,
+      );
+      return;
+    }
+    const publishPreview = () => {
+      sentPreviewRef.current = true;
+      client.publish(
+        {
+          v: 1,
+          hub: target,
+          type: "draft_preview",
+          preview: { text: preview },
+        },
+        RELAY_SIGNAL_TTL_MS,
+      );
+    };
+    const t = setTimeout(publishPreview, DRAFT_DEBOUNCE_MS);
+    const iv = setInterval(publishPreview, RELAY_REFRESH_MS);
+    return () => {
+      clearTimeout(t);
+      clearInterval(iv);
+    };
+  }, [live, client, hub, preview]);
 
   const relayAnchorAt = useRef(0);
   const anchorMessageId = anchor?.message_id ?? null;
   const anchorOffset = anchor ? Number(anchor.offset.toFixed(2)) : null;
   useWatchEffect(() => {
-    if (!relayReady || !enabled || !targetHub || !relayClient) return;
-    const hub = { kind: "session" as const, id: targetHub };
-    if (!hasRelayPeers || !anchorMessageId || anchorOffset === null) {
+    if (!live || !hub || !client) return;
+    const target = { kind: "session" as const, id: hub };
+    if (!hasPeers || !anchorMessageId || anchorOffset === null) {
       if (sentReadingRef.current) {
         sentReadingRef.current = false;
-        relayClient.publish(
-          { v: 1, hub, type: "reading_cursor", cursor: null },
+        client.publish(
+          { v: 1, hub: target, type: "reading_cursor", cursor: null },
           0,
         );
       }
@@ -296,13 +341,13 @@ export function useDocPresence(opts: {
     const wait = Math.max(0, 500 - (Date.now() - relayAnchorAt.current));
     const publishAnchor = () => {
       relayAnchorAt.current = Date.now();
-      const latest = relayLatestRef.current;
-      if (!latest.anchor || !latest.hasRelayPeers) return;
+      const latest = latestRef.current;
+      if (!latest.anchor || !latest.hasPeers) return;
       sentReadingRef.current = true;
-      relayClient.publish(
+      client.publish(
         {
           v: 1,
-          hub,
+          hub: target,
           type: "reading_cursor",
           cursor: {
             message_id: latest.anchor.message_id,
@@ -318,17 +363,18 @@ export function useDocPresence(opts: {
     }
     const t = setTimeout(publishAnchor, wait);
     return () => clearTimeout(t);
-  }, [
-    relayReady,
-    enabled,
-    relayClient,
-    targetHub,
-    hasRelayPeers,
-    anchorMessageId,
-    anchorOffset,
-  ]);
+  }, [live, client, hub, hasPeers, anchorMessageId, anchorOffset]);
 
-  useSubscribeRelayViewer(viewerState, enabled);
-
+  useSyncRelayViewerSendRights(
+    enabled ? relayTarget.convId : null,
+    relayTarget.viewerState.activeTarget
+      ? String(relayTarget.viewerState.activeTarget.viewer)
+      : null,
+  );
+  useSubscribeRelayViewer(
+    relayTarget.viewerState,
+    enabled && relayTarget.convId !== null,
+  );
+  useSubscribeRelayDoc(relayTarget.doc);
   return present;
 }
