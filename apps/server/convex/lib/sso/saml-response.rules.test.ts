@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { sign } from "node:crypto";
+import { DOMParser } from "@xmldom/xmldom";
+import { ExclusiveCanonicalization, SignedXml } from "xml-crypto";
 import { verifySamlResponse } from "./saml-response.rules";
 import { parseSamlIdpMetadata } from "./saml-metadata.rules";
 import {
@@ -18,7 +21,95 @@ function failure(xml: string, certs = [idp.publicPem]) {
   return result.ok ? "ok" : result.failure;
 }
 
+const RSA_SHA1 = "http://www.w3.org/2000/09/xmldsig#rsa-sha1";
+
+function sha1Downgrade(): string {
+  const signed = signXml(samlResponseXml(base), idp.privatePem, "Assertion");
+  const doc = new DOMParser().parseFromString(signed, "text/xml");
+  const signedInfo = doc.getElementsByTagNameNS(
+    "http://www.w3.org/2000/09/xmldsig#",
+    "SignedInfo",
+  )[0]!;
+  const canonical = new ExclusiveCanonicalization().process(
+    signedInfo as any,
+    {},
+  ) as string;
+  const value = sign("sha1", Buffer.from(canonical), idp.privatePem).toString(
+    "base64",
+  );
+  return signed
+    .replace(
+      /<SignatureValue>[^<]*<\/SignatureValue>/,
+      `<SignatureValue>${value}</SignatureValue>`,
+    )
+    .replace(
+      "<SignedInfo>",
+      `<Object><SignatureMethod Algorithm="${RSA_SHA1}"/></Object><SignedInfo>`,
+    );
+}
+
+function smuggledCanonicalization(algorithm: string): string {
+  return signXml(samlResponseXml(base), idp.privatePem, "Assertion").replace(
+    "<SignedInfo>",
+    `<Object><CanonicalizationMethod Algorithm="${algorithm}"/></Object><SignedInfo>`,
+  );
+}
+
 describe("SAML response signature", () => {
+  test("a SHA-1 signature behind a smuggled SignatureMethod is refused", () => {
+    const forged = sha1Downgrade();
+    const stock = new SignedXml({
+      publicCert: idp.publicPem,
+      getCertFromKeyInfo: () => null,
+    });
+    const doc = new DOMParser().parseFromString(forged, "text/xml");
+    stock.loadSignature(
+      doc.getElementsByTagNameNS(
+        "http://www.w3.org/2000/09/xmldsig#",
+        "Signature",
+      )[0] as any,
+    );
+    expect(stock.signatureAlgorithm).toBe(RSA_SHA1);
+    expect(stock.checkSignature(forged)).toBe(true);
+    expect(failure(forged)).toBe("signature_invalid");
+  });
+
+  for (const algorithm of [
+    "http://www.w3.org/TR/2001/REC-xml-c14n-20010315",
+    "http://www.w3.org/2001/10/xml-exc-c14n#WithComments",
+  ])
+    test(`a smuggled CanonicalizationMethod ${algorithm} is refused`, () => {
+      expect(failure(smuggledCanonicalization(algorithm))).toBe(
+        "signature_invalid",
+      );
+    });
+
+  test("every AudienceRestriction must name the audience", () => {
+    const xml = samlResponseXml(base).replace(
+      "</saml:AudienceRestriction>",
+      "</saml:AudienceRestriction><saml:AudienceRestriction><saml:Audience>https://other.example/sp</saml:Audience></saml:AudienceRestriction>",
+    );
+    const result = verifySamlResponse(
+      b64(signXml(xml, idp.privatePem, "Assertion")),
+      [idp.publicPem],
+    );
+    expect(result).toMatchObject({ ok: true, fields: { audiences: [] } });
+    const both = samlResponseXml(base).replace(
+      "</saml:AudienceRestriction>",
+      "</saml:AudienceRestriction><saml:AudienceRestriction><saml:Audience>https://convex.codecast.test/auth/sso/saml/metadata</saml:Audience><saml:Audience>https://other.example/sp</saml:Audience></saml:AudienceRestriction>",
+    );
+    expect(
+      verifySamlResponse(b64(signXml(both, idp.privatePem, "Assertion")), [
+        idp.publicPem,
+      ]),
+    ).toMatchObject({
+      ok: true,
+      fields: {
+        audiences: ["https://convex.codecast.test/auth/sso/saml/metadata"],
+      },
+    });
+  });
+
   test("an assertion signed by the IdP yields its fields", () => {
     const result = verifySamlResponse(
       b64(signXml(samlResponseXml(base), idp.privatePem, "Assertion")),

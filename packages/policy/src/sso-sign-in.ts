@@ -244,10 +244,19 @@ const fail = (failure: SsoSignInFailure, detail: string): SsoIdentityCheck => ({
   detail,
 });
 
+const EMAIL_FORBIDDEN = /[\s\u0000-\u001f\u007f]/;
+
 function normalizedEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const email = raw.trim().toLowerCase();
-  return emailDomain(email) ? email : null;
+  if (EMAIL_FORBIDDEN.test(email)) return null;
+  const parts = email.split("@");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  return emailDomain(email) === parts[1] ? email : null;
+}
+
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 export function ssoDomainAdmits(
@@ -284,13 +293,19 @@ export function validateOidcClaims(
   const audiences = Array.isArray(aud) ? aud : [aud];
   if (!audiences.includes(expected.clientId))
     return fail("audience_mismatch", "the token is not for this client");
-  if (audiences.length > 1 && claims.azp !== expected.clientId)
+  if (
+    (audiences.length > 1 || claims.azp !== undefined) &&
+    claims.azp !== expected.clientId
+  )
     return fail("audience_mismatch", "the token's authorized party is wrong");
-  if (typeof claims.exp !== "number" || claims.exp + skewSec <= nowSec)
+  if (!finite(claims.exp) || claims.exp + skewSec <= nowSec)
     return fail("token_expired", "the token has expired");
-  if (typeof claims.iat !== "number" || claims.iat - skewSec > nowSec)
+  if (!finite(claims.iat) || claims.iat - skewSec > nowSec)
     return fail("token_not_yet_valid", "the token was issued in the future");
-  if (typeof claims.nbf === "number" && claims.nbf - skewSec > nowSec)
+  if (
+    claims.nbf !== undefined &&
+    (!finite(claims.nbf) || claims.nbf - skewSec > nowSec)
+  )
     return fail("token_not_yet_valid", "the token is not valid yet");
   if (typeof claims.nonce !== "string" || claims.nonce !== expected.nonce)
     return fail("nonce_mismatch", "the token nonce does not match");
@@ -357,12 +372,12 @@ export function validateSamlAssertion(
       "in_response_to_mismatch",
       "the assertion answers another request",
     );
-  if (fields.notBefore === null || fields.notBefore - skew > now)
+  if (!finite(fields.notBefore) || fields.notBefore - skew > now)
     return fail("token_not_yet_valid", "the assertion is not valid yet");
-  if (fields.notOnOrAfter === null || fields.notOnOrAfter + skew <= now)
+  if (!finite(fields.notOnOrAfter) || fields.notOnOrAfter + skew <= now)
     return fail("token_expired", "the assertion has expired");
   if (
-    fields.confirmationNotOnOrAfter === null ||
+    !finite(fields.confirmationNotOnOrAfter) ||
     fields.confirmationNotOnOrAfter + skew <= now
   )
     return fail("token_expired", "the subject confirmation has expired");

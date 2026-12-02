@@ -104,11 +104,12 @@ export async function setupTeamSso() {
         )
         .collect(),
     );
-  const verify = (user: Id<"users">, succeeded = true) =>
+  const verify = async (user: Id<"users">, succeeded = true) =>
     t.mutation(internal.teamSso.recordVerificationResult, {
       team_id: ids.team,
       user_id: user,
       succeeded,
+      expected_updated_at: (await row())?.updated_at ?? 0,
     });
   const enforce = async () => {
     await draft(ids.ada);

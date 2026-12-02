@@ -95,6 +95,7 @@ export async function admitSignIn(
     userId: Id<"users">;
     method: SsoAuthMethod;
     extraEmails?: readonly string[];
+    auditBypass: boolean;
   },
 ): Promise<SsoAdmissionResult> {
   const user = await ctx.db.get(input.userId);
@@ -113,7 +114,11 @@ export async function admitSignIn(
       code: "sso_required",
       message: SSO_REQUIRED_MESSAGE,
     });
-  if (result.decision === "allow_recovery_bypass" && result.teamId)
+  if (
+    input.auditBypass &&
+    result.decision === "allow_recovery_bypass" &&
+    result.teamId
+  )
     await recordAuthorityEvent(ctx, {
       kind: "sso_recovery_bypass_sign_in",
       actor_user_id: input.userId,
@@ -185,6 +190,7 @@ export function withSsoAdmission(
               typeof args.profile.email === "string"
                 ? [args.profile.email]
                 : [],
+            auditBypass: args.type === "oauth",
           });
         return userId;
       },

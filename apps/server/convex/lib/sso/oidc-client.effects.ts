@@ -1,6 +1,7 @@
 import { compactVerify, createLocalJWKSet, errors as joseErrors } from "jose";
 import {
   oidcDiscoveryRefusal,
+  ssoEndpointRefusal,
   type OidcEndpoints,
   type SsoSignInFailure,
 } from "@codecast/policy/sso-sign-in";
@@ -35,6 +36,8 @@ async function idpJson(
   init: RequestInit,
   opts: GuardedFetchOptions,
 ): Promise<unknown> {
+  const refused = ssoEndpointRefusal(url);
+  if (refused) throw new SsoIdpError("idp_unreachable", refused);
   let res: Response;
   try {
     res = await guardedFetch(

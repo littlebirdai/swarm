@@ -433,9 +433,11 @@ export const saveDraft = mutation({
   },
 });
 
+type VerificationTarget = SsoProbeTarget & { updated_at: number };
+
 export const verificationTarget = internalQuery({
   args: { team_id: v.id("teams"), user_id: v.id("users") },
-  handler: async (ctx, args): Promise<SsoProbeTarget | null> => {
+  handler: async (ctx, args): Promise<VerificationTarget | null> => {
     await requireAdminUser(ctx, args.team_id, args.user_id);
     const row = await configOf(ctx, args.team_id);
     if (!row?.protocol || !row.issuer_url) return null;
@@ -447,6 +449,7 @@ export const verificationTarget = internalQuery({
       saml_idp_entity_id: row.saml_idp_entity_id ?? null,
       saml_sso_url: row.saml_sso_url ?? null,
       saml_signing_cert_count: row.saml_signing_certs?.length ?? 0,
+      updated_at: row.updated_at,
     };
   },
 });
@@ -456,9 +459,16 @@ export const recordVerificationResult = internalMutation({
     team_id: v.id("teams"),
     user_id: v.id("users"),
     succeeded: v.boolean(),
+    expected_updated_at: v.number(),
   },
   handler: async (ctx, args): Promise<{ phase: SsoPhase }> => {
     const actor = await requireAdminUser(ctx, args.team_id, args.user_id);
+    const row = await configOf(ctx, args.team_id);
+    if (row?.updated_at !== args.expected_updated_at)
+      throw new ConvexError({
+        code: "config_changed",
+        message: "the configuration changed during the test; test it again",
+      });
     const state = await applyEvent(ctx, args.team_id, actor, {
       type: args.succeeded ? "verify_succeeded" : "verify_failed",
       now: Date.now(),
@@ -479,7 +489,7 @@ export const verifyConnection = action({
   }> => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError({ code: "unauthenticated" });
-    const target: SsoProbeTarget | null = await ctx.runQuery(
+    const target: VerificationTarget | null = await ctx.runQuery(
       internal.teamSso.verificationTarget,
       { team_id: args.team_id, user_id: userId },
     );
@@ -491,7 +501,12 @@ export const verifyConnection = action({
     const probe = await probeSsoIdp(target);
     const result: { phase: SsoPhase } = await ctx.runMutation(
       internal.teamSso.recordVerificationResult,
-      { team_id: args.team_id, user_id: userId, succeeded: probe.ok },
+      {
+        team_id: args.team_id,
+        user_id: userId,
+        succeeded: probe.ok,
+        expected_updated_at: target.updated_at,
+      },
     );
     return {
       phase: result.phase,

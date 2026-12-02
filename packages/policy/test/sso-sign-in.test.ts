@@ -255,6 +255,12 @@ describe("OIDC ID token claims", () => {
     ).toBe(true);
   });
 
+  it("accepts a single-audience token whose azp is the client", () => {
+    expect(
+      validateOidcClaims({ ...claims, azp: "client-1" }, expected).ok,
+    ).toBe(true);
+  });
+
   const skewSec = SSO_CLOCK_SKEW_MS / 1000;
   for (const [label, patch, failure] of [
     ["a wrong issuer", { iss: "https://evil.dev" }, "issuer_mismatch"],
@@ -279,6 +285,22 @@ describe("OIDC ID token claims", () => {
     ["no subject", { sub: "" }, "invalid_response"],
     ["no email", { email: undefined }, "email_missing"],
     ["a malformed email", { email: "ada" }, "email_missing"],
+    ["a trailing-dot domain", { email: "ada@acme.dev." }, "email_missing"],
+    ["two at signs", { email: "eve@evil.dev@acme.dev" }, "email_missing"],
+    ["a repeated domain", { email: "eve@acme.dev@acme.dev" }, "email_missing"],
+    ["whitespace inside", { email: "ada @acme.dev" }, "email_missing"],
+    ["a control character", { email: "ada\u0000@acme.dev" }, "email_missing"],
+    ["an empty local part", { email: "@acme.dev" }, "email_missing"],
+    [
+      "a single audience with another azp",
+      { azp: "other-client" },
+      "audience_mismatch",
+    ],
+    ["an infinite exp", { exp: Infinity }, "token_expired"],
+    ["a NaN exp", { exp: NaN }, "token_expired"],
+    ["a NaN iat", { iat: NaN }, "token_not_yet_valid"],
+    ["a NaN nbf", { nbf: NaN }, "token_not_yet_valid"],
+    ["a string nbf", { nbf: "0" }, "token_not_yet_valid"],
     ["an unverified email", { email_verified: false }, "email_unverified"],
     ["a string email_verified", { email_verified: "true" }, "email_unverified"],
     ["another domain", { email: "ada@rival.dev" }, "domain_mismatch"],
@@ -371,6 +393,15 @@ describe("SAML assertion fields", () => {
       "token_expired",
     ],
     ["no NotOnOrAfter", { notOnOrAfter: null }, "token_expired"],
+    ["a NaN NotOnOrAfter", { notOnOrAfter: NaN }, "token_expired"],
+    ["an infinite NotOnOrAfter", { notOnOrAfter: Infinity }, "token_expired"],
+    ["a NaN NotBefore", { notBefore: NaN }, "token_not_yet_valid"],
+    [
+      "an infinite confirmation expiry",
+      { confirmationNotOnOrAfter: Infinity },
+      "token_expired",
+    ],
+    ["a trailing-dot email", { email: "ada@acme.dev." }, "email_missing"],
     [
       "an expired confirmation",
       { confirmationNotOnOrAfter: NOW - SSO_CLOCK_SKEW_MS },

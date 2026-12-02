@@ -369,6 +369,7 @@ export const admit = internalMutation({
     const result = await admitSignIn(ctx, {
       userId: args.user_id,
       method: args.auth_method,
+      auditBypass: true,
     });
     return { decision: result.decision, reason: result.reason };
   },

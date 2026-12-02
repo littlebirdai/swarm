@@ -5,9 +5,11 @@ import { codecastAuthConfig } from "./auth";
 import { ssoAuthMethodOf, withSsoAdmission } from "./lib/sso/admission.rules";
 import {
   CLIENT_SECRET,
+  ISSUER,
   refusal,
   setupTeamSso,
 } from "../test-helpers/team-sso.testkit";
+import { fakeNetwork } from "../test-helpers/sso-idp.testkit";
 import {
   REBOUND_ISSUER,
   enforcedOidcTeam,
@@ -50,6 +52,48 @@ describe("sign-in admission", () => {
       (e) => e.kind === "sso_recovery_bypass_sign_in",
     );
     expect(bypassSignIns.map((e) => e.target_user_id)).toEqual([s.ada]);
+  });
+
+  test("one bypass sign-in through both wrappers writes one audit event", async () => {
+    const s = await enforcedOidcTeam();
+    await s
+      .as(s.ada)
+      .mutation(api.teamSso.startRecoveryBypass, { team_id: s.team });
+    const callback = codecastAuthConfig().callbacks!.createOrUpdateUser!;
+    const bypassEvents = async () =>
+      (await s.events()).filter(
+        (e) => e.kind === "sso_recovery_bypass_sign_in",
+      );
+    for (const [type, provider] of [
+      ["credentials", "apple-native"],
+      ["verification", "resend-otp-password-reset"],
+    ] as const) {
+      await s.t.run((ctx: any) =>
+        callback(ctx, {
+          existingUserId: s.ada,
+          type,
+          provider: { id: provider, type } as any,
+          profile: { email: "ada@acme.dev", emailVerified: true },
+        } as any),
+      );
+      expect(await bypassEvents()).toHaveLength(0);
+    }
+    await s.t.mutation(internal.ssoSignIn.admit, {
+      user_id: s.ada,
+      auth_method: "password",
+    });
+    expect(await bypassEvents()).toHaveLength(1);
+    await s.t.run((ctx: any) =>
+      callback(ctx, {
+        existingUserId: s.ada,
+        type: "oauth",
+        provider: { id: "github", type: "oauth" } as any,
+        profile: { email: "ada@acme.dev", emailVerified: true },
+      } as any),
+    );
+    expect(
+      (await bypassEvents()).map((e) => (e.detail.after as any).auth_method),
+    ).toEqual(["password", "oauth"]);
   });
 
   test("the OAuth and email-code account callback refuses an enforced member", async () => {
@@ -148,6 +192,49 @@ describe("sign-in admission", () => {
 });
 
 describe("verification and housekeeping", () => {
+  test("a draft saved while the probe runs is not marked verified", async () => {
+    const s = await setupTeamSso();
+    await s.draft(s.ada, { client_secret: CLIENT_SECRET });
+    let saved = false;
+    const network = fakeNetwork(async (url) => {
+      if (url.pathname.endsWith("/.well-known/openid-configuration")) {
+        if (!saved) {
+          saved = true;
+          await s.draft(s.ada, {
+            issuer_url: "https://unprobed.acme.dev/oauth2",
+          });
+        }
+        return Response.json({
+          issuer: ISSUER,
+          authorization_endpoint: `${ISSUER}/authorize`,
+          token_endpoint: `${ISSUER}/token`,
+          jwks_uri: `${ISSUER}/keys`,
+        });
+      }
+      if (url.pathname.endsWith("/keys"))
+        return Response.json({ keys: [{ kty: "RSA", n: "x", e: "AQAB" }] });
+      return null;
+    });
+    try {
+      expect(
+        await refusal(
+          s.as(s.ada).action(api.teamSso.verifyConnection, { team_id: s.team }),
+        ),
+      ).toBe("config_changed");
+    } finally {
+      network.restore();
+    }
+    expect(await s.row()).toMatchObject({
+      phase: "draft",
+      issuer_url: "https://unprobed.acme.dev/oauth2",
+    });
+    expect(
+      (await s.events()).filter(
+        (e) => (e.detail.after as any)?.phase === "verified",
+      ),
+    ).toHaveLength(0);
+  });
+
   test("verifyConnection probes the IdP before recording the result", async () => {
     const s = await setupTeamSso();
     await s.draft(s.ada, { client_secret: CLIENT_SECRET });

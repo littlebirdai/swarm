@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { randomSsoToken } from "@codecast/policy/sso-sign-in";
 import { createPublicKey, verify as verifySignature } from "node:crypto";
 import { setupTeamSso } from "../test-helpers/team-sso.testkit";
 import {
@@ -16,6 +17,7 @@ import {
   samlIdp,
   samlStart,
   sp,
+  startSignIn,
   withSsoSignInEnv,
 } from "../test-helpers/sso-sign-in.testkit";
 
@@ -161,6 +163,23 @@ describe("SAML sign-in", () => {
       { method: "GET" },
     );
     expect(loginParams(res).get("sso_error")).toBe("protocol_mismatch");
+  });
+
+  test("a stored private sign-in URL is refused before the redirect", async () => {
+    const s = await enforcedSamlTeam();
+    await s.t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("team_sso_configs")
+        .withIndex("by_team_id", (q) => q.eq("team_id", s.team))
+        .first();
+      await ctx.db.patch(row!._id, { saml_sso_url: "https://10.0.0.5/sso" });
+    });
+    const res = await startSignIn(s.t, "ada@acme.dev", randomSsoToken());
+    expect(res.status).toBe(302);
+    expect(loginParams(res).get("sso_error")).toBe("idp_unreachable");
+    expect(
+      await s.t.run((ctx) => ctx.db.query("sso_auth_requests").collect()),
+    ).toHaveLength(0);
   });
 
   test("the SP metadata names the entity and the callback", async () => {

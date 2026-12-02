@@ -57,30 +57,44 @@ function descendants(root: Element, ns: string, localName: string): Element[] {
   return out;
 }
 
-function signatureAlgorithmsRefusal(signature: Element): string | null {
-  const signedInfo = childElements(signature, XMLDSIG_NS, "SignedInfo")[0];
-  if (!signedInfo) return "the signature has no SignedInfo";
-  const method = childElements(signedInfo, XMLDSIG_NS, "SignatureMethod")[0];
-  if (!SIGNATURE_ALGORITHMS.includes(method?.getAttribute("Algorithm") ?? ""))
-    return "the signature algorithm is not allowed";
-  const c14n = childElements(
-    signedInfo,
-    XMLDSIG_NS,
-    "CanonicalizationMethod",
-  )[0];
-  if (c14n?.getAttribute("Algorithm") !== EXC_C14N)
-    return "the canonicalization algorithm is not allowed";
-  const references = childElements(signedInfo, XMLDSIG_NS, "Reference");
-  if (references.length !== 1) return "the signature must have one reference";
+function allowedOnly<T>(
+  table: Record<string, T>,
+  allowed: readonly string[],
+): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(table).filter(([uri]) => allowed.includes(uri)),
+  );
+}
+
+function pinnedSignedXml(cert: string): SignedXml {
+  const sig = new SignedXml({
+    publicCert: cert,
+    getCertFromKeyInfo: () => null,
+  });
+  sig.SignatureAlgorithms = allowedOnly(
+    sig.SignatureAlgorithms,
+    SIGNATURE_ALGORITHMS,
+  );
+  sig.HashAlgorithms = allowedOnly(sig.HashAlgorithms, DIGEST_ALGORITHMS);
+  sig.CanonicalizationAlgorithms = allowedOnly(
+    sig.CanonicalizationAlgorithms,
+    TRANSFORMS,
+  );
+  return sig;
+}
+
+function loadedAlgorithmsAllowed(sig: SignedXml, signedId: string): boolean {
+  if (!SIGNATURE_ALGORITHMS.includes(sig.signatureAlgorithm ?? ""))
+    return false;
+  if (sig.canonicalizationAlgorithm !== EXC_C14N) return false;
+  const references = sig.getReferences();
+  if (references.length !== 1) return false;
   const reference = references[0]!;
-  const digest = childElements(reference, XMLDSIG_NS, "DigestMethod")[0];
-  if (!DIGEST_ALGORITHMS.includes(digest?.getAttribute("Algorithm") ?? ""))
-    return "the digest algorithm is not allowed";
-  for (const transforms of childElements(reference, XMLDSIG_NS, "Transforms"))
-    for (const transform of childElements(transforms, XMLDSIG_NS, "Transform"))
-      if (!TRANSFORMS.includes(transform.getAttribute("Algorithm") ?? ""))
-        return "a signature transform is not allowed";
-  return null;
+  return (
+    reference.uri === `#${signedId}` &&
+    DIGEST_ALGORITHMS.includes(reference.digestAlgorithm) &&
+    reference.transforms.every((t) => TRANSFORMS.includes(t))
+  );
 }
 
 function verifiedElement(
@@ -89,20 +103,12 @@ function verifiedElement(
   signedId: string,
   certs: readonly string[],
 ): string | null {
-  const references = childElements(
-    childElements(signature, XMLDSIG_NS, "SignedInfo")[0]!,
-    XMLDSIG_NS,
-    "Reference",
-  );
-  if (references[0]?.getAttribute("URI") !== `#${signedId}`) return null;
   for (const cert of certs) {
-    const sig = new SignedXml({
-      publicCert: cert,
-      getCertFromKeyInfo: () => null,
-    });
-    sig.loadSignature(signature);
+    const sig = pinnedSignedXml(cert);
     let valid = false;
     try {
+      sig.loadSignature(signature);
+      if (!loadedAlgorithmsAllowed(sig, signedId)) return null;
       valid = sig.checkSignature(xml);
     } catch {
       valid = false;
@@ -148,17 +154,20 @@ function assertionFields(
     SAML_ASSERTION_NS,
     "Conditions",
   )[0];
-  const audiences = conditions
-    ? childElements(
-        conditions,
-        SAML_ASSERTION_NS,
-        "AudienceRestriction",
-      ).flatMap((restriction) =>
-        childElements(restriction, SAML_ASSERTION_NS, "Audience")
-          .map((el) => textOf(el))
-          .filter((a): a is string => !!a),
+  const restrictions = conditions
+    ? childElements(conditions, SAML_ASSERTION_NS, "AudienceRestriction").map(
+        (restriction) =>
+          childElements(restriction, SAML_ASSERTION_NS, "Audience")
+            .map((el) => textOf(el))
+            .filter((a): a is string => !!a),
       )
     : [];
+  const audiences =
+    restrictions.length === 0
+      ? []
+      : restrictions[0]!.filter((audience) =>
+          restrictions.every((set) => set.includes(audience)),
+        );
   let email: string | null = null;
   for (const statement of childElements(
     assertion,
@@ -246,8 +255,11 @@ export function verifySamlResponse(
         : [null, null];
   if (!signature || !signedRoot)
     return refuse("signature_invalid", "the response must carry one signature");
-  const algorithmRefusal = signatureAlgorithmsRefusal(signature);
-  if (algorithmRefusal) return refuse("signature_invalid", algorithmRefusal);
+  if (childElements(signature, XMLDSIG_NS, "SignedInfo").length !== 1)
+    return refuse(
+      "signature_invalid",
+      "the signature must hold one SignedInfo",
+    );
   const signedId = signedRoot.getAttribute("ID");
   if (!signedId)
     return refuse("signature_invalid", "the signed element has no ID");
@@ -260,7 +272,11 @@ export function verifySamlResponse(
     return refuse("invalid_response", "the signed content does not parse");
   if (signedRoot === response) {
     const inner = childElements(signedDoc, SAML_ASSERTION_NS, "Assertion");
-    if (signedDoc.localName !== "Response" || inner.length !== 1)
+    if (
+      signedDoc.namespaceURI !== SAML_PROTOCOL_NS ||
+      signedDoc.localName !== "Response" ||
+      inner.length !== 1
+    )
       return refuse("invalid_response", "the signed response has no assertion");
     return { ok: true, fields: assertionFields(inner[0]!, signedDoc) };
   }

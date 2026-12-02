@@ -5,6 +5,7 @@ import type { Id } from "../../_generated/dataModel";
 import {
   pkceS256Challenge,
   randomSsoToken,
+  ssoEndpointRefusal,
   validateOidcClaims,
   validateSamlAssertion,
   wellFormedSsoToken,
@@ -138,6 +139,8 @@ export const ssoStart = httpAction(async (ctx, request) => {
     const keyPem = process.env[SAML_SP_KEY_ENV];
     if (!keyPem || !target.saml_sso_url)
       return loginError("sso_not_configured");
+    if (ssoEndpointRefusal(target.saml_sso_url))
+      return loginError("idp_unreachable");
     const key = await importSpSigningKey(keyPem);
     const requestId = samlRequestId(randomSsoToken());
     await ctx.runMutation(internal.ssoSignIn.openRequest, {
