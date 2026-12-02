@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { transcriptTailEndsInterrupted } from "./daemon.js";
+import { transcriptTailEndsInterrupted } from "./transcript-turn-status.js";
 
 const line = (role: "user" | "assistant", content: string) =>
   JSON.stringify({ type: role, message: { role, content } });
@@ -33,7 +33,7 @@ test("a real prompt after the interrupt starts a turn that was not interrupted",
 // so its claim is released from the transcript: a continue would fail the same way.
 test("the tail names the API error a turn ended on, and nothing after real turns", async () => {
   const { jsonlTailApiError, jsonlTailEndsWithLimitBanner } =
-    await import("./daemon.js");
+    await import("./pane-transcript-probes.js");
   const error = (text: string) =>
     JSON.stringify({
       type: "assistant",
@@ -69,7 +69,8 @@ test("the tail names the API error a turn ended on, and nothing after real turns
 
 // The claim pass asks whether the last TURN ended; slash commands at the prompt start none.
 test("a finished turn followed by slash commands still reads as finished for the claims", async () => {
-  const { classifyTranscriptTail } = await import("./daemon.js");
+  const { classifyTranscriptTail } =
+    await import("./transcript-turn-status.js");
   const ended = JSON.stringify({
     type: "assistant",
     message: {

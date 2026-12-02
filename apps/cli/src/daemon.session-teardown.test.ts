@@ -24,9 +24,9 @@ import {
   summarizeReapSkips,
   tmuxSessionIsSinglePane,
   transcriptIdleMs,
-  transcriptTailLastRealTimestamp,
   trackSessionPaneForTests,
 } from "./daemon.js";
+import { transcriptTailLastRealTimestamp } from "./transcript-turn-status.js";
 import { HIBERNATE_RESUME_GRACE_MS } from "./hibernation.js";
 import {
   SyncService,

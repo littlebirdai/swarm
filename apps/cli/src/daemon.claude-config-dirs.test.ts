@@ -4,12 +4,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-  findSessionFile,
   findStaleSessionFiles,
-  primeSessionFileIndexAtBoot,
   refreshRecentSessionFileForTests,
   resetSessionFileIndexForTests,
 } from "./daemon.js";
+import {
+  findSessionFile,
+  primeSessionFileIndexAtBoot,
+} from "./session-file-index.js";
 
 // Alexander Green runs each Claude subscription under its own
 // CLAUDE_CONFIG_DIR (~/.claude-account-N). Session 7829f4de lived in

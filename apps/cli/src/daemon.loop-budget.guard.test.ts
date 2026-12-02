@@ -69,14 +69,14 @@ const SESSION_PROCESS_OWNERSHIP =
 const MAIN = "async function main(";
 const ROWS: Row[] = [
   {
-    file: D,
+    file: "session-file-index.ts",
     name: "workflowAgentTranscriptPathFor",
     kind: "function",
     minLines: 25,
     mustContain: "await walkEntryBatches",
   },
   {
-    file: D,
+    file: "claude-sign-in.ts",
     name: "ensureProfileStores",
     kind: "function",
     minLines: 25,
@@ -433,7 +433,7 @@ const ROWS: Row[] = [
     mustContain: "STATE_FILE",
   },
   {
-    file: D,
+    file: "transcript-turn-status.ts",
     name: "resolveTurnEndStatus",
     kind: "function",
     minLines: 15,

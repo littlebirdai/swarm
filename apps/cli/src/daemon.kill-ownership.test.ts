@@ -11,10 +11,12 @@ import os from "node:os";
 import path from "node:path";
 import {
   acquireSessionProcessOwnership,
-  primeSessionFileIndexAtBoot,
-  refreshSessionFileIndex,
   resetSessionFileIndexForTests,
 } from "./daemon.js";
+import {
+  primeSessionFileIndexAtBoot,
+  refreshSessionFileIndex,
+} from "./session-file-index.js";
 
 describe("kill_session ownership while the session index refreshes", () => {
   test("a Claude hand reads owned at once, and a Codex rollout under its id still vetoes", async () => {

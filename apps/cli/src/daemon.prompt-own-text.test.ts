@@ -3,11 +3,9 @@
 // option 1. The delivery guard must read that as the message itself, and a
 // real dialog as a dialog.
 import { describe, expect, test } from "bun:test";
-import {
-  extractTmuxLiveRegion,
-  parseInteractivePrompt,
-  promptIsOwnText,
-} from "./daemon.js";
+import { parseInteractivePrompt } from "./daemon.js";
+import { extractTmuxLiveRegion } from "./pane-transcript-probes.js";
+import { promptIsOwnText } from "./pane-input-guard.js";
 import { classifyTmuxLiveState } from "./tmuxPaneState.js";
 
 const steps = Array.from(

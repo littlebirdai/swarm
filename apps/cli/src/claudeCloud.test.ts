@@ -9,7 +9,7 @@ import {
   type CloudEvent,
 } from "./claudeCloud";
 import { extractCwd, parseSessionFile } from "./parser";
-import { classifyTranscriptTail } from "./daemon";
+import { classifyTranscriptTail } from "./transcript-turn-status";
 import type { SessionEvent } from "./sessionWatcher";
 
 const SID = "e81bd365-595d-577b-8e48-1b696e14393b";

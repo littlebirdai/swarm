@@ -165,15 +165,19 @@ describe("session process lifecycle", () => {
     ).toBeGreaterThan(bootCallAt);
     expect(daemonSource).toContain("if (!syncServiceRef) return;");
 
-    const refreshAt = daemonSource.indexOf(
+    const indexSource = readFileSync(
+      join(import.meta.dir, "session-file-index.ts"),
+      "utf8",
+    );
+    const refreshAt = indexSource.indexOf(
       "export function refreshSessionFileIndex()",
     );
-    const refreshEnd = daemonSource.indexOf(
+    const refreshEnd = indexSource.indexOf(
       "export function primeSessionFileIndexAtBoot()",
       refreshAt,
     );
     expect(refreshAt).toBeGreaterThan(-1);
-    expect(daemonSource.slice(refreshAt, refreshEnd)).not.toContain(
+    expect(indexSource.slice(refreshAt, refreshEnd)).not.toContain(
       "ensureSessionProcess",
     );
   });

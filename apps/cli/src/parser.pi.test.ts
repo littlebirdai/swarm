@@ -11,10 +11,8 @@ import {
   parseTranscriptFor,
   extractPiCwd,
 } from "./parser.js";
-import {
-  classifyPiTranscriptTail,
-  classifyTranscriptTailFor,
-} from "./daemon.js";
+import { classifyPiTranscriptTail } from "./daemon.js";
+import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 
 const fixture = (name: string) =>
   fs.readFileSync(

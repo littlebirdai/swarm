@@ -10,7 +10,8 @@ import {
   extractMuseCwd,
 } from "./parser.js";
 import { classifyMuseTranscriptTail } from "./workers/ingestMetadata.js";
-import { classifyTranscriptTailFor, computePiSyncDelta } from "./daemon.js";
+import { computePiSyncDelta } from "./daemon.js";
+import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 
 const RUN = "0a5a259f-41ac-43a0-88a8-aaca8a4b4f79";
 const MODEL = "muse-spark-1.3-contributor";

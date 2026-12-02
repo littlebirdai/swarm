@@ -10,9 +10,6 @@ import {
   scanWorkerHost,
 } from "./bridge.js";
 import {
-  findSessionFile,
-  ensureSessionFileIndex,
-  refreshSessionFileIndex,
   resetSessionFileIndexForTests,
   refreshRecentSessionFileForTests,
   ensureSessionProcessForTests,
@@ -26,6 +23,11 @@ import {
   readAvailableSkills,
   resetSkillsScanMemoForTests,
 } from "../daemon.js";
+import {
+  findSessionFile,
+  ensureSessionFileIndex,
+  refreshSessionFileIndex,
+} from "../session-file-index.js";
 import { findUnsyncedFilesAsync } from "../syncLedger.js";
 import {
   isTranscriptFileInSyncScope,
@@ -392,7 +394,7 @@ test("a lookup answers from the complete index while a refresh walks, rather tha
   const home = temp();
   useHome(home);
   resetSessionFileIndexForTests();
-  const { awaitRecentSessionFile } = await import("../daemon.js");
+  const { awaitRecentSessionFile } = await import("../session-file-index.js");
   const transcript = write(home, `.claude/projects/p/${ids[0]}.jsonl`);
   await ensureSessionFileIndex();
   const order: string[] = [];

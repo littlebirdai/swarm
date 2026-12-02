@@ -7,13 +7,15 @@ import { loopHoldBoundMs, measureLoopHold } from "./test-helpers/loopHold.js";
 import { setSlowSyncFsThresholdForTests, setSlowSyncSink } from "./slowSync.js";
 import {
   classifySharedPidSessions,
-  ensureSessionFileIndex,
-  findSessionFile,
   refreshRecentSessionFileForTests,
   resetSessionFileIndexForTests,
-  resolveTurnEndStatus,
-  sessionFileIndexBuiltAtForTests,
 } from "./daemon.js";
+import {
+  ensureSessionFileIndex,
+  findSessionFile,
+  sessionFileIndexBuiltAtForTests,
+} from "./session-file-index.js";
+import { resolveTurnEndStatus } from "./transcript-turn-status.js";
 
 // The 30s resource tick asks which cached sessions borrow their process. With
 // a cold session file index that verdict rebuilt the index synchronously (a

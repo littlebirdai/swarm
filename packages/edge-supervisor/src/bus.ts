@@ -47,12 +47,14 @@ function edgeResultSchema<K extends BusMessageKind, T>(
     Schema.Struct({
       kind: Schema.Literal(kind),
       request_id: nonEmpty,
+      session: nonEmpty,
       ok: Schema.Literal(true),
       response: contractSchema((value): EdgeParseResult<T> => parse(value)),
     }),
     Schema.Struct({
       kind: Schema.Literal(kind),
       request_id: nonEmpty,
+      session: nonEmpty,
       ...edgeFailureFields,
     }),
   ]);
@@ -189,6 +191,7 @@ export const BusMessageSchemas = {
   "edge.permits.next": Schema.Struct({
     kind: Schema.Literal("edge.permits.next"),
     request_id: nonEmpty,
+    session: nonEmpty,
     request: contractSchema(parsePermitsNextRequest),
   }),
   "edge.permits.next.result": edgeResultSchema(
@@ -198,6 +201,7 @@ export const BusMessageSchemas = {
   "edge.delivery.start": Schema.Struct({
     kind: Schema.Literal("edge.delivery.start"),
     request_id: nonEmpty,
+    session: nonEmpty,
     request: contractSchema(parseDeliveryStartRequest),
   }),
   "edge.delivery.start.result": edgeResultSchema(
@@ -207,6 +211,7 @@ export const BusMessageSchemas = {
   "edge.delivery.settle": Schema.Struct({
     kind: Schema.Literal("edge.delivery.settle"),
     request_id: nonEmpty,
+    session: nonEmpty,
     request: contractSchema(parseDeliverySettleRequest),
   }),
   "edge.delivery.settle.result": edgeResultSchema(
@@ -216,6 +221,7 @@ export const BusMessageSchemas = {
   "edge.takeover.ack": Schema.Struct({
     kind: Schema.Literal("edge.takeover.ack"),
     request_id: nonEmpty,
+    session: nonEmpty,
     request: contractSchema(parseTakeoverAckRequest),
   }),
   "edge.takeover.ack.result": edgeResultSchema(
@@ -225,12 +231,14 @@ export const BusMessageSchemas = {
   "edge.blob.get": Schema.Struct({
     kind: Schema.Literal("edge.blob.get"),
     request_id: nonEmpty,
+    session: nonEmpty,
     request: contractSchema(parseBlobsGetRequest),
   }),
   "edge.blob.get.result": Schema.Union([
     Schema.Struct({
       kind: Schema.Literal("edge.blob.get.result"),
       request_id: nonEmpty,
+      session: nonEmpty,
       ok: Schema.Literal(true),
       content_type: nonEmpty,
       bytes: Schema.Uint8Array,
@@ -238,6 +246,7 @@ export const BusMessageSchemas = {
     Schema.Struct({
       kind: Schema.Literal("edge.blob.get.result"),
       request_id: nonEmpty,
+      session: nonEmpty,
       ...edgeFailureFields,
     }),
   ]),

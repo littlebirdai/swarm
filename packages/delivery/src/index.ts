@@ -1,4 +1,8 @@
-import { SupervisorBus } from "@codecast/edge-supervisor/effect";
+import {
+  SupervisorBus,
+  sharedBusLayer,
+  type SupervisorBusHandle,
+} from "@codecast/edge-supervisor/effect";
 import { makeFacade } from "@codecast/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import { Delivery } from "./effect";
@@ -25,9 +29,12 @@ export type {
 } from "./types";
 
 export function createDeliveryService(
-  options: DeliveryServiceOptions = {},
+  options: DeliveryServiceOptions & { readonly bus: SupervisorBusHandle },
 ): DeliveryFacade {
-  const facade = makeFacade(deliveryServiceLayer(options));
+  const { bus, ...serviceOptions } = options;
+  const facade = makeFacade(
+    deliveryServiceLayer(serviceOptions, sharedBusLayer(bus)),
+  );
   return {
     deliverNext: (run, drainOptions, signal) =>
       facade.run(

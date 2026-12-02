@@ -7,6 +7,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
+import type { IssuedRequests } from "./issued-requests";
 import type { DeliveryBridge, DeliveryBridgeLimits } from "./types";
 
 const BUSY_RETRY_MS = 250;
@@ -27,10 +28,11 @@ const edgeBusy = {
 };
 
 export function deliveryBridgeLayer(
-  bridge: DeliveryBridge | undefined,
+  session: string,
+  issued: IssuedRequests,
+  bridge: DeliveryBridge,
   limits: DeliveryBridgeLimits = {},
 ) {
-  if (!bridge) return Layer.empty;
   return Layer.effectDiscard(
     Effect.gen(function* () {
       const bus = yield* SupervisorBus;
@@ -85,6 +87,12 @@ export function deliveryBridgeLayer(
         Effect.forever(
           Effect.gen(function* () {
             const message = yield* PubSub.take(subscription);
+            if ("session" in message && message.session !== session) return;
+            if (
+              message.kind !== "provider.deliver.cancel" &&
+              !issued.take(message)
+            )
+              return;
             switch (message.kind) {
               case "edge.permits.next":
                 if (bridge.permitsNext) {
@@ -97,6 +105,7 @@ export function deliveryBridgeLayer(
                     (result) => ({
                       kind: "edge.permits.next.result",
                       request_id: message.request_id,
+                      session: message.session,
                       ...result,
                     }),
                   );
@@ -113,6 +122,7 @@ export function deliveryBridgeLayer(
                     (result) => ({
                       kind: "edge.delivery.start.result",
                       request_id: message.request_id,
+                      session: message.session,
                       ...result,
                     }),
                   );
@@ -129,6 +139,7 @@ export function deliveryBridgeLayer(
                     (result) => ({
                       kind: "edge.delivery.settle.result",
                       request_id: message.request_id,
+                      session: message.session,
                       ...result,
                     }),
                   );
@@ -145,6 +156,7 @@ export function deliveryBridgeLayer(
                     (result) => ({
                       kind: "edge.takeover.ack.result",
                       request_id: message.request_id,
+                      session: message.session,
                       ...result,
                     }),
                   );
@@ -161,6 +173,7 @@ export function deliveryBridgeLayer(
                     (result) => ({
                       kind: "edge.blob.get.result",
                       request_id: message.request_id,
+                      session: message.session,
                       ...result,
                     }),
                   );

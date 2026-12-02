@@ -38,6 +38,7 @@ export function makeInputPreparation(
           {
             kind: "edge.blob.get",
             request_id: reqId,
+            session: permit.session,
             request: {
               v: 1,
               session: permit.session,

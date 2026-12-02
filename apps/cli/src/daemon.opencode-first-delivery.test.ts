@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
   clientOwnsSessionStore,
-  extractTmuxLiveRegion,
   mayReconstituteResumeTranscript,
 } from "./daemon.js";
+import { extractTmuxLiveRegion } from "./pane-transcript-probes.js";
 import {
   classifyGlyphlessClientPaneState,
   classifyLivePaneFor,

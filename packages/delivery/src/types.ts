@@ -166,6 +166,7 @@ export type DeliveryStepOutcome =
     };
 
 export type DeliveryOptions = {
+  readonly session?: string;
   readonly receiptJournal?: ReceiptJournal;
   readonly steerJournal?: SteerJournal;
   readonly runningTurn?: (
@@ -236,7 +237,8 @@ export type DeliveryBridgeLimits = {
 };
 
 export type DeliveryServiceOptions = DeliveryOptions & {
-  readonly bridge?: DeliveryBridge;
+  readonly session: string;
+  readonly bridge: DeliveryBridge;
   readonly bridgeLimits?: DeliveryBridgeLimits;
 };
 

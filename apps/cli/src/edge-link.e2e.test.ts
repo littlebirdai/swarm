@@ -1,24 +1,10 @@
-import { afterAll, expect, spyOn, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { patchEnv } from "@codecast/test-helpers/patchEnv";
-import {
-  openSupervisorBus,
-  startMachine,
-  type SupervisorBusHandle,
-} from "@codecast/edge-supervisor";
+import { startMachine } from "@codecast/edge-supervisor";
 import { hashToken } from "../../server/convex/apiTokens";
 import { serverTest } from "../../server/test-helpers/database.testkit";
 import { fixtureRows } from "../../server/test-helpers/rows.testkit";
 import { pollUntil } from "./test-helpers/pollUntil.js";
-
-const testBuses: SupervisorBusHandle[] = [];
-async function testBus(): Promise<SupervisorBusHandle> {
-  const bus = await openSupervisorBus();
-  testBuses.push(bus);
-  return bus;
-}
-afterAll(async () => {
-  for (const bus of testBuses.splice(0)) await bus.dispose();
-});
 
 const fetchTarget: {
   fetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch>;
@@ -58,7 +44,6 @@ test("the supervisor negotiates through the real hello route and reports the par
   const restoreEnv = patchEnv(serverEnv);
   try {
     supervisor = await startMachine({
-      bus: await testBus(),
       log: (line) => logs.push(line),
       exit: () => {},
     });

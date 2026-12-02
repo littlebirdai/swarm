@@ -4,7 +4,7 @@ import {
   isCodexLoginScreen,
   isCodexUpdateDialog,
 } from "./tmuxPaneState.js";
-import { inputGuard } from "./daemon.js";
+import { inputGuard } from "./pane-input-guard.js";
 
 // codex 0.169.0 after its login stopped refreshing, captured verbatim from
 // MacBook-Pro-2 (jx74mh8, 2026-11-14). The daemon read it as a question for a

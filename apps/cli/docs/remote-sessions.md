@@ -107,9 +107,9 @@ What happens per session (`apps/cli/src/migrate/runner.ts`, server side
    wait window (default 10 min; "Interrupt right away" is 0). A session stopped
    at a permission prompt moves at once — its answer could never arrive through
    the fence — and the prompt re-asks on the destination.
-3. **Quiesce.** `quiesce_session` at the current owner stops the agent so the
-   transcript on disk is final (mode `idle` refuses while a turn is running;
-   `force` interrupts it once the window is spent).
+3. **Quiesce.** Stops the agent at the current owner so the transcript on disk is
+   final (mode `idle` refuses while a turn is running; `force` interrupts it
+   once the window is spent).
 4. **Transfer.** To the cloud: the same push as `cast remote move` (worktree
    snapshot over git-SSH, gitignored secrets, transcript rsync, credential);
    sessions sharing one worktree push it once. Back to a laptop: the laptop

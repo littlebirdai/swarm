@@ -5,7 +5,7 @@
 export type ClaudeBackend = "tmux" | "sdk";
 
 /** What a new Claude session runs in when neither the person nor the start chose. */
-export const DEFAULT_CLAUDE_BACKEND: ClaudeBackend = "tmux";
+export const DEFAULT_CLAUDE_BACKEND: ClaudeBackend = "sdk";
 
 export const CLAUDE_BACKEND_LABELS: Record<ClaudeBackend, string> = {
   sdk: "No terminal",

@@ -12,6 +12,10 @@ import { blockAt, functionBlock } from "./test-helpers/sourceRegion.js";
 import { decideEscape, turnLooksActive } from "./escapeInterrupt.js";
 
 const source = fs.readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const turnStatusSource = fs.readFileSync(
+  new URL("./transcript-turn-status.ts", import.meta.url),
+  "utf8",
+);
 const compile = (text: string, deps: Record<string, unknown>) =>
   new Function(
     ...Object.keys(deps),
@@ -85,7 +89,6 @@ function fixture(writeSucceeded = true) {
     isPhantomBypassPermissionBlock: () => false,
   };
   const functions = [
-    "classifyBypassBlock",
     "sendAgentStatus",
     "sessionIdForTmuxTarget",
     "observePaneInput",
@@ -94,6 +97,10 @@ function fixture(writeSucceeded = true) {
   ];
   const code = [
     blockAt(source, source.indexOf("const keystrokeInference =")).text,
+    functionBlock(turnStatusSource, "classifyBypassBlock").text.replace(
+      /^export /,
+      "",
+    ),
     ...functions.map((name) =>
       functionBlock(source, name).text.replace(/^export /, ""),
     ),

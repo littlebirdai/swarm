@@ -9,14 +9,16 @@ import {
 import {
   acquireSessionProcessOwnership,
   classifySharedPidSessions,
-  ensureSessionFileIndex,
-  refreshSessionFileIndex,
   resetSessionFileIndexForTests,
   inspectHibernationTarget,
-  findSessionFile,
   sessionProcessOwnership,
   refreshRecentSessionFileForTests,
 } from "../../daemon.js";
+import {
+  ensureSessionFileIndex,
+  refreshSessionFileIndex,
+  findSessionFile,
+} from "../../session-file-index.js";
 import { planSessionTeardown } from "../../sessionProcessMatcher.js";
 import { tmuxRun } from "../../tmux.js";
 import {

@@ -15,13 +15,17 @@ import {
 } from "@codecast/sessions/agentStatus";
 import {
   acquireSessionProcessOwnership,
-  findSessionFile,
-  paneReconcileTarget,
-  primeSessionFileIndexAtBoot,
-  reconciledStatusWithTasks,
   resetSessionFileIndexForTests,
-  resolveTurnEndStatus,
 } from "./daemon.js";
+import {
+  findSessionFile,
+  primeSessionFileIndexAtBoot,
+} from "./session-file-index.js";
+import { paneReconcileTarget } from "./pane-transcript-probes.js";
+import {
+  reconciledStatusWithTasks,
+  resolveTurnEndStatus,
+} from "./transcript-turn-status.js";
 import {
   closeDaemonWorkers,
   resetDaemonWorkersForTest,

@@ -30,6 +30,7 @@ import {
   type BeforeSteer,
 } from "./codex-pilot-provider-bridge.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
+import { sharedSupervisorBus } from "../supervisor-bus.js";
 import { CrashLoopHoldCoordinator } from "./crash-loop-hold-coordinator.js";
 
 type FetchEdge = (
@@ -95,6 +96,7 @@ export class CodexPilotDelivery {
   private headDeliveryId: string | null = null;
   private service?: DeliveryFacade;
   private serviceInit?: Promise<DeliveryFacade>;
+  private serviceSession?: string;
   private serviceGeneration = 0;
   private context?: ActiveContext;
   private staleSettle?: { readonly attemptId: string; readonly count: number };
@@ -179,6 +181,7 @@ export class CodexPilotDelivery {
       const init = this.serviceInit;
       this.service = undefined;
       this.serviceInit = undefined;
+      this.serviceSession = undefined;
       this.serviceGeneration += 1;
       const current = await init?.catch(() => undefined);
       await current?.dispose().catch(() => {});
@@ -296,12 +299,18 @@ export class CodexPilotDelivery {
     return next;
   }
 
-  private async ensureService(): Promise<DeliveryFacade> {
+  private async ensureService(session: string): Promise<DeliveryFacade> {
+    if (this.serviceSession !== undefined && this.serviceSession !== session)
+      await this.clearImages();
     if (this.service) return this.service;
     if (this.serviceInit) return this.serviceInit;
     const generation = ++this.serviceGeneration;
+    this.serviceSession = session;
     const init: Promise<DeliveryFacade> = (async () => {
-      const { createDeliveryService } = await import("@codecast/delivery");
+      const [{ createDeliveryService }, bus] = await Promise.all([
+        import("@codecast/delivery"),
+        sharedSupervisorBus(),
+      ]);
       const checkpoint = () => this.context?.session.getCheckpoint();
       const receipts: ReceiptJournal = {
         find: async (sessionId, deliveryId, signal) => {
@@ -341,6 +350,8 @@ export class CodexPilotDelivery {
       };
 
       const facade = createDeliveryService({
+        bus,
+        session,
         log: this.log,
         receiptJournal: receipts,
         steerJournal: this.steerJournal,
@@ -586,7 +597,7 @@ export class CodexPilotDelivery {
     sendNew: boolean,
     stopAfterStep: () => boolean = () => false,
   ): Promise<boolean> {
-    const service = await this.ensureService();
+    const service = await this.ensureService(claim.session);
     const fence: PermitsNextRequest = { v: 1, ...deliveryFence(claim) };
     const ctx: ActiveContext = {
       binding,

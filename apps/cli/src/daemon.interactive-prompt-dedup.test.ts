@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { interactivePromptMessageUuid, jsonlPromptAnchor } from "./daemon.js";
+import {
+  interactivePromptMessageUuid,
+  jsonlPromptAnchor,
+} from "./pane-transcript-probes.js";
 
 // Regression coverage for poll spam: the daemon emits a synthetic AskUserQuestion
 // message for a live interactive prompt from several call sites (post-inject,

@@ -60,11 +60,7 @@ import {
   STABLE_ENV_CONVERSATION_ID,
   type StableLaunchPrefs,
 } from "@codecast/snippets/stableContext";
-import {
-  classifyApiErrorBanner,
-  isLocalCommandLine,
-  type ApiErrorBannerKind,
-} from "@codecast/agent-clients/apiErrorBanner";
+
 import { type ResourceProcess } from "@codecast/machines/systemResources";
 import { worktreeOfPath } from "@codecast/machines/worktrees";
 import { isHomeDirectoryPath } from "@codecast/machines/machineSwitch";
@@ -88,10 +84,6 @@ import {
   verdictFromProbe,
 } from "@codecast/sessions/liveness";
 
-import {
-  codePasteSignInUrl,
-  deviceCodePrompt,
-} from "@codecast/provider-keys/oauthCodePaste";
 import { isClosedSession } from "@codecast/inbox/closedSession";
 import { downloadAttachedFile } from "./attachedFileDownload.js";
 import { mapLimit } from "@codecast/async";
@@ -102,7 +94,6 @@ import {
 } from "./workers/ingestTypes.js";
 import {
   TranscriptRetryOwner,
-  transcriptFailureLog,
   type TranscriptRetrySource,
 } from "./workers/ingestRetryOwner.js";
 import { ingestRetainedWeight } from "./workers/ingestTransport.js";
@@ -125,7 +116,6 @@ import { checkTranscriptDeadline } from "./workers/ingestDeadline.js";
 import { selfExecInfo } from "./selfExec.js";
 import {
   readCodexSessionMetaHeadAsync,
-  readCompleteLinesSync,
   readIngestWindow,
   sessionMetaHeadCut,
 } from "./transcriptWindow.js";
@@ -170,11 +160,10 @@ import {
   refuseKeychainCallsWhileLocked,
   spawn,
   spawnSync,
-  whichBin,
 } from "./proc.js";
 import { setSlowSyncSink, timeSyncFs } from "./slowSync.js";
 import { raiseThreadToInteractiveQos } from "./threadQos.js";
-import { countingSemaphore } from "./semaphore.js";
+
 import { poolFile } from "./sim/pool.js";
 import { AccountLifecycleGate } from "./accountLifecycleGate.js";
 import {
@@ -233,12 +222,7 @@ import type {
   HibernationTarget,
 } from "./hibernation-io.js";
 export type { HibernationPassIo, HibernationTarget } from "./hibernation-io.js";
-import {
-  scanOpenBackgroundTasksInto,
-  type OpenTaskInfo,
-  type OpenTaskTimes,
-  type PendingTaskCall,
-} from "./backgroundTaskScan.js";
+
 import {
   parseWorkflowJournal,
   snapshotIsCurrent,
@@ -291,9 +275,7 @@ import { claudeProjectsDirs } from "./claudeConfigDirs.js";
 import {
   walkFiles,
   walkEntryBatches,
-  walkDirsSync,
   listFilesByMtime,
-  type WalkEntry,
   type WalkFile,
   type WalkOptions,
 } from "./fsWalk.js";
@@ -356,66 +338,21 @@ import {
 } from "./deviceAccount.js";
 import { readInputIdleMs } from "./inputIdle.js";
 import { folderFetchGate } from "./folderFetchGate.js";
-import {
-  checkoutOfMoveClone,
-  copyAgentAuthToRemoteAsync,
-  copyCredentialToRemoteAsync,
-  copyProviderKeysToRemoteAsync,
-  listScalewayHosts,
-  readPushableCredentialAsync,
-  remoteHome,
-  shq,
-  type RemoteHost,
-} from "./remote/session-move.js";
+import { checkoutOfMoveClone, shq } from "./remote/session-move.js";
 import {
   AGENT_AUTH_WATCH_FILES,
-  agentAuthHostKey,
-  agentAuthPushGroups,
-  keptLoginNote,
   agentAuthWatchDirs,
-  assertNoLaptopPaths,
-  bundleHash,
-  collectAgentAuthBundle,
-  describeBundle,
   laptopHome,
-  planAgentAuthPush,
-  primeGhToken,
 } from "./remote/agentAuth.js";
+import { readHosts } from "./browser/cloudHost.js";
 import {
-  dialRemoteHost,
-  dialsWithoutWaking,
-  hostForDevice,
-  noteDialError,
-  reachableRemoteHost,
-  reachableRemoteHosts,
-  readHosts,
-  sshReachable,
-  toRemoteHost,
-  type CloudHost,
-} from "./browser/cloudHost.js";
-import {
-  AGENT_BRIDGE_REFUSED_EXIT,
   AGENT_BRIDGE_TICK_MS,
   HOST_AGENT_SOCK,
-  agentBridgeArgs,
   hostAgentSocket,
   hostAgentSocketEnv,
-  bridgeAddressStale,
-  shouldRunBridge,
 } from "./cloud/agentBridge.js";
-import { HeldConnections } from "./cloud/heldConnection.js";
-import {
-  REACH_MOUNTED_LINE,
-  REACH_TICK_MS,
-  reachHostRefusal,
-  reachLaptopArgs,
-  reachRefusal,
-  reachRemoveArgs,
-  writeReachStatus,
-  type ReachFolder,
-  type ReachState,
-  type ReachStatus,
-} from "./cloud/reach.js";
+
+import { REACH_TICK_MS } from "./cloud/reach.js";
 import { worktreeEnv, worktreeEnvPrefix } from "./worktreeEnv.js";
 import { hasActiveCloudWork } from "./cloud/activity.js";
 import { startMirrorProcess } from "./cloud/mirror/process.js";
@@ -480,34 +417,10 @@ import {
   getAccountsHeartbeatPayloadAsync,
   autoSaveActiveProfile,
   migrateLegacyProfileNames,
-  activeCredentialExpiresAt,
-  refreshActiveCredential,
-  resnapshotIfActiveFresher,
   verifyActiveIdentity,
   readOauthAccount,
-  readActiveCredentialAsync,
-  credentialHealth,
-  activeAccountSummary,
-  listProfiles,
   activeProfileName,
-  ensureProfileStoreAsync,
-  deleteProfileStoreAsync,
-  readProfileIndex,
-  probeSecureStorageSupport,
-  absorbProfileStore,
-  adoptProfileStoreCredential,
-  profileStoreDir,
-  readProfileStoreCredentialsAsync,
-  readProfileSecretCredentialsAsync,
-  writeActiveCredential,
-  credentialIsFresher,
-  readActiveOauth,
   ingestStatusLineUsage,
-  extractSetupToken,
-  fetchRateLimitFingerprint,
-  sameAccountFingerprint,
-  attributeFingerprintToProfile,
-  writeAccountToken,
 } from "./ccAccounts.js";
 import {
   STATUSLINE_HOOK_PATH,
@@ -598,7 +511,6 @@ import {
 } from "./daemonMarkers.js";
 import { agentSpawnPath } from "./agentSpawnPath.js";
 import {
-  claudeBannerText,
   extractCwd,
   extractGrokCwd,
   extractMuseCwd,
@@ -613,7 +525,6 @@ import {
   codexLaunchFlags,
   extractCodexCwd,
   isCodexProgramLaunch,
-  TRAILING_UUID_JSONL_RE,
 } from "./codexSessionMeta.js";
 import {
   headlessRunStaysOutOfInbox,
@@ -630,7 +541,6 @@ import {
 import { CodexRecoveryQueue } from "./codexRecoveryQueue.js";
 import {
   collectAncestorPids,
-  isRecognizedAgentComm,
   matchStartedConversation,
   parseLsofPidPaths,
   parsePidPpidMap,
@@ -792,7 +702,7 @@ import {
   herdrSocketPaths,
   openHerdrTab,
 } from "./herdr.js";
-import { TerminalHoldError } from "./terminalHold.js";
+
 import {
   foreignSessionWriter,
   parsePsRows,
@@ -828,8 +738,8 @@ import {
 import { mapMessageForSync, mapSyncRole } from "./workers/prepared-sync.js";
 import { collectScan } from "./workers/scanClient.js";
 import { ScanCancelled, yieldScanBatch } from "./scanBatch.js";
-import { recentScan } from "./workers/scanJobs.js";
-import type { ScanJob, ScanRow } from "./workers/scanTypes.js";
+
+import type { ScanJob } from "./workers/scanTypes.js";
 import { SUSPEND_GAP_MIN_MS, sawSuspend } from "./suspendClock.js";
 export {
   SUSPEND_GAP_MIN_MS,
@@ -950,16 +860,12 @@ import {
   resumeModelFlagFromFile,
 } from "./resumeCommand.js";
 import {
-  CLAUDE_COMPOSER_SCROLLED_ABOVE,
-  CLAUDE_OVERPAINTED_RULE,
-  CLAUDE_TURN_STATUS_LINE,
   GLYPHLESS_PROMPT_CLIENTS,
   GROK_TRUST_PANE_CAPTURE_LINES,
   classifyGlyphlessClientPaneState,
   classifyLivePaneFor,
   classifyTmuxLiveState,
   glyphlessPromptPattern,
-  isClaudeRewindDialog,
   isAgentLoginScreen,
   isCodexTrustDialog,
   isCodexUpdateDialog,
@@ -968,7 +874,6 @@ import {
   isResumeCwdPicker,
   livenessFromTmuxState,
   type TmuxLiveState,
-  agentAtLoginScreen,
 } from "./tmuxPaneState.js";
 import {
   fetchExport,
@@ -991,7 +896,6 @@ import {
   buildNonClaudeResumeCommand,
   chooseClaudeAutoTrim,
   isForkArtifactSessionId,
-  isWorkflowAgentTranscriptPath,
   isManagedTmuxName,
   isCodecastCreatedTmuxName,
   isValidResumeSessionId,
@@ -1010,9 +914,7 @@ import {
   readMetaJson,
   withMirrorSynced,
   writeMirrorSynced,
-  type CloudAgentDeviceCode,
   type CloudAgentGit,
-  type CloudAgentLoginCommand,
 } from "./cloudAgents/index.js";
 import {
   CLOUD_MIRROR_LOCAL_GIT_FIELDS,
@@ -1046,7 +948,7 @@ import type { LivenessVerdict } from "@codecast/sessions/liveness";
 import type { OpenTaskReport } from "@codecast/sessions/openTasks";
 import type { HeartbeatTeamPolicy } from "@codecast/policy/managedPolicy";
 import { planGatedSnippets } from "./gatedSnippets";
-import { readThreadStateStamp } from "./threadStateStamp.js";
+
 import { supervisedBySystemdUnit } from "./systemdDaemonUnit.js";
 import { teamHostHeartbeat } from "./hosts/teamMarker.js";
 import {
@@ -1073,11 +975,8 @@ import {
 } from "./execution/index.js";
 import { startFencedExecutionRuntime } from "./execution/drivers/start-fenced-runtime.js";
 import { providerKeySourcePrefix } from "./providerKeyLaunch.js";
-import {
-  providerKeyStorePath,
-  readProviderKeyStore,
-} from "./providerKeyStore.js";
-import { MintFlowControl, submitApprovalCode } from "./mintFlowControl.js";
+import { readProviderKeyStore } from "./providerKeyStore.js";
+
 import {
   getProviderKeyPublicKey,
   type ProviderKeyVerifier,
@@ -1093,6 +992,128 @@ import {
   findTmuxSessionsById,
   matchesTmuxConversation,
 } from "./tmuxSessionLookup.js";
+import {
+  LAUNCH_SCRIPTS_DIRNAME,
+  extractTmuxLiveRegion,
+  jsonlTailEndsWithLimitBanner,
+  sessionHasPendingAskUserQuestion,
+  interactivePromptMessageUuid,
+  sessionPromptAnchor,
+  sessionJsonlHasAssistantProse,
+  resolveInteractiveQuestions,
+  planResumeCwdPickerKeys,
+  paneReconcileTarget,
+  paneContentAfterLaunchEcho,
+  jsonlTailApiError,
+} from "./pane-transcript-probes.js";
+import {
+  panePresenceFromProcesses,
+  isTrustAffirmativeRow,
+  planHighlightStep,
+  isDeliveryVerdict,
+  signedOutError,
+  holdScreen,
+  InputBlockedError,
+  inputGuard,
+} from "./pane-input-guard.js";
+import {
+  log,
+  logError,
+  logConvexFailure,
+  remoteLogQueue,
+  persistLogQueue,
+  logWarn,
+  enqueueRemoteLog,
+  logTranscriptFailure,
+  logDelivery,
+  lastLogLine,
+  LOG_FILE,
+  flushLogBuffer,
+  loadPersistedLogQueue,
+} from "./daemon-log.js";
+import {
+  findSessionJsonlPath,
+  sessionFileIndexReady,
+  sessionFileIndexHome,
+  sessionFileIndexGeneration,
+  codexRolloutIndex,
+  sessionFileIndex,
+  ensureSessionFileIndex,
+  findSessionFile,
+  freshSessionObservation,
+  learnSessionFile,
+  workflowAgentTranscriptPathFor,
+  awaitRecentSessionFile,
+  sessionFileIndexStores,
+  primeSessionFileIndexAtBoot,
+  resetSessionFileIndex,
+  refreshRecentSessionFile,
+} from "./session-file-index.js";
+import {
+  runCloudAgentLogin,
+  ensureProfileStores,
+  startLoginFlow,
+  submitLoginCode,
+  bindClaudeAccountFlows,
+} from "./claude-sign-in.js";
+import {
+  turnStartedAt,
+  readFileTailAsync,
+  isInterruptControlMessage,
+  resolveTurnEndStatus,
+  readFileTailSync,
+  type TranscriptTurnState,
+  classifyTranscriptTailFor,
+  transcriptTailLastRealTimestamp,
+  transcriptTailLastRealRole,
+  permissionBlockedRecoveryTarget,
+  reconciledStatus,
+  declaredSettleVerdict,
+  reconciledStatusWithTasks,
+  transcriptTailEndsInterrupted,
+  classifyTranscriptTail,
+  DAEMON_BOOTED_AT,
+  classifyBypassBlock,
+} from "./transcript-turn-status.js";
+import {
+  pendingOpenTaskReports,
+  primeOpenTaskScan,
+  SCAN_CHUNK_BYTES,
+  verifiedOpenTasks,
+  toOpenTaskReports,
+  processSnapshot,
+  openBackgroundTasks,
+  ensureProcessSnapshotFresh,
+  bindAgentProcessLookup,
+} from "./open-task-verification.js";
+import {
+  hostReadinessNext,
+  reaches,
+  maintainAgentBridges,
+  maintainReach,
+  hostReports,
+  HOST_REPORT_INTERVAL_MS,
+  liveSyncJobs,
+  bindRemoteHostLinks,
+} from "./remote-host-links.js";
+import {
+  wakeCloudDevice,
+  REMOTE_CRED_CHANGE_TICK_MS,
+  pushCredentialToRemoteHosts,
+  REMOTE_CRED_REFRESH_INTERVAL_MS,
+  pushProviderKeysToRemoteHosts,
+  pushAgentAuthToRemoteHosts,
+} from "./remote-credential-push.js";
+import {
+  maintainActiveCcToken,
+  CC_TOKEN_MAINT_INTERVAL_MS,
+  CC_FLEET_TICK_MS,
+  FLEET_REREAD_WAIT_MS,
+  MINT_FLOW_TMUX,
+  mintFlow,
+  mintUrlPath,
+  startMintFlow,
+} from "./claude-token-upkeep.js";
 
 // A file a person changed in the web's config editor. It goes in the change
 // history like any codecast write, so the history covers every change made
@@ -1200,8 +1221,6 @@ export function typedLaunchLine(command: string): string {
   return `. ${shq(file)}`;
 }
 const PANE_TYPED_LINE_MAX = 512;
-// paneContentAfterLaunchEcho finds a script-launched command by this name in its echo.
-const LAUNCH_SCRIPTS_DIRNAME = "launch-scripts";
 
 async function tmuxExec(
   args: string[],
@@ -2189,14 +2208,6 @@ function touchHostActivity(): void {
   }
 }
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
-// Under `bun test` (which sets NODE_ENV=test) every log() from imported daemon
-// code must NOT append to the real daemon.log: test noise interleaved with the
-// live daemon's lines poisons the exact forensics the log exists for (fake
-// "Injected via tmux" / "[TEST]" lines misled the 2026-08-15 stall hunt).
-const LOG_FILE =
-  process.env.NODE_ENV === "test"
-    ? path.join(process.env.TMPDIR || "/tmp", "codecast-test-daemon.log")
-    : path.join(CONFIG_DIR, "daemon.log");
 const STATE_FILE = path.join(CONFIG_DIR, "daemon.state");
 const PID_FILE = path.join(CONFIG_DIR, "daemon.pid");
 const VERSION_FILE = path.join(CONFIG_DIR, "daemon.version");
@@ -2358,12 +2369,10 @@ const WATCHDOG_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 const RECONCILIATION_INTERVAL_MS = 60 * 60 * 1000; // 10 minutes
 const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 const LOG_FLUSH_INTERVAL_MS = 15 * 1000; // 15 seconds - flush more frequently
-const MAX_LOG_QUEUE_SIZE = 500;
 // Set while paced continues from a switch are still being enqueued. A later
 // switch_account must not move the fleet out from under them: the continues
 // would land on the account it moved to. Cleared when the pace finishes.
 let pacedAccountRevive: { profile: string; pending: number } | null = null;
-const LOG_QUEUE_FILE = path.join(CONFIG_DIR, "log-queue.json");
 const EVENT_LOOP_CHECK_INTERVAL_MS = 30 * 1000; // 30 seconds
 const EVENT_LOOP_LAG_THRESHOLD_MS = 60 * 1000; // 1 minute of lag = frozen
 // External-watchdog staleness threshold lives in supervision.ts
@@ -2371,8 +2380,36 @@ const EVENT_LOOP_LAG_THRESHOLD_MS = 60 * 1000; // 1 minute of lag = frozen
 const STUCK_CONNECTION_THRESHOLD_MS = 3 * 60 * 1000; // 3 min disconnected = stuck, trigger self-heal
 const SELF_HEAL_COOLDOWN_MS = 10 * 60 * 1000; // 10 min between self-heal restarts
 
-let remoteLogQueue: RemoteLog[] = [];
 let syncServiceRef: SyncService | null = null;
+bindRemoteHostLinks({
+  syncService: () => syncServiceRef,
+  readConfig,
+  runCastCommand,
+});
+bindClaudeAccountFlows({
+  syncService: () => syncServiceRef,
+  sendHeartbeat,
+  tmuxExec,
+  tmuxExecSync,
+  killTmuxSessionAndTree,
+  reconcileLiveClaudeGate,
+});
+// Loaded on the first heartbeat, off the daemon's boot graph (bench/bootGraph.guard.test.ts).
+let lineSlotsReporter: import("./lineSlots.js").LineSlotsReporter | null = null;
+
+// Home mirror fan-out (cloud/mirror): this laptop's instruction files and
+// agent config to every reachable host. It runs in its own process
+// (`cast cloud mirror-run`, supervised by startMirrorProcess): a build walks,
+// reads and credential-scans every context file, and in-process that froze
+// this loop for 10 to 18 seconds a minute (2026-09-22). The runner keeps the
+// credential loop's cadence: a hash-gated tick every minute, a stamp-verified
+// one every 30 minutes, and a host whose push failed is left alone until the
+// local hash changes or the periodic tick — a push that retried every minute
+// would keep a broken box awake (its idle watchdog counts inbound ssh as
+// activity). Its log lines land here under [MIRROR].
+let mirrorProcess: ReturnType<typeof startMirrorProcess> | undefined;
+
+let browserLinks: import("./cloud/browserLink.js").BrowserLinks | null = null;
 let retryQueueRef: RetryQueue | null = null;
 // The Claude Code cloud poller, when running: delivery and the create path ask
 // it whether a session is a cloud mirror (claudeCloud.ts).
@@ -2538,6 +2575,21 @@ function sessionProcessService(): SessionProcessFacade {
   return service;
 }
 
+/** Test hook: forget the index so the next lookup re-walks. */
+export function resetSessionFileIndexForTests(): void {
+  resetSessionFileIndex();
+  if (sessionProcessLifecycle.service) {
+    sessionProcessService().clearOwnershipCacheSync();
+  }
+}
+export async function refreshRecentSessionFileForTests(
+  sessionId: string,
+  codexOnly = false,
+): Promise<void> {
+  await ensureSessionProcess().catch(() => undefined);
+  await refreshRecentSessionFile(sessionId, codexOnly);
+}
+
 // Cloud agent providers (cloudAgents/): each one's mirror watcher, started
 // with the transcript watchers, and the conversations that run on its agents.
 const cloudAgents = new CloudAgentRegistry(
@@ -2646,29 +2698,6 @@ export function setActiveConfigForTests(config: Config | null): void {
   activeConfig = config;
 }
 const platform = process.platform;
-
-function loadPersistedLogQueue(): void {
-  try {
-    if (fs.existsSync(LOG_QUEUE_FILE)) {
-      const data = JSON.parse(fs.readFileSync(LOG_QUEUE_FILE, "utf-8"));
-      if (Array.isArray(data) && data.length > 0) {
-        remoteLogQueue = [...data, ...remoteLogQueue].slice(
-          -MAX_LOG_QUEUE_SIZE,
-        );
-        fs.unlinkSync(LOG_QUEUE_FILE);
-      }
-    }
-  } catch {}
-}
-
-function persistLogQueue(): void {
-  if (remoteLogQueue.length === 0) return;
-  try {
-    fs.writeFileSync(LOG_QUEUE_FILE, JSON.stringify(remoteLogQueue), {
-      mode: 0o600,
-    });
-  } catch {}
-}
 
 // A workflow run executes in a tmux pane of its own (`cast workflow run-daemon`,
 // which resumes a row a runner already took past its start). Both a
@@ -2924,23 +2953,6 @@ const lastWorkingStatusSent = new Map<string, number>();
 const WORKING_STATUS_THROTTLE_MS = 10_000;
 const lastSentAgentStatus = new Map<string, AgentStatus>();
 const lastAgentStatusSentAt = new Map<string, number>();
-// When each session's CURRENT turn began. A `cast state --status dormant|done`
-// stamp counts as a settle verdict only if written after this, so a declaration
-// never outlives the turn that made it (see declaredSettleVerdict). Empty after
-// a daemon boot, where the boot time stands in: a stamp older than the daemon
-// has an unknown turn and is NOT trusted — needs-input is the safe side.
-//
-// A turn starts when INPUT is delivered to the agent — a typed prompt, an
-// injected message, or a harness wake (task notification), all of which land in
-// the transcript as a user turn and move the mark via markTurnStarted. A status
-// flip is only a fallback signal (statusFlipStartsTurn): activity hooks also
-// fire for work the session generates itself — a workflow subagent's tool
-// calls, a Stop-hook continuation — and a flip off a declared "dormant"/"done"
-// used to spend the declaration seconds after it was made (jx71a1g,
-// 2026-08-20: the agent declared dormant, a workflow subagent's hook flipped
-// the status to working 2s later, and the next settle read the stamp as an
-// older turn's and filed the parked session under needs-input).
-const turnStartedAt = new Map<string, number>();
 
 // Advance a session's turn-start mark, monotonic. Timestamps come from the
 // transcript (the user turn's own clock), so a lagging sync can never spend a
@@ -3006,7 +3018,6 @@ export function statusFlipStartsTurn(
   if (prevStatus && DECLARED_VERDICT_STATUSES.has(prevStatus)) return false;
   return true;
 }
-const DAEMON_BOOTED_AT = Date.now();
 const lastHeartbeatLogged = new Map<string, HeartbeatLogEntry>();
 const PERMISSION_MODES: ReadonlySet<string> = new Set([
   "default",
@@ -3555,9 +3566,6 @@ function sendAgentStatus(
   }
 }
 
-// One-shot handoff from resolveTurnEndStatus / the reconciles to sendAgentStatus:
-// the verified open tasks behind the verdict about to be sent.
-const pendingOpenTaskReports = new Map<string, OpenTaskReport[]>();
 const lastOpenTasksSentJson = new Map<string, string>();
 // True when the report a settle just computed differs from the last one sent
 // for this session — a settle whose STATUS is unchanged (idle → idle again,
@@ -4396,116 +4404,6 @@ let wakeRecoveryHandler: (() => void) | null = null;
 let pushUnsyncedFilesHandler: ((reason: string) => Promise<void>) | null = null;
 
 const HEALTH_REPORT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
-
-// Only actionable levels are worth uploading. debug/info (dominated by the
-// [HEARTBEAT] firehose) bloated the server's daemon_logs table, so they stay
-// local-only. The server also drops them on insert; this just avoids the upload.
-function shouldUploadLog(level: LogLevel): boolean {
-  return level === "warn" || level === "error";
-}
-
-function enqueueRemoteLog(entry: RemoteLog): void {
-  if (!shouldUploadLog(entry.level)) return;
-  remoteLogQueue.push(entry);
-  if (remoteLogQueue.length > MAX_LOG_QUEUE_SIZE) {
-    remoteLogQueue.shift();
-  }
-}
-
-// The most recent log line, kept so a freeze report can name what the loop was
-// doing when it stopped — the last thing that logged is the best available
-// witness for what blocked it (see startLoopFreezeProbe).
-let lastLogLine = "";
-
-// Debug-level lines (per-session resource dumps, per-pane "no prompt found"
-// probes) are the bulk of daemon.log by bytes — ~70% on 2026-08-15 — and only
-// useful when chasing one specific session. They are dropped unless enabled.
-const DEBUG_LOG_ENABLED = process.env.CODECAST_DAEMON_DEBUG === "1";
-
-// info/debug lines are buffered and flushed on a short timer; warn/error still
-// write synchronously. At ~4k lines/hour, one appendFileSync per line was a
-// steady stream of blocking disk writes on the main thread. The buffer is also
-// flushed synchronously on process "exit" (which process.exit() fires) so the
-// last lines before a crash or self-restart are never lost.
-const LOG_FILE_FLUSH_INTERVAL_MS = 250;
-let logBuffer: string[] = [];
-let logFlushTimer: NodeJS.Timeout | null = null;
-function flushLogBuffer(): void {
-  if (logBuffer.length === 0) return;
-  const chunk = logBuffer.join("");
-  logBuffer = [];
-  try {
-    fs.appendFileSync(LOG_FILE, chunk);
-  } catch {}
-}
-function scheduleLogFlush(): void {
-  if (logFlushTimer) return;
-  logFlushTimer = setTimeout(() => {
-    logFlushTimer = null;
-    flushLogBuffer();
-  }, LOG_FILE_FLUSH_INTERVAL_MS);
-  logFlushTimer.unref?.();
-}
-
-function log(
-  message: string,
-  level: LogLevel = "info",
-  metadata?: RemoteLog["metadata"],
-): void {
-  if (level === "debug" && !DEBUG_LOG_ENABLED) return;
-  const timestamp = new Date().toISOString();
-  const levelTag = level === "info" ? "" : `[${level.toUpperCase()}] `;
-  const line = `[${timestamp}] ${levelTag}${message}\n`;
-  if (level === "warn" || level === "error") {
-    // Keep ordering: anything buffered goes out first, then this line.
-    flushLogBuffer();
-    fs.appendFileSync(LOG_FILE, line);
-  } else {
-    logBuffer.push(line);
-    scheduleLogFlush();
-  }
-  lastLogLine = `${timestamp} ${message.slice(0, 160)}`;
-
-  enqueueRemoteLog({
-    level,
-    message: message.slice(0, 2000),
-    metadata,
-    timestamp: Date.now(),
-  });
-}
-
-const logTranscriptFailure = transcriptFailureLog((line) => log(line));
-function logError(message: string, error?: Error, sessionId?: string): void {
-  const errMsg = error ? `${message}: ${error.message}` : message;
-  log(errMsg, "error", {
-    session_id: sessionId,
-    error_code: error?.name,
-    stack: error?.stack?.slice(0, 1000),
-  });
-}
-
-function logWarn(message: string, sessionId?: string): void {
-  log(message, "warn", { session_id: sessionId });
-}
-
-function logDelivery(message: string, metadata?: RemoteLog["metadata"]): void {
-  log(message, "info", metadata);
-  enqueueRemoteLog({
-    level: "info",
-    message: `[DELIVERY] ${message.slice(0, 2000)}`,
-    metadata,
-    timestamp: Date.now(),
-  });
-}
-
-// Standard catch handler for fire-and-forget Convex calls. Previously these used
-// `.catch(() => {})` and silently swallowed errors, which hid Convex outages,
-// auth-token expiry, and stuck mutations. Logs at info level to keep noise reasonable
-// while still leaving a breadcrumb when the sync layer fails.
-function logConvexFailure(err: unknown): void {
-  const msg = err instanceof Error ? err.message : String(err);
-  log(`[convex-bg] mutation failed: ${msg}`);
-}
 
 // The one write that repoints conversations.session_id at the live session
 // uuid. It historically fired once, fire-and-forget, at link/resume time — and
@@ -5406,1661 +5304,6 @@ async function syncHealthFields(): Promise<
     boot_pacing_tier: bootPacing.tier,
     boot_pacing_reason: bootPacing.reason,
   };
-}
-
-// Remote credential refresh: the remote Mac's claude runs on a COPY of this
-// machine's credential and cannot /login itself. The copy is pushed at move
-// time, but between moves it expires and every session on the remote starts
-// answering 401. This machine's credential stays fresh (CC self-refreshes
-// locally), so push it whenever a remote host is registered: a fast tick that
-// pushes only when the blob CHANGED (a /login, an account switch, CC's own
-// self-refresh — propagates within ~a minute), plus a slow forced push as the
-// safety net against remote-side drift the hash can't see.
-// One-way by design: the laptop is canonical — the remote must never refresh
-// itself, or its rotated refresh token would invalidate the local one.
-// copyCredentialToRemoteAsync only ships a blob with a LIVE access token, so a
-// logged-out stub or expired credential skips instead of replicating the
-// outage to the remote (which cannot /login itself); the fast tick then
-// delivers the healthy blob within a minute of the local login recovering.
-const REMOTE_CRED_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
-const REMOTE_CRED_CHANGE_TICK_MS = 60 * 1000;
-let remoteCredPushInFlight = false;
-let lastPushedCredHash: string | null = null;
-let lastCredSkipReason: string | null = null;
-
-/**
- * Every transfer host worth pushing to right now: the Scaleway Macs plus any
- * cloud (AWS) box that is actually AWAKE. Reachability is a TCP probe of port
- * 22, never an AWS call and never a wake — a box that put itself to sleep must
- * not be booted (and billed) just to receive a credential it will re-receive
- * at the next move anyway (refreshRemoteCredential runs at move time, and
- * provisioning pushes one too).
- */
-// One wake per device at a time, and one "no registry entry" line per device
-// rather than one per beat: the stamp stays set until the host's own beat
-// clears it, so every 30s beat would otherwise repeat the same story.
-const cloudWakeInFlight = new Set<string>();
-const cloudWakeUnknownLogged = new Set<string>();
-async function wakeCloudDevice(
-  deviceId: string,
-  label?: string,
-): Promise<void> {
-  if (isRemoteDevice() || cloudWakeInFlight.has(deviceId)) return;
-  const host = hostForDevice(deviceId);
-  if (!host) {
-    if (!cloudWakeUnknownLogged.has(deviceId)) {
-      cloudWakeUnknownLogged.add(deviceId);
-      log(
-        `[CLOUD] work is waiting for ${label ?? deviceId.slice(0, 8)} but this machine's host registry has no entry for it — another machine (or \`cast hosts wake\`) must boot it`,
-      );
-    }
-    return;
-  }
-  cloudWakeInFlight.add(deviceId);
-  try {
-    log(
-      `[CLOUD] waking ${host.id} (${label ?? deviceId.slice(0, 8)}) — work is queued for it`,
-    );
-    // Through the host reports, like the web's Wake button: "wake running",
-    // then its outcome, reach the host's row, and the session waiting on this
-    // host shows each as it happens.
-    const res = await (
-      await hostReports()
-    ).run(deviceId, "wake", ["cloud", "wake", host.id], 6 * 60 * 1000);
-    if (res.ok) log(`[CLOUD] ${host.id} is up: ${res.tail.split(" · ").pop()}`);
-    else
-      log(
-        `[CLOUD] wake of ${host.id} failed (exit ${res.code}): ${res.tail}`,
-        "warn",
-      );
-  } finally {
-    cloudWakeInFlight.delete(deviceId);
-  }
-}
-
-async function reachableTransferHosts(): Promise<RemoteHost[]> {
-  return reachableRemoteHosts(listScalewayHosts());
-}
-
-async function pushCredentialToRemoteHosts(
-  reason: string,
-  opts: { onlyIfChanged?: boolean } = {},
-): Promise<void> {
-  if (isRemoteDevice() || remoteCredPushInFlight) return;
-  remoteCredPushInFlight = true;
-  try {
-    if (opts.onlyIfChanged) {
-      const gate = await readPushableCredentialAsync();
-      const hash = gate.cred
-        ? createHash("sha256").update(gate.cred).digest("hex")
-        : null;
-      if (hash !== null && hash === lastPushedCredHash) return; // in step — the common case
-    }
-    const hosts = await reachableTransferHosts();
-    if (!hosts.length) return;
-    let res: Awaited<ReturnType<typeof copyCredentialToRemoteAsync>> | null =
-      null;
-    for (const host of hosts) {
-      res = await copyCredentialToRemoteAsync(host);
-      if (!res.pushed) break; // an unpushable credential is unpushable everywhere
-      log(
-        `[REMOTE-AUTH] pushed fresh credential to ${host.user}@${host.address} (${reason})`,
-      );
-    }
-    if (!res) return;
-    if (!res.pushed) {
-      // Log a skip once per distinct reason, not every 60s tick: the state is
-      // what matters ("local login is down"), not the polling.
-      if (res.reason !== lastCredSkipReason) {
-        log(`[REMOTE-AUTH] push skipped (${reason}): ${res.reason}`);
-        lastCredSkipReason = res.reason ?? "unknown";
-      }
-      return;
-    }
-    lastCredSkipReason = null;
-    const hash = createHash("sha256").update(res.cred!).digest("hex");
-    const changed = hash !== lastPushedCredHash;
-    lastPushedCredHash = hash;
-    // A changed credential is the recovery event for remote sessions parked on
-    // "Login expired" (CC re-reads the store on its next turn) — nudge them.
-    if (changed && syncServiceRef) {
-      syncServiceRef
-        .reviveRemoteAuthBlocked()
-        .then((n) => {
-          if (n > 0)
-            log(
-              `[REMOTE-AUTH] queued continue for ${n} auth-blocked remote session(s)`,
-            );
-        })
-        .catch((err) =>
-          log(
-            `[REMOTE-AUTH] remote auth revive failed: ${err instanceof Error ? err.message : String(err)}`,
-          ),
-        );
-    }
-  } catch (err) {
-    log(
-      `[REMOTE-AUTH] credential push failed (${reason}): ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    remoteCredPushInFlight = false;
-  }
-}
-
-// Provider-key store fan-out (pl-207): the same one-way primary→remote push as the
-// CC credential. The primary is canonical; a remote never originates keys. Deduped
-// by content hash so an unchanged store is a no-op. An absent local store pushes
-// `null`, which removes the remote file — clearing a key here clears it there.
-let remoteKeysPushInFlight = false;
-let lastPushedKeysHash: string | null = null;
-
-function readLocalProviderKeysBlob(): string | null {
-  try {
-    return fs.readFileSync(providerKeyStorePath(CONFIG_DIR), "utf-8");
-  } catch {
-    return null;
-  }
-}
-
-async function pushProviderKeysToRemoteHosts(
-  reason: string,
-  opts: { onlyIfChanged?: boolean } = {},
-): Promise<void> {
-  if (isRemoteDevice() || remoteKeysPushInFlight) return;
-  remoteKeysPushInFlight = true;
-  try {
-    const blob = readLocalProviderKeysBlob();
-    const hash =
-      blob === null ? "∅" : createHash("sha256").update(blob).digest("hex");
-    if (opts.onlyIfChanged && hash === lastPushedKeysHash) return; // in step — the common case
-    const hosts = await reachableTransferHosts();
-    if (!hosts.length) return;
-    for (const host of hosts) {
-      await copyProviderKeysToRemoteAsync(host, blob);
-    }
-    const changed = hash !== lastPushedKeysHash;
-    lastPushedKeysHash = hash;
-    if (changed) {
-      log(
-        `[REMOTE-KEYS] pushed provider keys to ${hosts.map((h) => `${h.user}@${h.address}`).join(", ")} (${reason}${blob === null ? ", cleared" : ""})`,
-      );
-    }
-  } catch (err) {
-    log(
-      `[REMOTE-KEYS] provider-key push failed (${reason}): ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    remoteKeysPushInFlight = false;
-  }
-}
-
-// Agent logins fan-out (remote/agentAuth.ts): codex, grok, gemini, opencode
-// and pi logins plus the settings.json provider keys, ONE bundle per host
-// over ssh stdin to the python receiver, on the credential loop's cadence.
-// The hash gate is PER HOST (user@address → the hash last attempted there),
-// never global: a host that slept through a change comes back on a new
-// address with no entry and converges on the next 60-s tick instead of the
-// 30-min backfill. A host whose push failed is left alone until the bundle
-// changes or the periodic tick (a push retried every minute keeps a broken
-// box awake); an exit-3 refusal (another user's logins on the box) is logged
-// once per host. Codex's own `last_refresh` field moves the hash on every
-// rotation, so a laptop re-login lands within a minute.
-let liveSyncJobsInstance:
-  | import("./cloud/liveSyncJobs.js").LiveSyncJobs
-  | null = null;
-/** The one mirror job manager (cloud_live_sync), made on first use. */
-async function liveSyncJobs(): Promise<
-  import("./cloud/liveSyncJobs.js").LiveSyncJobs
-> {
-  if (liveSyncJobsInstance) return liveSyncJobsInstance;
-  const [{ LiveSyncJobs }, { readSyncScope }] = await Promise.all([
-    import("./cloud/liveSyncJobs.js"),
-    import("./cloud/syncScope.js"),
-  ]);
-  liveSyncJobsInstance = new LiveSyncJobs({
-    report: async (conversationId, report) => {
-      await syncServiceRef?.reportLocalMirror(
-        conversationId,
-        deviceId(),
-        report,
-      );
-    },
-    activity: async (ids) =>
-      syncServiceRef ? syncServiceRef.localMirrorActivity(ids) : [],
-    hostFor: (hostDeviceId) => {
-      const h = hostForDevice(hostDeviceId);
-      return h?.address && dialsWithoutWaking(h) ? dialRemoteHost(h) : null;
-    },
-    hostFailed: (hostDeviceId, err) =>
-      noteDialError(hostForDevice(hostDeviceId), err),
-    scopeFor: (spec) => readSyncScope(spec.local_root),
-    log,
-    jobsFile: path.join(defaultConfigDir(), "live-syncs.json"),
-  });
-  return liveSyncJobsInstance;
-}
-
-let hostReportsInstance: import("./cloud/hostReports.js").HostReports | null =
-  null;
-/** The laptop's reports on the cloud hosts it manages, and the web's actions on them (cloud_host_action). */
-async function hostReports(): Promise<
-  import("./cloud/hostReports.js").HostReports
-> {
-  if (hostReportsInstance) return hostReportsInstance;
-  const { HostReports } = await import("./cloud/hostReports.js");
-  hostReportsInstance = new HostReports({
-    runCast: runCastCommand,
-    report: async (hostDeviceId, report) => {
-      await syncServiceRef?.reportCloudHost(hostDeviceId, report);
-    },
-    hostIdForDevice: (hostDeviceId) => hostForDevice(hostDeviceId)?.id ?? null,
-    log,
-  });
-  return hostReportsInstance;
-}
-const HOST_REPORT_INTERVAL_MS = 15 * 60_000;
-let hostReadinessReporter:
-  | import("./cloud/hostReadiness.js").HostReadinessReporter
-  | null = null;
-// Loaded on the first heartbeat, off the daemon's boot graph (bench/bootGraph.guard.test.ts).
-let lineSlotsReporter: import("./lineSlots.js").LineSlotsReporter | null = null;
-async function hostReadinessNext(): Promise<
-  import("@codecast/cloud-hosts/cloudHostReport").HostReadiness | undefined
-> {
-  try {
-    if (!hostReadinessReporter)
-      hostReadinessReporter = new (
-        await import("./cloud/hostReadiness.js")
-      ).HostReadinessReporter(CONFIG_DIR, getVersion());
-    return hostReadinessReporter.next();
-  } catch (err) {
-    log(
-      `[HOSTS] readiness read failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return undefined;
-  }
-}
-
-let remoteAgentAuthPushInFlight = false;
-const lastPushedAgentAuthHashByHost = new Map<string, string>();
-const agentAuthRefusalLogged = new Set<string>();
-const agentAuthKeptLogged = new Set<string>();
-const lastAgentAuthSkipKeyByGroup = new Map<string, string | null>();
-
-async function pushAgentAuthToRemoteHosts(
-  reason: string,
-  opts: { onlyIfChanged?: boolean } = {},
-): Promise<void> {
-  if (isRemoteDevice() || remoteAgentAuthPushInFlight) return;
-  remoteAgentAuthPushInFlight = true;
-  try {
-    const config = readConfig();
-    if (!config?.user_id) return;
-    const home = laptopHome();
-    const reachable = await reachableTransferHosts();
-    if (reachable.length) await primeGhToken(home);
-    // One bundle per host home and login setting: a tool login that names
-    // laptop paths is rewritten to the home it lands in, and a host gets only
-    // the logins its registry entry lets travel (`cast hosts logins`).
-    for (const {
-      key: group,
-      hostHome,
-      logins,
-      hosts: members,
-    } of agentAuthPushGroups(reachable, remoteHome)) {
-      const { bundle, skipped, envSkipped } = collectAgentAuthBundle({
-        home,
-        now: Date.now(),
-        userId: config.user_id,
-        deviceId: deviceId(),
-        hostHome,
-        logins,
-      });
-      assertNoLaptopPaths(bundle, home);
-      // Skipped sources once per distinct set, not every tick: the state is
-      // what matters ("codex is logged out here"), not the polling.
-      const skipKey =
-        [
-          ...skipped.map((s) => `${s.id}:${s.reason}`),
-          ...envSkipped.map((e) => `env ${e.key}:${e.reason}`),
-        ]
-          .sort()
-          .join("|") || null;
-      if (skipKey !== lastAgentAuthSkipKeyByGroup.get(group)) {
-        lastAgentAuthSkipKeyByGroup.set(group, skipKey);
-        if (skipped.length)
-          log(
-            `[REMOTE-AUTH] agent logins skipped: ${skipped.map((s) => `${s.id} ${s.reason}`).join(", ")}`,
-          );
-        if (envSkipped.length)
-          log(
-            `[REMOTE-AUTH] settings.json env keys not mirrored: ${envSkipped.map((e) => `${e.key} (${e.reason})`).join(", ")}`,
-          );
-      }
-      const hash = bundleHash(bundle);
-      const hosts = planAgentAuthPush(
-        members,
-        hash,
-        lastPushedAgentAuthHashByHost,
-        opts,
-      );
-      for (const host of hosts) {
-        const key = agentAuthHostKey(host);
-        const res = await copyAgentAuthToRemoteAsync(host, bundle);
-        const changed = lastPushedAgentAuthHashByHost.get(key) !== hash;
-        lastPushedAgentAuthHashByHost.set(key, hash);
-        if (!res.pushed) {
-          if (res.reason?.includes("another user")) {
-            if (!agentAuthRefusalLogged.has(key)) {
-              agentAuthRefusalLogged.add(key);
-              log(
-                `[REMOTE-AUTH] ${key} refused the agent logins: ${res.reason}`,
-                "warn",
-              );
-            }
-          } else
-            log(
-              `[REMOTE-AUTH] agent logins push to ${key} failed (${reason}): ${res.reason}`,
-              "warn",
-            );
-          continue;
-        }
-        agentAuthRefusalLogged.delete(key);
-        for (const k of res.kept) {
-          const kk = `${key}:${k}`;
-          if (!agentAuthKeptLogged.has(kk)) {
-            agentAuthKeptLogged.add(kk);
-            log(`[REMOTE-AUTH] ${key}: ${keptLoginNote(k)}`);
-          }
-        }
-        if (!res.kept.length)
-          for (const kk of [...agentAuthKeptLogged])
-            if (kk.startsWith(`${key}:`)) agentAuthKeptLogged.delete(kk);
-        for (const e of res.errors ?? [])
-          log(`[REMOTE-AUTH] ${key}: ${e}`, "warn");
-        if (changed)
-          log(
-            `[REMOTE-AUTH] pushed agent logins (${describeBundle(bundle)}) to ${key} (${reason})`,
-          );
-      }
-    }
-  } catch (err) {
-    log(
-      `[REMOTE-AUTH] agent logins push failed (${reason}): ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    remoteAgentAuthPushInFlight = false;
-  }
-}
-
-// Home mirror fan-out (cloud/mirror): this laptop's instruction files and
-// agent config to every reachable host. It runs in its own process
-// (`cast cloud mirror-run`, supervised by startMirrorProcess): a build walks,
-// reads and credential-scans every context file, and in-process that froze
-// this loop for 10 to 18 seconds a minute (2026-09-22). The runner keeps the
-// credential loop's cadence: a hash-gated tick every minute, a stamp-verified
-// one every 30 minutes, and a host whose push failed is left alone until the
-// local hash changes or the periodic tick — a push that retried every minute
-// would keep a broken box awake (its idle watchdog counts inbound ssh as
-// activity). Its log lines land here under [MIRROR].
-let mirrorProcess: ReturnType<typeof startMirrorProcess> | undefined;
-
-// SSH agent bridge (cloud/agentBridge.ts): for every registry host the human
-// turned forward-agent on, hold ONE dedicated ssh connection with agent
-// forwarding, so processes on the box can sign with this laptop's keys. The
-// registry is re-read every tick (a `--off` closes the bridge within a
-// minute); the host is probed, never woken; a host that refuses forwarding
-// (exit 3) is left alone until the toggle changes; other exits back off
-// exponentially to five minutes (cloud/heldConnection.ts) so a broken bridge
-// cannot keep a box awake; a bridge whose host changed address (a reboot)
-// is closed so the next tick reopens it at the new one.
-const AGENT_BRIDGE_CLOSE_GRACE_MS = 5_000;
-const agentBridges = new HeldConnections({
-  tag: "[AGENT-BRIDGE]",
-  log: (m, level) => log(m, level),
-  refusal: (code) =>
-    code === AGENT_BRIDGE_REFUSED_EXIT
-      ? "the host refused agent forwarding (sshd AllowAgentForwarding?) — not retried until forward-agent is toggled"
-      : null,
-  // EOF on stdin makes the remote `cat` exit and the symlink go; the kill is
-  // the backstop for a connection that no longer delivers it.
-  stop: (child) => {
-    try {
-      child.stdin?.end();
-    } catch {
-      /* already gone */
-    }
-    const timer = setTimeout(() => {
-      try {
-        child.kill();
-      } catch {
-        /* exited */
-      }
-    }, AGENT_BRIDGE_CLOSE_GRACE_MS);
-    child.once("exit", () => clearTimeout(timer));
-  },
-});
-let agentBridgeNoAgentLogged = false;
-let browserLinks: import("./cloud/browserLink.js").BrowserLinks | null = null;
-let agentBridgesInFlight = false;
-
-async function maintainAgentBridges(): Promise<void> {
-  if (isRemoteDevice() || agentBridgesInFlight) return;
-  agentBridgesInFlight = true;
-  try {
-    const hosts = readHosts();
-    // Bridges to hosts that are no longer on, or no longer registered.
-    for (const [hostId, b] of [...agentBridges.entries()]) {
-      const h = hosts.find((x) => x.id === hostId);
-      if (!h || h.forwardAgent !== true) {
-        agentBridges.close(
-          hostId,
-          h ? "forward-agent is off" : "host was removed",
-        );
-        agentBridges.forget(hostId);
-      } else if (
-        h.address &&
-        bridgeAddressStale(h, b.address, toRemoteHost(h).address)
-      )
-        agentBridges.close(
-          hostId,
-          `its address changed ${b.address} -> ${h.address}`,
-        );
-    }
-    for (const h of hosts) {
-      if (h.forwardAgent !== true) {
-        agentBridges.forget(h.id);
-        continue;
-      }
-      if (!h.address || !agentBridges.canOpen(h.id)) continue;
-      const laptopAgent = process.env.SSH_AUTH_SOCK;
-      if (!laptopAgent) {
-        if (!agentBridgeNoAgentLogged) {
-          log(
-            `[AGENT-BRIDGE] forward-agent is on for ${h.id} but this daemon has no SSH_AUTH_SOCK — nothing to forward`,
-          );
-          agentBridgeNoAgentLogged = true;
-        }
-        continue;
-      }
-      const remote = await reachableRemoteHost(h, {
-        toRemoteHost,
-        sshReachable,
-      });
-      if (!shouldRunBridge(h, remote !== null, laptopAgent) || !remote)
-        continue;
-      const child = spawn("ssh", agentBridgeArgs(remote), {
-        stdio: ["pipe", "ignore", "pipe"],
-        env: process.env,
-      });
-      agentBridges.hold(h.id, `bridge to ${h.id}`, remote.address, child);
-      log(
-        `[AGENT-BRIDGE] bridge to ${h.id} (${h.address}) is up — this laptop's ssh-agent is usable there until forward-agent --off`,
-      );
-    }
-  } catch (err) {
-    log(
-      `[AGENT-BRIDGE] maintenance failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    agentBridgesInFlight = false;
-  }
-}
-
-// Reached folders (cloud/reach.ts): for every folder the human approved for a
-// host with `cast hosts reach`, hold ONE ssh connection that serves it to the
-// host's sshfs from a sandboxed sftp-server here, so the host reads and edits
-// this laptop's files in place. Same rules as the bridge: the host is probed,
-// never woken; a refusal (no sshfs, a mountpoint holding files) waits for the
-// human to act; other exits back off. The connection key carries everything
-// whose change must remount (the approval's time, read-only, the watchdog
-// version a provision bumps), so re-approving or provisioning retries at once.
-// State lands in reach-status.json for `cast hosts reach`.
-const REACH_CLOSE_GRACE_MS = 3_000;
-const reaches = new HeldConnections({
-  tag: "[REACH]",
-  log: (m, level) => log(m, level),
-  refusal: (code, key) => {
-    const [hostId, folder] = key.split("\0");
-    return reachRefusal(code, hostId!, folder!);
-  },
-  // The laptop script leads its own process group: sftp-server, ssh and the
-  // fifo's shell end together, and the host's sshfs reads EOF and unmounts.
-  stop: (child) => {
-    const pid = child.pid;
-    if (!pid) return;
-    try {
-      process.kill(-pid, "SIGTERM");
-    } catch {
-      /* gone */
-    }
-    const timer = setTimeout(() => {
-      try {
-        process.kill(-pid, "SIGKILL");
-      } catch {
-        /* gone */
-      }
-    }, REACH_CLOSE_GRACE_MS);
-    child.once("exit", () => clearTimeout(timer));
-  },
-  firstWaitMs: REACH_TICK_MS,
-  onExit: (key, info) => {
-    const [hostId, folder] = key.split("\0");
-    if (info.closedOnPurpose) {
-      // Turned off (not re-approved in another mode): take the mountpoint and
-      // its "comes back" note off the host, now that sshfs has let go of it.
-      const host = readHosts().find((h) => h.id === hostId);
-      if (
-        host?.address &&
-        !host.reach?.some((f) => f.path === folder) &&
-        dialsWithoutWaking(host)
-      ) {
-        spawn("ssh", reachRemoveArgs(toRemoteHost(host), folder!), {
-          stdio: "ignore",
-          env: process.env,
-        }).on("error", (err) =>
-          log(`[REACH] could not clear ${folder} on ${hostId}: ${err.message}`),
-        );
-      }
-      return;
-    }
-    setReachState(
-      hostId!,
-      folder!,
-      info.refused ? "refused" : "waiting",
-      info.refused ??
-        (info.stderr
-          .trim()
-          .split("\n")
-          .filter((l) => !l.includes(REACH_MOUNTED_LINE))
-          .pop() ||
-          undefined),
-    );
-    flushReachStatus();
-  },
-});
-const reachStatusNow: ReachStatus = { updatedAt: 0, hosts: {} };
-let reachInFlight = false;
-
-function setReachState(
-  hostId: string,
-  folder: string,
-  state: ReachState,
-  detail?: string,
-): void {
-  const host = (reachStatusNow.hosts[hostId] ??= {});
-  const cur = host[folder];
-  if (cur && cur.state === state && cur.detail === detail) return;
-  host[folder] = {
-    state,
-    ...(detail ? { detail } : {}),
-    since: cur?.state === state ? cur.since : Date.now(),
-  };
-}
-
-function flushReachStatus(): void {
-  reachStatusNow.updatedAt = Date.now();
-  try {
-    writeReachStatus(reachStatusNow);
-  } catch (err) {
-    log(
-      `[REACH] status write failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  }
-}
-
-async function maintainReach(): Promise<void> {
-  if (isRemoteDevice() || reachInFlight || process.platform !== "darwin")
-    return;
-  reachInFlight = true;
-  try {
-    const hosts = readHosts();
-    const wanted = new Map<string, { host: CloudHost; folder: ReachFolder }>();
-    for (const host of hosts)
-      for (const folder of host.reach ?? []) {
-        wanted.set(
-          [
-            host.id,
-            folder.path,
-            folder.addedAt,
-            folder.readOnly ? "ro" : "rw",
-            host.watchdogVersion ?? 0,
-          ].join("\0"),
-          { host, folder },
-        );
-      }
-    for (const [key, c] of [...reaches.entries()]) {
-      const w = wanted.get(key);
-      if (!w) {
-        reaches.close(key, "no longer approved");
-        reaches.forget(key);
-        continue;
-      }
-      if (
-        w.host.address &&
-        bridgeAddressStale(w.host, c.address, toRemoteHost(w.host).address)
-      )
-        reaches.close(
-          key,
-          `its address changed ${c.address} -> ${w.host.address}`,
-        );
-    }
-    // The status lists exactly what is approved now.
-    for (const hostId of Object.keys(reachStatusNow.hosts)) {
-      const keep =
-        hosts.find((h) => h.id === hostId)?.reach?.map((f) => f.path) ?? [];
-      for (const folder of Object.keys(reachStatusNow.hosts[hostId]!))
-        if (!keep.includes(folder))
-          delete reachStatusNow.hosts[hostId]![folder];
-      if (!keep.length) delete reachStatusNow.hosts[hostId];
-    }
-    if (!wanted.size) {
-      flushReachStatus();
-      return;
-    }
-    const laptopName = await stableHostnameAsync().catch(() => "the laptop");
-    const reachable = new Map<string, RemoteHost | null>();
-    for (const [key, { host, folder }] of wanted) {
-      if (reaches.get(key)) continue;
-      const refused = reaches.refusedReason(key);
-      if (refused) {
-        setReachState(host.id, folder.path, "refused", refused);
-        continue;
-      }
-      const hostRefusal = reachHostRefusal(host);
-      if (hostRefusal) {
-        setReachState(host.id, folder.path, "refused", hostRefusal);
-        continue;
-      }
-      let real: string;
-      try {
-        real = fs.realpathSync(folder.path);
-      } catch {
-        setReachState(host.id, folder.path, "missing");
-        continue;
-      }
-      if (!reaches.canOpen(key)) {
-        const until = reaches.backoffUntil(key);
-        setReachState(
-          host.id,
-          folder.path,
-          "waiting",
-          until
-            ? `next try in ${Math.max(1, Math.round((until - Date.now()) / 1000))}s`
-            : undefined,
-        );
-        continue;
-      }
-      if (!reachable.has(host.id))
-        reachable.set(
-          host.id,
-          host.address
-            ? await reachableRemoteHost(host, { toRemoteHost, sshReachable })
-            : null,
-        );
-      const remote = reachable.get(host.id);
-      if (!remote) {
-        setReachState(host.id, folder.path, "unreachable");
-        continue;
-      }
-      const child = spawn(
-        "bash",
-        reachLaptopArgs(remote, folder, real, laptopName),
-        {
-          detached: true,
-          stdio: ["ignore", "ignore", "pipe"],
-          env: process.env,
-        },
-      );
-      reaches.hold(
-        key,
-        `reach of ${folder.path} on ${host.id}`,
-        remote.address,
-        child,
-      );
-      setReachState(host.id, folder.path, "connecting");
-      child.stderr?.on("data", (d: Buffer) => {
-        if (
-          !d.toString().includes(REACH_MOUNTED_LINE) ||
-          reaches.get(key)?.child !== child
-        )
-          return;
-        setReachState(host.id, folder.path, "mounted");
-        flushReachStatus();
-        log(
-          `[REACH] ${folder.path} is mounted on ${host.id}${folder.readOnly ? " (read-only)" : ""}`,
-        );
-      });
-    }
-    flushReachStatus();
-  } catch (err) {
-    log(
-      `[REACH] maintenance failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    reachInFlight = false;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Per-profile credential stores: every saved login can carry sessions of its
-// own, with no browser involved (ccAccounts.ts, "Per-profile credential
-// stores"). Runs on every beat and stays offline: a store is filled from the
-// snapshot codecast already keeps. The one-time probe guards against a Claude
-// Code that ignores CLAUDE_SECURESTORAGE_CONFIG_DIR: a pinned session would
-// land on the keychain login in silence, so no launch file exists until the
-// installed binary has proved it honors the variable. A saved login the
-// endpoint refused (login_expired_at) is not repaired here; it is shown in
-// Settings with a sign-in button, and that click is the only time a browser
-// opens (signInProfile below).
-// ---------------------------------------------------------------------------
-
-let secureStorageSupport: { bin: string; supported: boolean } | null = null;
-let profileStoresInFlight = false;
-let lastStoreReport = "";
-// The binary whose probe last came back inconclusive, so the retry every beat
-// stays silent after the first report.
-let lastUnknownProbeBin = "";
-
-async function ensureProfileStores(reason: string): Promise<void> {
-  if (isRemoteDevice() || profileStoresInFlight) return;
-  profileStoresInFlight = true;
-  try {
-    const profiles = Object.keys(readProfileIndex().profiles);
-    if (!profiles.length) return;
-    const bin = launchBinary("claude", { warn: log });
-    const resolved = path.isAbsolute(bin)
-      ? bin
-      : await _execFileAsync("which", [bin], {
-          encoding: "utf-8",
-          timeout: 5000,
-        }).then(
-          (r) => r.stdout.trim() || bin,
-          () => bin,
-        );
-    if (!secureStorageSupport || secureStorageSupport.bin !== resolved) {
-      const verdict = await probeSecureStorageSupport(resolved, {
-        env: { ...process.env, PATH: agentSpawnPath() },
-      });
-      // A probe that could not answer leaves every store exactly as it is and
-      // asks again next beat. Treating it as a negative deletes the credential
-      // a person just signed in for, which is what happened on 2026-09-17.
-      if (verdict === "unknown") {
-        if (lastUnknownProbeBin !== resolved) {
-          lastUnknownProbeBin = resolved;
-          log(
-            `[CC-STORE] ${resolved} did not answer the credential-store probe — leaving saved logins alone and asking again next beat`,
-          );
-        }
-        return;
-      }
-      lastUnknownProbeBin = "";
-      secureStorageSupport = {
-        bin: resolved,
-        supported: verdict === "supported",
-      };
-      log(
-        verdict === "supported"
-          ? `[CC-STORE] ${resolved} honors per-session credential stores`
-          : `[CC-STORE] ${resolved} ignores CLAUDE_SECURESTORAGE_CONFIG_DIR — sessions cannot be pinned to saved logins until Claude Code is updated`,
-      );
-    }
-    if (!secureStorageSupport.supported) {
-      const dropped: string[] = [];
-      for (const name of profiles)
-        if (await deleteProfileStoreAsync(name)) dropped.push(name);
-      // Deleting a store throws away a browser sign-in. Say so: the silence
-      // here is what hid the poisoned probe for a day.
-      if (dropped.length)
-        log(
-          `[CC-STORE] dropped the credential store for ${dropped.join(", ")} — this Claude Code cannot use them`,
-        );
-      return;
-    }
-    const provisioned: string[] = [];
-    const needsSignIn: string[] = [];
-    for (const name of profiles) {
-      const state = await ensureProfileStoreAsync(name);
-      if (state === "provisioned") provisioned.push(name);
-      else if (state !== "ready") needsSignIn.push(name);
-    }
-    if (provisioned.length) {
-      log(
-        `[CC-STORE] provisioned launch credentials for ${provisioned.join(", ")} (${reason})`,
-      );
-      sendHeartbeat().catch(() => {});
-    }
-    const report = needsSignIn.join(",");
-    if (report !== lastStoreReport) {
-      lastStoreReport = report;
-      if (report)
-        log(
-          `[CC-STORE] saved logins that need a person to sign in again: ${needsSignIn.join(", ")}`,
-        );
-    }
-  } catch (err) {
-    log(
-      `[CC-STORE] provisioning failed (${reason}): ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    profileStoresInFlight = false;
-  }
-}
-
-/** Fold what live sessions rotated in their stores back into the snapshots,
- *  and hand the active profile's fresher pair to the keychain when a session
- *  pinned to it (launched while it was dormant) rotated the grant there. */
-async function absorbProfileStores(): Promise<void> {
-  const active = activeProfileName();
-  for (const name of liveClaudeProfiles()) {
-    if (await absorbProfileStore(name))
-      log(`[CC-STORE] absorbed the pair a live session rotated for "${name}"`);
-  }
-  if (!active) return;
-  const activeHeld = liveClaudeSessions().some((s) => s.account === active);
-  if (!activeHeld) return;
-  if (await absorbProfileStore(active)) {
-    const [snapshot, keychain] = await Promise.all([
-      readProfileSecretCredentialsAsync(active),
-      readActiveCredentialAsync(),
-    ]);
-    if (snapshot && credentialIsFresher(snapshot, keychain)) {
-      writeActiveCredential(snapshot);
-      log(
-        `[CC-STORE] keychain updated from the pair a session pinned to "${active}" rotated`,
-      );
-      pushCredentialToRemoteHosts("token_refresh").catch(() => {});
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Browser sign-in flow (start_login): the web banner's "Sign in as <email>"
-// CTA. `claude auth login` is a first-class CLI subcommand that opens the
-// machine's browser on the OAuth page (pre-filled via --email) and writes the
-// fresh credential to the keychain on completion — so the flow needs no TUI
-// injection at all. It runs in a utility tmux pane (the CLI wants a TTY, and
-// a stuck flow stays attachable), and the watcher below decides the outcome
-// from the credential store itself: a CHANGED, healthy blob is the one signal
-// that cannot lie. Outcome goes back through completeLoginFlow, which flips
-// the device row's cc_login_flow (the web's reactive state channel) and, on
-// confirmed, kicks the auth-blocked revive server-side.
-// ---------------------------------------------------------------------------
-
-const LOGIN_FLOW_TMUX = "cc-login-flow";
-const LOGIN_FLOW_TIMEOUT_MS = 5 * 60 * 1000;
-const LOGIN_FLOW_POLL_MS = 2000;
-let loginFlowActive = false;
-// Bumped by every launch; a watcher whose generation fell behind was
-// superseded by a forced relaunch and must exit silently — its pane is gone
-// (the relaunch killed it) and any outcome it reported would clobber the
-// fresh flow's pending stamp.
-let loginFlowGeneration = 0;
-
-// The last meaningful line of the dying pane — the CLI's own error is the most
-// honest "why" we can report ("Login cancelled", a network error, …).
-/** True once `claude auth login` has said it signed in. */
-export function loginPaneSucceeded(pane: string): boolean {
-  return /login successful/i.test(pane);
-}
-
-export function summarizeLoginPaneTail(pane: string): string | null {
-  const lines = pane
-    .split("\n")
-    .map((l) => l.replace(/\s+/g, " ").trim())
-    .filter((l) => l.length > 0);
-  // The CLI writes its error on the prompt's own line ("Paste code here if
-  // prompted > Login failed: …"); the prompt alone says nothing.
-  const tail = lines[lines.length - 1]?.replace(
-    /^.*paste code here if prompted >\s*/i,
-    "",
-  );
-  if (!tail) return null;
-  // A refused code: it was mistyped, already used, or expired (they last minutes).
-  if (/login failed: request failed with status code 400/i.test(tail)) {
-    return "Claude refused that code. Codes work once and expire within minutes; open the sign-in page again for a fresh one.";
-  }
-  return tail.slice(0, 160);
-}
-
-// A sign-in pane's command (`command` is shell text, its inputs already
-// escaped; `env` is set for that process only). The pane inherits the
-// daemon's launchd PATH (no ~/.local/bin, where the claude binary lives), so
-// the command must carry a full PATH itself. The trailing sleep keeps a dead
-// CLI's pane alive past the watcher's next 2s poll: an instantly-dying pane
-// vanishes before the first capture and reduces the failure report to the
-// generic fallback.
-export function agentLoginPaneCommand(
-  command: string,
-  env: Record<string, string> = {},
-): string {
-  const vars = Object.entries(env)
-    .map(([k, v]) => `${k}=${shellEscapeForSh(v)} `)
-    .join("");
-  return `PATH=${shellEscapeForSh(agentSpawnPath())} ${vars}${command}; sleep 4`;
-}
-
-export function buildLoginFlowCommand(
-  email: string | undefined,
-  storeDir?: string,
-  browserHook?: string,
-): string {
-  // A profile sign-in lands in that profile's own credential store, so the
-  // machine's keychain login is untouched by it. The $BROWSER hook records the
-  // sign-in URL instead of opening it (see writeBrowserHook).
-  return agentLoginPaneCommand(
-    `claude auth login --claudeai${email ? ` --email ${shellEscapeForSh(email)}` : ""}`,
-    {
-      ...(storeDir ? { CLAUDE_SECURESTORAGE_CONFIG_DIR: storeDir } : {}),
-      ...(browserHook ? { BROWSER: browserHook } : {}),
-    },
-  );
-}
-
-function loginUrlPath(): string {
-  return path.join(CONFIG_DIR, "login-flow.url");
-}
-
-// Who the running sign-in is for, on disk, so a daemon that restarts while
-// `claude auth login` waits (a restart, an auto-update) can adopt the pane.
-function loginFlowMetaPath(): string {
-  return path.join(CONFIG_DIR, "login-flow.json");
-}
-
-/**
- * The approval code for a sign-in that is waiting at its prompt. A sign-in
- * this process did not start (it restarted mid-flow) is adopted first: its
- * pane is still there, so a watcher picks it up and reports the outcome.
- */
-async function submitLoginCode(code: string): Promise<string> {
-  if (!loginFlowActive) {
-    let meta: { email?: string; profile?: string } = {};
-    try {
-      await tmuxExec(["has-session", "-t", LOGIN_FLOW_TMUX], { timeout: 3000 });
-      meta = JSON.parse(fs.readFileSync(loginFlowMetaPath(), "utf-8"));
-    } catch {
-      throw new Error("This sign-in has ended. Start again.");
-    }
-    const gen = ++loginFlowGeneration;
-    loginFlowActive = true;
-    log(
-      `[LOGIN-FLOW] adopted the running sign-in${meta.profile ? ` for profile "${meta.profile}"` : ""}`,
-    );
-    void watchLoginFlow(meta.email, gen, meta.profile, false, true)
-      .catch((err) =>
-        log(
-          `[LOGIN-FLOW] watcher failed: ${err instanceof Error ? err.message : String(err)}`,
-        ),
-      )
-      .finally(() => {
-        if (gen === loginFlowGeneration) loginFlowActive = false;
-      });
-  }
-  await submitApprovalCode(
-    (args) => tmuxExec(args, { timeout: 3000 }),
-    LOGIN_FLOW_TMUX,
-    code,
-  );
-  return "login_code_submitted";
-}
-
-/** A utility tmux pane running one command (a sign-in the CLI wants a TTY for); a pane of that name is replaced. */
-async function startUtilityPane(name: string, command: string): Promise<void> {
-  await killTmuxSessionAndTree(name).catch(() => {});
-  await tmuxExec(
-    ["new-session", "-d", ...TMUX_SIZE_ARGS, "-s", name, command],
-    { timeout: 5000 },
-  );
-}
-
-/**
- * A cloud agent provider's own sign-in (`codex login` for Codex Cloud), run
- * like the Claude one above: in a utility pane with the agents' PATH, where
- * it opens this machine's browser. Nothing watches the pane: the web's
- * Connect dialog checks the login until it lands (cloud_agent_login). A
- * machine with no browser of its own (a cloud host) cannot finish that sign-in,
- * so the dialog says how to sign in there instead.
- */
-async function runCloudAgentLogin({
-  argv,
-  headlessArgv,
-  missing,
-  deviceCode,
-}: CloudAgentLoginCommand): Promise<CloudAgentDeviceCode | void> {
-  // A CLI that is not there would die in the pane, and the dialog would wait out its whole sign-in for nothing.
-  if (!whichBin(argv[0], agentSpawnPath())) throw new Error(missing);
-  const pane = `${argv[0]}-login-flow`;
-  // The person is on another device, or this machine has no browser: the
-  // headless sign-in prints a page and a code that finish it anywhere.
-  if (headlessArgv && (deviceCode || isRemoteDevice())) {
-    await startUtilityPane(
-      pane,
-      agentLoginPaneCommand(headlessArgv.map(shellEscapeForSh).join(" ")),
-    );
-    log(`[LOGIN-FLOW] started \`${headlessArgv.join(" ")}\` (tmux ${pane})`);
-    const deadline = Date.now() + 30_000;
-    let text = "";
-    while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 1000));
-      try {
-        text = (
-          await tmuxExec(["capture-pane", "-p", "-J", "-t", pane], {
-            timeout: 3000,
-          })
-        ).stdout;
-      } catch {
-        break;
-      }
-      const prompt = deviceCodePrompt(text);
-      if (prompt) return prompt;
-    }
-    throw new Error(
-      summarizeLoginPaneTail(text) ??
-        `${headlessArgv.join(" ")} printed no sign-in code`,
-    );
-  }
-  if (isRemoteDevice()) {
-    throw new Error(
-      `${deviceLabel()} has no browser to finish the sign-in. In a terminal there, run this, then open the link it prints on any device: ${(headlessArgv ?? argv).join(" ")}`,
-    );
-  }
-  await startUtilityPane(
-    pane,
-    agentLoginPaneCommand(argv.map(shellEscapeForSh).join(" ")),
-  );
-  log(`[LOGIN-FLOW] started \`${argv.join(" ")}\` (tmux ${pane})`);
-}
-
-// `openBrowser` false: the person is on another device (the phone), finishing
-// through the code-paste URL the watcher reports, so nothing opens here.
-async function startLoginFlow(
-  email: string | undefined,
-  force = false,
-  profile?: string,
-  openBrowser = true,
-): Promise<string> {
-  // A second click while a flow is live joins it — the browser tab is already
-  // open, and a second `claude auth login` would fight it for the callback
-  // port. A FORCED relaunch (the banner's "reopen" action) supersedes it
-  // instead: bump the generation (silences the old watcher), kill its pane,
-  // start fresh.
-  if (loginFlowActive && !force) return "login_flow_already_running";
-  // A profile sign-in writes only into that profile's store. On a Claude Code
-  // that has been PROVED to ignore the store, that credential is deleted on the
-  // next beat, so opening a browser would spend a real sign-in on nothing. Say
-  // that instead of taking it. A verdict we never reached does not block.
-  if (profile && secureStorageSupport && !secureStorageSupport.supported) {
-    throw new Error(
-      "This machine's Claude Code ignores per-account credential stores, so a sign-in here would be discarded — " +
-        "update Claude Code, or run `claude auth login` in a terminal to change the machine's own login",
-    );
-  }
-  const gen = ++loginFlowGeneration;
-  loginFlowActive = true;
-  try {
-    fs.rmSync(loginUrlPath(), { force: true });
-    fs.writeFileSync(loginFlowMetaPath(), JSON.stringify({ email, profile }), {
-      mode: 0o600,
-    });
-    const hook = writeBrowserHook("login-browser-hook.sh", loginUrlPath());
-    await startUtilityPane(
-      LOGIN_FLOW_TMUX,
-      buildLoginFlowCommand(
-        email,
-        profile ? profileStoreDir(profile) : undefined,
-        hook,
-      ),
-    );
-    log(
-      `[LOGIN-FLOW] started browser sign-in${email ? ` for ${email}` : ""}${profile ? ` into profile "${profile}"` : ""} (tmux ${LOGIN_FLOW_TMUX})${force ? " [forced relaunch]" : ""}`,
-    );
-    void watchLoginFlow(email, gen, profile, openBrowser)
-      .catch((err) =>
-        log(
-          `[LOGIN-FLOW] watcher failed: ${err instanceof Error ? err.message : String(err)}`,
-        ),
-      )
-      .finally(() => {
-        if (gen === loginFlowGeneration) loginFlowActive = false;
-      });
-    return "login_flow_started";
-  } catch (err) {
-    if (gen === loginFlowGeneration) loginFlowActive = false;
-    throw err;
-  }
-}
-
-// Poll until the CLI says it signed in with a healthy credential on file, the
-// pane dies (the CLI exited: its last words say whether it signed in), or the
-// timeout lapses (abandoned browser tab).
-async function watchLoginFlow(
-  requestedEmail: string | undefined,
-  gen: number,
-  profile?: string,
-  openBrowser = true,
-  // Adopted from an earlier daemon: its URL was reported already.
-  adopted = false,
-): Promise<void> {
-  const deadline = Date.now() + LOGIN_FLOW_TIMEOUT_MS;
-  let lastPane = "";
-  let urlHandled = adopted;
-  const readCredential = profile
-    ? () => readProfileStoreCredentialsAsync(profile)
-    : readActiveCredentialAsync;
-
-  // The keychain and the pane are read off the loop: this polls every 2s for
-  // the whole sign in, and a busy keychain answered `security` in 2 to 3s.
-  // The CLI's own "Login successful." is the proof the sign-in happened: a
-  // changed credential alone is not, because an account switch rewrites the
-  // keychain too, and on 2026-10-04 one did mid-flow, confirming a sign-in
-  // nobody finished, under the wrong account, and reviving 26 sessions on it.
-  // A re-login into the same account can leave the blob byte-identical, so
-  // the hash is no proof either way; health says the credential is usable.
-  const confirmedNow = async (): Promise<boolean> => {
-    if (!loginPaneSucceeded(lastPane)) return false;
-    return credentialHealth(await readCredential(), Date.now()).pushable;
-  };
-
-  const finishRejected = async (reason: string): Promise<void> => {
-    log(`[LOGIN-FLOW] rejected: ${reason}`);
-    await killTmuxSessionAndTree(LOGIN_FLOW_TMUX).catch(() => {});
-    fs.rmSync(loginUrlPath(), { force: true });
-    await syncServiceRef
-      ?.completeLoginFlow("rejected", requestedEmail, reason, profile)
-      .catch((err) => {
-        log(
-          `[LOGIN-FLOW] outcome report failed: ${err instanceof Error ? err.message : String(err)}`,
-        );
-        return 0;
-      });
-  };
-
-  const finishConfirmed = async (): Promise<void> => {
-    if (profile) {
-      // The store now holds whatever account the browser signed into; adopt
-      // it only once it has proved to be the profile's own.
-      let identity: { email?: string };
-      try {
-        identity = await adoptProfileStoreCredential(profile);
-      } catch (err) {
-        return finishRejected(err instanceof Error ? err.message : String(err));
-      }
-      log(
-        `[LOGIN-FLOW] confirmed — profile "${profile}" signed in again${identity.email ? ` as ${identity.email}` : ""}`,
-      );
-      await killTmuxSessionAndTree(LOGIN_FLOW_TMUX).catch(() => {});
-      sendHeartbeat().catch(() => {});
-      await syncServiceRef
-        ?.completeLoginFlow(
-          "confirmed",
-          identity.email ?? requestedEmail,
-          undefined,
-          profile,
-        )
-        .catch((err) => {
-          log(
-            `[LOGIN-FLOW] outcome report failed: ${err instanceof Error ? err.message : String(err)}`,
-          );
-          return 0;
-        });
-      return;
-    }
-    const email = activeAccountSummary()?.email ?? requestedEmail;
-    log(`[LOGIN-FLOW] confirmed${email ? ` — signed in as ${email}` : ""}`);
-    await killTmuxSessionAndTree(LOGIN_FLOW_TMUX).catch(() => {});
-    // Fold the fresh login into its saved profile + the web's inventory now,
-    // not on the next beat.
-    await resnapshotIfActiveFresher().catch(() => {});
-    sendHeartbeat().catch(() => {});
-    // Remote Macs ride the push rail: a CHANGED blob push triggers the
-    // remote auth-blocked revive on its own.
-    pushCredentialToRemoteHosts("login_flow").catch(() => {});
-    const revived = await syncServiceRef
-      ?.completeLoginFlow("confirmed", email)
-      .catch((err) => {
-        log(
-          `[LOGIN-FLOW] outcome report failed: ${err instanceof Error ? err.message : String(err)}`,
-        );
-        return 0;
-      });
-    if (revived)
-      log(
-        `[LOGIN-FLOW] server queued revive for ${revived} auth-blocked session(s)`,
-      );
-  };
-
-  while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, LOGIN_FLOW_POLL_MS));
-    // Superseded by a forced relaunch — the pane under our name is the NEW
-    // flow's; touching or reporting anything now would sabotage it.
-    if (gen !== loginFlowGeneration) return;
-    if (!urlHandled)
-      urlHandled = handleSignInUrl(
-        loginUrlPath(),
-        lastPane,
-        openBrowser,
-        (url) => {
-          log("[LOGIN-FLOW] sign-in URL ready");
-          syncServiceRef?.reportLoginFlowUrl(url).catch((err) => {
-            log(
-              `[LOGIN-FLOW] url report failed: ${err instanceof Error ? err.message : String(err)}`,
-            );
-          });
-        },
-      );
-    // Keep the freshest pane content so a dying CLI still leaves us its last
-    // words; a capture failure means the pane (= the CLI) is gone.
-    try {
-      lastPane = (
-        await tmuxExec(["capture-pane", "-p", "-t", LOGIN_FLOW_TMUX], {
-          timeout: 3000,
-        })
-      ).stdout;
-    } catch {
-      // A slow tmux under load fails a capture too; only a missing session
-      // means the CLI is gone (the mint flow's rule, 2026-09-01).
-      try {
-        await tmuxExec(["has-session", "-t", LOGIN_FLOW_TMUX], {
-          timeout: 3000,
-        });
-        continue;
-      } catch {}
-      // The CLI exited; its last capture says whether it signed in.
-      if (await confirmedNow()) return finishConfirmed();
-      const tail = summarizeLoginPaneTail(lastPane);
-      return finishRejected(
-        tail ?? "the sign-in window closed before completing",
-      );
-    }
-    if (await confirmedNow()) return finishConfirmed();
-  }
-  if (gen !== loginFlowGeneration) return;
-  return finishRejected("timed out waiting for the browser sign-in");
-}
-
-// ---------------------------------------------------------------------------
-// Setup-token mint flow (switch_account {mint}): a person asked, from
-// Settings, for a fixed one-year token on ONE saved profile (ccAccounts.ts,
-// "Per-account setup-token"). Anthropic issues it only through a browser
-// sign-in, so this is a guided act and never runs on its own. The CLI's own
-// `setup-token` runs the OAuth flow and prints the token; this block (1) runs
-// it in a utility pane with $BROWSER pointed at a hook that RECORDS the
-// sign-in URL, (2) opens that URL in the machine's default browser and reports
-// it, so the web can offer the page again if the tab was closed, (3) reads the
-// token off the pane, (4) proves it belongs to the profile by comparing
-// rate-limit fingerprints with the profile's own credential (the browser may
-// have been signed into another account; the token itself can't say whose it
-// is), (5) stores it under that profile. Outcome goes back through
-// reportMintFlow, the web's reactive state channel — the same shape as the
-// login flow above.
-// ---------------------------------------------------------------------------
-
-const MINT_FLOW_TMUX = "cc-mint-flow";
-const MINT_FLOW_TIMEOUT_MS = 5 * 60 * 1000;
-const MINT_FLOW_POLL_MS = 2000;
-const mintFlow = new MintFlowControl();
-
-function mintUrlPath(): string {
-  return path.join(CONFIG_DIR, "mint-flow.url");
-}
-
-/** A $BROWSER hook: CC hands it the OAuth URL as its one argument, and the hook records it at `urlPath` instead of opening it. */
-function writeBrowserHook(name: string, urlPath: string): string {
-  const hook = path.join(CONFIG_DIR, name);
-  fs.writeFileSync(
-    hook,
-    `#!/bin/sh\nprintf '%s\\n' "$1" > ${shellEscapeForSh(urlPath)}\n`,
-    { mode: 0o700 },
-  );
-  return hook;
-}
-
-/**
- * Once the hook has recorded the sign-in URL: open it here when the person is
- * at this machine, and hand `report` the code-paste URL, which finishes on any
- * device (oauthCodePaste.ts). True once handled.
- */
-function handleSignInUrl(
-  urlPath: string,
-  pane: string,
-  openHere: boolean,
-  report: (url: string) => void,
-): boolean {
-  let url = "";
-  try {
-    url = fs.readFileSync(urlPath, "utf-8").trim();
-  } catch {}
-  if (!url.startsWith("http")) return false;
-  if (openHere) openInDefaultBrowser(url);
-  report(codePasteSignInUrl(url, pane) ?? url);
-  return true;
-}
-
-// Same PATH rule as the login flow (the pane inherits launchd's PATH); the
-// trailing sleep keeps a dying CLI's last words capturable.
-export function buildMintFlowCommand(hookPath: string): string {
-  return agentLoginPaneCommand("claude setup-token", { BROWSER: hookPath });
-}
-
-function openInDefaultBrowser(url: string): void {
-  spawn(process.platform === "darwin" ? "open" : "xdg-open", [url], {
-    stdio: "ignore",
-    detached: true,
-  }).unref();
-}
-
-async function startMintFlow(
-  profile: string,
-  force = false,
-  startedAt?: number,
-): Promise<string> {
-  return mintFlow.run(async () => {
-    if (isRemoteDevice()) {
-      throw new Error(
-        "Remote devices run a pushed copy of the primary's credential — mint on the primary machine",
-      );
-    }
-    const gen = mintFlow.begin(startedAt, force);
-    if (gen === null) return "mint_flow_already_running";
-    try {
-      const meta = listProfiles().find((p) => p.name === profile);
-      if (!meta)
-        throw new Error(`no saved profile "${profile}" on this machine`);
-      fs.rmSync(mintUrlPath(), { force: true });
-      const hook = writeBrowserHook("mint-browser-hook.sh", mintUrlPath());
-      await startUtilityPane(MINT_FLOW_TMUX, buildMintFlowCommand(hook));
-      log(
-        `[MINT-FLOW] started setup-token mint for "${profile}"${meta.email ? ` (${meta.email})` : ""}${force ? " [forced relaunch]" : ""}`,
-      );
-      void watchMintFlow(profile, meta.email, gen, startedAt)
-        .catch((err) =>
-          log(
-            `[MINT-FLOW] watcher failed: ${err instanceof Error ? err.message : String(err)}`,
-          ),
-        )
-        .finally(() => {
-          if (mintFlow.current(gen)) mintFlow.active = false;
-        });
-      return "mint_flow_started";
-    } catch (err) {
-      if (mintFlow.current(gen)) mintFlow.active = false;
-      throw err;
-    }
-  });
-}
-
-/** The profile's own access token when it is still usable, for the direct
- *  fingerprint comparison. The active profile's lives in the keychain; a
- *  dormant profile's in its snapshot (store overlay applied). A dormant grant
- *  is NOT refreshed here — that is the maintenance tick's job, and a live
- *  session may hold it. Null = no usable token, fall back to attribution. */
-async function comparableAccessToken(profile: string): Promise<string | null> {
-  const now = Date.now();
-  if (activeProfileName() === profile) {
-    if (((await activeCredentialExpiresAt()) ?? 0) <= now + 60_000) {
-      await refreshActiveCredential().catch(() => null);
-    }
-    const token = readActiveOauth()?.accessToken;
-    return typeof token === "string" && token ? token : null;
-  }
-  const raw = await readProfileSecretCredentialsAsync(profile);
-  if (!raw) return null;
-  try {
-    const oauth = JSON.parse(raw)?.claudeAiOauth;
-    const token = oauth?.accessToken;
-    if (typeof token !== "string" || !token) return null;
-    if (typeof oauth.expiresAt === "number" && oauth.expiresAt <= now + 60_000)
-      return null;
-    return token;
-  } catch {
-    return null;
-  }
-}
-
-async function watchMintFlow(
-  profile: string,
-  email: string | undefined,
-  gen: number,
-  startedAt?: number,
-): Promise<void> {
-  const deadline = Date.now() + MINT_FLOW_TIMEOUT_MS;
-  let lastPane = "";
-  let urlHandled = false;
-
-  // `storedFor` is the profile the token actually landed under — the requested
-  // profile in the common case, another saved profile when the browser was
-  // signed into that account instead (see attributeFingerprint).
-  const finish = async (
-    status: "confirmed" | "rejected",
-    rawReason?: string,
-    storedFor?: string,
-    token?: string,
-  ): Promise<void> =>
-    mintFlow.run(async () => {
-      if (!mintFlow.current(gen)) return;
-      if (token && storedFor) writeAccountToken(storedFor, token);
-      // The reason renders inline in the Settings dialog — keep it one line.
-      const reason = rawReason?.replace(/\s+/g, " ").trim().slice(0, 240);
-      await killTmuxSessionAndTree(MINT_FLOW_TMUX).catch(() => {});
-      fs.rmSync(mintUrlPath(), { force: true });
-      const owner = storedFor ?? profile;
-      log(
-        `[MINT-FLOW] ${status}${reason ? `: ${reason}` : ""}${status === "confirmed" ? ` — token stored for "${owner}"` : ""}`,
-      );
-      // The token's metadata reaches the web on the inventory beat; push it now.
-      if (status === "confirmed") sendHeartbeat().catch(() => {});
-      const ownerEmail =
-        owner === profile
-          ? email
-          : listProfiles().find((p) => p.name === owner)?.email;
-      await syncServiceRef
-        ?.reportMintFlow(
-          status,
-          owner,
-          ownerEmail,
-          reason,
-          undefined,
-          startedAt,
-        )
-        .catch((err) => {
-          log(
-            `[MINT-FLOW] outcome report failed: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        });
-      mintFlow.active = false;
-    });
-
-  const storeMinted = async (token: string): Promise<void> => {
-    let owner: string | null = null;
-    let caveat: string | undefined;
-    try {
-      const mine = await comparableAccessToken(profile);
-      const [mineRes, minted] = await Promise.all([
-        mine
-          ? fetchRateLimitFingerprint(mine).then(
-              (fp) => ({ fp }),
-              (err) => ({ err }),
-            )
-          : Promise.resolve({ err: new Error("no usable saved credential") }),
-        fetchRateLimitFingerprint(token),
-      ]);
-      const compared = "fp" in mineRes;
-      if (compared && sameAccountFingerprint(mineRes.fp, minted)) {
-        owner = profile;
-      } else {
-        // Not proven by the direct comparison. The usage snapshots of every
-        // saved profile are the other witness: they name the account whose
-        // windows the new token shares, which may be another saved profile
-        // (the browser was signed into that one) — still worth keeping there.
-        owner = attributeFingerprintToProfile(minted);
-        // Only the direct comparison can rule `profile` out. When it never ran
-        // (a dead login, an expired access token, a probe that threw), a
-        // snapshot pointing back at `profile` is the best evidence there is.
-        if (owner === profile && compared) owner = null;
-        if (!owner && !compared) {
-          // Nothing could vouch either way: the saved login is dead or stale,
-          // which is one of the reasons a person mints a token in the first
-          // place. The guided flow told them which account to sign into;
-          // store it, and say plainly that the identity was not checked.
-          owner = profile;
-          caveat = `stored without an identity check — the saved login for ${email ?? profile} could not vouch for the account the browser signed into`;
-        }
-      }
-      if (!owner) {
-        return finish(
-          "rejected",
-          `the browser signed into a different Claude account than ${email ?? profile} (and none of the other saved accounts) — sign out of claude.ai, sign in as ${email ?? profile}, and try again`,
-        );
-      }
-      return await finish("confirmed", caveat, owner, token);
-    } catch (err) {
-      return finish(
-        "rejected",
-        `could not verify or store the token: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-  };
-
-  while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, MINT_FLOW_POLL_MS));
-    if (!mintFlow.current(gen)) return;
-    if (!urlHandled)
-      urlHandled = handleSignInUrl(mintUrlPath(), lastPane, true, (url) => {
-        log(
-          `[MINT-FLOW] sign-in page opened in the default browser for "${profile}"`,
-        );
-        syncServiceRef
-          ?.reportMintFlow("pending", profile, email, undefined, url, startedAt)
-          .catch((err) => {
-            log(
-              `[MINT-FLOW] url report failed: ${err instanceof Error ? err.message : String(err)}`,
-            );
-          });
-      });
-    let pane: string;
-    try {
-      // -J joins wrapped lines: the token is ~100 chars and the pane is narrower.
-      pane = tmuxExecSync(["capture-pane", "-p", "-J", "-t", MINT_FLOW_TMUX], {
-        timeout: 3000,
-      });
-    } catch {
-      // A capture can fail because tmux was slow under load (2026-09-01: a 3s
-      // timeout mid-flow was read as "CLI exited" and killed a live approval).
-      // Only a missing session means the CLI is gone.
-      try {
-        tmuxExecSync(["has-session", "-t", MINT_FLOW_TMUX], { timeout: 3000 });
-        continue;
-      } catch {}
-      // Pane gone = the CLI exited; its last capture may still hold the token.
-      const late = extractSetupToken(lastPane);
-      if (late) return storeMinted(late);
-      const tail = summarizeLoginPaneTail(lastPane);
-      return finish(
-        "rejected",
-        tail ??
-          "claude setup-token exited before the browser approval completed",
-      );
-    }
-    lastPane = pane;
-    const token = extractSetupToken(pane);
-    if (token) return storeMinted(token);
-  }
-  return finish(
-    "rejected",
-    "timed out waiting for the browser approval (5 min)",
-  );
-}
-
-// Keep THIS machine's Claude Code login from lapsing. A running `claude`
-// self-refreshes its ~8h access token from the stored refresh token; nothing
-// does when no session runs, so an idle grant eventually expires ("Login
-// expired · run /login"). On a slow tick, if the active login is near/past
-// expiry, mint a fresh token from the refresh token and write it back — then
-// re-snapshot the covering saved profile so a manual /login (or this refresh)
-// never leaves a dormant profile carrying stale tokens.
-//
-// Primary devices only (same gate as the remote push): remotes run a pushed
-// COPY of this credential and must never rotate the shared refresh token, or
-// they'd invalidate the laptop's.
-//
-// The second gate is the live one. The expiry threshold was doing that job by
-// accident — a live claude keeps expiry ~8h out, so the daemon usually acted
-// only in idle gaps — but "usually" is not a rule, and the race it loses is not
-// cosmetic: a refresh token is single use, so the second of two refreshes is
-// refused and one of the two copies is stranded. So when a live claude holds
-// the active credential the daemon stands back and reads back what the CLI
-// rotated instead (ccLiveGate.ts, resnapshotIfActiveFresher).
-const CC_TOKEN_MAINT_INTERVAL_MS = 10 * 60 * 1000;
-const CC_FLEET_TICK_MS = 60 * 1000;
-// Claude Code re-reads its credential store about every 30s (measured on
-// 2.1.286), so a session on the fleet store is on the new account by then.
-const FLEET_REREAD_WAIT_MS = 40 * 1000;
-const CC_TOKEN_REFRESH_THRESHOLD_MS = 30 * 60 * 1000;
-let ccTokenMaintInFlight = false;
-
-async function maintainActiveCcToken(reason: string): Promise<void> {
-  if (isRemoteDevice() || ccTokenMaintInFlight) return;
-  ccTokenMaintInFlight = true;
-  try {
-    // Ids restored from disk hold the gate closed until this proves their pane
-    // is gone, so the reconcile runs before the gate is read, not after.
-    await reconcileLiveClaudeGate();
-    const expiresAt = await activeCredentialExpiresAt();
-    if (
-      expiresAt != null &&
-      expiresAt - Date.now() < CC_TOKEN_REFRESH_THRESHOLD_MS
-    ) {
-      if (hasLiveClaudeOnActiveCredential()) {
-        const active = activeProfileName();
-        const holders = liveClaudeSessions().filter(
-          (s) => !s.account || s.account === active,
-        );
-        log(
-          `[CC-AUTH] Refresh deferred: ${holders.length} live claude session(s) hold the active credential ` +
-            `(${holders.map((s) => s.id).join(", ")}) — reading back what the CLI rotates (${reason})`,
-        );
-      } else {
-        const res = await refreshActiveCredential();
-        if (res.refreshed) {
-          const mins = Math.round(
-            ((res.expiresAt ?? Date.now()) - Date.now()) / 60000,
-          );
-          log(
-            `[CC-AUTH] Refreshed active login (${mins}m to next expiry; ${reason})`,
-          );
-          // The remotes run a pushed copy — hand them the fresh token now rather
-          // than on the next tick.
-          pushCredentialToRemoteHosts("token_refresh").catch(() => {});
-        } else {
-          log(`[CC-AUTH] Proactive refresh skipped: ${res.reason} (${reason})`);
-        }
-      }
-    }
-    // Sessions on per-profile stores rotate there; fold that back first so the
-    // snapshots (and, for the active profile, the keychain) never lag a live
-    // session's rotation by more than one tick.
-    await absorbProfileStores().catch((err) =>
-      log(
-        `[CC-STORE] absorb failed: ${err instanceof Error ? err.message : String(err)}`,
-      ),
-    );
-    // Propagate a fresher active credential into its saved profile: a manual
-    // /login, the refresh above, or — when the gate deferred — the rotation a
-    // live claude performed. Cheap no-op when already in step.
-    const updated = await resnapshotIfActiveFresher({
-      warn: (m) => log(`[CC-AUTH] ${m}`),
-    });
-    if (updated)
-      log(
-        `[CC-AUTH] Re-snapshotted profile "${updated}" from fresher active login`,
-      );
-  } catch (err) {
-    log(
-      `[CC-AUTH] Token maintenance failed (${reason}): ${err instanceof Error ? err.message : String(err)}`,
-    );
-  } finally {
-    ccTokenMaintInFlight = false;
-  }
 }
 
 // The pane's foreground command, the tmux session name, the agent type stamp,
@@ -9202,14 +7445,11 @@ export { generateTitleFromMessage } from "./workers/ingestMetadata.js";
 // unlike the older pi/grok classifiers, which predate that seam and exist in
 // both places) and is wired into the daemon's classifier map below.
 import {
-  classifyCursorTranscriptTail,
   classifyGrokTranscriptTail,
-  classifyMuseTranscriptTail,
   classifyOpencodeTranscriptTail,
   classifyPiTranscriptTail,
 } from "./workers/ingestMetadata.js";
-import { classifyAntigravityTranscriptTail } from "./antigravityTranscript.js";
-import { antigravitySessionIdFromPath } from "./antigravityPaths.js";
+
 export {
   classifyGrokTranscriptTail,
   classifyOpencodeTranscriptTail,
@@ -14884,15 +13124,10 @@ async function findTmuxPaneForTty(
 
 import {
   autoDenyDeadline,
-  COMPOSER_CARET_ROW,
   extractAssistantProseAbovePrompt,
-  isMenuFooterRow,
-  isTitledRule,
-  limitDialogOnPane,
   parseInteractivePrompt,
   spendLimitDialogBanner,
   usageLimitMenuBanner,
-  type InteractivePrompt,
 } from "./interactivePrompt.js";
 import { DAEMON_GIT_SHELL, daemonGitArgs } from "./daemon-git.js";
 export {
@@ -15021,80 +13256,6 @@ function observeSessionInput(sessionId: string, intent: InputIntent): void {
     );
 }
 
-// Guard against a stale sidecar (a prior question's tool_input) being stamped onto the
-// menu now on screen: only trust it when its first question matches the scraped one.
-// Both are normalized to alphanumerics so the scrape's wrapping/glyph noise doesn't
-// defeat the match; a 24-char overlap either way is a confident same-question signal.
-export function sidecarMatchesScrape(
-  questions: any[],
-  scrapedQuestion: string,
-): boolean {
-  const norm = (s: string) =>
-    String(s || "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-  const sq = norm(questions?.[0]?.question);
-  const pq = norm(scrapedQuestion);
-  if (sq.length < 8 || pq.length < 8) return false;
-  return sq.includes(pq.slice(0, 24)) || pq.includes(sq.slice(0, 24));
-}
-
-// Build the AskUserQuestion card's `questions`: the hook's real tool_input when it's for
-// THIS on-screen question (full option descriptions, header, multiSelect — all of which
-// the box-art scrape loses), otherwise the scraped prompt as a graceful fallback.
-export function resolveInteractiveQuestions(
-  prompt: InteractivePrompt,
-  sidecar: { questions: any[] } | null,
-): any[] {
-  if (sidecar && sidecarMatchesScrape(sidecar.questions, prompt.question))
-    return sidecar.questions;
-  return [
-    {
-      question: prompt.question,
-      ...(prompt.header ? { header: prompt.header } : {}),
-      ...(prompt.detail ? { detail: prompt.detail } : {}),
-      options: prompt.options,
-      ...(prompt.isConfirmation ? { isConfirmation: true } : {}),
-      ...(prompt.multiSelect ? { multiSelect: true } : {}),
-    },
-  ];
-}
-
-// The synthetic poll the daemon emits for a live interactive prompt must carry a
-// STABLE message id. checkForInteractivePrompt fires from several call sites
-// (post-inject, post-resume, heartbeat) that can race inside the capture-delay
-// window — all pass the pending guard before any of them sets it — and a
-// timestamped uuid made each emit a distinct server row, so the same prompt
-// rendered 4-5x in the UI. Keying the uuid on the prompt's *content* makes
-// addMessages idempotent: addMessages upserts by (conversation_id, message_uuid),
-// so identical prompts collapse to a single row no matter how many callers detect
-// them. Distinct prompts still get distinct ids and render separately.
-//
-// Content alone does not name ONE prompt: Claude Code asks "Do you want to
-// proceed?" with the same two options for every permission dialog. `anchor`
-// is the newest transcript message the prompt sits under (jsonlPromptAnchor),
-// so a later dialog with the same words, raised after more of the turn ran,
-// gets its own row. Without it the new card upserted onto the answered one and
-// rendered pre-answered, and the session sat on a dialog nobody was shown for
-// 9 hours (jx7e7zm, 2026-11-04). Re-renders of one dialog share the anchor.
-export function interactivePromptMessageUuid(
-  sessionId: string,
-  prompt: InteractivePrompt,
-  anchor?: string | null,
-): string {
-  const canonical = JSON.stringify({
-    q: prompt.question,
-    o: prompt.options.map((o) => [o.label, o.description ?? ""]),
-    c: !!prompt.isConfirmation,
-    ...(anchor && { a: anchor }),
-  });
-  const digest = createHash("sha256")
-    .update(canonical)
-    .digest("hex")
-    .slice(0, 16);
-  return `interactive-prompt-${sessionId}-${digest}`;
-}
-
 // Retire a previously-emitted synthetic prompt card: sync a tool_result for its
 // tool_use so every client stops rendering an open, answerable question. A real
 // AskUserQuestion is closed by the CLI's own JSONL flush, but a scraped TUI menu
@@ -15146,190 +13307,6 @@ export async function closeSyntheticPrompt(
       `Failed to close synthetic prompt for ${sessionId.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
-}
-
-// A real AskUserQuestion writes its tool_use to the session JSONL the instant it's
-// emitted and blocks there until answered (verified: a ~17-min gap between the
-// tool_use line and its tool_result). The file watcher syncs that tool_use as a
-// full-fidelity AskUserQuestion card — header, multiSelect, and option descriptions
-// intact. So when the live tmux menu IS that AskUserQuestion, a scraped card would be
-// a degraded duplicate (bare labels, synthetic "Type something"/"Chat about this"
-// rows, no header). Detect the pending tool_use so the scrape can defer to the
-// authoritative JSONL path. Returns true only when the latest AskUserQuestion in the
-// tail has no matching tool_result yet (i.e. still blocking).
-export function jsonlHasPendingAskUserQuestion(jsonlText: string): boolean {
-  let lastAskId: string | null = null;
-  const resultIds = new Set<string>();
-  for (const line of jsonlText.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    let entry: any;
-    try {
-      entry = JSON.parse(trimmed);
-    } catch {
-      continue;
-    }
-    const content = entry?.message?.content;
-    if (!Array.isArray(content)) continue;
-    for (const block of content) {
-      if (
-        block?.type === "tool_use" &&
-        block?.name === "AskUserQuestion" &&
-        block?.id
-      ) {
-        lastAskId = block.id;
-      } else if (block?.type === "tool_result" && block?.tool_use_id) {
-        resultIds.add(block.tool_use_id);
-      }
-    }
-  }
-  return lastAskId !== null && !resultIds.has(lastAskId);
-}
-
-// Does the transcript tail already hold this prose scraped off the pane? The pane
-// draws markdown without its markers and rewraps it, so both sides are compared
-// with markers and whitespace dropped, on the scrape's opening stretch.
-export function jsonlHasAssistantProse(
-  jsonlText: string,
-  prose: string,
-): boolean {
-  const flat = (s: string) => s.replace(/[`*_#>\s]+/g, "");
-  const head = flat(prose).slice(0, 120);
-  if (!head) return false;
-  for (const line of jsonlText.split("\n")) {
-    if (!line.includes('"assistant"')) continue;
-    let entry: any;
-    try {
-      entry = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (entry?.type !== "assistant") continue;
-    const content = entry?.message?.content;
-    if (!Array.isArray(content)) continue;
-    for (const block of content) {
-      if (
-        block?.type === "text" &&
-        typeof block.text === "string" &&
-        flat(block.text).includes(head)
-      )
-        return true;
-    }
-  }
-  return false;
-}
-
-function sessionJsonlHasAssistantProse(
-  sessionId: string,
-  prose: string,
-): boolean {
-  const jsonlPath = findSessionJsonlPath(sessionId);
-  if (!jsonlPath) return false;
-  try {
-    return jsonlHasAssistantProse(readFileTailSync(jsonlPath, 65536), prose);
-  } catch {
-    return false;
-  }
-}
-
-/** The uuid of the newest user or assistant entry in a transcript tail: what a
- *  dialog on screen now was raised after. Bookkeeping entries (queued
- *  messages, attachments, system lines) can land while the dialog is open, so
- *  they never move the anchor. */
-export function jsonlPromptAnchor(jsonlText: string): string | null {
-  const lines = jsonlText.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const trimmed = lines[i].trim();
-    if (!trimmed) continue;
-    let entry: any;
-    try {
-      entry = JSON.parse(trimmed);
-    } catch {
-      continue;
-    }
-    if (
-      (entry?.type === "user" || entry?.type === "assistant") &&
-      typeof entry.uuid === "string" &&
-      entry.uuid
-    )
-      return entry.uuid;
-  }
-  return null;
-}
-
-function sessionPromptAnchor(sessionId: string): string | null {
-  const jsonlPath = findSessionJsonlPath(sessionId);
-  if (!jsonlPath) return null;
-  try {
-    return jsonlPromptAnchor(readFileTailSync(jsonlPath, 65536));
-  } catch {
-    return null;
-  }
-}
-
-export function sessionHasPendingAskUserQuestion(sessionId: string): boolean {
-  const jsonlPath = findSessionJsonlPath(sessionId);
-  if (!jsonlPath) return false;
-  try {
-    return jsonlHasPendingAskUserQuestion(readFileTailSync(jsonlPath, 65536));
-  } catch {
-    return false;
-  }
-}
-
-// When the spend limit interrupts a turn mid-flight, the CLI writes its own
-// one-line limit banner (isApiErrorMessage) to the JSONL before parking on the
-// interstitial — that entry syncs through the watcher and already stamps the
-// park server-side. The daemon must then ONLY suppress the scraped card, not
-// stack a synthetic banner under the real one. True when the newest
-// content-bearing JSONL entry is a limit-kind banner: an older banner followed
-// by real turns means the park it recorded is over and a fresh park deserves a
-// fresh banner.
-export function jsonlTailEndsWithLimitBanner(jsonlText: string): boolean {
-  return jsonlTailApiError(jsonlText) === "limit";
-}
-
-// The API error the newest content-bearing entry is, when it is one: its
-// banner kind, "other" for an error no kind names (a 529, a 500, "prompt too
-// long"), null when the tail ends on anything else. A turn that ends this way
-// fires no Stop hook, only Claude Code's StopFailure.
-export function jsonlTailApiError(
-  jsonlText: string,
-): ApiErrorBannerKind | "other" | null {
-  let last: ApiErrorBannerKind | "other" | null = null;
-  for (const line of jsonlText.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    let entry: any;
-    try {
-      entry = JSON.parse(trimmed);
-    } catch {
-      continue;
-    }
-    const content = entry?.message?.content;
-    const text =
-      typeof content === "string"
-        ? content
-        : Array.isArray(content)
-          ? content.find((b: any) => b?.type === "text")?.text
-          : null;
-    const hasContent =
-      (typeof text === "string" && text.trim().length > 0) ||
-      (Array.isArray(content) &&
-        content.some(
-          (b: any) => b?.type === "tool_use" || b?.type === "tool_result",
-        ));
-    if (!hasContent) continue;
-    // A slash command run after the error (/model, /exit) starts no turn: the error is still the last word.
-    if (typeof text === "string" && isLocalCommandLine(text.trimStart()))
-      continue;
-    last = entry?.isApiErrorMessage
-      ? (classifyApiErrorBanner(
-          typeof text === "string" ? claudeBannerText(entry, text) : text,
-        ) ?? "other")
-      : null;
-  }
-  return last;
 }
 
 async function checkForInteractivePrompt(
@@ -15639,166 +13616,6 @@ async function checkForInteractivePrompt(
   }
 }
 
-// The Claude Code TUI renders its live UI (input box, or modal that replaces it) at the
-// very bottom of the pane, bracketed by box-drawing separator runs. Everything above
-// those separators is transcript — immutable history rendered as text — and must not
-// influence inject decisions. Extracting the live region first means scrollback can
-// never produce a false positive (the original bug: stale "Interrupted · What should
-// Claude do instead?" transcript matched forever).
-export function extractTmuxLiveRegion(paneContent: string): string {
-  const lines = paneContent.replace(/\s+$/, "").split("\n");
-  const TAIL = 25;
-  const tail = lines.slice(-TAIL);
-  const codexPrompt = tail
-    .map((line) => /^\s*›(?:\s|$)/.test(line))
-    .lastIndexOf(true);
-  if (codexPrompt >= 0) {
-    const beforePrompt = tail.slice(0, codexPrompt);
-    const queue = beforePrompt
-      .map((line) =>
-        /^\s*• Messages to be submitted after next tool call \(press esc to interrupt and send immediately\)\s*$/.test(
-          line,
-        ),
-      )
-      .lastIndexOf(true);
-    if (
-      queue >= 0 &&
-      beforePrompt
-        .slice(queue + 1)
-        .every((line) => !line.trim() || /^\s{2,}\S/.test(line))
-    ) {
-      return tail.slice(queue).join("\n");
-    }
-    const working = beforePrompt
-      .map((line) => /^\s*• .+\([^\n]*esc to interrupt\)\s*$/.test(line))
-      .lastIndexOf(true);
-    if (
-      working >= 0 &&
-      beforePrompt.slice(working + 1).every((line) => !line.trim())
-    ) {
-      return tail.slice(working).join("\n");
-    }
-  }
-  const isSep = (line: string) =>
-    /^[─━]{20,}\s*$/.test(line) ||
-    isTitledRule(line) ||
-    CLAUDE_OVERPAINTED_RULE.test(line);
-  const sepIdx: number[] = [];
-  for (let i = 0; i < tail.length; i++) {
-    if (isSep(tail[i])) sepIdx.push(i);
-  }
-  // A composer box taller than the tail leaves only its bottom rule in it: a
-  // long typed draft renders in full, where a paste collapses to one chip line.
-  // The pane then read "unknown" with no ❯ in view, and every later message
-  // held until a person pressed Enter (jx76rqh, 2026-10-05). When nothing under
-  // that lone rule is a dialog and the nearest rule above it opens onto the
-  // composer caret, the box runs from there.
-  let rows = tail;
-  let boxTop = sepIdx.length >= 2 ? sepIdx[sepIdx.length - 2] : -1;
-  if (sepIdx.length === 1) {
-    const below = tail.slice(sepIdx[0] + 1);
-    if (!below.some((line) => /[❯›]/.test(line) || isMenuFooterRow(line))) {
-      const bottom = lines.length - tail.length + sepIdx[0];
-      for (let i = bottom - 1; i >= 0; i--) {
-        if (!isSep(lines[i])) continue;
-        // A composer scrolled past its ❯ row opens onto the end of its draft,
-        // not the caret; its own top rule names it.
-        if (
-          COMPOSER_CARET_ROW.test(lines[i + 1] ?? "") ||
-          CLAUDE_COMPOSER_SCROLLED_ABOVE.test(lines[i])
-        ) {
-          rows = lines;
-          boxTop = i;
-        }
-        break;
-      }
-    }
-  }
-  if (boxTop >= 0) {
-    // Input box: take the box body AND everything below the box (the footer).
-    // The footer is where Claude Code renders "esc to interrupt" while it is
-    // generating — and the input box (❯) stays visible the whole time for
-    // type-ahead. Slicing to `bot` (box body only) hid that marker, so a busy
-    // agent showing its input box was misclassified "idle" and we pasted into
-    // it; the queued text never submitted, never acked, and retried forever.
-    // Nothing but the live footer renders below the box, so this can't pull in
-    // scrollback (the reason the region is narrowed in the first place).
-    const top = boxTop;
-    // Claude Code v2.1.270 stopped printing "esc to interrupt" in that footer.
-    // The running turn's only marker is now its own status line, rendered
-    // above the box ("✶ Perambulating… (50s · ↓ 161 tokens)"). Carry that line
-    // in from anywhere below the newest transcript item (⏺): Claude Code renders
-    // queued messages, a "⎿ Tip:" line and notices like "✔ Update installed"
-    // between the two, and reading only the nearest line classified a busy pane
-    // idle, which licensed a second write of a message the agent had queued
-    // (2026-09-29, jx74ek4). It cannot be scrollback: the finished form reads
-    // differently, and everything above the newest ⏺ is left out.
-    let status: string[] = [];
-    for (let i = top - 1; i >= 0 && !/^⏺/.test(rows[i]); i--) {
-      if (CLAUDE_TURN_STATUS_LINE.test(rows[i])) {
-        status = [rows[i]];
-        break;
-      }
-    }
-    // The box's top rule stays in the region: it is how the classifier tells
-    // the composer row ("❯ 5) …", a typed draft) from a dialog's cursor row
-    // (isComposerRow).
-    return [...status, ...rows.slice(top)].join("\n");
-  }
-  if (sepIdx.length === 1) {
-    // Modal or busy indicator: one separator, content lives below it. The
-    // rule stays in, as for a box (isComposerRow).
-    return tail.slice(sepIdx[0]).join("\n");
-  }
-  // No separators visible — could be spinner-only or unusual UI. Use a tight tail
-  // (5 lines) so transcript text from older turns can't reach the classifier.
-  return tail.slice(-5).join("\n");
-}
-
-// Every tmux launch types `env -u CLAUDECODE … <agent> …` into a fresh shell,
-// so pane content ABOVE that echoed command is shell-startup noise, not agent
-// output. On a machine whose rc files print errors at startup (e.g. a bash
-// completions file sourced by zsh emitting "command not found"), scanning the
-// whole pane tripped the fatal-error check on the first readiness poll and
-// killed every auto-resume in a loop — the tmux existed for <1s at a time, so
-// the web "attach" command never found it. Returns only content BELOW the echo
-// line (the echo itself is excluded: it contains the agent binary name and, on
-// fancy shell themes, a ❯ prompt glyph — both false-positive readiness
-// signals). When no echo is visible the agent TUI has scrolled it away — along
-// with the noise above it — so the full capture is safe to scan.
-// The LAST echo: the launch is typed into a login shell before its rc files
-// run, so the terminal echoes it as typeahead, the rc noise prints, and
-// readline echoes it again after the prompt. Cutting at the first echo read a
-// mirrored ~/.bash_profile's brew error as a failed launch on every cloud
-// session (2026-10-04).
-// A launch longer than PANE_TYPED_LINE_MAX is typed as `. '<launch script>'`
-// (typeIntoPane), so its echo names the script directory instead; missing
-// that shape read rc noise as a crash on every resume of a migrated session
-// and restarted it without its history (2026-10-09).
-export function paneContentAfterLaunchEcho(paneContent: string): string {
-  const idx = Math.max(
-    paneContent.lastIndexOf("env -u CLAUDECODE"),
-    paneContent.lastIndexOf(`/${LAUNCH_SCRIPTS_DIRNAME}/`),
-  );
-  if (idx < 0) return paneContent;
-  const nl = paneContent.indexOf("\n", idx);
-  return nl >= 0 ? paneContent.slice(nl + 1) : "";
-}
-
-// Keys that answer the picker. The recorded session directory is the truth
-// about where the session ran and is preselected, so Enter alone takes it.
-// When that directory does not exist on this machine (a checkout that lives
-// elsewhere here) the current directory is the only one Codex can open.
-export function planResumeCwdPickerKeys(
-  text: string,
-  exists: (p: string) => boolean = fs.existsSync,
-): string[] {
-  const sessionDir = text
-    .match(/1\.\s*Use session directory \(([^)]+)\)/)?.[1]
-    ?.trim();
-  return sessionDir && exists(sessionDir) ? ["Enter"] : ["Down", "Enter"];
-}
-
 async function answerResumeCwdPicker(
   target: string,
   paneText: string,
@@ -15809,79 +13626,6 @@ async function answerResumeCwdPicker(
   );
   for (const key of keys) await tmuxExec(["send-keys", "-t", target, key]);
   await new Promise((resolve) => setTimeout(resolve, 800));
-}
-
-// Pane-state status reconcile — the tmux-session counterpart to
-// reconcileStatusFromTranscript. For a tmux-managed session the live pane is the
-// authoritative "is the agent busy right now" signal: the transcript can't tell
-// that a finished agent is idle when its last turn was cut off mid-tool (the JSONL
-// ends without an `end_turn` and reads "active" forever), and a daemon restart
-// wipes lastSentAgentStatus so the heartbeat re-asserts the server's stale active
-// status indefinitely. The pure decision below corrects only on a positive pane
-// signal, mirroring reconciledStatus:
-//   - idle pane + stale-active (or post-restart unknown) status -> idle
-//   - busy pane + quiet (or post-restart unknown) status        -> working
-// Modal/exited/unknown panes defer. classifyTmuxLiveState checks busy/modal
-// patterns before "idle" (a busy agent's type-ahead input box reads "busy", not
-// "idle"), so a false idle can't slip through.
-//
-// permission_blocked is treated as recoverable here too — but ONLY because the
-// sole caller (reconcileStatusFromPane via checkForInteractivePrompt) runs this
-// AFTER parseInteractivePrompt confirmed there is NO interactive menu on the pane.
-// So an idle/busy pane with a permission_blocked latch means the AskUserQuestion
-// was dismissed/answered and the resume hook was lost. This is the tmux fix for
-// "session parked on a buffered AskUserQuestion shows working/needs-input forever":
-// Claude Code buffers the question's tool_use out of the JSONL until answered, so
-// the transcript can't see it and reconcileStatusFromTranscript must defer to this
-// pane signal for tmux sessions. While the menu IS up, classifyTmuxLiveState reads
-// it as rewind/unknown (and the caller defers anyway), so the block can't be
-// cleared out from under a still-waiting agent.
-export function paneReconcileTarget(
-  state: TmuxLiveState,
-  stored: AgentStatus | undefined,
-): AgentStatus | null {
-  if (state === "idle") {
-    // "hibernated" is here as a backstop: the pane exists, so the park is over
-    // whatever cleared it (or failed to).
-    const staleActive =
-      stored === "working" ||
-      stored === "thinking" ||
-      stored === "connected" ||
-      stored === "permission_blocked" ||
-      stored === "hibernated";
-    // A parked "waiting" is re-derived too: the caller runs the settle verdict
-    // again, which re-checks the open tasks against live processes — a task
-    // that died without a notice drains the session back to idle here instead
-    // of sitting parked until the quiet-time decay. A stored "idle" re-derives
-    // for the same reason in the OTHER direction: a false task-death verdict
-    // (e.g. a stale cached agent pid condemning live watchers) collapses
-    // waiting → idle, and without this leg nothing ever climbs back — the
-    // session sits in needs-input while a live watcher stands. The re-derive
-    // is O(transcript delta) and publishes only when the verdict changes.
-    return stored === undefined ||
-      staleActive ||
-      stored === "waiting" ||
-      stored === "dormant" ||
-      stored === "idle"
-      ? "idle"
-      : null;
-  }
-  if (state === "busy") {
-    // The settle verdicts count as quiet too: a busy pane over a parked
-    // ("waiting" / "dormant" / "done") session is the wake whose activity hook
-    // was lost — promote it, or the row stays filed as parked while it works.
-    const quiet =
-      stored === undefined ||
-      stored === "idle" ||
-      stored === "connected" ||
-      stored === "permission_blocked" ||
-      stored === "waiting" ||
-      stored === "dormant" ||
-      stored === "done" ||
-      stored === "hibernated";
-    return quiet ? "working" : null;
-  }
-  return null;
 }
 
 function reconcileStatusFromPane(
@@ -15925,114 +13669,6 @@ function reconcileStatusFromPane(
   sendAgentStatus(syncService, conversationId, sessionId, target);
 }
 
-// Recognizes the synthetic control message Claude Code appends when the user
-// interrupts a turn (ESC / Ctrl-C): "[Request interrupted ...]" or
-// "[Request cancelled ...]". It is NOT a fresh prompt — the agent was stopped
-// and is now parked at the prompt waiting on the user. Mirrors the web's
-// isInterruptControlMessage and the server's isInterruptMsg so all three layers
-// agree that an interrupt is not "the agent's move."
-export function isInterruptControlMessage(
-  text: string | null | undefined,
-): boolean {
-  const t = text?.trim();
-  if (!t) return false;
-  return (
-    t.startsWith("[Request interrupted") || t.startsWith("[Request cancelled")
-  );
-}
-
-// Leading surface text of a JSONL message's `content`, which is either a raw
-// string or an array of content blocks (text / tool_use / tool_result …).
-// Returns the first text block's text (or the string itself); "" when there is
-// no surface text. Enough to recognize the interrupt control message above.
-function jsonlMessageText(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
-    for (const block of content) {
-      if (
-        block &&
-        typeof block === "object" &&
-        (block as { type?: string }).type === "text"
-      ) {
-        return String((block as { text?: unknown }).text ?? "");
-      }
-    }
-  }
-  return "";
-}
-
-// Turn-completion state derived from a Claude JSONL transcript tail. This is the
-// universal ground truth for "is the agent mid-turn or done" -- every session
-// writes a transcript, unlike a tmux pane (a bare-terminal session has none).
-export type TranscriptTurnState =
-  | "idle" // last real message is an assistant turn that ended (end_turn etc.)
-  | "active" // mid-turn: a pending tool_use, or a user/tool_result awaiting reply
-  | "unknown"; // streaming/partial/no parseable real message -> defer, never guess
-
-// Classifies the most recent *real* message in a JSONL tail. `system`/meta lines
-// (and any partially-written final line that won't parse) are skipped so we land
-// on the last genuine user/assistant turn. The signal is structural:
-//   - assistant + stop_reason end_turn/stop_sequence/max_tokens -> turn ended (idle)
-//   - assistant + stop_reason tool_use                          -> mid-turn (active)
-//   - user (fresh prompt or tool_result)                        -> agent's move (active)
-//   - assistant with no/streaming stop_reason, or nothing real  -> unknown (defer)
-// AskUserQuestion-blocked sessions read as `active` (their last assistant turn is a
-// pending tool_use), so they are never mistaken for idle; the open-poll/needs-input
-// path owns that case.
-// `skipLocalCommands` passes over slash commands run at the prompt (/model,
-// /exit), which start no turn: the turn claims ask whether the last TURN ended.
-export function classifyTranscriptTail(
-  tailContent: string,
-  opts: { skipLocalCommands?: boolean } = {},
-): TranscriptTurnState {
-  const lines = tailContent.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    let d: {
-      type?: string;
-      message?: {
-        role?: string;
-        stop_reason?: string | null;
-        content?: unknown;
-      };
-    };
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue; // partial/corrupt line (e.g. mid-write tail) -> skip
-    }
-    const role =
-      d.message?.role ??
-      (d.type === "user" || d.type === "assistant" ? d.type : undefined);
-    if (role === "assistant") {
-      const sr = d.message?.stop_reason;
-      if (sr === "tool_use") return "active";
-      if (sr === "end_turn" || sr === "stop_sequence" || sr === "max_tokens")
-        return "idle";
-      return "unknown"; // streaming / unrecognized stop_reason -> defer
-    }
-    if (role === "user") {
-      // A [Request interrupted]/[Request cancelled] control message is not a fresh
-      // prompt: the user stopped the agent mid-turn and it is now parked at the
-      // prompt. Reading it as "active" (the agent's move) is exactly what kept
-      // bare-terminal interrupted sessions latched in "working" — the reconcile
-      // heartbeat re-derived "active" every cycle, so reconciledStatus flipped a
-      // freshly-idle session back to working forever, and the server never saw an
-      // idle status to route into needs-input. An interrupt is turn-ended (idle),
-      // mirroring Codex's task_aborted. (tmux sessions self-heal via the pane
-      // reconcile; bare-terminal ones have only this transcript signal.)
-      const text = jsonlMessageText(d.message?.content);
-      if (opts.skipLocalCommands && isLocalCommandLine(text.trimStart()))
-        continue;
-      if (isInterruptControlMessage(text)) return "idle";
-      return "active";
-    }
-    // system/meta entry -> keep scanning for the last real message
-  }
-  return "unknown";
-}
-
 export { openTaskStart } from "./backgroundTaskStart.js";
 export {
   openTaskStartId,
@@ -16040,330 +13676,7 @@ export {
   type OpenTaskInfo,
   type OpenTaskTimes,
 } from "./backgroundTaskScan.js";
-
-// Incremental wrapper for scanOpenBackgroundTasks. Turn-end and reconcile both
-// consult it, and reconcile runs on every heartbeat. The old version cached by
-// file size and re-read the WHOLE transcript on any size change — but the very
-// sessions this is called for ("waiting" on background work) are the ones whose
-// transcript grows on every tick, so the cache never hit and each heartbeat
-// re-materialized a multi-MB file as a JS string (+ its split() array). Measured
-// 2026-08-15: one 31MB transcript = +140MB RSS per scan; several live sessions
-// pushed daemon phys_footprint to a 934MB peak. JSONL is append-only, so keep the
-// scanner's `open` set plus the byte offset consumed and scan only the new
-// bytes — same verdict, O(delta) memory. The offset only advances past complete
-// lines, so a half-written tail is re-read (not skipped) on the next call. A
-// shrink (rotation/rewrite) resets to a full scan.
-export const SCAN_CHUNK_BYTES = 4 * 1024 * 1024;
-type OpenTaskScanState = {
-  offset: number;
-  open: Set<string>;
-  openedAt: OpenTaskTimes;
-  info: Map<string, OpenTaskInfo>;
-  pendingCalls: Map<string, PendingTaskCall>;
-  sessionId?: string;
-};
-const openTaskScanCache = new Map<string, OpenTaskScanState>();
-/** How far the open task scan has read a transcript (tests and diagnostics). */
-export function openTaskScanOffset(transcriptPath: string): number | undefined {
-  return openTaskScanCache.get(transcriptPath)?.offset;
-}
-// `notBefore` is the restart fence: a task armed before it belongs to a
-// replaced agent process and is dead however open the transcript says it is
-// (see OpenTaskTimes). Callers pass the agent's process start when known.
-export function openBackgroundTaskIds(
-  transcriptPath: string,
-  sessionId?: string,
-  notBefore?: number,
-): string[] {
-  return openBackgroundTasks(transcriptPath, sessionId, notBefore).map(
-    (t) => t.id,
-  );
-}
-
-// The open tasks with what the scanner knows about each (see OpenTaskInfo) —
-// the transcript's claim, fenced by process generation but NOT yet checked
-// against live processes (verifiedOpenTasks does that).
-// The scan state for a transcript, reset when the file shrank or the session
-// changed. Shared by the sync scan and the async prime so both advance the
-// same offset.
-function openTaskScanState(
-  transcriptPath: string,
-  size: number,
-  sessionId?: string,
-): OpenTaskScanState {
-  let state = openTaskScanCache.get(transcriptPath);
-  if (state && (state.offset > size || state.sessionId !== sessionId))
-    state = undefined;
-  if (!state)
-    state = {
-      offset: 0,
-      open: new Set<string>(),
-      openedAt: new Map<string, number>(),
-      info: new Map(),
-      pendingCalls: new Map(),
-      sessionId,
-    };
-  return state;
-}
-
-function consumeOpenTaskChunk(
-  state: OpenTaskScanState,
-  content: string,
-  bytesConsumed: number,
-): void {
-  scanOpenBackgroundTasksInto(
-    state.open,
-    content,
-    state.sessionId,
-    state.openedAt,
-    state.info,
-    state.pendingCalls,
-  );
-  state.offset += bytesConsumed;
-}
-
-/**
- * Scan a transcript's unscanned bytes for open tasks off the loop, one
- * SCAN_CHUNK_BYTES window per step with a yield between. The heartbeat
- * maintenance path awaits this before the synchronous scan, so the sync scan
- * (which hook paths must keep, they cannot await) only ever covers the delta
- * since the last prime instead of a whole transcript after a restart.
- */
-// At most this many transcripts prime at once: each chunk in flight is one
-// SCAN_CHUNK_BYTES buffer plus its decoded string, and the warm restart scan
-// asks for every recovered session in one tick.
-const openTaskPrimeSlots = countingSemaphore(4);
-export async function primeOpenTaskScan(
-  transcriptPath: string,
-  sessionId?: string,
-  opts?: { front?: boolean },
-): Promise<void> {
-  try {
-    const size = (await fs.promises.stat(transcriptPath)).size;
-    const state = openTaskScanState(transcriptPath, size, sessionId);
-    // Cached before the first read, so a synchronous scan that lands while a
-    // read is in flight shares this state instead of building its own.
-    openTaskScanCache.set(transcriptPath, state);
-    // The slot is only for the read. A primed transcript (one stat of work)
-    // must not queue behind the fleet's whole transcript reads: after a
-    // restart every recovered session is queued at once, and the prompt
-    // checks and question card path await a prime before they capture.
-    if (state.offset >= size) return;
-    await openTaskPrimeSlots.run(
-      () => primeOpenTaskScanNow(transcriptPath, state, size),
-      opts,
-    );
-  } catch {
-    // unreadable transcript: the sync scan makes the same (empty) claim
-  }
-}
-async function primeOpenTaskScanNow(
-  transcriptPath: string,
-  state: OpenTaskScanState,
-  size: number,
-): Promise<void> {
-  try {
-    while (state.offset < size) {
-      const at = state.offset;
-      const { content, bytesConsumed } = await readIngestWindow(
-        transcriptPath,
-        at,
-        size - at,
-        { step: SCAN_CHUNK_BYTES },
-      );
-      // A hook path scanned synchronously during the read: it replaced the
-      // state or moved the offset past this chunk, so the chunk is already
-      // covered. Applying it again replayed its lines after later ones (a
-      // task closed later came back open) and left the offset past EOF,
-      // which the next sync scan read as a shrink and rescanned in full.
-      if (openTaskScanCache.get(transcriptPath) !== state) return;
-      if (state.offset !== at) continue;
-      if (!bytesConsumed) break; // torn trailing line at EOF
-      consumeOpenTaskChunk(state, content, bytesConsumed);
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  } catch {
-    // unreadable transcript: the sync scan makes the same (empty) claim
-  }
-}
-
-export function openBackgroundTasks(
-  transcriptPath: string,
-  sessionId?: string,
-  notBefore?: number,
-): OpenTaskInfo[] {
-  try {
-    const size = fs.statSync(transcriptPath).size;
-    const state = openTaskScanState(transcriptPath, size, sessionId);
-    if (size > state.offset) {
-      // Chunked, not one read of (size - offset): the FIRST scan of a session
-      // covers the whole transcript, and at boot the daemon first-scans every
-      // waiting session back to back — one-shot reads made that a ~500MB burst.
-      // A window caps per-scan memory at SCAN_CHUNK_BYTES regardless of file
-      // size, and a line longer than the window grows it one window at a time
-      // (readCompleteLinesSync), never to the whole remaining file. Each pass
-      // consumes only complete lines; the partial tail is re-read next call.
-      timeSyncFs("openBackgroundTasks", transcriptPath, () => {
-        const fd = fs.openSync(transcriptPath, "r");
-        // One buffer for every window of this scan, not one per window.
-        const buffer = Buffer.allocUnsafe(
-          Math.min(SCAN_CHUNK_BYTES, size - state.offset),
-        );
-        try {
-          while (state.offset < size) {
-            const { content, bytesConsumed } = readCompleteLinesSync(
-              fd,
-              state.offset,
-              size - state.offset,
-              { step: SCAN_CHUNK_BYTES, buffer },
-            );
-            if (!bytesConsumed) break; // torn trailing line at EOF -> defer to next call
-            consumeOpenTaskChunk(state, content, bytesConsumed);
-          }
-        } finally {
-          fs.closeSync(fd);
-        }
-      });
-      openTaskScanCache.set(transcriptPath, state);
-    }
-    const infoFor = (id: string): OpenTaskInfo =>
-      state!.info.get(id) ?? { id, kind: "background" };
-    if (notBefore === undefined) return [...state.open].map(infoFor);
-    // 60s of slack: the process start comes from ps etime (1s resolution) and
-    // the transcript stamps come from the agent's own clock.
-    const fence = notBefore - 60_000;
-    return [...state.open]
-      .filter((id) => {
-        const at = state!.openedAt.get(id);
-        return at === undefined || at >= fence;
-      })
-      .map(infoFor);
-  } catch {
-    return []; // unreadable transcript -> no claim of open work
-  }
-}
-
-// ---- Process check for open tasks ----------------------------------------
-// The harness runs every shell-backed task (a background Bash, a command it
-// moved to the background on timeout, a Monitor's script) as a direct child of
-// the agent process, wrapped as
-//   /bin/bash -c source <snapshot> … && eval '<command>' < /dev/null && pwd -P >| …
-// so a task is alive exactly while such a child exists. The transcript alone
-// cannot tell: the harness loses a completion notice now and then (a promoted
-// command whose notice never got written parked its session "waiting" on
-// every settle for hours, 2026-08-17), and a task that dies with its process
-// gets no notice either. Checking the process table turns "waiting" from a
-// scrape into a claim we verified.
-//
-// The snapshot is refreshed in the background (one `ps` for the whole machine,
-// at most every PROCESS_SNAPSHOT_TTL_MS) and read synchronously by the settle
-// paths, which are sync; a consumer that finds no snapshot yet trusts the
-// transcript. Failure modes are biased toward "alive": no snapshot, no known
-// agent pid, a workflow task (no shell), a command we cannot turn into a
-// needle, a task younger than the snapshot — all count as open. Only a task
-// that is older than a successful snapshot and has no matching child of a
-// known agent pid is called dead.
-export type ProcessSnapshot = {
-  at: number;
-  procs: Array<{
-    pid: number;
-    ppid: number;
-    command: string;
-    startedAt?: string;
-  }>;
-};
-const PROCESS_SNAPSHOT_TTL_MS = 15_000;
-let processSnapshot: ProcessSnapshot | undefined;
-let processSnapshotInFlight = false;
-function ensureProcessSnapshotFresh(): void {
-  if (processSnapshotInFlight) return;
-  if (
-    processSnapshot &&
-    Date.now() - processSnapshot.at < PROCESS_SNAPSHOT_TTL_MS
-  )
-    return;
-  processSnapshotInFlight = true;
-  const startedAt = Date.now();
-  // One `ps` invocation for the whole CLI lives in processTable.ts. An empty
-  // table means the spawn failed or timed out, and the previous snapshot is
-  // better than none: consumers stay lenient either way.
-  void snapshotProcessTableAsync({ timeout: 10_000 }).then((procs) => {
-    processSnapshotInFlight = false;
-    if (procs.length > 0) processSnapshot = { at: startedAt, procs };
-  });
-}
 export { parseProcessTable };
-// The fragment of the harness wrapper that names this task's command: the
-// literal `eval '` followed by the command up to its first single quote or
-// newline (the harness escapes quotes in more than one style across versions,
-// so the needle stops before them). Undefined when nothing usable remains.
-export function taskProcessNeedle(
-  command: string | undefined,
-): string | undefined {
-  if (!command) return undefined;
-  const cut = command.search(/['\n]/);
-  const prefix = (cut >= 0 ? command.slice(0, cut) : command).slice(0, 80);
-  return prefix.trim() ? `eval '${prefix}` : undefined;
-}
-// A task just armed may not be in a snapshot taken moments before it — and the
-// transcript's clock and the daemon's are close but not identical.
-const TASK_PROCESS_GRACE_MS = 30_000;
-export function verifyOpenTasks(
-  tasks: OpenTaskInfo[],
-  snapshot: ProcessSnapshot | undefined,
-  agentPid: number | undefined,
-): { alive: OpenTaskInfo[]; dead: OpenTaskInfo[] } {
-  if (!snapshot || agentPid === undefined) return { alive: tasks, dead: [] };
-  // Children of the agent (and their children — one indirection of slack in
-  // case a wrapper ever sits between).
-  const byPid = new Map(snapshot.procs.map((p) => [p.pid, p]));
-  const isUnderAgent = (pid: number): boolean => {
-    let cur = byPid.get(pid);
-    for (let depth = 0; cur && depth < 2; depth++) {
-      if (cur.ppid === agentPid) return true;
-      cur = byPid.get(cur.ppid);
-    }
-    return false;
-  };
-  const alive: OpenTaskInfo[] = [];
-  const dead: OpenTaskInfo[] = [];
-  for (const t of tasks) {
-    if (t.kind === "workflow") {
-      alive.push(t);
-      continue;
-    }
-    const needle = taskProcessNeedle(t.command);
-    if (!needle) {
-      alive.push(t);
-      continue;
-    }
-    if (
-      t.openedAt !== undefined &&
-      t.openedAt > snapshot.at - TASK_PROCESS_GRACE_MS
-    ) {
-      alive.push(t);
-      continue;
-    }
-    const found = snapshot.procs.some(
-      (p) => p.command.includes(needle) && isUnderAgent(p.pid),
-    );
-    (found ? alive : dead).push(t);
-  }
-  return { alive, dead };
-}
-// The published shape: first line of the command only, no scan-private fields.
-export function toOpenTaskReports(tasks: OpenTaskInfo[]): OpenTaskReport[] {
-  return tasks.map(({ openedAt: _openedAt, command, ...rest }) => ({
-    ...rest,
-    ...(command
-      ? {
-          command: (command.split("\n").find((l) => l.trim()) ?? "")
-            .trim()
-            .slice(0, 200),
-        }
-      : {}),
-  }));
-}
 // The pid behind a session, from the discovery cache; undefined until found.
 // Checks registry supersession first: the open-task process check runs off
 // this pid, and a stale one condemns every LIVE watcher the session's real
@@ -16374,453 +13687,16 @@ function agentProcessPid(sessionId: string): number | undefined {
   if (dropSupersededProcessCacheEntry(sessionId)) return undefined;
   return sessionProcessCache.get(sessionId)?.pid;
 }
-// The open tasks the daemon will vouch for: transcript-open, generation-fenced,
-// process-checked. Kicks a snapshot refresh so the NEXT call sees fresh
-// processes; this call reads whatever snapshot exists.
-export function verifiedOpenTasks(
-  transcriptPath: string,
-  sessionId: string,
-): OpenTaskInfo[] {
-  ensureProcessSnapshotFresh();
-  const scanned = openBackgroundTasks(
-    transcriptPath,
-    sessionId,
-    agentProcessStartedAt(sessionId),
-  );
-  if (scanned.length === 0) return scanned;
-  const { alive, dead } = verifyOpenTasks(
-    scanned,
-    processSnapshot,
-    agentProcessPid(sessionId),
-  );
-  if (dead.length) {
-    log(
-      `[OPEN-TASKS] ${sessionId.slice(0, 8)} ${dead.length} task(s) open in the transcript but no shell under pid ${agentProcessPid(sessionId)}: ${dead.map((t) => `${t.id}${t.description ? ` (${t.description})` : ""}`).join(", ")}`,
-    );
-  }
-  return alive;
-}
-
 // The agent process's start for a session, from the resource sampler's last
 // report (ps etime → startedAt); undefined until the first sample or off
 // darwin, in which case the restart fence simply doesn't apply.
 function agentProcessStartedAt(sessionId: string): number | undefined {
   return lastReportedMetrics.get(sessionId)?.agentStartedAt;
 }
-
-export type SettleVerdict = "idle" | "waiting" | "dormant" | "done";
-
-// The agent's own answer to "who acts next", if it gave one THIS turn: the
-// `cast state --status dormant|done` stamp, trusted only when written after
-// the turn began (turnStartedAt; the daemon's boot when the turn predates it —
-// an older stamp has an unknown turn and is not trusted). Any client — the
-// stamp is a plain file `cast state` writes on this machine, so Codex and the
-// rest declare exactly like Claude.
-export function declaredSettleVerdict(
-  sessionId: string,
-  now: number = Date.now(),
-  turnStart: number | undefined = turnStartedAt.get(sessionId),
-  stamp = readThreadStateStamp(sessionId),
-): "dormant" | "done" | null {
-  if (!stamp?.status || !DECLARED_VERDICT_STATUSES.has(stamp.status))
-    return null;
-  const since = turnStart ?? DAEMON_BOOTED_AT;
-  if (stamp.at < since || stamp.at > now + 60_000) return null;
-  return stamp.status as "dormant" | "done";
-}
-
-// The status a finished turn should settle into. In trust order: the agent's
-// declaration ("dormant" / "done", see declaredSettleVerdict); "waiting" when
-// the transcript shows open background work (the harness will re-invoke the
-// agent — Claude transcripts only, other clients don't surface background
-// tasks in a scannable form); plain "idle" otherwise. An interrupted turn
-// always settles idle: the user took control (ESC), so the ball is theirs even
-// if an open task (e.g. a dev server) is still running or a stamp was written.
-//
-// `transcript` is the session's file when the caller already knows it (a Stop
-// hook's transcript_path, the ingest pass's own file), or null for a client
-// with no Claude transcript to read. Left out, it comes from the session file
-// index with staleOk: the settle runs on every hook idle, every transcript
-// driven turn end and every pane reconcile, and the default tier's per miss
-// probe stats every project dir on the loop for each fileless session (6 to
-// 9s freezes, 2026-09-02). A transcript younger than the index reaches the
-// next reconcile; the verdict only degrades to "idle" until then.
-// `knownTail` is the transcript tail a caller already read off the loop (the
-// hook's idle hop); undefined reads it here, null means the read failed.
-export function resolveTurnEndStatus(
-  sessionId: string,
-  transcript?: SessionFileInfo | null,
-  knownTail?: string | null,
-): SettleVerdict {
-  const file =
-    transcript === undefined
-      ? findSessionFile(sessionId, { staleOk: true })
-      : transcript;
-  const claude = !!file && file.agentType === "claude";
-  let tail: string | null = null;
-  if (claude) {
-    if (knownTail !== undefined) tail = knownTail;
-    else
-      try {
-        tail = readFileTailSync(file!.path);
-      } catch {}
-  }
-  // Turn start for the stamp fence: the in-memory mark while the daemon has
-  // one, else the transcript's own last delivered input (restart-proof — see
-  // transcriptTailTurnStartTs). declaredSettleVerdict still falls back to the
-  // boot time when neither exists: needs-input stays the safe side.
-  const turnStart =
-    turnStartedAt.get(sessionId) ??
-    (tail !== null
-      ? (transcriptTailTurnStartTs(tail, sessionId) ?? undefined)
-      : undefined);
-  const declared = declaredSettleVerdict(sessionId, Date.now(), turnStart);
-  const openTasks = claude ? verifiedOpenTasks(file!.path, sessionId) : [];
-  // Every settle publishes what it checked — an empty list included, so the
-  // server's open_tasks never outlives the tasks. Picked up by the very next
-  // sendAgentStatus for this session (callers send the verdict inline).
-  if (claude)
-    pendingOpenTaskReports.set(sessionId, toOpenTaskReports(openTasks));
-  const openWork = openTasks.length > 0;
-  if (!declared && !openWork) return "idle";
-  if (tail !== null && transcriptTailEndsInterrupted(tail)) return "idle";
-  return declared ?? "waiting";
-}
-
-// The newest turn-STARTING user message in a Claude JSONL tail: a user turn
-// that is not a tool_result reply (those ride inside a turn), scoped to
-// `currentSessionId` when given (a resumed file replays prior runs' history
-// verbatim). The raw-line twin of latestTurnStartTs, for callers that hold a
-// file tail rather than a parsed batch. Null when the window holds none.
-//
-// This is what lets declaredSettleVerdict survive a daemon restart: the
-// in-memory turn mark dies with the process, and the old DAEMON_BOOTED_AT
-// stand-in read every pre-boot `cast state dormant|done` stamp as untrusted —
-// so a restart's boot reconcile republished "idle" over every parked session's
-// declared verdict (17 live sessions demoted in one restart, 2026-08-31). The
-// transcript is the durable record of delivered input; a stamp newer than the
-// last user turn is the CURRENT turn's declaration, whatever the daemon's age.
-//
-// A long turn (large tool output, an image) pushes its own start out of the
-// window. Then the turn began before every line the window holds, so the
-// window's oldest timestamp is a safe stand-in: a stamp at or after it was
-// written inside the current turn, and an older stamp stays untrusted. Without
-// this a restart demoted a turn's declared `done` to idle once the turn ran
-// past 64 KB (2026-11-13, a 1.7 MB turn).
-export function transcriptTailTurnStartTs(
-  tailContent: string,
-  currentSessionId?: string,
-): number | null {
-  let latest: number | null = null;
-  let oldest: number | null = null;
-  for (const rawLine of tailContent.split("\n")) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    let d: {
-      type?: string;
-      sessionId?: string;
-      timestamp?: string;
-      message?: { role?: string; content?: unknown };
-    };
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue; // partial/corrupt line (mid-write tail, or the cut first line) -> skip
-    }
-    if (currentSessionId && d.sessionId && d.sessionId !== currentSessionId)
-      continue;
-    const ts = d.timestamp ? Date.parse(d.timestamp) : NaN;
-    if (isNaN(ts)) continue;
-    if (oldest === null || ts < oldest) oldest = ts;
-    if (d.type !== "user" || d.message?.role !== "user") continue;
-    const content = d.message?.content;
-    if (
-      Array.isArray(content) &&
-      content.some((b) => (b as { type?: string })?.type === "tool_result")
-    )
-      continue;
-    if (latest === null || ts > latest) latest = ts;
-  }
-  return latest ?? oldest;
-}
-
-// True when the newest real message in a Claude JSONL tail is the synthetic
-// "[Request interrupted ...]" control message — the user stopped the turn.
-// Mirrors classifyTranscriptTail's line-scanning (which deliberately maps an
-// interrupt to the same "idle" as a normal turn end, so it can't be used to
-// tell the two apart).
-export function transcriptTailEndsInterrupted(tailContent: string): boolean {
-  const lines = tailContent.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    let d: { type?: string; message?: { role?: string; content?: unknown } };
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    const role =
-      d.message?.role ??
-      (d.type === "user" || d.type === "assistant" ? d.type : undefined);
-    if (role === "user") {
-      const text = jsonlMessageText(d.message?.content);
-      // A slash command run after the interrupt (/model, /exit) starts no
-      // turn: the interrupt is still the last word.
-      if (isLocalCommandLine(text.trimStart())) continue;
-      return isInterruptControlMessage(text);
-    }
-    if (role === "assistant") return false;
-  }
-  return false;
-}
-
-// Codex's rollout JSONL marks turn boundaries with `event_msg` records instead of
-// a per-message stop_reason. A turn ends with `task_complete` (and `turn_aborted`/
-// `task_aborted` for interrupted ones); a turn is in flight after `task_started`
-// or a fresh `user_message`. Everything else (`agent_message`, `token_count`,
-// `response_item` deltas) is intra-turn noise we scan past. We read the tail back
-// to front and decide on the first boundary event, mirroring classifyTranscriptTail
-// so reconciledStatus can treat both agent types identically.
-export function classifyCodexTranscriptTail(
-  tailContent: string,
-): TranscriptTurnState {
-  const lines = tailContent.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    let d: { type?: string; payload?: { type?: string } };
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue; // partial/corrupt line (mid-write tail) -> skip
-    }
-    if (d.type !== "event_msg") continue;
-    const t = d.payload?.type;
-    if (
-      t === "task_complete" ||
-      t === "turn_complete" ||
-      t === "task_aborted" ||
-      t === "turn_aborted"
-    )
-      return "idle";
-    if (t === "task_started" || t === "user_message") return "active";
-    // token_count / agent_message / reasoning etc. -> intra-turn, keep scanning
-  }
-  return "unknown";
-}
-
-// The single client -> transcript-tail classifier mapping. claude, codex, pi, grok
-// and muse have a tail classifier; cursor/gemini return undefined, which every caller treats as
-// "this client's transcript format isn't classified — defer" (the old
-// `agentType !== "claude" && agentType !== "codex"` gate). A new jsonl client wires
-// its classifier in here rather than adding another branch at each reconcile site.
-// Kept daemon-side (not on the shared descriptor) so shared stays free of daemon
-// types. Mirrors the parser.ts parseTranscriptFor dispatch.
-const CLASSIFY_TRANSCRIPT_TAIL_BY_CLIENT: Partial<
-  Record<AgentClientId, (tailContent: string) => TranscriptTurnState>
-> = {
-  claude: classifyTranscriptTail,
-  codex: classifyCodexTranscriptTail,
-  opencode: classifyOpencodeTranscriptTail,
-  pi: classifyPiTranscriptTail,
-  grok: classifyGrokTranscriptTail,
-  muse: classifyMuseTranscriptTail,
-  cursor: classifyCursorTranscriptTail,
-  antigravity: classifyAntigravityTranscriptTail,
-};
-
-export function classifyTranscriptTailFor(
-  agentType: AgentClientId,
-): ((tailContent: string) => TranscriptTurnState) | undefined {
-  return CLASSIFY_TRANSCRIPT_TAIL_BY_CLIENT[agentType];
-}
-
-// Decides whether the hook-driven status (lastSentAgentStatus) should be corrected
-// against the transcript turn-state. The status hook is a last-write-wins latch: if
-// a lifecycle transition is lost end-to-end (e.g. the Stop hook never reaches the
-// daemon), the latch freezes at the wrong value and the heartbeat re-broadcasts it
-// forever. The 2026-04-14 heartbeat-carries-status fix only repairs server<-daemon
-// drift; it cannot repair a wrong *local* value -- this does.
-//
-// Corrects only on a positive structural signal in either direction, deferring on
-// anything ambiguous, so it can never be wrong:
-//   - active (working/thinking) but transcript ended its turn  -> idle (lost Stop)
-//   - quiet (idle/connected) but transcript is mid-turn         -> working (lost activity hook)
-// Everything else is untouched: a genuine long tool run is `active` (never flipped to
-// idle), `unknown` defers, and permission_blocked/resuming/stopped/compacting are
-// owned by other code paths.
-export function reconciledStatus(
-  stored: AgentStatus | undefined,
-  turn: TranscriptTurnState,
-): AgentStatus | null {
-  const isActive = stored === "working" || stored === "thinking";
-  const isQuiet = stored === "idle" || stored === "connected";
-  if (isActive && turn === "idle") return "idle";
-  if (isQuiet && turn === "active") return "working";
-  return null;
-}
-
-// reconciledStatus with background-task awareness layered on:
-//   - a turn-ended correction lands on "waiting" instead of "idle" while the
-//     transcript still holds open background work (the harness will re-invoke);
-//   - a stored "waiting" self-heals in both directions: forward to "working"
-//     when the transcript went active (task notification arrived but the
-//     activity hook was lost), and down to "idle" once the turn is ended with
-//     no open work left (lost final Stop hook). Ambiguity defers, as ever.
-//   - a stored DECLARED verdict ("dormant" / "done") wakes forward to "working"
-//     when the transcript went active and otherwise holds: the agent said so,
-//     and the declaration is spent only by the next turn start (which is that
-//     very wake). A declaration made this turn also outranks the open-task
-//     "waiting" on any correction that would otherwise land on idle.
-export function reconciledStatusWithTasks(
-  stored: AgentStatus | undefined,
-  turn: TranscriptTurnState,
-  hasOpenTasks: boolean,
-  declared: "dormant" | "done" | null = null,
-): AgentStatus | null {
-  if (stored === "dormant" || stored === "done") {
-    return turn === "active" ? "working" : null;
-  }
-  if (stored === "waiting") {
-    if (turn === "active") return "working";
-    if (turn === "idle" && !hasOpenTasks) return declared ?? "idle";
-    return null;
-  }
-  const base = reconciledStatus(stored, turn);
-  if (base !== "idle") return base;
-  return declared ?? (hasOpenTasks ? "waiting" : "idle");
-}
-
-// The role of the most recent *real* (non-system/meta) message in a Claude JSONL
-// tail, or null if none parses. Mirrors classifyTranscriptTail's role logic so the
-// two stay consistent. Used to recover a stuck permission_blocked: an answered
-// prompt's tail ends in a USER turn (the AskUserQuestion answer / a permissioned
-// tool's tool_result is a type:"user" entry appended after the blocking assistant
-// tool_use), while a still-pending prompt ends in the assistant tool_use.
-export function transcriptTailLastRealRole(
-  tailContent: string,
-): "user" | "assistant" | null {
-  const lines = tailContent.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    let d: { type?: string; message?: { role?: string } };
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue; // partial/corrupt line (mid-write tail) -> skip
-    }
-    const role =
-      d.message?.role ??
-      (d.type === "user" || d.type === "assistant" ? d.type : undefined);
-    if (role === "user" || role === "assistant") return role;
-    // system/meta entry -> keep scanning for the last real message
-  }
-  return null;
-}
-
-// The wall-clock timestamp of the most recent *real* message in a Claude JSONL
-// tail (epoch ms), or null when none parses or carries one. Same scan as
-// transcriptTailLastRealRole, reading the `timestamp` field real turns carry and
-// meta lines don't.
-//
-// This is the honest "when did anything actually happen" clock, and file mtime is
-// NOT: metadata touches rewrite mtime with no new content (2026-08-03 — two
-// transcripts whose last real message was 13 days old carried an mtime from that
-// morning). Any gate measured in days must use this, not fs.statSync.
-export function transcriptTailLastRealTimestamp(
-  tailContent: string,
-): number | null {
-  const lines = tailContent.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i].trim();
-    if (!line) continue;
-    let d: { type?: string; timestamp?: unknown; message?: { role?: string } };
-    try {
-      d = JSON.parse(line);
-    } catch {
-      continue; // partial/corrupt line (mid-write tail) -> skip
-    }
-    const role =
-      d.message?.role ??
-      (d.type === "user" || d.type === "assistant" ? d.type : undefined);
-    if (role !== "user" && role !== "assistant") continue; // system/meta -> keep scanning
-    if (typeof d.timestamp !== "string") return null;
-    const ms = Date.parse(d.timestamp);
-    return Number.isFinite(ms) ? ms : null;
-  }
-  return null;
-}
-
-// permission_blocked is a latch with no other recovery path: the daemon doesn't
-// drive AskUserQuestion resolution, reconciledStatus deliberately skips it, and the
-// pane reconcile can't tell an answered poll from a pending one. So a lost resume
-// "working" hook freezes the session in "Needs You". Recover only on the positive
-// signal that the prompt was answered -- the transcript tail's last real message is
-// a user turn. A still-pending prompt ends in the assistant tool_use (lastRole
-// "assistant") and is left untouched, so this can never clear a live prompt.
-export function permissionBlockedRecoveryTarget(
-  stored: AgentStatus | undefined,
-  lastRealRole: "user" | "assistant" | null,
-): AgentStatus | null {
-  if (stored !== "permission_blocked") return null;
-  return lastRealRole === "user" ? "working" : null;
-}
-
-// In bypassPermissions mode Claude Code still emits permission_prompt
-// Notifications for tools it auto-approves; those are phantom blocks (the agent
-// never pauses) and must be rewritten to "working" to avoid a dangling web
-// Approve/Deny dialog. Two blocks are real in every mode: AskUserQuestion (the
-// status hook tags it via `message`) and a PermissionRequest (`dialog`), which
-// Claude Code fires only for a dialog it puts on screen, such as a hook's "ask".
-export function isPhantomBypassPermissionBlock(
-  status: string | undefined,
-  permissionMode: string | undefined,
-  message: string | undefined,
-  dialog?: boolean,
-): boolean {
-  if (status !== "permission_blocked") return false;
-  if (permissionMode !== "bypassPermissions") return false;
-  if (dialog) return false;
-  return !(message || "").startsWith("AskUserQuestion");
-}
-
-// Decide whether one hook event's permission_blocked should be suppressed as a phantom
-// bypass auto-approve, accounting for a real block already open. Both sets are mutated
-// in place across the event stream for a session:
-//   - a PreToolUse AskUserQuestion hook (message="AskUserQuestion") opens `blocked`
-//   - a PermissionRequest (`dialog`) opens `dialogs`
-//   - any non-blocked status closes both (the answer landed and the agent moved on)
-// While either is open, a context-free permission_blocked Notification is the agent
-// genuinely waiting — not a phantom — so it must not be suppressed. This is what keeps
-// the web honest ("waiting for input", not "working/stuck") while a prompt is on screen.
-export function classifyBypassBlock(
-  blocked: Set<string>,
-  sessionId: string,
-  status: string | undefined,
-  permissionMode: string | undefined,
-  message: string | undefined,
-  dialogs?: Set<string>,
-  dialog?: boolean,
-): { suppress: boolean } {
-  if (
-    status === "permission_blocked" &&
-    (message || "").startsWith("AskUserQuestion")
-  ) {
-    blocked.add(sessionId);
-  } else if (status && status !== "permission_blocked") {
-    blocked.delete(sessionId);
-    dialogs?.delete(sessionId);
-  }
-  if (status === "permission_blocked" && dialog) dialogs?.add(sessionId);
-  const suppress =
-    isPhantomBypassPermissionBlock(status, permissionMode, message, dialog) &&
-    !blocked.has(sessionId) &&
-    !dialogs?.has(sessionId);
-  return { suppress };
-}
-
+bindAgentProcessLookup({
+  pid: agentProcessPid,
+  startedAt: agentProcessStartedAt,
+});
 const tmuxTargetLocks = new Map<string, Promise<void>>();
 const TMUX_LOCK_WAIT_MS = 60_000;
 
@@ -16923,29 +13799,6 @@ async function panePresenceVerdict(target: string): Promise<LivenessVerdict> {
       await snapshotProcessTableAsync({ timeout: 3000 }),
     );
   });
-}
-
-export function panePresenceFromProcesses(
-  panePids: number[],
-  procs: ProcRow[],
-): LivenessVerdict {
-  if (!panePids.length || !procs.length) return "unverifiable";
-  let unknown = false;
-  for (const pid of panePids) {
-    const roots = procs.filter((row) => row.pid === pid);
-    if (roots.length !== 1) {
-      unknown = true;
-      continue;
-    }
-    const tree = [roots[0], ...descendantRows(procs, pid)];
-    if (
-      tree.some((row) =>
-        isRecognizedAgentComm(row.command.trim().split(/\s+/)[0] ?? ""),
-      )
-    )
-      return "live";
-  }
-  return unknown ? "unverifiable" : "exited";
 }
 
 export async function assertResumePaneReplaceable(
@@ -17238,108 +14091,6 @@ export const orphanReaperForTests = {
   withTmuxLock,
 };
 
-/**
- * Accept Claude Code's workspace trust dialog by SELECTING the affirmative
- * option, never by pressing a key blind. Returns true once it confirmed.
- *
- * The dialog, verified against Claude Code 2.1.259:
- *
- *     ❯ No, exit
- *       Yes, I trust this folder
- *     Enter to confirm · Esc to cancel
- *
- * "No, exit" is the DEFAULT highlight. So the bare Enter this used to send chose
- * it, the agent quit, the pane died, the resume rebuilt it, and the next Enter
- * killed it again — an unbounded loop that never delivered (jx745rs5). Escape is
- * no better: it is this dialog's cancel, which is the same "No, exit". The 2026-08-21
- * fix swapped Escape for Enter and moved the check earlier, but both keys share
- * the real defect — they act on a selection nobody read.
- *
- * Hence the loop below: read the dialog, move the highlight onto the line that
- * grants trust, re-read to prove it moved, and only then confirm. If the
- * highlight cannot be placed, press NOTHING and let the caller retry or escalate.
- * Never confirming is recoverable; confirming the wrong option is not.
- */
-export type TrustPromptStep =
-  | { action: "confirm"; option: string }
-  | { action: "move"; key: "Down" | "Up"; times: number }
-  | { action: "none"; reason: string };
-
-/**
- * What to do about the trust dialog currently on the pane — the whole decision,
- * as a pure function of what is rendered, so it can be tested against real
- * captures instead of against a live agent.
- *
- * "confirm" is returned ONLY when the highlight is provably on the affirmative
- * option. Everything uncertain returns "none", which presses nothing.
- */
-// › is codex's cursor glyph, and its options are numbered ("› 1. Yes,
-// continue"), so the pattern has to tolerate a number between the cursor and
-// the option text or the codex dialog reads as "no affirmative option" and we
-// press nothing forever (ct-49609). Claude numbers its options too on some
-// builds ("❯ 1. Yes, I trust this folder").
-const TRUST_AFFIRMATIVE_ROW = /^\s*[❯›>]?\s*(?:\d+[.)]\s*)?Yes\b/i;
-const isTrustAffirmativeRow = (line: string) =>
-  TRUST_AFFIRMATIVE_ROW.test(line) && !/Yes,\s*I accept\b/i.test(line);
-
-export function planTrustPromptStep(lines: string[]): TrustPromptStep {
-  return planHighlightStep(lines, isTrustAffirmativeRow);
-}
-
-/**
- * The same decision for any option of any select list: `isTarget` names the
- * row to land on. The bottom-most matching row wins, because a live dialog is
- * the last thing painted and scrollback above it can repeat an option's words.
- */
-export function planHighlightStep(
-  lines: string[],
-  isTarget: (line: string) => boolean,
-): TrustPromptStep {
-  const CURSOR = /^\s*[❯›>]\s*\S/;
-  let targetIdx = -1;
-  for (let i = lines.length - 1; i >= 0 && targetIdx < 0; i--)
-    if (isTarget(lines[i])) targetIdx = i;
-  if (targetIdx < 0)
-    return {
-      action: "none",
-      reason: "the option to select is not on the pane",
-    };
-  // The cursor NEAREST the target option, not the first one on the pane:
-  // codex prints "> You are in <cwd>" five lines above the menu, and reading
-  // that as the highlight sent Down keystrokes at a dialog whose cursor was
-  // already on "Yes". The menu's cursor is inside the option list, and the
-  // target option is in that list, so proximity picks it (ct-49609).
-  const cursorIdx = lines.reduce(
-    (best, line, i) =>
-      CURSOR.test(line) &&
-      (best < 0 || Math.abs(i - targetIdx) < Math.abs(best - targetIdx))
-        ? i
-        : best,
-    -1,
-  );
-  if (cursorIdx < 0)
-    return { action: "none", reason: "cannot see which option is highlighted" };
-  if (cursorIdx === targetIdx)
-    return { action: "confirm", option: lines[targetIdx].trim() };
-  const delta = targetIdx - cursorIdx;
-  return {
-    action: "move",
-    key: delta > 0 ? "Down" : "Up",
-    times: Math.abs(delta),
-  };
-}
-
-// A select list row names this label: the cursor glyph and a right-hand
-// description column are chrome around it.
-export function selectRowHasLabel(line: string, label: string): boolean {
-  return (
-    line
-      .replace(/^\s*[❯›>]?\s*/, "")
-      .split(/\s{3,}/)[0]
-      .trim() === label.trim()
-  );
-}
-
 export async function acceptTrustPrompt(target: string): Promise<boolean> {
   // Grok paints y/n with no cursor glyph, so the highlight walker below would
   // return "none" and press nothing forever. The TUI itself names `y` as the
@@ -17425,150 +14176,6 @@ export async function selectHighlightedOption(
   return false;
 }
 
-class InputBlockedError extends Error {
-  // What the held message shows its sender; a dialog by default.
-  readonly holdReason: string;
-  // The pane rows the hold was decided on, shown beside the held message so
-  // the person choosing between Cancel and Send anyway sees what we saw.
-  readonly screen?: string;
-  constructor(
-    reason: string,
-    holdReason = "waiting for a human answer in the terminal",
-    screen?: string,
-  ) {
-    super(`AGENT_STDIN_NOT_READY: ${reason}; message remains pending`);
-    this.holdReason = holdReason;
-    this.screen = screen;
-  }
-}
-
-// An agent at its own login screen: nothing typed into the pane can sign it
-// in, so the message is held with the one step that frees it.
-function signedOutError(
-  agentType: string | undefined,
-  screen?: string,
-): InputBlockedError {
-  const agent =
-    agentType === "cursor" ? "cursor-agent" : (agentType ?? "the agent");
-  const login =
-    agentType === "cursor"
-      ? "cursor-agent login"
-      : agentType === "codex" || agentType === "grok"
-        ? `${agentType} login`
-        : "its login";
-  return new InputBlockedError(
-    `${agent} is signed out on this machine`,
-    `${agent} is signed out on this machine: run \`${login}\` there, then restart the session`,
-    screen,
-  );
-}
-
-// The bottom of a pane, where a dialog and the composer under it sit,
-// redacted: it syncs beside the held message and goes to daemon.log.
-const HOLD_SCREEN_ROWS = 40;
-export function holdScreen(pane: string): string {
-  return redactSecrets(
-    pane.replace(/\s+$/, "").split("\n").slice(-HOLD_SCREEN_ROWS).join("\n"),
-  );
-}
-
-// An error the delivery layer must see as is: a pane holding for a human, a
-// write it must reconcile before writing again, or a write cap that is spent.
-// No fallback (a resume, a repair, a second pane) may swallow one of these and
-// write the message somewhere else.
-export function isDeliveryVerdict(err: unknown): boolean {
-  if (err instanceof InputBlockedError || err instanceof TerminalHoldError)
-    return true;
-  return /^(AGENT_STDIN_NOT_READY|TMUX_SERVER_BUSY|INJECT_UNVERIFIED|INJECT_EXHAUSTED):/.test(
-    err instanceof Error ? err.message : String(err),
-  );
-}
-
-// Is this "menu" the message being delivered, sitting in the composer? Typed
-// text renders in the composer as itself, so a message that is a numbered list
-// scrolls to "❯ 1. …" over its "2. …" rows: exactly a dialog with its cursor on
-// option 1. Every option is then a run of the payload's own text (the last one
-// cut off at the frame), which a real dialog's options never are unless the
-// message quotes them.
-export function promptIsOwnText(
-  prompt: { options: Array<{ label: string }> },
-  ownText: string | undefined,
-): boolean {
-  if (!ownText) return false;
-  const flat = (text: string) => text.replace(/\s+/g, " ").trim();
-  const own = flat(ownText);
-  return prompt.options.every(
-    (option) =>
-      flat(option.label).length > 0 && own.includes(flat(option.label)),
-  );
-}
-
-function assertPromptAbsent(
-  pane: string,
-  ownText?: string,
-  pastDialog = false,
-): void {
-  // A blank capture is a pane between a clear and its next draw (claude clears
-  // the screen as it boots), not a dialog: refused for a short retry, never
-  // held for a human answer. Holding it cost 29 of 39 launches a 45s hold on
-  // 2026-09-24.
-  if (!pane.trim())
-    throw new Error(
-      "AGENT_STDIN_NOT_READY: terminal capture is empty; message remains pending",
-    );
-  // The person saw the held screen and chose Send anyway.
-  if (pastDialog) return;
-  // Folder-trust is answered by acceptTrustPrompt, not held as a card. Grok's
-  // y/n dialog currently fails parseInteractivePrompt (no numbered rows, no
-  // cursor), but skipping the detectors here keeps a future parse from parking
-  // delivery on a dialog the launch path already knows how to dismiss.
-  // The Rewind picker is a modal ensureTmuxReady cancels with Escape, not a question.
-  if (
-    isGrokTrustDialog(pane) ||
-    isCodexTrustDialog(pane) ||
-    isCodexUpdateDialog(pane) ||
-    limitDialogOnPane(pane) ||
-    isClaudeRewindDialog(pane)
-  )
-    return;
-  const signedOutAgent = agentAtLoginScreen(pane);
-  if (signedOutAgent) throw signedOutError(signedOutAgent, holdScreen(pane));
-  const prompt = parseInteractivePrompt(pane, true);
-  if (prompt && !promptIsOwnText(prompt, ownText))
-    throw new InputBlockedError(
-      "terminal is waiting for a human answer",
-      undefined,
-      holdScreen(pane),
-    );
-}
-
-// The check every paste runs before it touches the pane, whoever wrote the
-// message: a person in the composer or a session's cast send. The pane does
-// not care who is typing, and keying this on the author is how a typed
-// message pasted into a dialog that had just refused a session message
-// (2026-09-15). Card answers (polls) never reach this: they answer the dialog.
-export function inputGuard(
-  capture: () => Promise<string>,
-  ownText?: string,
-  pastDialog = false,
-): () => Promise<void> {
-  let blocked: Error | undefined;
-  return async () => {
-    if (blocked) throw blocked;
-    try {
-      assertPromptAbsent(await capture(), ownText, pastDialog);
-    } catch (err) {
-      blocked =
-        err instanceof InputBlockedError
-          ? err
-          : new Error(
-              `AGENT_STDIN_NOT_READY: terminal capture failed: ${err instanceof Error ? err.message : String(err)}`,
-            );
-      throw blocked;
-    }
-  };
-}
-
 // One read of a pane's live state, no keys sent. ensureTmuxReady loops on
 // this and presses corrective keys; the escape handler reads it once to learn
 // whether there is a turn to interrupt.
@@ -17592,784 +14199,6 @@ export async function captureTmuxLiveState(
     : classifyTmuxLiveState(region);
   return { stdout, region, state };
 }
-
-function findSessionJsonlPath(sessionId: string): string | null {
-  return findSessionFile(sessionId)?.path ?? null;
-}
-
-type WorkflowTranscriptIndex = {
-  home: string;
-  startedAt: number;
-  builtAt: number;
-  paths: Map<string, string>;
-};
-let workflowTranscriptIndex: WorkflowTranscriptIndex | null = null;
-let workflowTranscriptRefresh: {
-  home: string;
-  promise: Promise<WorkflowTranscriptIndex>;
-} | null = null;
-
-// An id the index does not hold normally costs a fresh walk, because a workflow
-// agent may have been born since. An ordinary transcript older than the walk
-// rules that out: a workflow agent's id is new with its workflow transcript,
-// and an ordinary transcript under that id only ever appears later (a mistaken
-// standalone resume). So an id whose ordinary transcript predates a complete
-// walk that found no workflow origin for it has none. Without this every
-// resume of an ordinary session re-walked ~/.claude/projects, 12 minutes a walk
-// at load 900 on 2026-10-06, with the whole fleet's revives queued behind it.
-function ordinaryTranscriptPredates(
-  index: WorkflowTranscriptIndex,
-  sessionId: string,
-): boolean {
-  if (index.paths.has(sessionId)) return false;
-  // Read off the session-file index as it stands: this check must never start a walk of its own.
-  const file =
-    sessionFileIndexHome === index.home
-      ? sessionFileIndex?.get(sessionId)
-      : undefined;
-  if (
-    !file ||
-    file.agentType !== "claude" ||
-    isWorkflowAgentTranscriptPath(file.path)
-  )
-    return false;
-  try {
-    const born = fs.statSync(file.path).birthtimeMs;
-    return born > 0 && born < index.startedAt;
-  } catch {
-    return false;
-  }
-}
-
-export async function workflowAgentTranscriptPathFor(
-  sessionId: string,
-): Promise<string | null> {
-  const home = process.env.HOME || "";
-  if (
-    workflowTranscriptIndex?.home === home &&
-    workflowTranscriptIndex.paths.has(sessionId) &&
-    Date.now() - workflowTranscriptIndex.builtAt <=
-      SESSION_FILE_INDEX_MISS_REBUILD_MS
-  ) {
-    return workflowTranscriptIndex.paths.get(sessionId)!;
-  }
-  if (
-    workflowTranscriptIndex?.home === home &&
-    ordinaryTranscriptPredates(workflowTranscriptIndex, sessionId)
-  )
-    return null;
-  if (!workflowTranscriptRefresh || workflowTranscriptRefresh.home !== home) {
-    workflowTranscriptRefresh = {
-      home,
-      promise: (async () => {
-        const startedAt = Date.now();
-        const paths = new Map<string, string>();
-        for (const store of sessionFileIndexStores(home).filter(
-          (store) => store.agentType === "claude",
-        )) {
-          await walkEntryBatches(
-            store.root,
-            { ...store.walk, requireComplete: true },
-            (files) => {
-              for (const file of files) {
-                const id = store.idOf(file);
-                if (
-                  id &&
-                  isWorkflowAgentTranscriptPath(file.path) &&
-                  !paths.has(id)
-                )
-                  paths.set(id, file.path);
-              }
-            },
-          );
-        }
-        return { home, startedAt, builtAt: Date.now(), paths };
-      })(),
-    };
-  }
-  const refresh = workflowTranscriptRefresh;
-  try {
-    const index = await refresh.promise;
-    if (home !== (process.env.HOME || ""))
-      throw new Error(
-        "Transcript home changed; deferring workflow-agent recovery check",
-      );
-    if (workflowTranscriptRefresh === refresh) workflowTranscriptIndex = index;
-    return index.paths.get(sessionId) ?? null;
-  } finally {
-    if (workflowTranscriptRefresh === refresh) workflowTranscriptRefresh = null;
-  }
-}
-
-// ─── Session-file index ────────────────────────────────────────────────────
-// findSessionFile used to walk every transcript store per CALL — ~75 project
-// dirs plus their subdirs (~1500 readdirs) for a claude lookup, a full
-// recursive ~/.codex/sessions walk for codex, and so on. A single miss cost
-// ~350ms of sync FS on the event loop, and the heartbeat maintenance pass
-// calls it once per due session — with a 700+ session fleet that alone pinned
-// the loop 5-20s per tick and lit the "daemon under load" badge. So the walk
-// runs ONCE, enumerating every store into sessionId -> file, and lookups are
-// map hits validated by a single existsSync.
-//
-// Freshness: a hit is stat-validated before it is returned, so deletions never
-// go stale. An UNSEEN id missing from the index triggers one rebuild (throttled
-// to the miss-rebuild window), so a transcript written moments ago — a new
-// session, a repair — is found within ~2s. An id already confirmed absent from
-// the CURRENT build is remembered and answers null without another walk, so
-// chronic misses (sessions with no local file, re-queried by every maintenance
-// tick) cost one map hit, not one walk per tick. The TTL only bounds how long a
-// lower-priority path can keep answering after a higher-priority twin appears
-// (the repair-ladder copy case) — rare and non-urgent, so it is generous.
-//
-// Insertion order per store mirrors the old probe order exactly (claude's
-// project-dir readdir order with top-level files before subagent layouts), and
-// stores are merged claude-first, so a session id present in two places keeps
-// resolving to the same file the walk would have returned.
-const SESSION_FILE_INDEX_TTL_MS = 5 * 60_000;
-const SESSION_FILE_INDEX_MISS_REBUILD_MS = 2_000;
-let sessionFileIndex: Map<string, SessionFileInfo> | null = null;
-// The codex store's OWN view, from the same walk. sessionProcessOwnership must
-// never let a claude-shaped mirror of a codex session answer for the rollout
-// (the SIGKILL-the-parent hole), so it needs a lookup the claude stores can't
-// shadow — this map is built exclusively from ~/.codex/sessions.
-let codexRolloutIndex: Map<string, string> | null = null;
-let sessionFileIndexBuiltAt = 0;
-// Ids confirmed absent from the CURRENT index build (cleared on rebuild),
-// tracked per map since an id can be present in one store and not the other.
-const sessionFileKnownMisses = new Set<string>();
-const codexRolloutKnownMisses = new Set<string>();
-// The HOME the index was walked under. Tests swap HOME to a temp dir per case;
-// an index carried across that swap would answer from the wrong tree.
-let sessionFileIndexHome = "";
-
-// Ids that missed and are waiting for a fresh build to confirm or refute
-// them: id -> when they first missed. Survives installs on purpose (it is
-// what turns a pending miss into a confirmed one).
-const sessionFilePendingMisses = new Map<string, number>();
-
-/** Test hook: forget the index so the next lookup re-walks. */
-export function resetSessionFileIndexForTests(): void {
-  if (!sessionFileIndexRefresh) sessionFileIndexGeneration++;
-  sessionFileIndexReady = false;
-  sessionFileIndexCompleteHome = null;
-  recentSessionScans.clear();
-  if (sessionProcessLifecycle.service) {
-    sessionProcessService().clearOwnershipCacheSync();
-  }
-  sessionFileIndex = null;
-  codexRolloutIndex = null;
-  workflowTranscriptIndex = null;
-  workflowTranscriptRefresh = null;
-  sessionFileIndexBuiltAt = 0;
-  sessionFileKnownMisses.clear();
-  codexRolloutKnownMisses.clear();
-  sessionFilePendingMisses.clear();
-}
-
-/** Test hook: make the index look `ms` old so the miss path treats it as stale. */
-export function ageSessionFileIndexForTests(ms: number): void {
-  sessionFileIndexBuiltAt -= ms;
-  if (workflowTranscriptIndex) workflowTranscriptIndex.builtAt -= ms;
-}
-
-function indexSessionFile(
-  index: Map<string, SessionFileInfo>,
-  sessionId: string,
-  filePath: string,
-  agentType: AgentClientId,
-): void {
-  // First wins: enumeration follows the old probe order, so an earlier entry is
-  // the one the per-call walk would have returned.
-  if (!index.has(sessionId))
-    index.set(sessionId, { path: filePath, agentType });
-}
-
-// One transcript store per client: where it lives, how deep to look, and how
-// a file's path names its session. Both index builders below walk exactly
-// these, so the sync cold build and the async refresh cannot drift apart.
-// Enumeration order per store mirrors the old per-call probe order (a
-// directory's own files before its subdirectories, so a top-level
-// <sessionId>.jsonl wins over a nested twin), and stores are merged
-// claude-first.
-type IndexStore = {
-  root: string;
-  agentType: AgentClientId;
-  walk: WalkOptions;
-  idOf: (f: WalkEntry) => string | null;
-};
-const segs = (rel: string) => rel.split(path.sep);
-function sessionFileIndexStores(home: string): IndexStore[] {
-  return [
-    // Claude: <project>/<id>.jsonl, <project>/<session>/<id>.jsonl, its
-    // subagents/, and subagents/workflows/<run>/ — never tool-results etc.
-    // One store per config dir (claudeConfigDirs.ts), ~/.claude first so its
-    // copy of a session wins over a copy in another config dir.
-    ...claudeProjectsDirs(home).map((root): IndexStore => ({
-      root,
-      agentType: "claude",
-      walk: {
-        maxDepth: 6,
-        policy: { dirs: "claudeIndex", files: "claudeIndex" },
-        dirFilter: (rel) => {
-          const d = segs(rel);
-          return (
-            d.length <= 2 ||
-            (d.length === 3 && d[2] === "subagents") ||
-            (d.length === 4 && d[3] === "workflows") ||
-            d.length === 5
-          );
-        },
-        fileFilter: (rel) => rel.endsWith(".jsonl") && segs(rel).length !== 5,
-      },
-      idOf: (f) => f.name.slice(0, -6),
-    })),
-    // Codex: ~/.codex/sessions/YYYY/MM/DD/<name>-<ts>-<sessionId>.jsonl, recursive.
-    {
-      root: path.join(home, ".codex", "sessions"),
-      agentType: "codex",
-      walk: { policy: {} },
-      idOf: (f) => TRAILING_UUID_JSONL_RE.exec(f.name)?.[1] ?? null,
-    },
-    // Gemini: ~/.gemini/tmp/<hash>/chats/<sessionId>.json
-    {
-      root: path.join(home, ".gemini", "tmp"),
-      agentType: "gemini",
-      walk: {
-        policy: { dirs: "gemini", files: "geminiIndex" },
-        maxDepth: 3,
-        dirFilter: (rel) => {
-          const d = segs(rel);
-          return d.length === 1 || d[1] === "chats";
-        },
-        fileFilter: (rel) => rel.endsWith(".json") && segs(rel).length === 3,
-      },
-      idOf: (f) => f.name.slice(0, -5),
-    },
-    // pi: ~/.pi/agent/sessions/<cwd-slug>/<ISO-ts>_<sessionId>.jsonl
-    {
-      root: path.join(home, ".pi", "agent", "sessions"),
-      agentType: "pi",
-      walk: {
-        policy: { files: "piIndex" },
-        maxDepth: 2,
-        fileFilter: (rel) => segs(rel).length === 2,
-      },
-      idOf: (f) => TRAILING_UUID_JSONL_RE.exec(f.name)?.[1] ?? null,
-    },
-    // grok: ~/.grok/sessions/<url-encoded-cwd>/<sessionId>/updates.jsonl — the
-    // session DIRECTORY is named by the id.
-    {
-      root: path.join(home, ".grok", "sessions"),
-      agentType: "grok",
-      walk: {
-        policy: { files: "grokIndex" },
-        maxDepth: 3,
-        fileFilter: (rel) =>
-          segs(rel).length === 3 && path.basename(rel) === "updates.jsonl",
-      },
-      idOf: (f) => segs(f.rel)[1],
-    },
-    // muse: ~/.local/share/muse/sessions/YYYY/MM/DD/<sessionId>/session.jsonl —
-    // the session DIRECTORY is named by the id (same shape as grok). The full
-    // date-sharded shape is validated (not just the parent dir name) so a
-    // uuid-named dir anywhere else — the .msp-view-v1 view-index tree, a
-    // subagent/ nest, a crafted path — never indexes as a session.
-    {
-      root: path.join(home, ".local", "share", "muse", "sessions"),
-      agentType: "muse",
-      walk: {
-        policy: { files: "museWatch" },
-        maxDepth: 5,
-        dirFilter: (rel) => !segs(rel).some((s) => s.startsWith(".")),
-        fileFilter: (rel) => {
-          const d = segs(rel);
-          return (
-            d.length === 5 &&
-            d[4] === "session.jsonl" &&
-            /^\d{4}$/.test(d[0]) &&
-            /^\d{2}$/.test(d[1]) &&
-            /^\d{2}$/.test(d[2]) &&
-            CLAUDE_UUID_RE.test(d[3])
-          );
-        },
-      },
-      idOf: (f) => segs(f.rel)[3] ?? null,
-    },
-    // antigravity: ~/.gemini/antigravity-cli/brain/<sessionId>/.system_generated/
-    // logs/transcript_full.jsonl — the conversation DIRECTORY is named by the id.
-    {
-      root: path.join(home, ".gemini", "antigravity-cli", "brain"),
-      agentType: "antigravity",
-      walk: {
-        policy: { dirs: "antigravityWatch", files: "antigravityWatch" },
-        maxDepth: 4,
-        dirFilter: (rel) => {
-          const d = segs(rel);
-          return (
-            CLAUDE_UUID_RE.test(d[0]) &&
-            (d.length === 1 ||
-              (d[1] === ".system_generated" &&
-                (d.length === 2 || (d.length === 3 && d[2] === "logs"))))
-          );
-        },
-        fileFilter: (rel) =>
-          antigravitySessionIdFromPath(
-            path.join(home, ".gemini", "antigravity-cli", "brain", rel),
-          ) !== null,
-      },
-      idOf: (f) => antigravitySessionIdFromPath(f.path),
-    },
-  ];
-}
-
-type SessionFileIndexBuild = {
-  index: Map<string, SessionFileInfo>;
-  codexRollouts: Map<string, string>;
-};
-function recordIndexFiles(
-  build: SessionFileIndexBuild,
-  store: IndexStore,
-  files: WalkEntry[],
-): void {
-  for (const f of files) {
-    const id = store.idOf(f);
-    if (!id) continue;
-    indexSessionFile(build.index, id, f.path, store.agentType);
-    // The codex store's own view: first found wins, as the old recursive walk did.
-    if (store.agentType === "codex" && !build.codexRollouts.has(id))
-      build.codexRollouts.set(id, f.path);
-  }
-}
-
-// Synchronous: for a lookup that cannot wait (no index yet, or HOME changed
-// under a test). readdir only, ~4ms warm; never the periodic path.
-function buildSessionFileIndex(home: string): SessionFileIndexBuild {
-  const build: SessionFileIndexBuild = {
-    index: new Map(),
-    codexRollouts: new Map(),
-  };
-  for (const store of sessionFileIndexStores(home)) {
-    walkDirsSync(store.root, store.walk, (files) =>
-      recordIndexFiles(build, store, files),
-    );
-  }
-  return build;
-}
-
-async function buildSessionFileIndexAsync(
-  home: string,
-  signal?: AbortSignal,
-  observe?: (store: IndexStore, files: WalkEntry[]) => void,
-): Promise<SessionFileIndexBuild> {
-  const build: SessionFileIndexBuild = {
-    index: new Map(),
-    codexRollouts: new Map(),
-  };
-  for (const store of sessionFileIndexStores(home)) {
-    await walkEntryBatches(
-      store.root,
-      { ...store.walk, signal, requireComplete: true },
-      (files) => {
-        recordIndexFiles(build, store, files);
-        observe?.(store, files);
-      },
-    );
-  }
-  return build;
-}
-
-// A build knows only the files that existed when its walk read their
-// directory, and under load a walk runs for minutes. So a build is stamped
-// with the time its walk STARTED (a miss is confirmed only by a walk that
-// began after it), and installing it keeps every entry the live map learned
-// that the walk could not have seen: a transcript the watcher or the recent
-// probe found while the walk ran. Replacing the map outright dropped those,
-// and a fresh session's settles then read "no transcript" and answered idle
-// over its open background work (ct-59925, 2026-10-14).
-function installSessionFileIndex(
-  home: string,
-  built: SessionFileIndexBuild,
-  ready = true,
-  startedAt = Date.now(),
-): void {
-  if (sessionFileIndexHome === home) {
-    keepLearnedEntries(sessionFileIndex, built.index, (e) => e.path);
-    keepLearnedEntries(codexRolloutIndex, built.codexRollouts, (p) => p);
-  }
-  sessionFileIndexReady = ready;
-  sessionFileIndexCompleteHome = ready ? home : null;
-  sessionFileIndexHome = home;
-  sessionFileIndex = built.index;
-  codexRolloutIndex = built.codexRollouts;
-  sessionFileIndexBuiltAt = startedAt;
-  sessionFileKnownMisses.clear();
-  codexRolloutKnownMisses.clear();
-}
-// The live entries a build lacks are files deleted since the last walk or
-// files born after this one read their directory; the stat tells them apart.
-function keepLearnedEntries<T>(
-  live: Map<string, T> | null,
-  built: Map<string, T>,
-  pathOf: (entry: T) => string,
-): void {
-  if (!live) return;
-  for (const [id, entry] of live) {
-    if (!built.has(id) && fs.existsSync(pathOf(entry))) built.set(id, entry);
-  }
-}
-// What the daemon learns about a session's transcript outside a walk (the
-// watcher's chosen copy, a probe hit, an ownership check) goes into the live
-// index here, so every lookup, the settle verdict's included, sees it at once.
-function learnSessionFile(sessionId: string, file: SessionFileInfo): void {
-  sessionFileIndex?.set(sessionId, file);
-  sessionFileKnownMisses.delete(sessionId);
-  sessionFilePendingMisses.delete(`all:${sessionId}`);
-}
-
-function rebuildSessionFileIndex(): void {
-  sessionFileIndexGeneration++;
-  sessionFileIndexController?.abort();
-  sessionFileIndexRefresh = null;
-  const home = process.env.HOME || "";
-  installSessionFileIndex(home, buildSessionFileIndex(home));
-}
-
-// The periodic path. The cold sync build blocked the loop 6s at boot under
-// load (LOOP-FREEZE 2026-09-02, collectResourceSnapshot → sessionBorrowsProcess
-// → this walk) and again every TTL; the same walk on the libuv pool costs the
-// loop nothing, and lookups keep answering from the previous map meanwhile
-// (hits are stat-validated, so a stale map is never wrong, only incomplete).
-// One refresh in flight at a time; the boot path kicks the first one so the
-// first lookup rarely has to build cold.
-let sessionFileIndexRefresh: Promise<void> | null = null;
-let sessionFileIndexRefreshHome = "";
-let sessionFileIndexGeneration = 0;
-let sessionFileIndexReady = false;
-// The HOME whose installed map came from a finished walk. A refresh walks for
-// minutes under load and clears `ready` meanwhile, but this map stays whole.
-let sessionFileIndexCompleteHome: string | null = null;
-let sessionFileIndexController: AbortController | null = null;
-export function refreshSessionFileIndex(): Promise<void> {
-  const home = process.env.HOME || "";
-  if (sessionFileIndexRefresh && sessionFileIndexRefreshHome === home)
-    return sessionFileIndexRefresh;
-  sessionFileIndexController?.abort();
-  sessionFileIndexReady = false;
-  const controller = new AbortController();
-  sessionFileIndexController = controller;
-  const generation = ++sessionFileIndexGeneration;
-  sessionFileIndexRefreshHome = home;
-  const startedAt = Date.now();
-  const pending = buildSessionFileIndexAsync(
-    home,
-    controller.signal,
-    (store, files) => {
-      if (
-        controller.signal.aborted ||
-        generation !== sessionFileIndexGeneration ||
-        (process.env.HOME || "") !== home
-      )
-        return;
-      if (
-        !sessionFileIndex ||
-        !codexRolloutIndex ||
-        sessionFileIndexHome !== home
-      ) {
-        installSessionFileIndex(
-          home,
-          { index: new Map(), codexRollouts: new Map() },
-          false,
-        );
-      }
-      recordIndexFiles(
-        { index: sessionFileIndex!, codexRollouts: codexRolloutIndex! },
-        store,
-        files,
-      );
-    },
-  )
-    .then((built) => {
-      if (
-        !controller.signal.aborted &&
-        generation === sessionFileIndexGeneration &&
-        (process.env.HOME || "") === home
-      )
-        installSessionFileIndex(home, built, true, startedAt);
-    })
-    .catch(() => {})
-    .finally(() => {
-      if (sessionFileIndexRefresh === pending) sessionFileIndexRefresh = null;
-    });
-  sessionFileIndexRefresh = pending;
-  return pending;
-}
-
-/** The boot path: an empty index first, so the status file replay and the
- *  first hook pushes take the miss path (a pending miss, null, no walk) while
- *  the refresh lands the real map off the loop. Every replayed session would
- *  otherwise hit the cold sync build before the warmup finished. */
-export function primeSessionFileIndexAtBoot(): Promise<void> {
-  installSessionFileIndex(
-    process.env.HOME || "",
-    { index: new Map(), codexRollouts: new Map() },
-    false,
-  );
-  return refreshSessionFileIndex();
-}
-
-/** Resolves once an index for the current HOME exists. Awaiting this before a
- *  lookup is what keeps the lookup's cold rebuild off the loop. */
-export function ensureSessionFileIndex(): Promise<void> {
-  if (
-    sessionFileIndexReady &&
-    sessionFileIndex &&
-    sessionFileIndexHome === (process.env.HOME || "")
-  )
-    return Promise.resolve();
-  return refreshSessionFileIndex();
-}
-
-/** Like ensureSessionFileIndex, but a refresh over a complete map does not
- *  hold the lookup: it answers from that map (hits are stat-validated) and the
- *  recent probe covers what the walk has not reached. Waiting out the walk
- *  held message delivery for over a minute under load. */
-function ensureSessionFileLookups(): Promise<void> {
-  if (
-    sessionFileIndex &&
-    sessionFileIndexCompleteHome === (process.env.HOME || "")
-  )
-    return Promise.resolve();
-  return ensureSessionFileIndex();
-}
-
-/** Test seam: when the index was last built (0 while none exists). */
-export function sessionFileIndexBuiltAtForTests(): number {
-  return sessionFileIndexBuiltAt;
-}
-
-// The shared freshness policy for both index maps: stat-validated hits, one
-// throttled rebuild for an unseen miss, misses confirmed by a fresh walk
-// remembered until the next rebuild. See the block comment above.
-function indexedSessionLookup<T>(
-  getMap: () => Map<string, T> | null,
-  pathOf: (entry: T) => string,
-  knownMisses: Set<string>,
-  sessionId: string,
-): T | null {
-  let rebuiltThisCall = false;
-  if (!getMap() || sessionFileIndexHome !== (process.env.HOME || "")) {
-    // A build already in flight lands the map off the loop; answer null
-    // meanwhile rather than walk the stores on the loop (1s at load 60).
-    if (daemonWorkersEnabled()) {
-      void refreshSessionFileIndex();
-      return null;
-    }
-    if (sessionFileIndexRefresh) return null;
-    rebuildSessionFileIndex();
-    rebuiltThisCall = true;
-  } else if (Date.now() - sessionFileIndexBuiltAt > SESSION_FILE_INDEX_TTL_MS) {
-    void refreshSessionFileIndex(); // serve the current map; the fresh one lands async
-  }
-  let hit = getMap()!.get(sessionId);
-  if (hit !== undefined && !fs.existsSync(pathOf(hit))) {
-    getMap()!.delete(sessionId);
-    hit = undefined;
-  }
-  if (hit === undefined && !knownMisses.has(sessionId)) {
-    const missKey = `${getMap() === codexRolloutIndex ? "codex:" : "all:"}${sessionId}`;
-    const firstMissedAt = sessionFilePendingMisses.get(missKey);
-    if (
-      rebuiltThisCall ||
-      (firstMissedAt !== undefined && firstMissedAt < sessionFileIndexBuiltAt)
-    ) {
-      // Confirmed absent: by the walk this call just did, or by a walk that
-      // started after the id first missed. Remembered until the next build.
-      knownMisses.add(sessionId);
-      sessionFilePendingMisses.delete(missKey);
-    } else {
-      // An UNSEEN id missing from the index: the file may have been created
-      // since the last walk (a fresh session, a repair write). Ask for a fresh
-      // build OFF the loop — one per window — and answer null meanwhile; the
-      // caller retries and the next call answers from the fresh map. The old
-      // sync rebuild here, cleared of its known misses by every install, walked
-      // the whole tree every 2s for as long as any session had no transcript:
-      // 9 freezes of up to 47s in 8 minutes on a busy disk (2026-09-02).
-      if (firstMissedAt === undefined)
-        sessionFilePendingMisses.set(missKey, Date.now());
-      if (
-        Date.now() - sessionFileIndexBuiltAt >
-        SESSION_FILE_INDEX_MISS_REBUILD_MS
-      )
-        void refreshSessionFileIndex();
-    }
-  }
-  return hit ?? null;
-}
-
-// Per-call ground truth for the window the index can't see. Delivery and
-// resume paths routinely query a session id BEFORE its transcript exists (the
-// cold-boot injection window), and a confirmed miss is remembered until the
-// next rebuild — so without this, a transcript that lands moments after the
-// first query would stay invisible for minutes. Creating a top-level session
-// file bumps its parent dir's mtime, so statting the store's dirs and probing
-// only fresh ones (direct existsSync where the filename is the id) closes the
-// window at ~1ms. Nested claude layouts (subagents, workflow runs) are not
-// probed: those agents are reached through their parent and tolerate index
-// latency.
-type RecentSessionScan = {
-  home: string;
-  generation: number;
-  at: number;
-  pending: Promise<SessionFileInfo | null>;
-  value?: SessionFileInfo | null;
-};
-const recentSessionScans = new Map<string, RecentSessionScan>();
-async function freshSessionObservation(
-  sessionId: string,
-  codexOnly: boolean,
-  complete = false,
-): Promise<SessionFileInfo | null> {
-  const home = process.env.HOME || "";
-  const generation = sessionFileIndexGeneration;
-  const job: Extract<ScanJob, { name: "recent" }> = {
-    name: "recent",
-    home,
-    sessionId,
-    since: sessionFileIndexBuiltAt - 60_000,
-    codexOnly,
-    complete,
-    claudeRoots: claudeProjectsDirs(home),
-  };
-  let rows: ScanRow[];
-  if (daemonWorkersEnabled()) {
-    rows = await collectScan(job);
-  } else rows = await recentScan(job);
-  if (
-    home !== (process.env.HOME || "") ||
-    generation !== sessionFileIndexGeneration
-  )
-    throw new ScanCancelled("session root changed");
-  const row = rows[0];
-  return row?.type === "recent"
-    ? { path: row.path, agentType: row.agentType as AgentClientId }
-    : null;
-}
-function recentSessionObservation(
-  sessionId: string,
-  codexOnly: boolean,
-): SessionFileInfo | null {
-  const home = process.env.HOME || "",
-    key = `${codexOnly}:${sessionId}`;
-  const existing = recentSessionScans.get(key);
-  if (
-    existing?.home === home &&
-    existing.generation === sessionFileIndexGeneration &&
-    (existing.value === undefined || Date.now() - existing.at < 2_000)
-  )
-    return existing.value ?? null;
-  if (recentSessionScans.size >= 512)
-    recentSessionScans.delete(recentSessionScans.keys().next().value!);
-  const entry: RecentSessionScan = {
-    home,
-    generation: sessionFileIndexGeneration,
-    at: Date.now(),
-    pending: freshSessionObservation(sessionId, codexOnly),
-  };
-  recentSessionScans.set(key, entry);
-  void entry.pending.then(
-    (value) => {
-      if (
-        recentSessionScans.get(key) !== entry ||
-        home !== (process.env.HOME || "") ||
-        entry.generation !== sessionFileIndexGeneration
-      )
-        return;
-      entry.value = value;
-      entry.at = Date.now();
-      if (value) {
-        if (codexOnly) {
-          codexRolloutIndex?.set(sessionId, value.path);
-          codexRolloutKnownMisses.delete(sessionId);
-        } else learnSessionFile(sessionId, value);
-      }
-    },
-    () => {
-      if (recentSessionScans.get(key) === entry) recentSessionScans.delete(key);
-    },
-  );
-  return null;
-}
-export async function awaitRecentSessionFile(
-  sessionId: string,
-  codexOnly = false,
-): Promise<SessionFileInfo | null> {
-  // The boot index is empty until its first walk lands, and the recent scan
-  // only sees directories changed since that empty install. Without this wait
-  // every transcript already on disk reads as missing for the first minutes of
-  // a daemon's life, which is when a restart asks.
-  await ensureSessionFileLookups();
-  const hit = findSessionFile(sessionId, { staleOk: true });
-  if (hit) return hit;
-  recentSessionObservation(sessionId, codexOnly);
-  try {
-    await recentSessionScans.get(`${codexOnly}:${sessionId}`)?.pending;
-  } catch {}
-  return findSessionFile(sessionId, { staleOk: true });
-}
-export async function refreshRecentSessionFileForTests(
-  sessionId: string,
-  codexOnly = false,
-): Promise<void> {
-  await ensureSessionProcess().catch(() => undefined);
-  recentSessionObservation(sessionId, codexOnly);
-  await recentSessionScans.get(`${codexOnly}:${sessionId}`)?.pending;
-}
-
-function probeRecentSessionFiles(sessionId: string): SessionFileInfo | null {
-  return recentSessionObservation(sessionId, false);
-}
-
-// Two freshness tiers, chosen by the CALLER's tolerance:
-// - default: per-call ground truth. A miss runs the recent-changes probe, so a
-//   transcript created since the last walk is still found. For delivery,
-//   resume/repair, the fork fast path — anywhere acting on "missing" is wrong
-//   or destructive.
-// - staleOk: index-only. A miss answers null with no further IO. For bulk
-//   periodic sweeps (status reconcile, git sweep, agent-type hints) that query
-//   hundreds of chronically fileless sessions per tick — per-miss probing there
-//   would rebuild the very syscall storm the index removed, and those sweeps
-//   re-run anyway, so index-freshness (≤2s for unseen ids via the miss rebuild,
-//   ≤TTL otherwise) is enough.
-export function findSessionFile(
-  sessionId: string,
-  opts?: { staleOk?: boolean },
-): SessionFileInfo | null {
-  let hit = indexedSessionLookup(
-    () => sessionFileIndex,
-    (e) => e.path,
-    sessionFileKnownMisses,
-    sessionId,
-  );
-  if (!hit && !opts?.staleOk) {
-    hit = probeRecentSessionFiles(sessionId);
-    if (hit) learnSessionFile(sessionId, hit);
-  }
-  if (hit) return hit;
-
-  // OpenCode sessions live in the SQLite store (~/.local/share/opencode/opencode.db),
-  // not a per-session file, so the "path" is the DB itself and it cannot be
-  // enumerated into the index. This lets callers that only need the agent type /
-  // a stat resolve opencode; the transcript-tail path reads binary DB bytes and
-  // safely defers (classifyOpencodeTranscriptTail returns "unknown" on
-  // unparseable input) — opencode status is authoritatively driven from
-  // processOpencodeSession, which reads the DB directly.
-  if (sessionId.startsWith("ses_") && sessionExistsInOpencodeDb(sessionId)) {
-    return { path: opencodeDbPath(), agentType: "opencode" };
-  }
-
-  return null;
-}
-
 const resumeSessionCache = new Map<string, string>();
 // Sessions this daemon parked to stay under the fleet cap. They keep beating
 // (see runHibernationPass) but hold no pane, so the entry is what tells a live
@@ -22941,54 +18770,6 @@ export async function runHibernationPass(
     }))
   );
 }
-
-// Reads the last ~64KB of a file as UTF-8 without loading the whole thing --
-// transcripts run to MBs and this is called per-session on every heartbeat.
-export function readFileTailSync(
-  filePath: string,
-  maxBytes = 64 * 1024,
-): string {
-  const fd = fs.openSync(filePath, "r");
-  try {
-    const size = fs.fstatSync(fd).size;
-    const { start, len } = tailRange(size, maxBytes);
-    if (len <= 0) return "";
-    const buf = Buffer.allocUnsafe(len);
-    fs.readSync(fd, buf, 0, len, start);
-    return buf.toString("utf8");
-  } finally {
-    fs.closeSync(fd);
-  }
-}
-
-function tailRange(
-  size: number,
-  maxBytes: number,
-): { start: number; len: number } {
-  const start = Math.max(0, size - maxBytes);
-  return { start, len: size - start };
-}
-
-// The promise twin of readFileTailSync, for the hook path: a settle and a
-// permission prompt each read a transcript tail, and the hook server runs on
-// the daemon's loop.
-export async function readFileTailAsync(
-  filePath: string,
-  maxBytes = 64 * 1024,
-): Promise<string> {
-  const fh = await fs.promises.open(filePath, "r");
-  try {
-    const size = (await fh.stat()).size;
-    const { start, len } = tailRange(size, maxBytes);
-    if (len <= 0) return "";
-    const buf = Buffer.allocUnsafe(len);
-    const { bytesRead } = await fh.read(buf, 0, len, start);
-    return buf.subarray(0, bytesRead).toString("utf8");
-  } finally {
-    await fh.close();
-  }
-}
-
 // Self-heals a status latch frozen on a lost lifecycle transition by reconciling
 // lastSentAgentStatus against the session's JSONL transcript (the universal
 // ground truth -- works for tmux-managed and bare-terminal sessions alike). The
@@ -30951,9 +26732,8 @@ async function main(): Promise<void> {
   // depends on later (potentially slow) init steps.
   void heartbeatSupervisor.start(
     (exit) =>
-      loadSupervisor().then(({ edge, bus }) =>
+      loadSupervisor().then(({ edge }) =>
         edge.startMachine({
-          bus,
           log,
           exit,
           heartbeatFlush: createHeartbeatFlushHost(),

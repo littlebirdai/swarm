@@ -127,12 +127,14 @@ it.effect("request correlates request_id across concurrent messages", () =>
             yield* bus.publish({
               kind: "edge.permits.next.result",
               request_id: "other-request",
+              session: "session-1",
               ok: true,
               response: { v: 1, status: "stale" },
             });
             yield* bus.publish({
               kind: "edge.permits.next.result",
               request_id: message.request_id,
+              session: message.session,
               ok: true,
               response: { v: 1, status: "empty" },
             });
@@ -146,6 +148,7 @@ it.effect("request correlates request_id across concurrent messages", () =>
       {
         kind: "edge.permits.next",
         request_id: "req-1",
+        session: "session-1",
         request: {
           v: 1,
           session: "session-1",
@@ -160,6 +163,7 @@ it.effect("request correlates request_id across concurrent messages", () =>
     expect(reply).toEqual({
       kind: "edge.permits.next.result",
       request_id: "req-1",
+      session: "session-1",
       ok: true,
       response: { v: 1, status: "empty" },
     });
@@ -177,6 +181,7 @@ it.effect(
             {
               kind: "edge.permits.next",
               request_id: "req-timeout",
+              session: "session-1",
               request: {
                 v: 1,
                 session: "session-1",
@@ -222,6 +227,7 @@ it.effect(
                   bus.publish({
                     kind: "edge.permits.next.result",
                     request_id: message.request_id,
+                    session: message.session,
                     ok: true,
                     response: { v: 1, status: "empty" },
                   }),
@@ -242,6 +248,7 @@ it.effect(
                 {
                   kind: "edge.permits.next",
                   request_id: requestId,
+                  session: "session-1",
                   request: {
                     v: 1,
                     session: "session-1",
@@ -278,6 +285,7 @@ const permitsRequest = (requestId: string) =>
   ({
     kind: "edge.permits.next",
     request_id: requestId,
+    session: "session-1",
     request: { v: 1, session: "session-1", run: 1, fencing_token: "lease-1" },
   }) as const;
 
@@ -362,6 +370,7 @@ it.effect("an interrupted request leaves no waiting entry behind", () =>
           bus.publish({
             kind: "edge.permits.next.result",
             request_id: "reused",
+            session: "session-1",
             ok: true,
             response: { v: 1, status: "empty" },
           }),

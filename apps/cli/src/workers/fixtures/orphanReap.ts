@@ -11,12 +11,12 @@ import {
 } from "../bridge.js";
 import {
   acquireSessionProcessOwnership,
-  ensureSessionFileIndex,
   resetSessionFileIndexForTests,
   orphanReaperForTests,
   hibernationConcurrencyForTests,
   trackSessionPaneForTests,
 } from "../../daemon.js";
+import { ensureSessionFileIndex } from "../../session-file-index.js";
 
 const run = promisify(execFile);
 const [mode, pane] = process.argv.slice(2);

@@ -85,6 +85,7 @@ export function makeSettlement(deps: {
         {
           kind: "edge.delivery.settle",
           request_id: reqId,
+          session: run.session,
           request: { ...request, fencing_token: run.fencing_token },
         },
         "edge.delivery.settle.result",
@@ -437,6 +438,7 @@ export function makeSettlement(deps: {
         {
           kind: "edge.takeover.ack",
           request_id: reqId,
+          session: fence.session,
           request: {
             v: fence.v,
             session: fence.session,

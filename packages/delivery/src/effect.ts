@@ -116,6 +116,8 @@ export class Delivery extends Context.Service<
         const scope = yield* Effect.scope;
         const subscription = yield* bus.subscribe();
 
+        const owns = (session: string) =>
+          options.session === undefined || options.session === session;
         const locks = makeSessionLocks();
         const activeAttempts = new Set<string>();
         const activeDeliveries = new Set<string>();
@@ -200,6 +202,7 @@ export class Delivery extends Context.Service<
               {
                 kind: "edge.delivery.start",
                 request_id: reqId,
+                session: permit.session,
                 request: permitIdentity(permit),
               },
               "edge.delivery.start.result",
@@ -431,6 +434,7 @@ export class Delivery extends Context.Service<
               {
                 kind: "edge.permits.next",
                 request_id: reqId,
+                session: run.session,
                 request: { ...run },
               },
               "edge.permits.next.result",
@@ -558,6 +562,12 @@ export class Delivery extends Context.Service<
           run: PermitsNextRequest,
           drainOptions: DrainOptions = {},
         ): Effect.fn.Return<DeliveryStepOutcome, DeliveryError> {
+          if (!owns(run.session)) {
+            return yield* new DeliveryError({
+              operation: "permits.next",
+              code: "delivery_session_mismatch",
+            });
+          }
           const outcome = yield* inLayerScope(
             locks
               .withSessionLock(run.session, selectStep(run, drainOptions))
@@ -679,6 +689,7 @@ export class Delivery extends Context.Service<
           Effect.forever(
             Effect.gen(function* () {
               const message = yield* PubSub.take(subscription);
+              if ("session" in message && !owns(message.session)) return;
               switch (message.kind) {
                 case "delivery.wake": {
                   yield* wakes.wake(

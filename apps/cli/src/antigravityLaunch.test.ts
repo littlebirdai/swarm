@@ -19,12 +19,9 @@ import {
   isAntigravityTrustDialog,
 } from "./tmuxPaneState.js";
 import { sessionProcessGrepToken } from "@codecast/session-process";
-import {
-  buildBlankLaunchArgs,
-  classifyStartedPane,
-  classifyTranscriptTailFor,
-  planTrustPromptStep,
-} from "./daemon.js";
+import { buildBlankLaunchArgs, classifyStartedPane } from "./daemon.js";
+import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
+import { planTrustPromptStep } from "./pane-input-guard.js";
 import type { Config } from "./config/types.js";
 
 // Pane frames captured from agy 1.5.14 in tmux (120x40), account and paths

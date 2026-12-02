@@ -4,13 +4,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  refreshRecentSessionFileForTests,
+  resetSessionFileIndexForTests,
+} from "./daemon.js";
+import {
   findSessionFile,
   primeSessionFileIndexAtBoot,
-  refreshRecentSessionFileForTests,
   refreshSessionFileIndex,
-  resetSessionFileIndexForTests,
-  resolveTurnEndStatus,
-} from "./daemon.js";
+} from "./session-file-index.js";
+import { resolveTurnEndStatus } from "./transcript-turn-status.js";
 
 // ct-59925 (jx72h7t, 2026-10-14): a workflow's Prove hand ended its turn with a
 // run_in_background replay and a Monitor open, and the settle read "idle", so

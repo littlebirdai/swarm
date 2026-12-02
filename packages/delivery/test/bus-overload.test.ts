@@ -28,6 +28,7 @@ const fillTheWaitingRequests = Effect.gen(function* () {
           {
             kind: "edge.blob.get",
             request_id: `filler-${index}`,
+            session: "session-1",
             request: {
               v: 1,
               session: "filler",

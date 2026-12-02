@@ -129,47 +129,57 @@ export type BusMessage =
   | {
       readonly kind: "edge.permits.next";
       readonly request_id: string;
+      readonly session: string;
       readonly request: PermitsNextRequest;
     }
   | ({
       readonly kind: "edge.permits.next.result";
       readonly request_id: string;
+      readonly session: string;
     } & EdgeBusResult<Exclude<PermitsNextResponse, EdgeErrorResponse>>)
   | {
       readonly kind: "edge.delivery.start";
       readonly request_id: string;
+      readonly session: string;
       readonly request: DeliveryStartRequest;
     }
   | ({
       readonly kind: "edge.delivery.start.result";
       readonly request_id: string;
+      readonly session: string;
     } & EdgeBusResult<Exclude<DeliveryStartResponse, EdgeErrorResponse>>)
   | {
       readonly kind: "edge.delivery.settle";
       readonly request_id: string;
+      readonly session: string;
       readonly request: DeliverySettleRequest | DeliveryResolutionRequest;
     }
   | ({
       readonly kind: "edge.delivery.settle.result";
       readonly request_id: string;
+      readonly session: string;
     } & EdgeBusResult<Exclude<DeliverySettleResponse, EdgeErrorResponse>>)
   | {
       readonly kind: "edge.takeover.ack";
       readonly request_id: string;
+      readonly session: string;
       readonly request: TakeoverAckRequest;
     }
   | ({
       readonly kind: "edge.takeover.ack.result";
       readonly request_id: string;
+      readonly session: string;
     } & EdgeBusResult<Exclude<TakeoverAckResponse, EdgeErrorResponse>>)
   | {
       readonly kind: "edge.blob.get";
       readonly request_id: string;
+      readonly session: string;
       readonly request: BlobsGetRequest;
     }
   | ({
       readonly kind: "edge.blob.get.result";
       readonly request_id: string;
+      readonly session: string;
     } & EdgeBlobResult)
   | {
       readonly kind: "provider.deliver";

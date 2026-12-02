@@ -12,8 +12,8 @@ import {
   resumeReadinessPollMs,
   MAX_RESUME_READINESS_POLL_MS,
   RESUME_IN_FLIGHT_TIMEOUT_MS,
-  extractTmuxLiveRegion,
 } from "./daemon.js";
+import { extractTmuxLiveRegion } from "./pane-transcript-probes.js";
 import { classifyTmuxLiveState } from "./tmuxPaneState.js";
 
 // ---- 2a: readiness window tiers ----

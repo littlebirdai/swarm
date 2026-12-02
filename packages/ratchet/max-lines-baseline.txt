@@ -84,7 +84,7 @@ apps/cli/src/daemon.loop-budget.guard.test.ts 1100
 apps/cli/src/daemon.session-teardown.test.ts 1300
 apps/cli/src/daemon.status-reconcile.test.ts 1150
 apps/cli/src/daemon.tmux-classify.test.ts 1550
-apps/cli/src/daemon.ts 34650
+apps/cli/src/daemon.ts 30450
 apps/cli/src/daemon.waiting-tasks.test.ts 1650
 apps/cli/src/decideCommand.test.ts 850
 apps/cli/src/decideCommand.ts 2050
