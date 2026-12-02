@@ -364,3 +364,23 @@ export async function grantObjectKind(
   }));
   return result(done.state);
 }
+
+export function buildModObjectCreateArgs(
+  userId: Id<"users">,
+  opts: any,
+  result: unknown,
+) {
+  const sent = result && typeof result === "object" ? (result as any) : {};
+  return {
+    prefix: sent.prefix ?? opts?.prefix,
+    title: sent.title ?? opts?.title,
+    status: sent.status ?? opts?.status,
+    fields: sent.fields ?? opts?.fields,
+    body: sent.body ?? opts?.body,
+    workspace:
+      sent.workspace ??
+      opts?.workspace ??
+      (opts?.team_id ? `team:${opts.team_id}` : `user:${userId}`),
+    client_key: sent.client_key ?? opts?.client_key,
+  };
+}
