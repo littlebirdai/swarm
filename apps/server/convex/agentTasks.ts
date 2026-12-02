@@ -1,4 +1,14 @@
 import { cronSweepToken } from "./lib/cron-sweep.rules";
+import {
+  deleteTriggerClaim,
+  endTriggerLease,
+  grantTriggerLease,
+  heldTriggerLease,
+  isUnansweredTriggerClaim,
+  lapsedTriggerClaims,
+  pruneDaemonClaims,
+  renewTriggerLease,
+} from "./lib/daemon-claims.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { isClosedSession } from "@codecast/inbox/closedSession";
 import { paginationOptsValidator } from "convex/server";
@@ -143,7 +153,6 @@ export {
 };
 const DEFAULT_MAX_RETRIES = 3;
 const DEFAULT_MAX_RUNTIME_MS = 10 * 60 * 1000; // 10 min
-const LEASE_DURATION_MS = 5 * 60 * 1000; // 5 min
 function offCadence(
   task: Doc<"agent_tasks">,
   runAt: number,
@@ -429,20 +438,13 @@ async function latestRunConversation(
     : null;
 }
 
-export function isUnansweredClaimRetry(
-  task: Pick<
-    Doc<"agent_tasks">,
-    "status" | "lease_holder" | "firing_claimed_at"
-  >,
+async function heldRunningLease(
+  ctx: TaskCtx,
+  task: Doc<"agent_tasks">,
   daemonId: string,
-  now: number,
-): boolean {
-  return (
-    task.status === "running" &&
-    task.lease_holder === daemonId &&
-    task.firing_claimed_at !== undefined &&
-    now - task.firing_claimed_at < LEASE_DURATION_MS
-  );
+) {
+  if (task.status !== "running") return null;
+  return heldTriggerLease(ctx.db, task._id, daemonId);
 }
 
 /** How long a bound device may go without a heartbeat before the sweep stops waiting for it. */
@@ -475,26 +477,14 @@ async function boundDeviceAway(
 }
 
 /** The run the firing holding the lease started, or null. A run conversation from before this firing's claim belongs
- *  to an earlier firing: judging a lapsed lease by it retired healthy triggers on a two-day-old run (ct-92447). A row
- *  claimed before firing_claimed_at existed falls back to when the previous firing ended. */
-export function runOfCurrentFiring<T extends { _creationTime: number }>(
-  task: Pick<
-    Doc<"agent_tasks">,
-    "firing_claimed_at" | "last_run_at" | "last_precheck_skip_at"
-  >,
-  latest: T | null,
-): T | null {
-  const firingBegan =
-    task.firing_claimed_at ??
-    Math.max(task.last_run_at ?? 0, task.last_precheck_skip_at ?? 0);
-  return latest && latest._creationTime >= firingBegan ? latest : null;
-}
-
+ *  to an earlier firing: judging a lapsed lease by it retired healthy triggers on a two-day-old run (ct-92447). */
 async function firingRunConversation(
   ctx: TaskCtx,
   task: Doc<"agent_tasks">,
+  firingBegan: number,
 ): Promise<Doc<"conversations"> | null> {
-  return runOfCurrentFiring(task, await latestRunConversation(ctx, task));
+  const latest = await latestRunConversation(ctx, task);
+  return latest && latest._creationTime >= firingBegan ? latest : null;
 }
 
 // The run's agent process is gone: the daemon stamps the managed session
@@ -642,8 +632,6 @@ async function parkRunAtLimit(
   await patchTask(ctx, task, {
     status: "scheduled",
     ...offCadence(task, runAt),
-    lease_holder: undefined,
-    lease_expires_at: undefined,
     last_run_summary: `Parked at a usage limit; resumes ${when}`,
     last_run_failed: true,
     last_run_session_uuid: runConv.session_id,
@@ -1951,7 +1939,12 @@ export const claimTask = mutation({
     if (!task || task.user_id !== auth.userId) return null;
     // The lease holder claiming again inside its first lease is retrying a claim whose answer it never got (a bad
     // link): the claim landed, so hand it the firing it holds, unchanged (ct-92447).
-    if (isUnansweredClaimRetry(task, args.daemon_id, Date.now()))
+    if (
+      isUnansweredTriggerClaim(
+        await heldRunningLease(ctx, task, args.daemon_id),
+        Date.now(),
+      )
+    )
       return { ...task };
     if (task.status !== "scheduled") return null;
     if (await cloudTriggerConversation(ctx, task)) return null;
@@ -1970,11 +1963,9 @@ export const claimTask = mutation({
     // routes through the one restamping chokepoint; see the exhaustive test).
     // The parked session uuid rides out on the claimed task (the daemon
     // resumes it) and clears on the row: a run is resumed once.
+    await grantTriggerLease(ctx.db, task._id, args.daemon_id, now);
     await patchTask(ctx, task, {
       status: "running",
-      lease_holder: args.daemon_id,
-      lease_expires_at: now + LEASE_DURATION_MS,
-      firing_claimed_at: now,
       parked_run_session_uuid: undefined,
       // A message belongs to the run its precheck woke; this firing's gate
       // writes its own (passTaskPrecheck), an ungated one carries none, and a
@@ -2013,13 +2004,16 @@ export const renewLease = mutation({
 
     const task = await ctx.db.get(args.task_id);
     if (!task || task.user_id !== auth.userId) return false;
-    if (task.status !== "running" || task.lease_holder !== args.daemon_id)
-      return false;
-
-    await ctx.db.patch(args.task_id, {
-      lease_expires_at: Date.now() + LEASE_DURATION_MS,
-    });
-    return true;
+    const lease = await heldRunningLease(ctx, task, args.daemon_id);
+    if (!lease) return false;
+    const renewed = await renewTriggerLease(
+      ctx.db,
+      task._id,
+      args.daemon_id,
+      lease.token,
+      Date.now(),
+    );
+    return renewed.status === "held";
   },
 });
 
@@ -2046,8 +2040,6 @@ function completedTaskRunFields(
       : undefined,
     last_run_session_uuid: args.run_session_uuid || undefined,
     last_run_needs_attention: !!args.needs_attention,
-    lease_holder: undefined,
-    lease_expires_at: undefined,
     // The focus was for this run; the next one is the routine's own. So was
     // the precheck's message: paths that build a frame without a claim
     // (cloud dispatch, role events) must not read it again.
@@ -2341,7 +2333,11 @@ export const completeTaskRun = mutation({
 
     const task = await ctx.db.get(args.task_id);
     if (!task || task.user_id !== auth.userId) return false;
-    if (args.daemon_id && task.lease_holder !== args.daemon_id) return false;
+    if (
+      args.daemon_id &&
+      !(await heldTriggerLease(ctx.db, task._id, args.daemon_id))
+    )
+      return false;
 
     // Inject path: the daemon auto-completes the task on injection (without a
     // summary) so the lease doesn't expire and re-fire. The agent in the
@@ -2453,7 +2449,8 @@ export const failTaskRun = mutation({
 
     const task = await ctx.db.get(args.task_id);
     if (!task || task.user_id !== auth.userId) return false;
-    if (task.lease_holder !== args.daemon_id) return false;
+    if (!(await heldTriggerLease(ctx.db, task._id, args.daemon_id)))
+      return false;
 
     const maxRetries = task.max_retries ?? DEFAULT_MAX_RETRIES;
     const newRetryCount = task.retry_count + 1;
@@ -2480,8 +2477,6 @@ export const failTaskRun = mutation({
         ...offCadence(task, Date.now() + 60_000 * newRetryCount), // backoff
         requested_run_source:
           task.last_run_source === "manual" ? "manual" : undefined,
-        lease_holder: undefined,
-        lease_expires_at: undefined,
         last_run_summary: args.error ? `Failed: ${args.error}` : "Failed",
         last_run_failed: true,
         last_run_session_uuid: runUuid,
@@ -2490,8 +2485,6 @@ export const failTaskRun = mutation({
       const spent = retriesSpentFields(task, Date.now());
       await patchTask(ctx, task, {
         retry_count: newRetryCount,
-        lease_holder: undefined,
-        lease_expires_at: undefined,
         last_run_summary: args.error
           ? `Failed: ${args.error}`
           : "Failed (max retries)",
@@ -2571,8 +2564,7 @@ export const skipTaskRun = mutation({
 
     const task = await ctx.db.get(args.task_id);
     if (!task || task.user_id !== auth.userId) return false;
-    if (task.status !== "running" || task.lease_holder !== args.daemon_id)
-      return false;
+    if (!(await heldRunningLease(ctx, task, args.daemon_id))) return false;
 
     const now = Date.now();
     await ctx.db.insert("agent_task_precheck_skips", {
@@ -2604,8 +2596,6 @@ export const skipTaskRun = mutation({
       sameGate(task, args.command, args.precheck_mode)
         ? { precheck_state: args.precheck_state }
         : {}),
-      lease_holder: undefined,
-      lease_expires_at: undefined,
     });
     return true;
   },
@@ -2659,8 +2649,7 @@ export const passTaskPrecheck = mutation({
     if (!auth) throw new Error("Unauthorized");
     const task = await ctx.db.get(args.task_id);
     if (!task || task.user_id !== auth.userId) return false;
-    if (task.status !== "running" || task.lease_holder !== args.daemon_id)
-      return false;
+    if (!(await heldRunningLease(ctx, task, args.daemon_id))) return false;
     await patchTask(ctx, task, {
       ...(args.precheck_state !== undefined &&
       sameGate(task, args.command, args.precheck_mode)
@@ -3354,6 +3343,7 @@ export async function deleteTaskCascade(
     .withIndex("by_task", (q: any) => q.eq("task_id", task._id))
     .collect();
   for (const skip of skips) await ctx.db.delete(skip._id);
+  await deleteTriggerClaim(ctx.db, task._id);
   await ctx.db.delete(task._id);
   if (task.originating_conversation_id)
     await refreshArmedTriggerKind(ctx, task.originating_conversation_id);
@@ -4345,6 +4335,12 @@ export const matchTaskTriggers = internalMutation({
   },
 });
 
+export const pruneDaemonLeases = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<number> =>
+    pruneDaemonClaims(ctx.db, Date.now(), 64),
+});
+
 export const reclaimStaleTasks = internalMutation({
   args: {
     cursor: v.optional(v.string()),
@@ -4355,101 +4351,106 @@ export const reclaimStaleTasks = internalMutation({
     const token = await cronSweepToken(ctx.db, "reclaim", args.token);
     if (token === null) return 0;
     const now = args.through ?? Date.now();
-    const batch = await ctx.db
-      .query("agent_tasks")
-      .withIndex("by_status_lease_expiration", (q) =>
-        q
-          .eq("status", "running")
-          .gt("lease_expires_at", undefined)
-          .lt("lease_expires_at", now),
-      )
-      .paginate({
-        cursor: args.cursor ?? null,
-        numItems: 16,
-        maximumBytesRead: 2 * 1024 ** 2,
-      });
+    if (!args.cursor)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.agentTasks.pruneDaemonLeases,
+        {},
+      );
+    const batch = await lapsedTriggerClaims(ctx.db, now).paginate({
+      cursor: args.cursor ?? null,
+      numItems: 16,
+      maximumBytesRead: 2 * 1024 ** 2,
+    });
 
     let reclaimed = 0;
-    for (const task of batch.page) {
-      if (task.lease_expires_at && task.lease_expires_at < now) {
-        if (await boundDeviceAway(ctx, task, now)) continue;
-        const runConv = await firingRunConversation(ctx, task);
-        if (!runConv) {
-          await patchTask(ctx, task, {
-            status: "scheduled",
-            ...offCadence(task, now),
-            requested_run_source:
-              task.last_run_source === "manual" ? "manual" : undefined,
-            lease_holder: undefined,
-            lease_expires_at: undefined,
-          });
-          reclaimed++;
-          continue;
-        }
-        if (runIsLimitParked(runConv)) {
-          await parkRunAtLimit(ctx, task, runConv, now);
-          reclaimed++;
-          continue;
-        }
-        if (await runAgentStopped(ctx, runConv)) {
-          await settleRunConversation(
+    for (const claim of batch.page) {
+      const task = claim.agent_task_id
+        ? await ctx.db.get(claim.agent_task_id)
+        : null;
+      if (!task) {
+        await ctx.db.delete(claim._id);
+        continue;
+      }
+      if (task.status !== "running") {
+        await endTriggerLease(ctx.db, task._id);
+        continue;
+      }
+      if (await boundDeviceAway(ctx, task, now)) continue;
+      const runConv = await firingRunConversation(
+        ctx,
+        task,
+        claim.granted_at ?? 0,
+      );
+      if (!runConv) {
+        await patchTask(ctx, task, {
+          status: "scheduled",
+          ...offCadence(task, now),
+          requested_run_source:
+            task.last_run_source === "manual" ? "manual" : undefined,
+        });
+        reclaimed++;
+        continue;
+      }
+      if (runIsLimitParked(runConv)) {
+        await parkRunAtLimit(ctx, task, runConv, now);
+        reclaimed++;
+        continue;
+      }
+      if (await runAgentStopped(ctx, runConv)) {
+        await settleRunConversation(
+          ctx,
+          task,
+          runConv,
+          { daemon_id: "reclaim" },
+          now,
+        );
+        await patchTask(
+          ctx,
+          task,
+          completedTaskRunFields(task, now, {}, false),
+        );
+        reclaimed++;
+        continue;
+      }
+      const maxRetries = task.max_retries ?? DEFAULT_MAX_RETRIES;
+      if (task.retry_count < maxRetries) {
+        await patchTask(ctx, task, {
+          status: "scheduled",
+          ...offCadence(task, now),
+          retry_count: task.retry_count + 1,
+          requested_run_source:
+            task.last_run_source === "manual" ? "manual" : undefined,
+        });
+        reclaimed++;
+      } else {
+        const spent = retriesSpentFields(task, now);
+        await patchTask(ctx, task, {
+          last_run_summary: "Lease expired, max retries exceeded",
+          last_run_failed: true,
+          ...spent.fields,
+        });
+
+        if (spent.notice) {
+          const detail = `${retriesSpentLead(task, spent.notice)} The runner stopped responding after ${task.retry_count} retries. Review the run before restarting it.`;
+          const ownerNotified = await wakeRunOwner(
             ctx,
             task,
             runConv,
-            { daemon_id: "reclaim" },
+            "failed",
+            detail,
             now,
+            spent.notice,
           );
-          await patchTask(
-            ctx,
-            task,
-            completedTaskRunFields(task, now, {}, false),
-          );
-          reclaimed++;
-          continue;
-        }
-        const maxRetries = task.max_retries ?? DEFAULT_MAX_RETRIES;
-        if (task.retry_count < maxRetries) {
-          await patchTask(ctx, task, {
-            status: "scheduled",
-            ...offCadence(task, now),
-            retry_count: task.retry_count + 1,
-            requested_run_source:
-              task.last_run_source === "manual" ? "manual" : undefined,
-            lease_holder: undefined,
-            lease_expires_at: undefined,
-          });
-          reclaimed++;
-        } else {
-          const spent = retriesSpentFields(task, now);
-          await patchTask(ctx, task, {
-            lease_holder: undefined,
-            lease_expires_at: undefined,
-            last_run_summary: "Lease expired, max retries exceeded",
-            last_run_failed: true,
-            ...spent.fields,
-          });
-
-          if (spent.notice) {
-            const detail = `${retriesSpentLead(task, spent.notice)} The runner stopped responding after ${task.retry_count} retries. Review the run before restarting it.`;
-            const ownerNotified = await wakeRunOwner(
+          if (!ownerNotified) {
+            await notifyRunAttention(
               ctx,
               task,
-              runConv,
+              runNoticeConversationId(task, runConv),
               "failed",
               detail,
               now,
-              spent.notice,
             );
-            if (!ownerNotified) {
-              await notifyRunAttention(
-                ctx,
-                task,
-                runNoticeConversationId(task, runConv),
-                "failed",
-                detail,
-                now,
-              );
-            }
           }
         }
       }

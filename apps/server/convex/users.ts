@@ -94,11 +94,16 @@ import {
 import { patchConversationVisibility } from "./lib/conversationVisibility";
 import {
   acceptsCommandResult,
-  canReleaseCommandClaim,
   commandDeviceMatches,
-  commandVisibleToClaimer,
-  decideCommandClaim,
 } from "./lib/daemonCommandClaim";
+import {
+  claimCommand,
+  commandClaims,
+  commandVisibleToClaimer,
+  commandClaimOf,
+  heldCommandLease,
+  releaseCommandLease,
+} from "./lib/daemon-claims.state";
 import { fetchUserSendDays, isProgramLaunched } from "./lib/userSend";
 import { bucketActivityDays, loadUserActivity } from "./lib/profileActivity";
 import { canSeeMemberSpend, fetchUserUsageDays } from "./lib/usageDaily";
@@ -1148,30 +1153,29 @@ export const claimDaemonCommand = mutation({
     const now = Date.now();
 
     if (args.release) {
-      if (!canReleaseCommandClaim(command, claimer)) {
+      const held = await heldCommandLease(ctx.db, command, args.boot_id);
+      const released =
+        held &&
+        (await releaseCommandLease(ctx.db, command, args.boot_id, held.token));
+      if (released?.status !== "cleared") {
         return { claimed: false, released: false, reason: "not_holder" };
       }
-      await ctx.db.patch(args.command_id, {
-        claimed_by: undefined,
-        claimed_at: undefined,
-        claimed_device: undefined,
-      });
       return { claimed: false, released: true };
     }
 
-    const decision = decideCommandClaim(command, claimer, now);
-    if (decision !== "grant") {
-      return { claimed: false, reason: decision };
+    const lease = await claimCommand(ctx.db, command, claimer, now);
+    if (lease.status !== "held") {
+      return { claimed: false, reason: lease.status };
     }
 
-    await ctx.db.patch(args.command_id, {
-      claimed_by: args.boot_id,
-      claimed_at: now,
-      claimed_device: args.device_id,
-    });
-    if (command.command !== "move_files") return { claimed: true };
+    if (command.command !== "move_files")
+      return { claimed: true, token: lease.token };
     const until = command._creationTime + daemonCommandTtlMs(command.command);
-    return { claimed: true, remaining_ms: Math.max(0, until - now) };
+    return {
+      claimed: true,
+      token: lease.token,
+      remaining_ms: Math.max(0, until - now),
+    };
   },
 });
 
@@ -4445,8 +4449,18 @@ export const getMyPendingCommands = query({
             .first();
     const reserved = !!self && isReservedDevice(self);
 
-    return commands
-      .filter((c) => now - c._creationTime < daemonCommandTtlMs(c.command))
+    const live = commands.filter(
+      (c) => now - c._creationTime < daemonCommandTtlMs(c.command),
+    );
+    const claimsByCommand = new Map(
+      await Promise.all(
+        live.map(
+          async (c) => [c._id, await commandClaims(ctx.db, c._id)] as const,
+        ),
+      ),
+    );
+    const bootId = args.boot_id;
+    return live
       .filter(
         (c) =>
           // Rollout-safe: a daemon that doesn't identify itself sees everything.
@@ -4462,8 +4476,15 @@ export const getMyPendingCommands = query({
             WORK_STARTING_DAEMON_COMMANDS.has(c.command)
           ),
       )
-      .filter((c) =>
-        commandVisibleToClaimer(c, args.boot_id, args.device_id, now),
+      .filter(
+        (c) =>
+          bootId === undefined ||
+          commandVisibleToClaimer(
+            c,
+            claimsByCommand.get(c._id) ?? [],
+            { bootId, deviceId: args.device_id },
+            now,
+          ),
       )
       .map((c) => ({
         id: c._id,
@@ -4964,7 +4985,7 @@ export const getCommandResult = query({
     return {
       executed_at: cmd.executed_at,
       // null while no daemon has picked it up, so a caller can tell waiting from working.
-      claimed_at: cmd.claimed_at ?? null,
+      claimed_at: (await commandClaimOf(ctx.db, cmd._id))?.claimedAt ?? null,
       result: cmd.result,
       error: cmd.error,
     };

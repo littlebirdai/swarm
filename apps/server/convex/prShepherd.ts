@@ -290,8 +290,6 @@ export async function retireShepherdTask(
   await patchTask(ctx, task, {
     status: "completed",
     run_at: undefined,
-    lease_holder: undefined,
-    lease_expires_at: undefined,
     ...(summary ? { last_run_summary: summary } : {}),
   });
 }

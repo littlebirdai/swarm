@@ -3,6 +3,12 @@ import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { api, internal } from "./_generated/api";
 import { claim } from "./lib/claims";
+import {
+  COMMAND_CLAIM_RETENTION_MS,
+  claimCommand,
+  endTriggerLease,
+  grantTriggerLease,
+} from "./lib/daemon-claims.state";
 import { DELETION_PASS_BUDGET } from "./regulatedDeletion";
 
 beforeEach(() => jest.useFakeTimers());
@@ -190,4 +196,75 @@ test("account deletion clears claim identities and preserves the token and pane"
     status: "held",
     token: 5,
   });
+});
+
+async function daemonClaimWorld(seed: string) {
+  const t = serverTest();
+  const ids = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, seed);
+    const owner = await rows.user();
+    const trigger = await db.insert("agent_tasks", {
+      user_id: owner,
+      title: "Nightly",
+      prompt: "Run",
+      schedule_type: "once",
+      mode: "apply",
+      status: "running",
+      run_count: 0,
+      retry_count: 0,
+      created_at: Date.now(),
+    });
+    await grantTriggerLease(db, trigger, "daemon", Date.now());
+    const command = await db.insert("daemon_commands", {
+      user_id: owner,
+      command: "kill_session",
+      created_at: Date.now(),
+    });
+    const row = await db.get(command);
+    if (!row) throw new Error("command missing");
+    await claimCommand(
+      db,
+      row,
+      { bootId: "boot", deviceId: "mac" },
+      Date.now(),
+    );
+    return { owner, trigger, command };
+  });
+  const claims = (kind: "trigger" | "command") =>
+    t.run(async ({ db }) =>
+      (await db.query("claims").collect()).filter((row) => row.kind === kind),
+    );
+  return { t, ...ids, claims };
+}
+
+test("deleting a trigger deletes its lease", async () => {
+  const w = await daemonClaimWorld("trigger-claim-deletion");
+  expect(await w.claims("trigger")).toHaveLength(1);
+  expect(
+    await asUser(w.t, w.owner).mutation(api.agentTasks.webDelete, {
+      task_id: w.trigger,
+    }),
+  ).toBe(true);
+  expect(await w.claims("trigger")).toEqual([]);
+});
+
+test("the lease sweep drops a lapsed trigger lease whose trigger is gone", async () => {
+  const w = await daemonClaimWorld("orphan-trigger-claim");
+  await w.t.run(({ db }) => db.delete(w.trigger));
+  jest.setSystemTime(Date.now() + 10 * 60_000);
+  await w.t.mutation(internal.agentTasks.reclaimStaleTasks, {});
+  expect(await w.claims("trigger")).toEqual([]);
+});
+
+test("the lease sweep prunes released trigger leases and long lapsed command leases", async () => {
+  const w = await daemonClaimWorld("prune-daemon-claims");
+  await w.t.run(({ db }) => endTriggerLease(db, w.trigger));
+  await w.t.mutation(internal.agentTasks.reclaimStaleTasks, {});
+  await w.t.finishAllScheduledFunctions(() => jest.runAllTimers());
+  expect(await w.claims("trigger")).toEqual([]);
+  expect(await w.claims("command")).toHaveLength(1);
+  jest.setSystemTime(Date.now() + COMMAND_CLAIM_RETENTION_MS + 3 * 60_000);
+  await w.t.mutation(internal.agentTasks.reclaimStaleTasks, {});
+  await w.t.finishAllScheduledFunctions(() => jest.runAllTimers());
+  expect(await w.claims("command")).toEqual([]);
 });

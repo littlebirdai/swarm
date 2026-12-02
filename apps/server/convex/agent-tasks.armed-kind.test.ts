@@ -296,7 +296,6 @@ describe("every agent_tasks writer restamps the home (exhaustive)", () => {
       .sort();
     expect(targets).toEqual([
       "args.task_id",
-      "args.task_id",
       "conv._id",
       "conv._id",
       "copy._id",

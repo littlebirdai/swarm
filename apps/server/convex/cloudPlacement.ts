@@ -1,4 +1,5 @@
 import { admitLiveOnDevice } from "./lib/session-admission.state";
+import { commandClaimOf } from "./lib/daemon-claims.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { isClosedSession } from "@codecast/inbox/closedSession";
 /**
@@ -178,12 +179,16 @@ function parseArgs(c: any): any {
  * stamped it `expired_ttl` at minute five (the child keeps running; its
  * reportCommandResult overwrites the stamp with a result when it finishes).
  */
-export function cloudSpawnLive(c: any, now: number): boolean {
+export function cloudSpawnLive(
+  c: any,
+  claimedAt: number | undefined,
+  now: number,
+): boolean {
   if (c.command !== "cloud_spawn") return false;
-  if (c.claimed_at !== undefined) {
+  if (claimedAt !== undefined) {
     if (c.result !== undefined) return false;
     if (c.executed_at !== undefined && c.error !== "expired_ttl") return false;
-    return now - c.claimed_at < CLOUD_SPAWN_RUN_MS;
+    return now - claimedAt < CLOUD_SPAWN_RUN_MS;
   }
   return (
     c.executed_at === undefined &&
@@ -214,13 +219,16 @@ export async function liveCloudSpawnFor(
       q.eq("user_id", userId).gte("executed_at", now - CLOUD_SPAWN_RUN_MS),
     )
     .collect();
-  return (
-    [...pending, ...recent].find(
-      (c: any) =>
-        cloudSpawnLive(c, now) &&
-        parseArgs(c).conversation_id === conversationId,
-    ) ?? null
-  );
+  for (const c of [...pending, ...recent]) {
+    if (
+      c.command !== "cloud_spawn" ||
+      parseArgs(c).conversation_id !== conversationId
+    )
+      continue;
+    const claim = await commandClaimOf(ctx.db, c._id);
+    if (cloudSpawnLive(c, claim?.claimedAt, now)) return c;
+  }
+  return null;
 }
 
 /** Retire every live cloud_spawn for a row (an un-park, a re-park). */

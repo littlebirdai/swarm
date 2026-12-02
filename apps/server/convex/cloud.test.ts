@@ -1423,7 +1423,6 @@ describe("requestBrowserSync / commandOutcome — a cloud session asks its lapto
     await db.patch(command_id, {
       executed_at: 5,
       result: '{"ok":true,"injected":3,"host":"github.com"}',
-      claimed_device: "mac",
     });
     expect(
       await (commandOutcome as any)._handler(ctx(db), { command_id }),
@@ -1431,7 +1430,7 @@ describe("requestBrowserSync / commandOutcome — a cloud session asks its lapto
       executed_at: 5,
       result: '{"ok":true,"injected":3,"host":"github.com"}',
       error: null,
-      claimed_device: "mac",
+      claimed_device: null,
       target_device_id: "mac",
     });
     expect(

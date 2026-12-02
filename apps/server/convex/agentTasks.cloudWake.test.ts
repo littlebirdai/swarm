@@ -332,8 +332,6 @@ describe("dispatchCloudTriggers", () => {
           schedule_type: "recurring",
           interval_ms: 60_000,
           run_count: 7,
-          lease_holder: "old-daemon",
-          lease_expires_at: NOW - 1,
           last_run_summary: "old summary",
           last_run_session_uuid: "old-session",
         }),
@@ -347,12 +345,7 @@ describe("dispatchCloudTriggers", () => {
       run_at: NOW - 1 + 60_000,
       retry_count: 0,
     });
-    for (const field of [
-      "lease_holder",
-      "lease_expires_at",
-      "last_run_summary",
-      "last_run_session_uuid",
-    ]) {
+    for (const field of ["last_run_summary", "last_run_session_uuid"]) {
       expect(tables.agent_tasks[0][field]).toBeUndefined();
     }
     expect(tables.conversations[0].armed_trigger_kind).toBe("standing");

@@ -46,19 +46,6 @@ export const daemonCommandTables = {
     // (device-agnostic commands like status/restart, or sessions whose owner
     // can't be resolved yet).
     target_device_id: v.optional(v.string()),
-    // Exclusive lease, held by one daemon PROCESS on one DEVICE. Two daemons
-    // can share a device (a launchd instance and a self spawned one, or both
-    // sides of an upgrade) and both poll this queue, so without a claim both
-    // execute every command. The first writer wins and holds for CLAIM_GRACE_MS
-    // (lib/daemonCommandClaim.ts); a claimer that died holding one releases it
-    // when the lease lapses.
-    //
-    // claimed_device is what keeps a broadcast a broadcast: an untargeted row
-    // (kill_session, an admin restart) is meant for every machine, so a hold
-    // from another device is not a hold at all.
-    claimed_by: v.optional(v.string()),
-    claimed_at: v.optional(v.number()),
-    claimed_device: v.optional(v.string()),
   })
     .index("by_user_pending", ["user_id", "executed_at"])
     .index("by_user_request", ["user_id", "request_id"]),

@@ -1,193 +1,175 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import fs from "fs";
 import path from "path";
-import {
-  CLAIM_GRACE_MS,
-  canReleaseCommandClaim,
-  commandVisibleToClaimer,
-  decideCommandClaim,
-  type ClaimableCommand,
-} from "./lib/daemonCommandClaim.js";
+import { serverTest } from "../test-helpers/database.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { api } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { COMMAND_LEASE_MS } from "./lib/daemon-claims.state";
 
 const NOW = 1_700_000_000_000;
-
+const TOKEN = "daemon-command-claim-token";
 const MAC = "device-mac";
 const LINUX = "device-linux";
 
-const on = (bootId: string, deviceId?: string) => ({ bootId, deviceId });
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.setSystemTime(NOW);
+});
+afterEach(() => jest.useRealTimers());
 
-describe("decideCommandClaim", () => {
-  test("two daemons race, one wins", () => {
-    const row: ClaimableCommand = {};
-    expect(decideCommandClaim(row, on("bootA", MAC), NOW)).toBe("grant");
-
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(decideCommandClaim(held, on("bootB", MAC), NOW + 10)).toBe(
-      "held_by_other",
+async function world(
+  command: Doc<"daemon_commands">["command"] = "kill_session",
+) {
+  const t = serverTest();
+  const id = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, `daemon-command-claim-${command}`);
+    const user = await rows.user();
+    await rows.token(user, TOKEN);
+    return db.insert("daemon_commands", {
+      user_id: user,
+      command,
+      created_at: NOW,
+    });
+  });
+  const claim = (boot_id: string, device_id?: string, release?: boolean) =>
+    t.mutation(api.users.claimDaemonCommand, {
+      api_token: TOKEN,
+      command_id: id,
+      boot_id,
+      ...(device_id !== undefined ? { device_id } : {}),
+      ...(release ? { release } : {}),
+    });
+  const sees = async (boot_id?: string, device_id?: string) =>
+    (
+      await t.query(api.users.getMyPendingCommands, {
+        api_token: TOKEN,
+        ...(boot_id !== undefined ? { boot_id } : {}),
+        ...(device_id !== undefined ? { device_id } : {}),
+      })
+    ).some((c: { id: Id<"daemon_commands"> }) => c.id === id);
+  const claims = () =>
+    t.run(({ db }) =>
+      db
+        .query("claims")
+        .withIndex("by_command_scope", (q) => q.eq("command_id", id))
+        .collect(),
     );
+  return { t, id, claim, sees, claims };
+}
+
+describe("a broadcast command is leased per device", () => {
+  test("two daemons on one device contend and the loser no longer sees it", async () => {
+    const w = await world();
+    expect(await w.claim("bootA", MAC)).toMatchObject({ claimed: true });
+    expect(await w.claim("bootB", MAC)).toEqual({
+      claimed: false,
+      reason: "held_by_other",
+    });
+    expect(await w.sees("bootB", MAC)).toBe(false);
+    expect(await w.sees("bootA", MAC)).toBe(true);
   });
 
-  test("the holder may re-claim its own live hold", () => {
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(decideCommandClaim(held, on("bootA", MAC), NOW + 1_000)).toBe(
-      "grant",
-    );
-  });
-
-  test("an executed command is closed to everyone", () => {
-    const done: ClaimableCommand = {
-      executed_at: NOW,
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(decideCommandClaim(done, on("bootA", MAC), NOW + 1)).toBe(
-      "already_executed",
-    );
-    expect(decideCommandClaim(done, on("bootB", MAC), NOW + 1)).toBe(
-      "already_executed",
-    );
-  });
-
-  test("a lapsed lease is claimable again", () => {
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
+  test("daemons on different devices each hold their own lease", async () => {
+    const w = await world();
+    expect(await w.claim("bootA", MAC)).toMatchObject({ claimed: true });
+    expect(await w.claim("bootB", LINUX)).toMatchObject({ claimed: true });
+    expect(await w.sees("bootB", LINUX)).toBe(true);
     expect(
-      decideCommandClaim(held, on("bootB", MAC), NOW + CLAIM_GRACE_MS - 1),
-    ).toBe("held_by_other");
-    expect(
-      decideCommandClaim(held, on("bootB", MAC), NOW + CLAIM_GRACE_MS),
-    ).toBe("grant");
+      (await w.claims()).map((row) => [row.scope, row.daemon]).sort(),
+    ).toEqual([
+      [`device:${LINUX}`, "bootB"],
+      [`device:${MAC}`, "bootA"],
+    ]);
   });
 
-  test("the grace window sits between the slowest command and the command TTL", () => {
-    expect(CLAIM_GRACE_MS).toBeGreaterThan(60_000);
-    expect(CLAIM_GRACE_MS).toBeLessThan(5 * 60_000);
+  test("an unknown device on either side contends with every holder", async () => {
+    const deviceless = await world();
+    expect(await deviceless.claim("bootA")).toMatchObject({ claimed: true });
+    expect(await deviceless.claim("bootB", LINUX)).toMatchObject({
+      claimed: false,
+      reason: "held_by_other",
+    });
+    const placed = await world();
+    expect(await placed.claim("bootA", MAC)).toMatchObject({ claimed: true });
+    expect(await placed.claim("bootB")).toMatchObject({
+      claimed: false,
+      reason: "held_by_other",
+    });
   });
 
-  // The lease must never turn a broadcast into a single delivery. kill_session
-  // and the admin restart are inserted with no target device precisely so every
-  // machine runs them against its own panes.
-  test("a hold on another device is not a hold here", () => {
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(decideCommandClaim(held, on("bootB", LINUX), NOW + 10)).toBe(
-      "grant",
-    );
-    expect(commandVisibleToClaimer(held, "bootB", LINUX, NOW + 10)).toBe(true);
-  });
-
-  test("a run_workflow held on one machine is held on every machine", () => {
-    const held: ClaimableCommand = {
-      command: "run_workflow",
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(decideCommandClaim(held, on("bootB", LINUX), NOW + 10)).toBe(
-      "held_by_other",
-    );
-    expect(commandVisibleToClaimer(held, "bootB", LINUX, NOW + 10)).toBe(false);
-    // Its holder can still die before it runs: the lease lapses for every machine.
-    expect(
-      decideCommandClaim(held, on("bootB", LINUX), NOW + CLAIM_GRACE_MS),
-    ).toBe("grant");
-  });
-
-  test("an unknown device on either side still contends", () => {
-    // A hold written before the device rode along, and a claimer too old to
-    // send one. Both keep the pre-device behaviour rather than freeing a live
-    // lease, and both age out inside the grace window.
-    const deviceless: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-    };
-    expect(decideCommandClaim(deviceless, on("bootB", LINUX), NOW + 10)).toBe(
-      "held_by_other",
-    );
-
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(decideCommandClaim(held, on("bootB", undefined), NOW + 10)).toBe(
-      "held_by_other",
-    );
+  test("a daemon that sends no boot id sees everything", async () => {
+    const w = await world();
+    await w.claim("bootA", MAC);
+    expect(await w.sees(undefined, MAC)).toBe(true);
   });
 });
 
-describe("commandVisibleToClaimer", () => {
-  test("a daemon too old to claim sees everything", () => {
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(commandVisibleToClaimer(held, undefined, undefined, NOW + 1)).toBe(
-      true,
-    );
-  });
-
-  test("a held command is hidden from the other daemon on its device", () => {
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(commandVisibleToClaimer(held, "bootB", MAC, NOW + 1)).toBe(false);
-    expect(commandVisibleToClaimer(held, "bootA", MAC, NOW + 1)).toBe(true);
-  });
-
-  test("a lapsed hold reappears", () => {
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(
-      commandVisibleToClaimer(held, "bootB", MAC, NOW + CLAIM_GRACE_MS),
-    ).toBe(true);
-  });
-
-  test("an unclaimed command is visible", () => {
-    expect(commandVisibleToClaimer({}, "bootB", MAC, NOW)).toBe(true);
+describe("an exclusive command has one holder across devices", () => {
+  test("run_workflow held on one machine is held on every machine until the lease lapses", async () => {
+    const w = await world("run_workflow");
+    const first = await w.claim("bootA", MAC);
+    expect(first).toMatchObject({ claimed: true });
+    expect(await w.claim("bootB", LINUX)).toEqual({
+      claimed: false,
+      reason: "held_by_other",
+    });
+    expect(await w.sees("bootB", LINUX)).toBe(false);
+    jest.setSystemTime(NOW + COMMAND_LEASE_MS);
+    const second = await w.claim("bootB", LINUX);
+    expect(second).toMatchObject({ claimed: true });
+    expect(second.token).toBeGreaterThan(Number(first.token));
+    expect(await w.claims()).toHaveLength(1);
   });
 });
 
-describe("canReleaseCommandClaim", () => {
-  test("only the holder releases", () => {
-    const held: ClaimableCommand = {
-      claimed_by: "bootA",
-      claimed_at: NOW,
-      claimed_device: MAC,
-    };
-    expect(canReleaseCommandClaim(held, on("bootA", MAC))).toBe(true);
-    expect(canReleaseCommandClaim(held, on("bootB", MAC))).toBe(false);
+describe("fencing", () => {
+  test("the holder re-claiming inside its lease keeps its token", async () => {
+    const w = await world();
+    const first = await w.claim("bootA", MAC);
+    jest.setSystemTime(NOW + 1_000);
+    expect(await w.claim("bootA", MAC)).toEqual(first);
+    expect((await w.claims())[0].lease_until).toBe(
+      NOW + 1_000 + COMMAND_LEASE_MS,
+    );
   });
 
-  test("an executed or unclaimed command has nothing to release", () => {
-    expect(canReleaseCommandClaim({}, on("bootA", MAC))).toBe(false);
-    expect(
-      canReleaseCommandClaim(
-        { executed_at: NOW, claimed_by: "bootA", claimed_device: MAC },
-        on("bootA", MAC),
-      ),
-    ).toBe(false);
+  test("a lapsed holder that lost the lease cannot release it", async () => {
+    const w = await world();
+    const first = await w.claim("bootA", MAC);
+    jest.setSystemTime(NOW + COMMAND_LEASE_MS);
+    const second = await w.claim("bootB", MAC);
+    expect(second.token).toBeGreaterThan(Number(first.token));
+    expect(await w.claim("bootA", MAC, true)).toMatchObject({
+      released: false,
+      reason: "not_holder",
+    });
+    expect((await w.claims())[0].daemon).toBe("bootB");
+  });
+
+  test("a release frees the device and the next grant takes a higher token", async () => {
+    const w = await world();
+    const first = await w.claim("bootA", MAC);
+    expect(await w.claim("bootA", MAC, true)).toEqual({
+      claimed: false,
+      released: true,
+    });
+    const second = await w.claim("bootB", MAC);
+    expect(second.token).toBeGreaterThan(Number(first.token));
+  });
+
+  test("an executed command is closed to everyone", async () => {
+    const w = await world();
+    await w.claim("bootA", MAC);
+    await w.t.run(({ db }) => db.patch(w.id, { executed_at: NOW }));
+    for (const boot of ["bootA", "bootB"])
+      expect(await w.claim(boot, MAC)).toEqual({
+        claimed: false,
+        reason: "already_executed",
+      });
+    expect(await w.claim("bootA", MAC, true)).toMatchObject({
+      released: false,
+    });
   });
 });
 
@@ -211,20 +193,4 @@ describe("the claim endpoint is a normal CLI route", () => {
   test("no hand rolled httpAction answers that path", () => {
     expect(http).not.toContain('path: "/cli/command-claim"');
   });
-});
-
-test("a live copy claim is held against every other daemon, also on another device", () => {
-  const now = 10_000;
-  expect(
-    decideCommandClaim(
-      {
-        command: "move_files",
-        claimed_by: "source-boot",
-        claimed_device: "source",
-        claimed_at: now,
-      },
-      { bootId: "other-boot", deviceId: "other" },
-      now,
-    ),
-  ).toBe("held_by_other");
 });

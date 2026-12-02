@@ -1,0 +1,46 @@
+name: Nightly sync sweep
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: Interleave seeds per sim scenario
+        type: number
+        default: 25
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-sync-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    if: github.repository == 'littlebirdai/swarm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-bun
+
+      - name: Sweep the sync simulator
+        working-directory: apps/web
+        env:
+          SIM_OUT: ${{ runner.temp }}/sim
+          SWEEP_SEEDS: ${{ inputs.seeds || 25 }}
+        run: bun run sim --sweep "$SWEEP_SEEDS"
+
+      - name: Upload sim artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-sync-sweep-${{ github.run_id }}
+          path: ${{ runner.temp }}/sim
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,4 +1,5 @@
 import { admitLiveOnDevice } from "./lib/session-admission.state";
+import { commandClaimOf } from "./lib/daemon-claims.state";
 /**
  * Sessions on the cloud host: placement, wake requests, and the web's handoff
  * to a local daemon.
@@ -681,15 +682,13 @@ export const commandOutcome = query({
       executed_at: cmd.executed_at ?? null,
       result: cmd.result ?? null,
       error: cmd.error ?? null,
-      claimed_device: cmd.claimed_device ?? null,
+      claimed_device: (await commandClaimOf(ctx.db, cmd._id))?.device ?? null,
       target_device_id: cmd.target_device_id ?? null,
     };
   },
 });
 
-// ---------------------------------------------------------------------------
 // Git push access from the host: a GitHub App installation token
-// ---------------------------------------------------------------------------
 /**
  * What the host's git credential helper prints, or why it cannot.
  *

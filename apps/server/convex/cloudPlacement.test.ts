@@ -531,14 +531,21 @@ describe("parkOnCloudHost — park, idempotency, retry", () => {
       command: "cloud_spawn",
       args: JSON.stringify({ conversation_id: "conv_1" }),
     };
-    expect(cloudSpawnLive({ ...base, created_at: t - 1000 }, t)).toBe(true);
     expect(
-      cloudSpawnLive({ ...base, created_at: t - COMMAND_TTL_MS - 1 }, t),
+      cloudSpawnLive({ ...base, created_at: t - 1000 }, undefined, t),
+    ).toBe(true);
+    expect(
+      cloudSpawnLive(
+        { ...base, created_at: t - COMMAND_TTL_MS - 1 },
+        undefined,
+        t,
+      ),
     ).toBe(false);
     // Claimed 10 minutes ago, still pending (the heartbeat has not swept yet).
     expect(
       cloudSpawnLive(
-        { ...base, created_at: t - 10 * 60_000, claimed_at: t - 10 * 60_000 },
+        { ...base, created_at: t - 10 * 60_000 },
+        t - 10 * 60_000,
         t,
       ),
     ).toBe(true);
@@ -548,10 +555,10 @@ describe("parkOnCloudHost — park, idempotency, retry", () => {
         {
           ...base,
           created_at: t - 10 * 60_000,
-          claimed_at: t - 10 * 60_000,
           executed_at: t - 5 * 60_000,
           error: "expired_ttl",
         },
+        t - 10 * 60_000,
         t,
       ),
     ).toBe(true);
@@ -561,10 +568,10 @@ describe("parkOnCloudHost — park, idempotency, retry", () => {
         {
           ...base,
           created_at: t - 10 * 60_000,
-          claimed_at: t - 10 * 60_000,
           executed_at: t - 60_000,
           result: '{"placed":true}',
         },
+        t - 10 * 60_000,
         t,
       ),
     ).toBe(false);
@@ -573,10 +580,10 @@ describe("parkOnCloudHost — park, idempotency, retry", () => {
         {
           ...base,
           created_at: t - 10 * 60_000,
-          claimed_at: t - 10 * 60_000,
           executed_at: t - 60_000,
           error: "cloud host preparation failed (exit 1)",
         },
+        t - 10 * 60_000,
         t,
       ),
     ).toBe(false);
@@ -585,10 +592,10 @@ describe("parkOnCloudHost — park, idempotency, retry", () => {
         {
           ...base,
           created_at: t - 10 * 60_000,
-          claimed_at: t - 10 * 60_000,
           executed_at: t - 60_000,
           error: "superseded",
         },
+        t - 10 * 60_000,
         t,
       ),
     ).toBe(false);
@@ -598,16 +605,14 @@ describe("parkOnCloudHost — park, idempotency, retry", () => {
         {
           ...base,
           created_at: t - CLOUD_SPAWN_RUN_MS - 60_000,
-          claimed_at: t - CLOUD_SPAWN_RUN_MS - 1,
           executed_at: t - 20 * 60_000,
           error: "expired_ttl",
         },
+        t - CLOUD_SPAWN_RUN_MS - 1,
         t,
       ),
     ).toBe(false);
-    expect(cloudSpawnLive({ command: "start_session", claimed_at: t }, t)).toBe(
-      false,
-    );
+    expect(cloudSpawnLive({ command: "start_session" }, t, t)).toBe(false);
 
     // Through the row: a second park while the swept child runs is a no-op — no second child.
     const db = fixture({ conversations: [blankRow()] });
@@ -615,10 +620,17 @@ describe("parkOnCloudHost — park, idempotency, retry", () => {
     const cmd = spawns(db)[0];
     await db.patch(cmd._id, {
       created_at: t - 10 * 60_000,
-      claimed_at: t - 10 * 60_000,
-      claimed_by: "boot",
       executed_at: t - 5 * 60_000,
       error: "expired_ttl",
+    });
+    await db.insert("claims", {
+      kind: "command",
+      command_id: cmd._id,
+      scope: "device",
+      daemon: "boot",
+      token: 1,
+      granted_at: t - 10 * 60_000,
+      lease_until: t - 8 * 60_000,
     });
     expect((await liveCloudSpawnFor({ db }, ME, "conv_1" as any))?._id).toBe(
       cmd._id,

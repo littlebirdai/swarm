@@ -310,9 +310,20 @@ test("a copy can be claimed only from the device it was sent to, and only once",
   const created = (await read(f, command))!._creationTime;
   expect(await claim(f.bearer, "first-daemon")).toEqual({
     claimed: true,
+    token: expect.any(Number),
     remaining_ms: created + MOVE_FILES_COMMAND_TTL_MS - Date.now(),
   });
-  expect(await read(f, command)).toMatchObject({ claimed_by: "first-daemon" });
+  expect(await claim(f.bearer, "second-daemon")).toMatchObject({
+    claimed: false,
+    reason: "held_by_other",
+  });
+  const claims = await f.t.run(({ db }) =>
+    db
+      .query("claims")
+      .withIndex("by_command_scope", (q) => q.eq("command_id", command))
+      .collect(),
+  );
+  expect(claims).toMatchObject([{ scope: "global", daemon: "first-daemon" }]);
 });
 
 test("choosing the same computer again keeps a folder that was already copied", async () => {

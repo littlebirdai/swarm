@@ -1,5 +1,6 @@
 import { admitLiveOnDevice } from "./session-admission.state";
 import { canNestRunUnder } from "./session-nesting.rules";
+import { endTriggerLease } from "./daemon-claims.state";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader } from "../_generated/server";
@@ -67,6 +68,8 @@ export async function patchTask(
     };
   }
   await ctx.db.patch(task._id, patch);
+  if ("status" in patch && patch.status !== "running")
+    await endTriggerLease(ctx.db, task._id);
   if (restamp) await restamp(task);
   else if (task.originating_conversation_id)
     await refreshArmedTriggerKind(ctx, task.originating_conversation_id);
@@ -99,12 +102,6 @@ export async function scheduleProjectFire(
   );
 }
 
-// A recurring trigger keeps a cadence: slots one interval apart. run_at is when
-// the daemon may next claim the row, and it leaves the cadence for a manual
-// run, a retry or a limit park. Those writes go through here, which keeps the
-// slot the trigger was armed for, so the arming after the run
-// (nextArmingAfterRun) returns to the cadence instead of restarting it from
-// wherever the detour ended.
 // The first cadence slot after `after`: on the wall clock when the routine
 // keeps one (hostedWallCadence), else one interval on.
 export function nextRecurringRun(
