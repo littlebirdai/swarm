@@ -15,7 +15,6 @@ import {
   useSyncConversationPullRequestLinks,
   useSyncConversationPullRequests,
 } from "../hooks/useSyncTimeline";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useLayoutEffect,
@@ -45,7 +44,6 @@ import {
   useSessionEscape,
 } from "../hooks/useSessionComposerControls";
 import { getShareTokenScope, shareTokenArg } from "../lib/shareTokenScope";
-import { ReferenceScopeContext } from "../lib/entityDisplay";
 import { useRecordConversationOpen } from "../lib/accessLogOpen";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { isContextOnlyUserMessage } from "../lib/conversationProcessor";
@@ -79,7 +77,6 @@ import {
   jumpRowForMessage,
   settleTimelineItemAtOffset,
   cancelActiveItemSettle,
-  shouldResumeFollow,
 } from "./conversationScroll";
 import {
   deriveHostedRunningPhrase,
@@ -225,7 +222,6 @@ import {
   defaultDensity,
 } from "../lib/conversationDensity";
 import { followRestoredConversation } from "../lib/followRestoredConversation";
-import { NewSessionView } from "./conversation/session-controls";
 import { useRoleRecipient } from "./ComposeRolePicker";
 import { focusComposer } from "../lib/composerControl";
 import type {
@@ -1770,6 +1766,8 @@ const ConversationViewInner = function ConversationView(
       projectDir: conversation?.project_path || conversation?.git_root,
       managedSessionId: managedSession?.session_id,
       isOwner,
+      pinToProfile,
+      unpinFromProfile,
     });
   // Extract usage from loaded messages (local)
   const latestUsage = useMemo(() => {

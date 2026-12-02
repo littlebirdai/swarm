@@ -32,6 +32,9 @@ test("session branch opens the internal browser and object pages expose related 
   const palette = read(
     "components/conversation/use-conversation-palette-commands.ts",
   );
+  expect(palette).not.toContain(
+    "window.open(`https://github.com/${match[1]}/tree/",
+  );
   expect(palette).toContain("const codeRouter = useRouter();");
   expect(palette).toMatch(/codeRouter\.push\(\s*repoTreeHref\(/);
   expect(palette).toMatch(/codeRouter\.push\(\s*repoCommitsHref\(/);

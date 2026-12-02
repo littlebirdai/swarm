@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useMutation, type ConvexReactClient } from "convex/react";
+import type { ConvexReactClient } from "convex/react";
 import { captureException } from "@sentry/react";
 import { toast } from "sonner";
 import { api as typedApi } from "@codecast/convex/convex/_generated/api";
@@ -21,6 +21,8 @@ export interface ConversationSessionActionsInput {
   projectDir: string | null | undefined;
   managedSessionId: string | undefined;
   isOwner: boolean;
+  pinToProfile: (args: { conversation_id: any }) => Promise<unknown>;
+  unpinFromProfile: (args: { conversation_id: any }) => Promise<unknown>;
 }
 
 export function useConversationSessionActions({
@@ -34,11 +36,9 @@ export function useConversationSessionActions({
   projectDir,
   managedSessionId,
   isOwner,
+  pinToProfile,
+  unpinFromProfile,
 }: ConversationSessionActionsInput) {
-  const pinToProfile = useMutation(api.conversationSharing.pinToProfile);
-  const unpinFromProfile = useMutation(
-    api.conversationSharing.unpinFromProfile,
-  );
   const handleCopyAll = useCallback(() => {
     if (!convexConvId) {
       toast.error("No messages to copy");
