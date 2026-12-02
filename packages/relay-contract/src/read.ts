@@ -1,4 +1,5 @@
 export const RELAY_MAX_FRAME_BYTES = 8192;
+export const RELAY_MAX_TERMINAL_FRAME_BYTES = 131072;
 export const RELAY_MAX_TOKEN_BYTES = 6144;
 
 export type RelayParseErrorCode =
@@ -29,15 +30,15 @@ type Fields<S extends Shape> = { [K in keyof S]: ReturnType<S[K]> };
 
 export function parser<T>(
   read: Reader<T>,
+  maxBytes = RELAY_MAX_FRAME_BYTES,
+  limitFor: (value: T) => number = () => maxBytes,
 ): (wire: unknown) => RelayParseResult<T> {
   return (wire) => {
     if (typeof wire !== "string") {
       return { ok: false, error: { code: "invalid_input", path: "$" } };
     }
-    if (
-      wire.length > RELAY_MAX_FRAME_BYTES ||
-      utf8Bytes(wire) > RELAY_MAX_FRAME_BYTES
-    ) {
+    const bytes = wire.length > maxBytes ? Infinity : utf8Bytes(wire);
+    if (bytes > maxBytes) {
       return { ok: false, error: { code: "too_large", path: "$" } };
     }
     let value: unknown;
@@ -47,7 +48,11 @@ export function parser<T>(
       return { ok: false, error: { code: "invalid_json", path: "$" } };
     }
     try {
-      return { ok: true, value: read(value, "$") };
+      const parsed = read(value, "$");
+      if (bytes > limitFor(parsed)) {
+        return { ok: false, error: { code: "too_large", path: "$" } };
+      }
+      return { ok: true, value: parsed };
     } catch (error) {
       if (!(error instanceof RelayParseError)) throw error;
       return { ok: false, error: { code: error.code, path: error.path } };
@@ -55,7 +60,7 @@ export function parser<T>(
   };
 }
 
-function utf8Bytes(text: string): number {
+export function utf8Bytes(text: string): number {
   let bytes = 0;
   for (const character of text) {
     const codePoint = character.codePointAt(0)!;
@@ -185,6 +190,20 @@ export const token = string(
   new RegExp(`^[a-zA-Z0-9_.-]{1,${RELAY_MAX_TOKEN_BYTES}}$`),
 );
 export const id = string(/^[a-zA-Z0-9_:-]{1,128}$/);
+export function text(maxBytes: number, minimum = 0): Reader<string> {
+  return (value, path) => {
+    if (
+      typeof value !== "string" ||
+      value.length < minimum ||
+      value.length > maxBytes ||
+      utf8Bytes(value) > maxBytes
+    ) {
+      throw new RelayParseError("invalid_field", path);
+    }
+    return value;
+  };
+}
+
 export const nonEmptyText: Reader<string> = (value, path) => {
   if (
     typeof value !== "string" ||

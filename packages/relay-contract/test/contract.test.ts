@@ -5,6 +5,7 @@ import {
   parseRelayGrantClaims,
   parseRelayServerFrame,
   RELAY_MAX_FRAME_BYTES,
+  RELAY_MAX_TERMINAL_FRAME_BYTES,
   type RelayClientFrame,
   type RelayServerFrame,
 } from "../src";
@@ -311,7 +312,7 @@ test("parsers reject unknown variants including later relay streams", () => {
   for (const type of [
     "cursor",
     "message.delta",
-    "terminal_frame",
+    "terminal_resize",
     "permit_ready",
     "constructor",
   ]) {
@@ -335,7 +336,13 @@ test("parsers enforce field bounds and the encoded byte cap before JSON decoding
   const client = JSON.stringify(connect);
   const maxClient = client.padEnd(RELAY_MAX_FRAME_BYTES);
   expect(parseRelayClientFrame(maxClient).ok).toBe(true);
-  expect(parseRelayClientFrame(maxClient + "x")).toEqual({
+  expect(parseRelayClientFrame(maxClient + " ")).toEqual({
+    ok: false,
+    error: { code: "too_large", path: "$" },
+  });
+  expect(
+    parseRelayClientFrame("x".repeat(RELAY_MAX_TERMINAL_FRAME_BYTES + 1)),
+  ).toEqual({
     ok: false,
     error: { code: "too_large", path: "$" },
   });

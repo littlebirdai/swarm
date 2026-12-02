@@ -7,8 +7,8 @@ The relay carries transient display data and stores no durable data. The
 kernel record decides who can act. Presence, cursors, and heartbeats cannot
 grant, renew, release, or transfer a claim. Draft text stays in the document
 step log. Messages, prompts, queues, leases, fencing tokens, and commands
-stay on the kernel path. Token deltas, terminal traffic, and machine pushes
-are outside v1.
+stay on the kernel path. Machine pushes are outside v1. Remote terminal
+screens and keystrokes use terminal hubs (see "Terminal hubs").
 
 ## Connection and authorization
 
@@ -180,10 +180,60 @@ A clear has no display lifetime. If the relay loses a clear, the previous
 observation still expires by its TTL. A client can publish a departure
 directly while it retains access.
 
+## Terminal hubs
+
+A terminal hub is `{ kind: "terminal", id }`. It carries the screen of one
+tmux pane on one machine and the keystrokes for that pane. The kernel makes
+the hub ID from the device ID and the pane target, and signs a grant for it.
+The kernel stores no screen text and no keystrokes. It writes one wake row
+and one `stream_pane` command when a viewer finds the pane cold, at most once
+in 5 seconds for each pane.
+
+| Frame                | Sender            | Fields                                                                                        | Delivered to                                |
+| -------------------- | ----------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `terminal_frame`     | Machine via relay | `frame_seq`, and either `screen` (`text`, `cols`, `rows`, `cursor_x`, `cursor_y`) or `error`. | Users only.                                 |
+| `terminal_clipboard` | Machine via relay | `text`: a redacted tmux buffer that appeared after a keystroke.                               | Users whose grant permits `terminal_input`. |
+| `terminal_watch`     | User via relay    | `stream_id` and Boolean `interactive`. Keeps the capture loop running.                        | Machines only.                              |
+| `terminal_input`     | User via relay    | `stream_id`, `input_seq`, and `data` (lowercase hex bytes).                                   | Machines only.                              |
+
+A machine grant can publish only `terminal_frame` and `terminal_clipboard`.
+A user grant can publish only `terminal_watch` and `terminal_input`. The
+kernel sets the user grant from the viewer's rung (`terminalViewerPublish`):
+
+| Rung                       | Publish                            |
+| -------------------------- | ---------------------------------- |
+| `view`, `suggest`, `drive` | `terminal_watch`                   |
+| `type`, `owner`            | `terminal_watch`, `terminal_input` |
+
+A device with a live fenced typing lease gets no `terminal_input` right.
+The relay drops a signal that the grant does not permit.
+
+Memory and order rules:
+
+- The relay keeps one queued `terminal_frame` for each pane and recipient.
+  A new frame replaces the queued one, so a slow viewer gets only the newest
+  screen. A hub keeps its newest frame while it has subscribers and sends it
+  to a viewer that subscribes later.
+- The relay never replaces a queued `terminal_input`. It keeps at most 64 for
+  each recipient and drops more.
+- The relay drops a `terminal_input` whose `input_seq` is not above the last
+  one from the same user and `stream_id` on that connection. The machine
+  applies the same rule across reconnects (`TerminalInputLedger`), so a
+  replayed keystroke is typed once.
+- The machine stops capture when no `terminal_watch` or `terminal_input`
+  arrives for 20 seconds (`TerminalWatchLease`).
+
+`nextTerminalStream` is the viewer's state machine. Its states are `idle`,
+`subscribing`, `streaming`, `reconnecting`, and `stopped`. Only `streaming`
+accepts keystrokes. A `stale` event (no frame for 6 seconds) wakes the
+daemon again.
+
 ## Limits and failure
 
-The transport must enforce an 8,192-byte UTF-8 limit before it accepts a
-full frame. The parsers also enforce this limit before JSON decode. The
+The transport must enforce a 131,072-byte UTF-8 limit before it accepts a
+full frame. Only `terminal_frame` and `terminal_clipboard` can use that
+size. `terminal_input` can use 12,288 bytes. Every other frame can use
+8,192 bytes. The parsers also enforce these limits. The
 limit also applies to the decoded token payload. JSON duplicate keys follow
 JSON parser semantics. Each parser returns a fresh object.
 
@@ -200,6 +250,9 @@ JSON parser semantics. Each parser returns a fresh object.
 | Draft positions and revision         | Non-negative safe integers.                                                                                                                           |
 | Reading offset                       | A finite number from 0 to 1 inclusive.                                                                                                                |
 | Retry delay                          | Non-negative safe integer in milliseconds.                                                                                                            |
+| Terminal screen                      | 120,000 UTF-8 bytes of `text`. The daemon removes colors, then the oldest rows, until the screen fits.                                                |
+| Terminal clipboard                   | 64,000 UTF-8 bytes.                                                                                                                                   |
+| Terminal keystrokes                  | 1–4,096 bytes for each `terminal_input`, as 2–8,192 lowercase hex characters.                                                                         |
 
 The relay rejects malformed or oversized client frames and drops unauthorized
 signals. A client closes the socket after a bad handshake and drops a malformed
