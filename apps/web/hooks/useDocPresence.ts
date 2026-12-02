@@ -85,7 +85,8 @@ export function usePresenceRows(
       if (!live) return "";
       const entry = s.relayViewerPresence[key];
       if (!entry) return "pending";
-      if (!isRelayViewerEntryActive(entry, viewerAccount)) return entry.status;
+      const status = entry.status;
+      if (!isRelayViewerEntryActive(entry, viewerAccount)) return status;
       const roster = teamMembersOf(s);
       if (scope === "message" && messageId !== undefined)
         return relayViewerMessageAnchorSig(entry, roster, messageId);

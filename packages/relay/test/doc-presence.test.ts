@@ -17,7 +17,10 @@ it.effect(
       Effect.gen(function* () {
         yield* TestClock.setTime(1000);
         const relay = yield* Relay;
-        const grant = (id: string, hub = docHub) =>
+        const grant = (
+          id: string,
+          hub: { kind: "session"; id: string } = docHub,
+        ) =>
           claims({
             subject: { kind: "user", id },
             expires_at_ms: 61_000,
