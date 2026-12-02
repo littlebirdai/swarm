@@ -7,8 +7,11 @@ import type { ProviderEventIterator } from "@codecast/provider-contract";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import {
+  ACP_PROFILES,
+  ANTIGRAVITY_ACP_PROFILE,
   createProviderAdapter,
   GROK_ACP_PROFILE,
+  isSupportedProviderVersion,
   type AcpProfile,
 } from "../src";
 import {
@@ -66,6 +69,33 @@ it.effect(
         "resume",
         "receipts",
       ]);
+    }),
+);
+
+it.effect(
+  "Antigravity owns sessions over `agy acp` only at its verified version",
+  () =>
+    Effect.sync(() => {
+      expect(ACP_PROFILES.antigravity).toBe(ANTIGRAVITY_ACP_PROFILE);
+      expect(ANTIGRAVITY_ACP_PROFILE.binary).toBe("agy");
+      expect(ANTIGRAVITY_ACP_PROFILE.args).toEqual(["acp"]);
+      expect(isSupportedProviderVersion("antigravity", "1.5.21")).toBe(true);
+      expect(isSupportedProviderVersion("antigravity", "1.5.22")).toBe(false);
+      const pinned = createProviderAdapter({
+        provider: { agent: "antigravity", version: "1.5.21" },
+        retainRaw: () => {},
+      });
+      const other = createProviderAdapter({
+        provider: { agent: "antigravity", version: "1.4.0" },
+        retainRaw: () => {},
+      });
+      expect(pinned.provider.capabilities).toEqual([
+        "own",
+        "interrupt",
+        "prompts",
+        "resume",
+      ]);
+      expect(other.provider.capabilities).toEqual([]);
     }),
 );
 

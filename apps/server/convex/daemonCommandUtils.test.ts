@@ -5,6 +5,7 @@ import {
   resumeConversationSession,
 } from "./daemonCommandUtils";
 import { makeFakeDb } from "./testDb";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 
 describe("hasRecentPendingDaemonCommand", () => {
   test("matches recent pending commands for the same conversation", () => {
@@ -71,20 +72,28 @@ describe("resumeConversationSession", () => {
     project_path: "/p",
     agent_type: "claude_code",
   };
-  const ctxWith = (tables: Record<string, any[]>) =>
-    ({
-      db: makeFakeDb({
-        devices: [
-          {
-            _id: "devices_resume-mac",
-            user_id: RUNNER,
-            device_id: "resume-mac",
-            last_seen: Date.now(),
-          },
-        ],
-        ...tables,
-      }),
-    }) as any;
+  const ctxWith = (tables: Record<string, any[]>, fenced = true) => {
+    const seeded = {
+      devices: [
+        {
+          _id: "devices_resume-mac",
+          user_id: RUNNER,
+          device_id: "resume-mac",
+          last_seen: Date.now(),
+        },
+      ],
+      ...tables,
+    };
+    return {
+      db: makeFakeDb(
+        fenced
+          ? fencedSeed(seeded, { baton: true, ownerDeviceId: "resume-mac" })
+          : seeded,
+      ),
+    } as any;
+  };
+  const resumeGeneration = (ctx: any) =>
+    ctx.db._tables.conversation_execution_heads[0].resume_generation;
 
   test("a person's resume of a closed session ends the close, so no machine reader treats it as torn down", async () => {
     const closed = { ...conv, inbox_dismissed_at: 5, inbox_closed_at: 5 };
@@ -99,8 +108,9 @@ describe("resumeConversationSession", () => {
       RUNNER,
       "conversations_1" as any,
     );
-    expect("command_id" in got).toBe(true);
+    expect(got).toEqual({ deduplicated: true });
     expect(tables.conversations[0].inbox_dismissed_at).toBeUndefined();
+    expect(ctx.db._tables.daemon_commands).toEqual([]);
   });
 
   test("a resume leaves a dismissal that is not a close alone", async () => {
@@ -117,9 +127,9 @@ describe("resumeConversationSession", () => {
     expect(tables.conversations[0].inbox_dismissed_at).toBe(5);
   });
 
-  test("the second-party owner may resume, and the command is addressed to the runner", async () => {
+  test("the second-party owner may resume the runner's owned run", async () => {
     const ctx = ctxWith({
-      conversations: [conv],
+      conversations: [{ ...conv }],
       daemon_commands: [],
       pending_messages: [],
     });
@@ -128,17 +138,14 @@ describe("resumeConversationSession", () => {
       OWNER,
       "conversations_1" as any,
     );
-    expect("command_id" in got).toBe(true);
-    const cmd = ctx.db._inserted.find(
-      (r: any) => r.table === "daemon_commands",
-    );
-    expect(cmd.doc.command).toBe("resume_session");
-    expect(cmd.doc.user_id).toBe(RUNNER);
+    expect(got).toEqual({ deduplicated: true });
+    expect(resumeGeneration(ctx)).toBe(1);
+    expect(ctx.db._tables.daemon_commands).toEqual([]);
   });
 
   test("the runner may resume", async () => {
     const ctx = ctxWith({
-      conversations: [conv],
+      conversations: [{ ...conv }],
       daemon_commands: [],
       pending_messages: [],
     });
@@ -147,12 +154,13 @@ describe("resumeConversationSession", () => {
       RUNNER,
       "conversations_1" as any,
     );
-    expect("command_id" in got).toBe(true);
+    expect(got).toEqual({ deduplicated: true });
+    expect(resumeGeneration(ctx)).toBe(1);
   });
 
   test("anyone else is refused", async () => {
     const ctx = ctxWith({
-      conversations: [conv],
+      conversations: [{ ...conv }],
       daemon_commands: [],
       pending_messages: [],
     });
@@ -172,12 +180,15 @@ describe("resumeConversationSession", () => {
     ).rejects.toThrow("Conversation not found");
   });
 
-  test("a fresh 0-message session is a no-op", async () => {
-    const ctx = ctxWith({
-      conversations: [{ ...conv, message_count: 0 }],
-      daemon_commands: [],
-      pending_messages: [],
-    });
+  test("a fresh 0-message watch-only session is a no-op", async () => {
+    const ctx = ctxWith(
+      {
+        conversations: [{ ...conv, message_count: 0 }],
+        daemon_commands: [],
+        pending_messages: [],
+      },
+      false,
+    );
     const got = await resumeConversationSession(
       ctx,
       OWNER,

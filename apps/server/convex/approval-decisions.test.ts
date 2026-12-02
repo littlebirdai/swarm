@@ -733,27 +733,33 @@ test("M3 and M4 refuse raw Shift+Tab and keys on an open approval", async () => 
 });
 
 test("V13 enqueuing a restart ends the previous run and its cards immediately", async () => {
-  const { t, ids, asOwner, api, decide } = await setupPolicyFixture();
-  await decide(ids.personalConv, shellRequest("git status"));
-  await asOwner.mutation(api.sessionRestart.restartSession, {
-    conversation_id: ids.personalConv,
+  const f = await launched();
+  await f.t.run(async ({ db }) => {
+    const binding = await db.get(f.binding);
+    await db.patch(f.binding, {
+      required_capabilities: [
+        ...binding!.required_capabilities,
+        STEER_BATON_CAPABILITY,
+      ],
+    });
   });
-  const state = await t.run(async ({ db }) => ({
+  await f.decide();
+  await f.browser.mutation(api.sessionRestart.restartSession, {
+    conversation_id: f.conversation,
+  });
+  const state = await f.t.run(async ({ db }) => ({
     cards: await db.query("pending_permissions").collect(),
     runs: await db.query("approval_runs").collect(),
     commands: await db.query("daemon_commands").collect(),
   }));
   expect(state.cards).toMatchObject([{ status: "session_ended" }]);
   expect(
-    state.runs.find((row) => row.conversation_id === ids.personalConv),
+    state.runs.find((row) => row.conversation_id === f.conversation),
   ).toMatchObject({
     status: "ended",
     ended_reason: "restart",
   });
-  expect(state.commands.map(({ command }) => command)).toEqual([
-    "kill_session",
-    "resume_session",
-  ]);
+  expect(state.commands).toEqual([]);
 });
 
 test("approval registration cannot launch a child on a different machine", async () => {

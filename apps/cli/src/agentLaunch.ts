@@ -9,7 +9,7 @@
 // fence the trigger scheduler already uses, so "read only" means the same
 // thing on every surface.
 
-import { promptFileShellWord } from "./launchPrompt.js";
+import { promptFileShellWord } from "./prompt-file-shell-word.js";
 import {
   resolveAgentLaunch,
   type AgentDefinitionSpec,

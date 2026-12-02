@@ -1,6 +1,6 @@
-import { restoreFailedMoveSession } from "./lib/legacy-move-restore.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { ownerMove } from "./lib/edge/device-move-entry.state";
+import { WATCH_ONLY_ADOPT_FIRST } from "./lib/watch-adopt.state";
 import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
 /**
  * Bulk session migration: move MANY sessions between a local machine and a
@@ -78,7 +78,6 @@ import {
   type PlanConversation,
   planMigration,
   summarizeBatch,
-  STALE_MIGRATION_MS,
   isStaleMigration,
   DEFAULT_WAIT_FOR_IDLE_MS,
   MAX_WAIT_FOR_IDLE_MS,
@@ -262,7 +261,7 @@ export function heldReason(
   if (isStep) return "a workflow step stays with its run";
   if (c.is_subagent && !facts.live.has(id))
     return "a subagent moves with its parent";
-  return null;
+  return WATCH_ONLY_ADOPT_FIRST;
 }
 
 export async function annotateHeld<T extends { _id: string }>(
@@ -826,6 +825,8 @@ export async function performBeginSession(
   };
   const refusal = fencedMoveRefusal(conv);
   if (refusal) return fail(refusal);
+  if (conv.execution_protocol_state !== "fenced")
+    return fail(WATCH_ONLY_ADOPT_FIRST);
   if (
     conv.migration &&
     conv.migration.migration_id.toString() !== row._id.toString()
@@ -1011,7 +1012,6 @@ export async function performEnqueueQuiesce(
   ctx: { db: any },
   userId: Id<"users">,
   args: { migration_id: Id<"session_migrations">; mode: "idle" | "force" },
-  now = Date.now(),
 ): Promise<{ command_id: string | null; target_device_id: string | null }> {
   const row = await ctx.db.get(args.migration_id);
   if (!row || row.user_id.toString() !== userId.toString())
@@ -1024,33 +1024,7 @@ export async function performEnqueueQuiesce(
   const conv = await ctx.db.get(row.conversation_id);
   if (!conv) throw new Error("the session no longer exists");
   fencedMoveRefusal(conv, "throw");
-  // An unowned row moving to the cloud can only be running on the executor
-  // (it holds the transcript); a move back always has a remote owner.
-  const target: string | undefined =
-    conv.owner_device_id ??
-    (row.direction === "to_cloud" ? row.executor_device_id : undefined);
-  if (!target) return { command_id: null, target_device_id: null };
-  const id = await ctx.db.insert("daemon_commands", {
-    user_id: userId,
-    command: "quiesce_session" as const,
-    args: JSON.stringify({
-      conversation_id: conv._id,
-      session_id: conv.session_id,
-      mode: args.mode,
-      migration_id: row._id,
-    }),
-    created_at: now,
-    target_device_id: target,
-  });
-  await ctx.db.patch(row._id, {
-    status: "quiescing" as const,
-    stage:
-      args.mode === "force"
-        ? "interrupting the turn and stopping the agent"
-        : "stopping the agent",
-    updated_at: now,
-  });
-  return { command_id: id.toString(), target_device_id: target };
+  throw new Error(WATCH_ONLY_ADOPT_FIRST);
 }
 export const enqueueQuiesce = mutation({
   args: {
@@ -1338,8 +1312,6 @@ export async function performFailSession(
   if (TERMINAL_STATUSES.has(row.status))
     return { ok: false, status: row.status };
   await clearFence(ctx, row);
-  if (args.restore)
-    await restoreFailedMoveSession(ctx, userId, row.conversation_id);
   const status = args.cancelled ? ("cancelled" as const) : ("failed" as const);
   await ctx.db.patch(row._id, {
     status,

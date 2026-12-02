@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { requireFixtureId } from "../test-helpers/database.testkit";
 // Live artifacts under convex-test: a person (web identity) and an agent
 // session (CLI token + session id) write the same board; both converge on the
@@ -99,6 +100,7 @@ async function setup() {
       short_id: "jx7agnt",
       title: "Lay out the timeline",
     } as any);
+    await fenceOwnedConversation(ctx.db, conv);
     await ctx.db.insert("api_tokens", {
       user_id: dev,
       token_hash: await hashToken("dev_clisecret"),

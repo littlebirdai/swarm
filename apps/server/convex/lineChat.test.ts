@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -112,11 +116,12 @@ function seed(
     messages: [],
     daemon_commands: [],
     devices: [remoteLaunchDevice(HOST, "dev1")],
+    execution_daemon_boots: [ownedBootRow(HOST, "dev1")],
     directory_team_mappings: [],
     session_owners: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   return {
     ctx: { db, scheduler: { runAfter: async () => null } } as any,
     tables,
@@ -276,7 +281,9 @@ describe("sending", () => {
     );
     expect(spawned?.project_path).toBe("/Users/ashot/src/union");
     expect(
-      tables.daemon_commands.some((c) => c.command === "start_session"),
+      tables.execution_bindings.some(
+        (binding) => binding.conversation_id === spawned?._id,
+      ),
     ).toBe(true);
     expect(String(tables.line_chats[0].line_conversation_id)).toBe(
       String(spawned._id),

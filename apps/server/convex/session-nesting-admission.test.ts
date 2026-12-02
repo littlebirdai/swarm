@@ -329,7 +329,7 @@ test("a person can start a standalone root on a full machine and it takes a slot
     const rows = fixtureRows(db, "fresh root placement");
     const user = await rows.user();
     const other = await rows.user();
-    await rows.device(user, { device_id: "full", last_seen: Date.now() });
+    await rows.ownedDevice(user, { device_id: "full", last_seen: Date.now() });
     for (let index = 0; index < 2; index++) {
       await rows.conversation(other, {
         owner_device_id: "full",
@@ -346,14 +346,13 @@ test("a person can start a standalone root on a full machine and it takes a slot
   );
   await t.run(async ({ db }) => {
     const row = await db.get(root);
-    const commands = await db.query("daemon_commands").collect();
+    const bindings = await db.query("execution_bindings").collect();
     expect(row).toMatchObject({
       owner_device_id: "full",
       live_device_id: "full",
+      execution_protocol_state: "fenced",
     });
-    expect(commands).toMatchObject([
-      { command: "start_session", target_device_id: "full" },
-    ]);
+    expect(bindings).toMatchObject([{ owner_device_id: "full" }]);
   });
 });
 
@@ -460,18 +459,22 @@ test("a blank agent switch on a full machine leaves the existing agent and creat
     const rows = fixtureRows(db, "blank switch admission");
     const user = await rows.user();
     const other = await rows.user();
-    await rows.device(user, { device_id: "switch-full" });
+    await rows.ownedDevice(user, { device_id: "switch-full" });
     const root = await rows.conversation(user, {
       owner_device_id: "switch-full",
       live_device_id: "switch-full",
     });
-    const child = await rows.conversation(user, {
-      agent_type: "claude_code",
-      message_count: 0,
-      parent_conversation_id: root,
-      owner_device_id: "switch-full",
-      status: "completed",
-    });
+    const child = await rows.ownedConversation(
+      user,
+      {
+        agent_type: "claude_code",
+        message_count: 0,
+        parent_conversation_id: root,
+        owner_device_id: "switch-full",
+        status: "completed",
+      },
+      { daemonBootId: "switch-full-boot" },
+    );
     await rows.conversation(other, {
       owner_device_id: "switch-full",
       live_device_id: "switch-full",
@@ -500,7 +503,7 @@ test.each([false, true])(
     const { user, parent } = await t.run(async ({ db }) => {
       const rows = fixtureRows(db, "comment ask");
       const user = await rows.user();
-      await rows.device(user, { device_id: "ask-machine" });
+      await rows.ownedDevice(user, { device_id: "ask-machine" });
       const parent = await rows.conversation(user, {
         owner_device_id: "ask-machine",
         live_device_id: "ask-machine",
@@ -547,11 +550,7 @@ test.each([false, true])(
           nesting_live_root_id: parent,
         },
       ]);
-      expect(state.commands).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ target_device_id: "ask-machine" }),
-        ]),
-      );
+      expect(state.children[0]?.execution_protocol_state).toBe("fenced");
     }
   },
 );

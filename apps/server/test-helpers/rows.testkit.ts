@@ -1,3 +1,7 @@
+import {
+  fenceOwnedConversation,
+  type FencedFixtureOptions,
+} from "./fenced-conversation.testkit";
 import { nestingKeysFor } from "../convex/lib/nesting-keys.state";
 import { insertDevice } from "./device.testkit";
 import { testFaker } from "@codecast/test-helpers/faker";
@@ -64,6 +68,40 @@ export function fixtureRows(db: DatabaseWriter, seed: string) {
         ...row,
         ...(await nestingKeysFor(db, row)),
       });
+    },
+    async ownedDevice(
+      user: Id<"users">,
+      fields: Partial<NewRow<"devices">> & { device_id: string },
+      agents: readonly ("claude" | "codex")[] = ["claude", "codex"],
+    ) {
+      const device = await this.device(user, {
+        last_seen: Date.now(),
+        local_project_roots: ["/fixture/project"],
+        ...fields,
+      });
+      await db.insert("execution_daemon_boots", {
+        user_id: user,
+        owner_device_id: fields.device_id,
+        daemon_boot_id: `${fields.device_id}-boot`,
+        boot_number: 1,
+        registration_seq: 1,
+        registered_at: date,
+        reconciled_at: date,
+        agent_statuses: agents.map((agent) => ({
+          agent,
+          status: "owned" as const,
+        })),
+      });
+      return device;
+    },
+    async ownedConversation(
+      user: Id<"users">,
+      fields: Partial<NewRow<"conversations">> = {},
+      options: FencedFixtureOptions = {},
+    ) {
+      const conversation = await this.conversation(user, fields);
+      await fenceOwnedConversation(db, conversation, options);
+      return conversation;
     },
     message(
       conversation: Id<"conversations">,

@@ -8,6 +8,7 @@
 // The fixture builds only what a window needs (backend, net, realm). The full
 // world, with genesis through real mutations, is sim/world.ts.
 
+import { fencedSeed } from "@codecast/convex/test-helpers/fenced-conversation.testkit";
 import { afterEach, describe, expect, test } from "bun:test";
 import { inboxEpoch } from "@codecast/inbox/inboxProjection";
 import { convexIdFor } from "@codecast/inbox/__fixtures__/inboxProjectionGen";
@@ -49,7 +50,7 @@ function fixture(seed: number, rows = 24): Fixture {
     epoch: inboxEpoch(now()),
   });
   const userId = gen.users[0]._id;
-  const tables: Record<string, any[]> = {
+  const tables: Record<string, any[]> = fencedSeed({
     users: gen.users,
     teams: gen.teams,
     team_memberships: gen.team_memberships,
@@ -57,7 +58,7 @@ function fixture(seed: number, rows = 24): Fixture {
     messages: [],
     pending_messages: [],
     inbox_hides: [],
-  };
+  });
   const events: Delivery[] = [];
   const taps: ((d: Delivery) => void)[] = [];
   const windows = new Map<string, SimWindow>();

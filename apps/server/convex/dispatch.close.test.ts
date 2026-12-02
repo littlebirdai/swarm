@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { requireFixture } from "../test-helpers/database.testkit";
 // The web's Close (inboxStore closeSession / closeSessions) against its Kill.
 // Close is dormancy, not retirement: it stops an agent only when nothing is in
@@ -72,6 +73,7 @@ async function setup(o: Setup = {}) {
       ...(o.queued ? { has_pending_messages: true } : {}),
       ...o.conv,
     } as any);
+    await fenceOwnedConversation(ctx.db, c);
     if (o.agent) {
       await ctx.db.insert("managed_sessions", {
         session_id: "s-close",
@@ -272,6 +274,7 @@ describe("the server sets aside what the client closed while it is in flight", (
         is_subagent: true,
         parent_conversation_id: s.ids.conv,
       } as any);
+      await fenceOwnedConversation(ctx.db, busy);
       await ctx.db.insert("managed_sessions", {
         session_id: "s-busy",
         conversation_id: busy,
@@ -326,6 +329,7 @@ describe("the server sets aside what the client closed while it is in flight", (
         parent_conversation_id: s.ids.conv,
         last_message_role: "assistant",
       } as any);
+      await fenceOwnedConversation(ctx.db, c);
       await ctx.db.insert("managed_sessions", {
         session_id: "s-bgkid",
         conversation_id: c,
@@ -435,6 +439,7 @@ describe("the server sets aside what the client closed while it is in flight", (
         is_subagent: true,
         parent_conversation_id: s.ids.conv,
       } as any);
+      await fenceOwnedConversation(ctx.db, child);
       await ctx.db.insert("managed_sessions", {
         session_id: "s-sub",
         conversation_id: child,
@@ -503,6 +508,7 @@ describe("a lead is in flight when any member of its nested group is", () => {
           last_message_role: "assistant",
           ...f.conv,
         } as any);
+        await fenceOwnedConversation(ctx.db, c);
         if (f.agent)
           await ctx.db.insert("managed_sessions", {
             session_id: "s-kid",
@@ -570,6 +576,7 @@ describe("a lead is in flight when any member of its nested group is", () => {
           is_subagent: true,
           parent_conversation_id: s.ids.conv,
         } as any);
+        await fenceOwnedConversation(ctx.db, c);
         await ctx.db.insert("managed_sessions", {
           session_id: "s-kid",
           conversation_id: c,
@@ -634,7 +641,6 @@ describe("a lead is in flight when any member of its nested group is", () => {
 });
 
 // A db that counts every read it serves: a get, or one query run (first,
-// take, collect, unique, paginate), however it was built.
 function countingDb(db: any) {
   const counter = { reads: 0 };
   const TERMINAL = new Set(["first", "take", "collect", "unique", "paginate"]);
@@ -671,9 +677,6 @@ function countingDb(db: any) {
   return { db: wrapped, counter };
 }
 
-// What the web client sends for a close of the lead (store closeInDraft): a
-// patch for the lead and for each nested child the shared cascade rule takes
-// down, all with the one stamp.
 async function clientClosePatches(
   s: Awaited<ReturnType<typeof setup>>,
 ): Promise<Record<string, Record<string, unknown>>> {
@@ -715,7 +718,6 @@ describe("the aside check is cheap on a big finished group", () => {
           parent_conversation_id: s.ids.conv,
           ...extra,
         } as any);
-      // The scan reads newest first: 150 finished, then the busy one, then 150 older finished.
       for (let i = 0; i < 150; i++) await kid(i);
       const busy = await kid(150, {
         status: "active",
@@ -745,9 +747,6 @@ describe("the aside check is cheap on a big finished group", () => {
       return { verdict, reads: counter.reads };
     });
     expect(counted.verdict).toBe("nested");
-    // 150 finished children are scanned before the busy one, and none costs a
-    // read: the lead's own facts, the group's two index reads, the busy child's.
-    // (Reading every member's full facts took 606 reads here.)
     expect(counted.reads).toBeLessThan(2 * 150);
     expect(counted.reads).toBeLessThan(20);
     await s.send("closeSession", [String(s.ids.conv)]);
@@ -774,6 +773,7 @@ describe("the aside check is cheap on a big finished group", () => {
             ? { status: "active", inbox_dismissed_at: 5, inbox_closed_at: 5 }
             : { status: "completed" }),
         } as any);
+        await fenceOwnedConversation(ctx.db, id);
         if (closed) out.push(String(id));
       }
       return out;
@@ -796,8 +796,6 @@ describe("the aside check is cheap on a big finished group", () => {
       [String(s.ids.conv)],
       await clientClosePatches(s),
     );
-    // The already-closed children are not stopped again (the finished ones are
-    // hidden with the lead, as any hide does).
     for (let i = 0; i < 3; i++) {
       await new Promise((r) => setTimeout(r, 30));
       await s.t.finishInProgressScheduledFunctions();
@@ -888,6 +886,7 @@ describe("close carries through the deferred paths", () => {
           session_id: `s-${i}`,
           message_count: 4,
         } as any);
+        await fenceOwnedConversation(ctx.db, c);
         await ctx.db.insert("agent_tasks", {
           user_id: s.ids.user,
           title: `t${i}`,
@@ -913,7 +912,6 @@ describe("close carries through the deferred paths", () => {
         rows.map((c) => [String(c), { inbox_dismissed_at: now }]),
       ),
     );
-    // Let the deferred batches scheduled at 0 run (each may schedule the next).
     for (let i = 0; i < 3; i++) {
       await new Promise((r) => setTimeout(r, 30));
       await s.t.finishInProgressScheduledFunctions();
@@ -953,6 +951,7 @@ describe("close carries through the deferred paths", () => {
           is_subagent: true,
           parent_conversation_id: s.ids.conv,
         } as any);
+        await fenceOwnedConversation(ctx.db, c);
         await ctx.db.insert("agent_tasks", {
           user_id: s.ids.user,
           title: `c${i}`,
@@ -1008,6 +1007,7 @@ describe("a closed session is not retired", () => {
     await s.t.run(async (ctx) => {
       const conv = await ctx.db.get(s.ids.conv);
       await enqueuePendingMessage(ctx, conv, s.ids.user, {
+        client_id: crypto.randomUUID(),
         content: "check CI",
         origin: "scheduler",
       });
@@ -1036,6 +1036,7 @@ describe("a closed session is not retired", () => {
     await s.send("closeSession", [String(s.ids.conv)]);
     const out = await s.t.run(async (ctx) =>
       performSessionSend(ctx, s.ids.user, {
+        client_id: crypto.randomUUID(),
         to: "jx7clos",
         from: "jx7from",
         body: "status?",
@@ -1074,6 +1075,7 @@ describe("nothing retires a closed session after the fact", () => {
     expect((await s.read()).conv.status).toBe("active");
     const out = await s.t.run(async (ctx) =>
       performSessionSend(ctx, s.ids.user, {
+        client_id: crypto.randomUUID(),
         to: "jx7clos",
         from: "jx7from",
         body: "status?",

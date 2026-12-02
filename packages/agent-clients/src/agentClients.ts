@@ -67,6 +67,7 @@ export type AgentExecutionTransport =
   | "tmux"
   | "app-server"
   | "sdk"
+  | "acp"
   | "external"
   | "hosted";
 
@@ -660,7 +661,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     id: "claude",
     displayName: "Claude",
     convexId: "claude_code",
-    executionTransports: ["tmux", "sdk"],
+    executionTransports: ["sdk"],
     binary: "claude",
     launchArgs: [],
     printMode: { kind: "flag", token: "-p" },
@@ -723,7 +724,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     id: "codex",
     displayName: "Codex",
     convexId: "codex",
-    executionTransports: ["tmux", "app-server"],
+    executionTransports: ["app-server"],
     binary: "codex",
     launchArgs: [],
     printMode: { kind: "subcommand", token: "exec" },
@@ -798,7 +799,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     id: "cursor",
     displayName: "Cursor",
     convexId: "cursor",
-    executionTransports: ["tmux"],
+    executionTransports: [],
     binary: "cursor-agent",
     launchArgs: [],
     printMode: { kind: "flag", token: "-p" },
@@ -852,7 +853,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     id: "opencode",
     displayName: "OpenCode",
     convexId: "opencode",
-    executionTransports: ["tmux"],
+    executionTransports: [],
     binary: "opencode",
     launchArgs: [],
     printMode: { kind: "subcommand", token: "run" },
@@ -920,7 +921,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     id: "pi",
     displayName: "pi",
     convexId: "pi",
-    executionTransports: ["tmux"],
+    executionTransports: [],
     binary: "pi",
     launchArgs: [],
     printMode: { kind: "flag", token: "-p" },
@@ -963,9 +964,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // Picker label; the product name is "Grok Build", the binary "grok".
     displayName: "Grok",
     convexId: "grok",
-    // tmux TUI only; `grok agent` ACP transports (stdio/headless/serve) exist
-    // but are unresearched — a follow-up, not phase 1.
-    executionTransports: ["tmux"],
+    executionTransports: ["acp"],
     // npm @xai-official/grok; the shim execs the Rust binary at ~/.grok/bin/grok
     // (ps comm basename "grok", verified live on v1.0.5).
     binary: "grok",
@@ -1095,9 +1094,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     // family "Muse Spark" (muse --version 1.3.0; powered by Meta Muse Spark).
     displayName: "Muse Spark",
     convexId: "muse",
-    // tmux TUI only. `muse exec` is the headless entry (printMode below), not
-    // a persistent transport — same split as every other client here.
-    executionTransports: ["tmux"],
+    executionTransports: [],
     binary: "muse",
     launchArgs: [],
     // `muse exec [OPTIONS] [PROMPT]` — the prompt is positional after the
@@ -1180,7 +1177,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     displayName: "Gemini",
     convexId: "gemini",
     pinnedByDefault: false,
-    executionTransports: ["tmux"],
+    executionTransports: [],
     binary: "gemini",
     launchArgs: [],
     printMode: { kind: "flag", token: "-p", promptAsValue: true },

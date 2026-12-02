@@ -20,6 +20,7 @@ import { seedEventRun } from "./lib/edge/runEvents";
 import { hasNonterminalAtEpoch } from "./lib/execution-queue.reads";
 import {
   allocateLegacyQueuedRows,
+  fenceLegacyRows,
   batonEnabled,
   canStopAfterDrain,
 } from "./lib/execution-steer-admission.rules";
@@ -77,6 +78,7 @@ import {
   startOutcomeArgs,
   sequenceFromWire,
   permitFromWire,
+  sameDefinitionPolicy,
 } from "./lib/execution-binding.validators";
 import {
   type DbCtx,
@@ -86,7 +88,6 @@ import {
   bindingTargetMatches,
   insertRequestedBinding,
   nextExecutionEpoch,
-  fencedMessages,
   cancelUnstartedOldEpoch,
   advanceNonterminalHead,
   clearPendingFlagIfQuiet,
@@ -140,10 +141,6 @@ export {
   markDeliveryAmbiguousInDb,
   resolveAmbiguousDeliveryInDb,
 };
-
-function canonicalLegacyDeliveryId(messageId: unknown): string {
-  return `legacy:${String(messageId)}`;
-}
 
 /** Used by the shared pending-message insertion choke point. */
 export async function allocateFencedDeliveryMetadata(
@@ -217,106 +214,6 @@ export function isFencedPendingMessage(message: any): boolean {
   return message?.delivery_protocol_version !== undefined;
 }
 
-export async function beginLegacyQuiescenceInDb(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  args: {
-    conversationId: Id<"conversations">;
-    ownerDeviceId: string;
-    legacyDaemonBootId: string;
-    protocolVersion: number;
-    now: number;
-  },
-): Promise<{ state: "legacy-quiescing" }> {
-  requireProtocolVersion(args.protocolVersion);
-  requireNonEmpty(args.ownerDeviceId, "ownerDeviceId");
-  requireNonEmpty(args.legacyDaemonBootId, "legacyDaemonBootId");
-  const conversation = await requireOwnedConversation(
-    ctx,
-    args.conversationId,
-    userId,
-  );
-  const existingHead = await executionHead(ctx, args.conversationId);
-  if (
-    conversation.execution_protocol_state === "legacy-quiescing" &&
-    existingHead?.protocol_state === "legacy-quiescing" &&
-    existingHead.protocol_version === args.protocolVersion &&
-    existingHead.legacy_owner_device_id === args.ownerDeviceId &&
-    existingHead.legacy_daemon_boot_id === args.legacyDaemonBootId
-  ) {
-    return { state: "legacy-quiescing" };
-  }
-  if (conversation.execution_protocol_state !== undefined) {
-    fail(
-      "EXECUTION_PROTOCOL_ALREADY_INITIALIZED",
-      "conversation already entered execution migration",
-    );
-  }
-  if (
-    conversation.owner_device_id &&
-    conversation.owner_device_id !== args.ownerDeviceId
-  ) {
-    fail(
-      "EXECUTION_OWNER_FENCE_MISMATCH",
-      "legacy owner device does not match conversation owner",
-    );
-  }
-  if (existingHead) {
-    fail(
-      "EXECUTION_PROTOCOL_INVARIANT",
-      "execution head exists without conversation marker",
-    );
-  }
-
-  let inspected = 0;
-  for (const status of [
-    "pending",
-    "injected",
-    "failed",
-    "undeliverable",
-  ] as const) {
-    const messages = await ctx.db
-      .query("pending_messages")
-      .withIndex("by_conversation_status", (q: any) =>
-        q.eq("conversation_id", args.conversationId).eq("status", status),
-      )
-      .take(129 - inspected);
-    inspected += messages.length;
-    if (inspected > 128) {
-      fail(
-        "LEGACY_PENDING_QUEUE_REQUIRES_DRAIN",
-        "drain the unresolved legacy queue to at most 128 messages before migration",
-      );
-    }
-  }
-
-  await ctx.db.insert("conversation_execution_heads", {
-    conversation_id: args.conversationId,
-    owner_user_id: userId,
-    protocol_state: "legacy-quiescing" as const,
-    protocol_version: args.protocolVersion,
-    next_conversation_sequence: 1,
-    next_nonterminal_sequence: 1,
-    legacy_owner_device_id: args.ownerDeviceId,
-    legacy_daemon_boot_id: args.legacyDaemonBootId,
-    created_at: args.now,
-    updated_at: args.now,
-  });
-  await admitLiveOnDevice(
-    ctx,
-    { _id: args.conversationId },
-    {
-      kind: "report",
-      target: args.ownerDeviceId,
-      patch: {
-        execution_protocol_state: "legacy-quiescing" as const,
-        execution_protocol_version: args.protocolVersion,
-      },
-    },
-  );
-  return { state: "legacy-quiescing" };
-}
-
 export async function initializeFencedExecutionInDb(
   ctx: DbCtx,
   userId: Id<"users">,
@@ -376,12 +273,13 @@ export async function initializeFencedExecutionInDb(
     .collect();
   if (
     existingMessages.some(
-      (message: any) => !["delivered", "cancelled"].includes(message.status),
+      (message: any) =>
+        !["delivered", "cancelled", "pending", "held"].includes(message.status),
     )
   ) {
     fail(
-      "LEGACY_MESSAGES_REQUIRE_QUIESCENCE",
-      "a conversation with legacy in-flight messages must cross the quiescence gate",
+      "LEGACY_MESSAGES_UNSETTLED",
+      "a conversation with unsettled legacy messages cannot enter the owned runtime",
     );
   }
 
@@ -394,6 +292,20 @@ export async function initializeFencedExecutionInDb(
     args.now,
   );
   await seedEventRun(ctx, binding, conversation, 1, args.now);
+  const queued = existingMessages.filter(
+    (message: any) =>
+      (message.status === "pending" || message.status === "held") &&
+      !isFencedPendingMessage(message),
+  );
+  if (queued.length > 0)
+    await fenceLegacyRows(
+      ctx,
+      await executionHead(ctx, args.conversationId),
+      { epoch: 1 },
+      args.now,
+      queued,
+    );
+
   await admitLiveOnDevice(
     ctx,
     { _id: args.conversationId },
@@ -409,167 +321,6 @@ export async function initializeFencedExecutionInDb(
   return { state: "fenced", epoch: 1 };
 }
 
-export async function activateAfterLegacyQuiescenceInDb(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  args: {
-    conversationId: Id<"conversations">;
-    target: TargetInput;
-    terminatedLegacyDaemonBootId: string;
-    runtimeDisposition: "stopped" | "adopted" | "quarantined";
-    terminationEvidence: string;
-    now: number;
-  },
-): Promise<{ state: "fenced"; epoch: number; migratedMessages: number }> {
-  validateTargetInput(args.target);
-  requireNonEmpty(
-    args.terminatedLegacyDaemonBootId,
-    "terminatedLegacyDaemonBootId",
-  );
-  requireNonEmpty(args.terminationEvidence, "terminationEvidence");
-  const conversation = await requireOwnedConversation(
-    ctx,
-    args.conversationId,
-    userId,
-  );
-  const head = await executionHead(ctx, args.conversationId);
-  if (
-    head?.protocol_state === "fenced" &&
-    conversation.execution_protocol_state === "fenced" &&
-    head.current_epoch === 1 &&
-    head.terminated_legacy_daemon_boot_id ===
-      args.terminatedLegacyDaemonBootId &&
-    head.replacement_daemon_boot_id === args.target.daemonBootId &&
-    head.legacy_runtime_disposition === args.runtimeDisposition &&
-    head.termination_evidence === args.terminationEvidence
-  ) {
-    const existingBinding = await executionBinding(ctx, args.conversationId, 1);
-    if (existingBinding && bindingTargetMatches(existingBinding, args.target)) {
-      const migratedMessages = (
-        await fencedMessages(ctx, args.conversationId)
-      ).filter((message) => message.execution_epoch === 1).length;
-      return { state: "fenced", epoch: 1, migratedMessages };
-    }
-  }
-  if (
-    !head ||
-    head.protocol_state !== "legacy-quiescing" ||
-    conversation.execution_protocol_state !== "legacy-quiescing"
-  ) {
-    fail(
-      "EXECUTION_NOT_QUIESCING",
-      "conversation is not at the legacy quiescence gate",
-    );
-  }
-  if (
-    head.legacy_owner_device_id !== args.target.ownerDeviceId ||
-    conversation.owner_device_id !== args.target.ownerDeviceId
-  ) {
-    fail(
-      "EXECUTION_OWNER_FENCE_MISMATCH",
-      "quiescing device does not match replacement target",
-    );
-  }
-  if (head.legacy_daemon_boot_id !== args.terminatedLegacyDaemonBootId) {
-    fail(
-      "LEGACY_BOOT_PROOF_MISMATCH",
-      "termination proof names a different legacy daemon boot",
-    );
-  }
-  if (args.target.daemonBootId === args.terminatedLegacyDaemonBootId) {
-    fail(
-      "LEGACY_BOOT_STILL_ACTIVE",
-      "replacement daemon must have a new boot id",
-    );
-  }
-  if (
-    strictConversationAgent(conversation.agent_type) !==
-    args.target.requestedAgent
-  ) {
-    fail(
-      "EXECUTION_TARGET_MISMATCH",
-      "migration target must match the conversation's strict agent family",
-    );
-  }
-
-  await requireOwnedRuntimeBoot(ctx, userId, args.target);
-  const allMessages = await ctx.db
-    .query("pending_messages")
-    .withIndex("by_conversation_id", (q: any) =>
-      q.eq("conversation_id", args.conversationId),
-    )
-    .collect();
-  const legacyInFlight = allMessages
-    .filter(
-      (message: any) =>
-        message.delivery_protocol_version === undefined &&
-        !["delivered", "cancelled"].includes(message.status),
-    )
-    .sort(
-      (left: any, right: any) =>
-        left.created_at - right.created_at ||
-        String(left._id).localeCompare(String(right._id)),
-    );
-  const unsafe = legacyInFlight.find(
-    (message: any) => message.status !== "pending",
-  );
-  if (unsafe) {
-    fail(
-      "LEGACY_DELIVERY_OUTCOME_UNRESOLVED",
-      `legacy message ${String(unsafe._id)} is ${unsafe.status}; resolve it before activation`,
-    );
-  }
-
-  let sequence = 1;
-  for (const message of legacyInFlight) {
-    const deliveryId =
-      message.client_id?.trim() || canonicalLegacyDeliveryId(message._id);
-    await ctx.db.patch(message._id, {
-      client_id: deliveryId,
-      delivery_protocol_version: args.target.protocolVersion,
-      delivery_id: deliveryId,
-      conversation_sequence: sequence,
-      execution_epoch: 1,
-      delivery_status: "pending" as const,
-    });
-    sequence += 1;
-  }
-
-  const binding = await insertRequestedBinding(
-    ctx,
-    conversation,
-    1,
-    args.target,
-    args.now,
-  );
-  await seedEventRun(ctx, binding, conversation, 1, args.now);
-  await setCurrentExecutionEpoch(ctx, head, 1);
-  await ctx.db.patch(head._id, {
-    protocol_state: "fenced" as const,
-    admission_epoch: 1,
-    next_conversation_sequence: sequence,
-    next_nonterminal_sequence: 1,
-    terminated_legacy_daemon_boot_id: args.terminatedLegacyDaemonBootId,
-    replacement_daemon_boot_id: args.target.daemonBootId,
-    legacy_runtime_disposition: args.runtimeDisposition,
-    termination_evidence: args.terminationEvidence,
-    updated_at: args.now,
-  });
-  await admitLiveOnDevice(
-    ctx,
-    { _id: args.conversationId },
-    {
-      kind: "report",
-      target: args.target.ownerDeviceId,
-      patch: {
-        execution_protocol_state: "fenced" as const,
-        execution_protocol_version: args.target.protocolVersion,
-      },
-    },
-  );
-  return { state: "fenced", epoch: 1, migratedMessages: legacyInFlight.length };
-}
-
 function successorIntentMatchesTarget(
   intent: any,
   target: TargetInput,
@@ -583,6 +334,7 @@ function successorIntentMatchesTarget(
     intent.configuration_revision === target.configurationRevision &&
     intent.model === target.model &&
     intent.effort === target.effort &&
+    sameDefinitionPolicy(intent.definition_policy, target.definition) &&
     intent.owner_device_id === target.ownerDeviceId &&
     intent.protocol_version === target.protocolVersion &&
     capabilitiesEqual(
@@ -776,6 +528,7 @@ export async function recordExecutionSuccessorIntentInDb(
     configuration_revision: current.configuration_revision + 1,
     model,
     effort,
+    definition_policy: current.definition_policy,
     owner_device_id: current.owner_device_id,
     protocol_version: head.protocol_version,
     required_capabilities: normalizedCapabilities(
@@ -1583,28 +1336,6 @@ export async function authenticateExecutionDaemon(
   ).userId;
 }
 
-export const beginLegacyQuiescence = mutation({
-  args: {
-    conversation_id: v.id("conversations"),
-    owner_device_id: v.string(),
-    legacy_daemon_boot_id: v.string(),
-    protocol_version: v.number(),
-    api_token: v.string(),
-  },
-  handler: async (ctx, args) =>
-    await beginLegacyQuiescenceInDb(
-      ctx,
-      await authenticateExecutionDaemon(ctx, args.api_token, args),
-      {
-        conversationId: args.conversation_id,
-        ownerDeviceId: args.owner_device_id,
-        legacyDaemonBootId: args.legacy_daemon_boot_id,
-        protocolVersion: args.protocol_version,
-        now: Date.now(),
-      },
-    ),
-});
-
 export const initializeFencedExecution = mutation({
   args: {
     conversation_id: v.id("conversations"),
@@ -1618,34 +1349,6 @@ export const initializeFencedExecution = mutation({
       {
         conversationId: args.conversation_id,
         target: targetFromWire(args.target),
-        now: Date.now(),
-      },
-    ),
-});
-
-export const activateAfterLegacyQuiescence = mutation({
-  args: {
-    conversation_id: v.id("conversations"),
-    target: targetValidator,
-    terminated_legacy_daemon_boot_id: v.string(),
-    runtime_disposition: v.union(
-      v.literal("stopped"),
-      v.literal("adopted"),
-      v.literal("quarantined"),
-    ),
-    termination_evidence: v.string(),
-    api_token: v.string(),
-  },
-  handler: async (ctx, args) =>
-    await activateAfterLegacyQuiescenceInDb(
-      ctx,
-      await authenticateExecutionDaemon(ctx, args.api_token, args),
-      {
-        conversationId: args.conversation_id,
-        target: targetFromWire(args.target),
-        terminatedLegacyDaemonBootId: args.terminated_legacy_daemon_boot_id,
-        runtimeDisposition: args.runtime_disposition,
-        terminationEvidence: args.termination_evidence,
         now: Date.now(),
       },
     ),

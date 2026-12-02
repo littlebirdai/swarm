@@ -10,7 +10,6 @@ import * as policy from "../hibernation.js";
 import * as memoryParking from "../memory-parking.js";
 import { functionBlock } from "./sourceRegion.js";
 import { withTmuxSession } from "../tmuxRoute.js";
-import { releasePromptHold } from "../pendingPromptHold.js";
 
 const names = [
   "collectHibernationCandidates",
@@ -36,10 +35,8 @@ const names = [
   "sendAgentStatus",
   "markTurnStarted",
   "statusFlipStartsTurn",
-  "statusFlipEndsTurn",
   "reapOneTerminal",
   "withTmuxLock",
-  "injectViaTmux",
   "knownAgentStatus",
 ] as const;
 
@@ -86,8 +83,6 @@ export function createHibernationHarness() {
     DECLARED_VERDICT_STATUSES,
     MID_TURN_AGENT_STATUSES,
     SETTLE_VERDICT_STATUSES,
-    // The real hold registry: a settle releases the hold a test placed, and is a no-op otherwise.
-    releasePromptHold,
     isSupersededAppServerSession: () => false,
     keystrokeInference: { cancel: () => {} },
     serializeSessionStatus: (_id: string, fn: () => Promise<unknown>) => fn(),
@@ -103,9 +98,6 @@ export function createHibernationHarness() {
     releaseSessionWorktree: forbidden("gc"),
     classifyLivePaneFor: forbidden("classify"),
     detectSessionAgentType: forbidden("agent-type"),
-    injectViaTmuxInner: async (...args: unknown[]) => {
-      record("inject")(...args);
-    },
     readConversationCache: () => ({}),
     // No hook status files in this world: the status is what the daemon last sent.
     agentStatusOnDisk: () => undefined,

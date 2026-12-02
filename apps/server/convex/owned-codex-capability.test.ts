@@ -187,67 +187,6 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
   });
 });
 
-test("legacy quiescence activation requires the current boot to offer owned Codex", async () => {
-  const f = await setupRunLease();
-  const conversation_id = await f.t.run(({ db }) =>
-    fixtureRows(db, "legacy Codex session").conversation(f.owner, {
-      agent_type: "codex",
-      owner_device_id: machine,
-    }),
-  );
-  const api_token = f.bearer;
-  const terminated_legacy_daemon_boot_id = "old-boot";
-  await f.t.mutation(api.executionBindings.beginLegacyQuiescence, {
-    conversation_id,
-    owner_device_id: machine,
-    legacy_daemon_boot_id: terminated_legacy_daemon_boot_id,
-    protocol_version: 1,
-    api_token,
-  });
-  const activate = (bootId = boot) =>
-    f.t.mutation(api.executionBindings.activateAfterLegacyQuiescence, {
-      conversation_id,
-      api_token,
-      terminated_legacy_daemon_boot_id,
-      runtime_disposition: "stopped",
-      termination_evidence: "supervisor observed exit",
-      target: {
-        owner_device_id: machine,
-        daemon_boot_id: bootId,
-        project_path: "/fixture",
-        requested_agent: "codex",
-        transport: "app-server",
-        configuration_revision: 1,
-        protocol_version: 1,
-        required_capabilities: [
-          ...EXECUTION_PROTOCOL_CAPABILITIES,
-          STEER_BATON_CAPABILITY,
-        ],
-      },
-    });
-  const register = (daemon_boot_id: string, ownsCodex: boolean) =>
-    registerFixtureBoot(f.t, {
-      owner_device_id: machine,
-      daemon_boot_id,
-      api_token,
-      owned_agents: ownsCodex ? ["codex"] : undefined,
-    });
-  await register(boot, false);
-  await expect(activate()).rejects.toThrow(
-    "the daemon boot did not offer owned codex sessions",
-  );
-  await register("different-boot", true);
-  await expect(activate()).rejects.toThrow(
-    "the daemon boot did not offer owned codex sessions",
-  );
-  await expect(register(boot, true)).rejects.toThrow("stale_boot");
-  await expect(activate("different-boot")).resolves.toEqual({
-    state: "fenced",
-    epoch: 1,
-    migratedMessages: 0,
-  });
-});
-
 test("only the opted-in daemon boot can consume an owned Codex successor intent", async () => {
   const f = await setupRunLease();
   const required_capabilities = ownedRuntimeCapabilities();

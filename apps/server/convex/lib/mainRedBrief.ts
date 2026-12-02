@@ -7,7 +7,7 @@ import { parseWorkspaceKey, workspaceGrantsAccess } from "./accessKeys";
 import { commitRecordedBy, conversationFromSessionTrailer } from "./gitRefs";
 import { scheduleTriggerMatch } from "./triggerMatch";
 import { recordExternalEventOnce } from "../externalEvents";
-import { enqueuePendingMessage } from "../pendingMessages";
+import { enqueueServerMessage } from "../pendingMessages";
 import { createTaskAs } from "../taskCreate";
 import { commitBySha } from "../deployTargetsState";
 import { formatSessionMessage } from "@codecast/messages/machineMessages";
@@ -105,7 +105,7 @@ async function tellSession(
   text: string,
   clientId: string,
 ): Promise<void> {
-  await enqueuePendingMessage(ctx, conv, conv.user_id, {
+  await enqueueServerMessage(ctx, conv, conv.user_id, {
     content: formatSessionMessage("unknown", text, { name: "codecast" }),
     client_id: clientId,
   });

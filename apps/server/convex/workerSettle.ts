@@ -14,7 +14,7 @@ import {
 } from "@codecast/sessions/threadState";
 import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
 import { isUserMessageNoise, stripMessageTags } from "./lib/userSend";
-import { enqueuePendingMessage } from "./pendingMessages";
+import { enqueueServerMessage } from "./pendingMessages";
 import { drainFleet } from "./subagentFleet";
 import { internal } from "./_generated/api";
 import { isSpawnedWorker, type WorkerRow } from "./lib/workerSettleTrigger";
@@ -212,7 +212,7 @@ export async function performTellParent(
       t.typed = await lastTypedLine(ctx, t.worker._id);
   }
 
-  await enqueuePendingMessage(ctx, parent, worker.user_id, {
+  await enqueueServerMessage(ctx, parent, worker.user_id, {
     content: formatScheduledTask(workerSettleFrame(told, now)),
     origin: "scheduler",
     client_id: `worker-settled:${told.map(({ worker: w }) => `${w._id}@${episodeOf(w)}`).join(",")}`,

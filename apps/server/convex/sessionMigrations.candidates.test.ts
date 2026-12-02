@@ -154,7 +154,7 @@ describe("collectMigrationCandidates", () => {
     const held = Object.fromEntries(
       conversations.map((c) => [c._id, heldReason(c as any, facts)]),
     );
-    expect(held.conversations_worker).toBeNull();
+    expect(held.conversations_worker).toStartWith("WATCH_ONLY_ADOPT_FIRST");
     expect(held.conversations_task).toContain("moves with its parent");
   });
 

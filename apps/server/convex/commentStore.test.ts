@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 // Conversation comments live in review_comments (ct-70907, sd-2422): every
 // write path lands there and nothing writes `comments`, comments written
 // before the move keep their ids, and no other reader of review_comments
@@ -59,83 +60,85 @@ function context(
   seed: Record<string, any[]> = {},
   opts: { runMutation?: (ref: unknown, args: any) => Promise<unknown> } = {},
 ) {
-  const db = makeFakeDb({
-    users: [
-      {
-        _id: OWNER,
-        name: "Owner",
-        email: "owner@x.test",
-        github_username: "owner",
-      },
-      { _id: MEMBER, name: "Member", email: "member@x.test" },
-      { _id: STRANGER, name: "Stranger", email: "stranger@x.test" },
-    ],
-    teams: [{ _id: TEAM, name: "Codecast" }],
-    team_memberships: [
-      { _id: "m1", user_id: OWNER, team_id: TEAM, visibility: "summary" },
-      { _id: "m2", user_id: MEMBER, team_id: TEAM, visibility: "summary" },
-    ],
-    conversations: [
-      {
-        _id: CONV,
-        user_id: OWNER,
-        team_id: TEAM,
-        is_private: false,
-        team_visibility: "full",
-        status: "active",
-        title: "Sync",
-        updated_at: 1,
-      },
-    ],
-    messages: [
-      {
-        _id: MSG,
-        conversation_id: CONV,
-        role: "assistant",
-        content: "Plan: rewrite the sync layer.",
-        timestamp: 1,
-      },
-    ],
-    pull_requests: [
-      {
-        _id: PR,
-        team_id: TEAM,
-        repository: REPO,
-        number: 12,
-        title: "PR",
-        state: "open",
-        head_sha: HEAD,
-        linked_session_ids: [CONV],
-        created_at: 1,
-        updated_at: 2,
-      },
-    ],
-    pull_request_sessions: [
-      { _id: "prs_1", pull_request_id: PR, conversation_id: CONV },
-    ],
-    github_app_installations: [
-      {
-        _id: "inst_1",
-        team_id: TEAM,
-        installation_id: 7,
-        account_login: "codecast-sh",
-        repository_selection: "all",
-      },
-    ],
-    comments: [],
-    review_comments: [],
-    thread_reads: [],
-    local_view_heads: [],
-    local_command_receipts: [],
-    pending_messages: [],
-    conversation_execution_heads: [],
-    execution_bindings: [],
-    managed_sessions: [],
-    directory_team_mappings: [],
-    session_owners: [],
-    session_participants: [],
-    ...seed,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [
+        {
+          _id: OWNER,
+          name: "Owner",
+          email: "owner@x.test",
+          github_username: "owner",
+        },
+        { _id: MEMBER, name: "Member", email: "member@x.test" },
+        { _id: STRANGER, name: "Stranger", email: "stranger@x.test" },
+      ],
+      teams: [{ _id: TEAM, name: "Codecast" }],
+      team_memberships: [
+        { _id: "m1", user_id: OWNER, team_id: TEAM, visibility: "summary" },
+        { _id: "m2", user_id: MEMBER, team_id: TEAM, visibility: "summary" },
+      ],
+      conversations: [
+        {
+          _id: CONV,
+          user_id: OWNER,
+          team_id: TEAM,
+          is_private: false,
+          team_visibility: "full",
+          status: "active",
+          title: "Sync",
+          updated_at: 1,
+        },
+      ],
+      messages: [
+        {
+          _id: MSG,
+          conversation_id: CONV,
+          role: "assistant",
+          content: "Plan: rewrite the sync layer.",
+          timestamp: 1,
+        },
+      ],
+      pull_requests: [
+        {
+          _id: PR,
+          team_id: TEAM,
+          repository: REPO,
+          number: 12,
+          title: "PR",
+          state: "open",
+          head_sha: HEAD,
+          linked_session_ids: [CONV],
+          created_at: 1,
+          updated_at: 2,
+        },
+      ],
+      pull_request_sessions: [
+        { _id: "prs_1", pull_request_id: PR, conversation_id: CONV },
+      ],
+      github_app_installations: [
+        {
+          _id: "inst_1",
+          team_id: TEAM,
+          installation_id: 7,
+          account_login: "codecast-sh",
+          repository_selection: "all",
+        },
+      ],
+      comments: [],
+      review_comments: [],
+      thread_reads: [],
+      local_view_heads: [],
+      local_command_receipts: [],
+      pending_messages: [],
+      conversation_execution_heads: [],
+      execution_bindings: [],
+      managed_sessions: [],
+      directory_team_mappings: [],
+      session_owners: [],
+      session_participants: [],
+      ...seed,
+    }),
+  );
   const scheduled: Array<{ reference: unknown; args: any }> = [];
   return {
     db,

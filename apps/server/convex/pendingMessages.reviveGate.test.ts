@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
@@ -75,6 +76,7 @@ async function setup(recovery: { cc_auto_continue?: boolean }) {
       agent_type: "claude_code",
       started_at: Date.now(),
     } as any);
+    await fenceOwnedConversation(ctx.db, conv);
     return { conv };
   });
   const send = (client_id: string) =>

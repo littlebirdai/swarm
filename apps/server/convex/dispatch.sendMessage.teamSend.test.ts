@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { dispatch } from "./dispatch";
 import { performSessionSend } from "./pendingMessages";
@@ -14,7 +15,7 @@ type Rec = Record<string, any>;
 function createDb(seed: Record<string, Rec[]>) {
   const tables: Record<string, Rec[]> = {};
   const counters: Record<string, number> = {};
-  for (const [table, rows] of Object.entries(seed))
+  for (const [table, rows] of Object.entries(fencedSeed(seed)))
     tables[table] = rows.map((r) => ({ ...r }));
   const allRows = () => Object.values(tables).flat();
   const db = {
@@ -157,6 +158,7 @@ describe("dispatch.sendMessage — same send rule as the composer", () => {
     const { ctx, tables } = world();
     // Composer path (CollabComposer → sendSessionMessage) admits Alice.
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       body: "hello",
     });

@@ -296,10 +296,9 @@ export type SessionTeardownHost = {
   reapOrphanEngines: (sessionId: string) => Promise<void>;
   clearSessionTrackingForKill: (sessionId: string | null | undefined) => void;
   clearSessionRuntimeTracking: (sessionId: string) => void;
-  clearConversationDeliveryAndResumeState: (
+  clearConversationResumeState: (
     conversationId: string,
     sessionId: string | undefined,
-    context: string,
   ) => Promise<void>;
   releaseSessionMadeWorktrees: (
     sessionId: string,

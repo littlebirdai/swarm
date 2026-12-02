@@ -20,7 +20,7 @@ import {
   readHostState,
   type SdkHostClient,
 } from "./client.js";
-import { imagesFromTags, withFlags } from "./backend-input.js";
+import { withFlags } from "./backend-input.js";
 import type { SdkLaunchSpec } from "./options.js";
 import { sdkHostDir, writeFileAtomic } from "./paths.js";
 import type {
@@ -107,9 +107,6 @@ export interface ClaudeSdkBackendDeps {
     cwd: string,
     agent: "claude" | "grok",
   ) => boolean;
-  /** Does the session's transcript already hold this prompt, written since `since` (ms)? Guards a resend of a message already sent. */
-  /** Whether Claude already recorded the user line it was sent under `uuid` (a retried delivery after a host death or daemon restart). */
-  transcriptHas: (sessionId: string, uuid: string) => Promise<boolean>;
   /** Claude moved to a new session in the same host (a /clear): the conversation now follows `next`. */
   sessionChanged: (
     conversationId: string,
@@ -132,12 +129,6 @@ interface Binding {
   sessionId: string;
   /** The session the running host was started for: its socket and state files carry this id. */
   hostId: string;
-  /**
-   * When each recent message was first sent, by message id. A host acknowledges a send once it is in
-   * its own queue, before Claude has taken it, so a message the daemon retries (a host that died, a
-   * row the server put back) is sent again only when the transcript does not hold it.
-   */
-  sentAt?: Record<string, number>;
   spec: SdkLaunchSpec;
   account?: string;
 }
@@ -296,7 +287,6 @@ export class ClaudeSdkBackend {
         hostId: spec.sessionId,
         spec,
         account,
-        sentAt: {},
       });
       this.save();
       try {
@@ -571,60 +561,6 @@ export class ClaudeSdkBackend {
       );
       return client;
     });
-  }
-
-  /** `uuid` is the id Claude records the user line under (deliveryEchoLedger): the echo settles the send by it. */
-  async deliver(
-    conversationId: string,
-    messageId: string,
-    text: string,
-    uuid?: string,
-  ): Promise<"sent" | "dropped"> {
-    const client = await this.ensure(conversationId);
-    if (!client) throw new Error(`no Claude SDK session for ${conversationId}`);
-    if (client.state?.pending.length)
-      throw new Error("Claude is waiting for an approval card answer");
-    const body = text;
-    if (!body) return "dropped";
-    // Kept in the binding, so the guard outlives a daemon restart as well as a host death.
-    const sentAt = { ...(this.bindings.get(conversationId)?.sentAt ?? {}) };
-    const triedAt = sentAt[messageId];
-    if (
-      triedAt !== undefined &&
-      uuid &&
-      (await this.deps.transcriptHas(
-        this.bindings.get(conversationId)?.sessionId ?? client.sessionId,
-        uuid,
-      ))
-    ) {
-      this.setSentAt(conversationId, messageId, undefined);
-      this.deps.log(
-        `[claude-sdk] msg ${messageId.slice(0, 8)} already reached Claude; not sending it again`,
-      );
-      return "sent";
-    }
-    if (triedAt === undefined)
-      this.setSentAt(conversationId, messageId, Date.now());
-    const r = await client.send(messageId, body, imagesFromTags(body), uuid);
-    if (!r.ok)
-      throw new Error(`Claude SDK host refused the message: ${r.error}`);
-    return "sent";
-  }
-
-  private setSentAt(
-    conversationId: string,
-    messageId: string,
-    at: number | undefined,
-  ): void {
-    const b = this.bindings.get(conversationId);
-    if (!b) return;
-    const sentAt = { ...(b.sentAt ?? {}) };
-    if (at === undefined) delete sentAt[messageId];
-    else sentAt[messageId] = at;
-    const ids = Object.keys(sentAt);
-    if (ids.length > 50) delete sentAt[ids[0]];
-    this.bindings.set(conversationId, { ...b, sentAt });
-    this.save();
   }
 
   /** Change the running session's model. False when no host runs it. */

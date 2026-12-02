@@ -4,7 +4,6 @@ import { convexTest } from "convex-test";
 import schema from "./schema";
 import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";
-import { performReparentSessionToDevice } from "./devices";
 
 setDefaultTimeout(60_000);
 
@@ -110,9 +109,10 @@ async function movedToCam() {
       status: "active",
     } as any);
     await ctx.db.patch(conv, { short_id: conv.toString().slice(0, 7) });
-    await performReparentSessionToDevice(ctx, cam, {
-      session_id: conv,
-      device_id: "aws",
+    await ctx.db.patch(conv, {
+      user_id: cam,
+      author_user_id: ashot,
+      owner_device_id: "aws",
     });
     return { ashot, cam, conv };
   });
@@ -136,13 +136,6 @@ async function movedToCam() {
 }
 
 describe("a session moved to another account", () => {
-  test("the move hands the row to the new runner and pins the author", async () => {
-    const { ids, rows } = await movedToCam();
-    const [row] = await rows();
-    expect(String(row.user_id)).toBe(String(ids.cam));
-    expect(String(row.author_user_id)).toBe(String(ids.ashot));
-  });
-
   test("the old machine re-syncing its leftover transcript starts no second row", async () => {
     const { ids, resync, rows } = await movedToCam();
     const shortId = String(ids.conv).slice(0, 7);

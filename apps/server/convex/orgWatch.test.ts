@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -217,82 +218,90 @@ describe("performApplyAreaWatch", () => {
   const HEAD = "org_roles_head";
   const STANDING = "conversations_standing_head";
   const world = () =>
-    makeFakeDb({
-      users: [{ _id: ME, name: "Me", email: "me@x.ai" }],
-      teams: [{ _id: TEAM, name: "Acme", features: { org: true } }],
-      team_memberships: [
-        { _id: "m1", user_id: ME, team_id: TEAM, role: "admin", joined_at: 1 },
-      ],
-      org_roles: [
-        {
-          _id: HEAD,
-          short_id: "or-1",
-          scope_type: "team",
-          team_id: TEAM,
-          host_user_id: ME,
-          name: "Head of People",
-          handle: "head-of-people",
-          scope: { project_ids: [], plan_ids: [] },
-          reports_to: { kind: "user", user_id: ME },
-          status: "active",
-          anchor_id: "anchors_head",
-          created_by: ME,
-          created_at: 1,
-          updated_at: 1,
-        },
-        {
-          _id: "org_roles_growth",
-          short_id: "or-2",
-          scope_type: "team",
-          team_id: TEAM,
-          host_user_id: ME,
-          name: "Growth lead",
-          handle: "growth",
-          scope: { project_ids: [], plan_ids: [] },
-          reports_to: { kind: "user", user_id: ME },
-          status: "active",
-          created_by: ME,
-          created_at: 1,
-          updated_at: 1,
-        },
-      ],
-      anchors: [
-        {
-          _id: "anchors_head",
-          name: "Head of People",
-          scope_type: "team",
-          team_id: TEAM,
-          host_user_id: ME,
-          bot_user_id: ME,
-          org_role_id: HEAD,
-          conversation_id: STANDING,
-          status: "active",
-        },
-      ],
-      conversations: [
-        {
-          _id: STANDING,
-          user_id: ME,
-          team_id: TEAM,
-          status: "active",
-          agent_type: "claude_code",
-          title: "Head of People",
-          short_id: "jx7chief",
-          session_id: "sess_head",
-          project_path: "/repo",
-          updated_at: NOW,
-          created_at: 1,
-          message_count: 4,
-          standing_role_id: HEAD,
-          anchor_id: "anchors_head",
-          persistent: true,
-        },
-      ],
-      agent_tasks: [],
-      pending_messages: [],
-      counters: [],
-      docs: [],
-    });
+    makeFakeDb(
+      fencedSeed({
+        users: [{ _id: ME, name: "Me", email: "me@x.ai" }],
+        teams: [{ _id: TEAM, name: "Acme", features: { org: true } }],
+        team_memberships: [
+          {
+            _id: "m1",
+            user_id: ME,
+            team_id: TEAM,
+            role: "admin",
+            joined_at: 1,
+          },
+        ],
+        org_roles: [
+          {
+            _id: HEAD,
+            short_id: "or-1",
+            scope_type: "team",
+            team_id: TEAM,
+            host_user_id: ME,
+            name: "Head of People",
+            handle: "head-of-people",
+            scope: { project_ids: [], plan_ids: [] },
+            reports_to: { kind: "user", user_id: ME },
+            status: "active",
+            anchor_id: "anchors_head",
+            created_by: ME,
+            created_at: 1,
+            updated_at: 1,
+          },
+          {
+            _id: "org_roles_growth",
+            short_id: "or-2",
+            scope_type: "team",
+            team_id: TEAM,
+            host_user_id: ME,
+            name: "Growth lead",
+            handle: "growth",
+            scope: { project_ids: [], plan_ids: [] },
+            reports_to: { kind: "user", user_id: ME },
+            status: "active",
+            created_by: ME,
+            created_at: 1,
+            updated_at: 1,
+          },
+        ],
+        anchors: [
+          {
+            _id: "anchors_head",
+            name: "Head of People",
+            scope_type: "team",
+            team_id: TEAM,
+            host_user_id: ME,
+            bot_user_id: ME,
+            org_role_id: HEAD,
+            conversation_id: STANDING,
+            status: "active",
+          },
+        ],
+        conversations: [
+          {
+            _id: STANDING,
+            user_id: ME,
+            team_id: TEAM,
+            status: "active",
+            agent_type: "claude_code",
+            title: "Head of People",
+            short_id: "jx7chief",
+            session_id: "sess_head",
+            project_path: "/repo",
+            updated_at: NOW,
+            created_at: 1,
+            message_count: 4,
+            standing_role_id: HEAD,
+            anchor_id: "anchors_head",
+            persistent: true,
+          },
+        ],
+        agent_tasks: [],
+        pending_messages: [],
+        counters: [],
+        docs: [],
+      }),
+    );
   const plan = (changes: WatchPlan["changes"]): WatchPlan => ({
     role_writes: [
       {

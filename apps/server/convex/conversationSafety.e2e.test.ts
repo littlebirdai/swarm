@@ -2,19 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { addMessage, addMessages } from "./messages";
 import { setSessionError } from "./conversationStatus";
-import {
-  claimPendingMessageForDaemon,
-  collectDeliverableForOwner,
-  enqueuePendingMessage,
-  getConversationPendingMessage,
-  applyStuckMessages,
-  DEAD_SESSION_REVIVES_PER_PASS,
-  retryMessage,
-} from "./pendingMessages";
-import {
-  PendingDeliveryHeldError,
-  requirePendingDeliveryAdmission,
-} from "../../../apps/cli/src/pendingDeliveryAdmission";
 
 const USER = "users_owner" as any;
 const CONVERSATION = "conversations_safety" as any;
@@ -142,63 +129,6 @@ describe("safety stop survives transcript ingestion and delivery recovery", () =
     });
   });
 
-  test("a prior legacy claim is rechecked before the effect; queued text remains visible and retries leave it alone", async () => {
-    const ctx = setup();
-    const id = await enqueuePendingMessage(
-      ctx,
-      await ctx.db.get(CONVERSATION),
-      USER,
-      { content: "Please review the update" },
-    );
-    const service = {
-      claimPendingMessageForDelivery: (messageId: string) =>
-        claimPendingMessageForDaemon(ctx, messageId as any, USER, "device"),
-    };
-    await requirePendingDeliveryAdmission(service, id, CONVERSATION);
-    await (setSessionError as any)._handler(ctx, {
-      conversation_id: CONVERSATION,
-      error: ERROR,
-      force: true,
-    });
-    await expect(
-      requirePendingDeliveryAdmission(service, id, CONVERSATION),
-    ).rejects.toBeInstanceOf(PendingDeliveryHeldError);
-    expect(await collectDeliverableForOwner(ctx, USER, "device")).toEqual([]);
-    const before = { ...(await ctx.db.get(id)) };
-    await (retryMessage as any)._handler(ctx, {
-      message_id: id,
-      device_id: "device",
-    });
-    expect(
-      await (applyStuckMessages as any)._handler(ctx, {
-        ids: [id],
-        now: Date.now() + 24 * 60 * 60 * 1000,
-        deadRevivesRemaining: DEAD_SESSION_REVIVES_PER_PASS,
-        allowHostedWake: true,
-      }),
-    ).toMatchObject({ revived: 0, notified: 0 });
-    expect(await ctx.db.get(id)).toEqual(before);
-    expect(
-      await (getConversationPendingMessage as any)._handler(ctx, {
-        conversation_id: CONVERSATION,
-      }),
-    ).toMatchObject({
-      content: "Please review the update",
-      status: "pending",
-      retry_count: 0,
-    });
-    const later = await enqueuePendingMessage(
-      ctx,
-      await ctx.db.get(CONVERSATION),
-      USER,
-      { content: "Another update" },
-    );
-    expect(
-      await claimPendingMessageForDaemon(ctx, later, USER, "device"),
-    ).toBeNull();
-    expect((await ctx.db.get(later)).content).toBe("Another update");
-  });
-
   test("ordinary transient errors still clear when a real turn arrives", async () => {
     const ctx = setup();
     await ingest(ctx, true, [
@@ -218,82 +148,5 @@ describe("safety stop survives transcript ingestion and delivery recovery", () =
       { role: "user", content: "Continue", timestamp: 20 },
     ]);
     expect((await ctx.db.get(CONVERSATION)).pending_api_error).toBe(false);
-    const id = await enqueuePendingMessage(
-      ctx,
-      await ctx.db.get(CONVERSATION),
-      USER,
-      { content: "Next task" },
-    );
-    expect(
-      await claimPendingMessageForDaemon(ctx, id, USER, "device"),
-    ).not.toBeNull();
-  });
-
-  test("legacy error-only state also holds an old cross-user message instead of cancelling it", async () => {
-    const ctx = setup();
-    await ctx.db.patch(CONVERSATION, { session_error: ERROR });
-    const id = await enqueuePendingMessage(
-      ctx,
-      await ctx.db.get(CONVERSATION),
-      "users_sender" as any,
-      { content: "Team update" },
-    );
-    await ctx.db.patch(id, {
-      created_at: 1,
-      from_conversation_id: "conversations_sender",
-    });
-    const before = { ...(await ctx.db.get(id)) };
-    expect(
-      await claimPendingMessageForDaemon(ctx, id, USER, "device"),
-    ).toBeNull();
-    expect(
-      await (applyStuckMessages as any)._handler(ctx, {
-        ids: [id],
-        now: Date.now(),
-        deadRevivesRemaining: DEAD_SESSION_REVIVES_PER_PASS,
-        allowHostedWake: true,
-      }),
-    ).toMatchObject({ revived: 0, notified: 0, waiting: 1 });
-    expect(await ctx.db.get(id)).toEqual(before);
-  });
-
-  test("redirecting a parent's message checks the actual child destination", async () => {
-    const ctx = setup();
-    const child = await ctx.db.insert("conversations", {
-      user_id: USER,
-      pending_api_error_kind: "safety",
-    });
-    const id = await enqueuePendingMessage(
-      ctx,
-      await ctx.db.get(CONVERSATION),
-      USER,
-      { content: "Forwarded update" },
-    );
-    const service = {
-      claimPendingMessageForDelivery: (
-        messageId: string,
-        destination?: string,
-      ) =>
-        claimPendingMessageForDaemon(
-          ctx,
-          messageId as any,
-          USER,
-          "device",
-          destination as any,
-        ),
-    };
-    await requirePendingDeliveryAdmission(service, id, CONVERSATION);
-    await expect(
-      requirePendingDeliveryAdmission(service, id, child),
-    ).rejects.toBeInstanceOf(PendingDeliveryHeldError);
-    const unrelated = await ctx.db.insert("conversations", {
-      user_id: "users_other",
-    });
-    await expect(
-      requirePendingDeliveryAdmission(service, id, unrelated),
-    ).rejects.toBeInstanceOf(PendingDeliveryHeldError);
-    const normalChild = await ctx.db.insert("conversations", { user_id: USER });
-    await requirePendingDeliveryAdmission(service, id, normalChild);
-    expect((await ctx.db.get(id)).content).toBe("Forwarded update");
   });
 });

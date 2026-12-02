@@ -1,5 +1,6 @@
 import { hasOwnerStanding } from "./lib/participant-access.rules";
 import { buildModObjectCreateArgs } from "./lib/ext-objects.state";
+import { requireOwnedSessionControl } from "./lib/watch-adopt.state";
 import type { Doc } from "./_generated/dataModel";
 import {
   admitLiveOnDevice,
@@ -79,7 +80,6 @@ import {
 } from "./deviceAppearance";
 import { performSetDeviceReservation } from "./deviceReservation";
 import {
-  enqueueStartSession,
   performRemoveDevices,
   performSetDeviceShares,
   performSetDeviceSnippet,
@@ -174,6 +174,7 @@ import {
 import {
   canSendProductMessage,
   enqueuePendingMessage,
+  enqueueServerMessage,
   retryPendingMessageForUser,
   cancelPendingMessageForUser,
   reorderQueuedForUser,
@@ -1876,35 +1877,11 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
   switchProject: async (ctx, userId, [convId, path]: [string, string]) => {
     const conv = await ctx.db.get(convId as Id<"conversations">);
     if (!conv || conv.user_id !== userId) throw new Error("Not authorized");
-    if (conv.execution_protocol_state) {
-      await launchFencedSuccessor(ctx, userId, {
-        conversationId: conv._id,
-        agentType: fromConvexAgentType(conv.agent_type),
-        projectPath: path,
-      });
-      return;
-    }
-    await ctx.db.patch(convId as Id<"conversations">, {
-      project_path: path,
-      git_root: path,
-    });
-    const now = Date.now();
-    await ctx.db.insert("daemon_commands", {
-      user_id: userId,
-      command: "kill_session" as const,
-      args: JSON.stringify({
-        conversation_id: convId,
-        cause: "web:switchProject",
-      }),
-      created_at: now,
-    });
-    const daemonType = fromConvexAgentType(conv.agent_type);
-    await enqueueStartSession(ctx, userId, {
-      conversationId: convId as Id<"conversations">,
-      agentType: daemonType,
+    requireOwnedSessionControl(conv);
+    await launchFencedSuccessor(ctx, userId, {
+      conversationId: conv._id,
+      agentType: fromConvexAgentType(conv.agent_type),
       projectPath: path,
-      gitRoot: path,
-      createdAt: now + 1,
     });
   },
 
@@ -2249,13 +2226,15 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
         conversationId,
       );
     }
-    if (handThread)
-      await handThreadToSession(
-        ctx as any,
-        userId,
-        (await ctx.db.get(conversationId))!,
-        handThread,
-      );
+    const handOffThread = async () => {
+      if (handThread)
+        await handThreadToSession(
+          ctx as any,
+          userId,
+          (await ctx.db.get(conversationId))!,
+          handThread,
+        );
+    };
 
     const daemonType = fromConvexAgentType(agentType);
     // Per-session model/effort (validated against the shared contract; "default"
@@ -2313,6 +2292,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
             ),
             updated_at: Date.now(),
           });
+          await handOffThread();
           return conversationId;
         }
       }
@@ -2323,12 +2303,14 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
         workspace: cloudWorkspace,
         startFrom: cloudStartFrom,
       });
+      await handOffThread();
       return conversationId;
     }
     if (onCastMachine) {
       await startOnCastMachine(ctx as any, userId, conversationId);
+      await handOffThread();
       if (opts.first_message?.trim()) {
-        await enqueuePendingMessage(
+        await enqueueServerMessage(
           ctx as any,
           await ctx.db.get(conversationId),
           userId,
@@ -2341,7 +2323,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       }
       return conversationId;
     }
-    await launchDispatchedSession(ctx, {
+    const launched = await launchDispatchedSession(ctx, {
       userId,
       runnerUserId,
       conversationId,
@@ -2353,9 +2335,9 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       model: requestedModel,
       effort: effortOk ? opts.effort : undefined,
       definition: asDef.definition,
-      handThread: Boolean(handThread),
       opts,
     });
+    if (launched !== "failed") await handOffThread();
     return conversationId;
   },
   retryPendingMessage: async (

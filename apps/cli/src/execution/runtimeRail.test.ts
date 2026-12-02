@@ -8,11 +8,7 @@ import {
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import type { RuntimeDriver } from "./driver.js";
 import { InMemoryExecutionOperationJournal } from "./local-journal.js";
-import {
-  DaemonExecutionRuntime,
-  assertLegacyDeliveryEnvelope,
-  getProcessExecutionRuntime,
-} from "./index.js";
+import { DaemonExecutionRuntime, getProcessExecutionRuntime } from "./index.js";
 
 function binding(epoch = 1, daemonBootId = "boot-1"): ReadyBinding {
   return {
@@ -158,22 +154,6 @@ function recoveringTransport(
 }
 
 describe("fenced daemon runtime rail", () => {
-  test("legacy choke rejects every fenced envelope marker", () => {
-    expect(() => assertLegacyDeliveryEnvelope({ _id: "legacy" })).not.toThrow();
-    for (const field of [
-      "delivery_protocol_version",
-      "delivery_id",
-      "conversation_sequence",
-      "execution_epoch",
-      "delivery_status",
-      "active_delivery_attempt_id",
-    ]) {
-      expect(() => assertLegacyDeliveryEnvelope({ [field]: field })).toThrow(
-        "FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL",
-      );
-    }
-  });
-
   test("startup recovery drains durable work before subscribing", async () => {
     const calls: string[] = [];
     const events: string[] = [];
@@ -346,7 +326,7 @@ describe("fenced daemon runtime rail", () => {
     expect(first.daemonBootId.length).toBeGreaterThan(20);
   });
 
-  test("static guard keeps the fenced service out of generic daemon delivery", () => {
+  test("static guard: neither the fenced service nor the daemon claims pending messages", () => {
     const executionSource = fs.readFileSync(
       path.join(import.meta.dir, "runtime-rail.ts"),
       "utf8",
@@ -359,15 +339,9 @@ describe("fenced daemon runtime rail", () => {
       path.join(import.meta.dir, "..", "daemon.ts"),
       "utf8",
     );
-    const guard = daemonSource.indexOf(
-      "assertLegacyDeliveryEnvelope(pendingMsg)",
+    expect(daemonSource).not.toContain(
+      "pendingMessages:getPendingMessagesForDaemon",
     );
-    const legacyClaim =
-      daemonSource
-        .slice(guard)
-        .search(/claimPendingMessageForDelivery\(\s*pendingMsg\._id,?\s*\)/) +
-      guard;
-    expect(guard).toBeGreaterThan(-1);
-    expect(legacyClaim).toBeGreaterThan(guard);
+    expect(daemonSource).not.toContain("claimPendingMessageForDelivery(");
   });
 });

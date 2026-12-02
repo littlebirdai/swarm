@@ -2,6 +2,10 @@ import {
   MAX_EXCLUSIVE_PROVIDER_VERSIONS,
   MIN_PROVIDER_VERSIONS,
   checkProviderVersion,
+  compareSemver,
+  isAcpProviderAgent,
+  type SupportedProviderAgent,
+  type VersionRangeResult,
 } from "@codecast/provider-adapter";
 import { realpathSync, statSync } from "node:fs";
 import { agentSpawnPath } from "../agentSpawnPath.js";
@@ -76,7 +80,7 @@ const maxVersionOutput = 4_096;
 const runVersion = (
   [file, ...args]: VersionCommand,
   signal: AbortSignal,
-  agent: "claude" | "codex",
+  agent: SupportedProviderAgent,
 ): Promise<string> =>
   new Promise((resolve, reject) => {
     const child = spawn(file, args, {
@@ -130,9 +134,29 @@ export function codexVersionCommand(command: VersionCommand): VersionCommand {
   return [args[0]!, ...args.slice(1), "--version"];
 }
 
+function checkVersionRange(
+  agent: SupportedProviderAgent,
+  version: string,
+): VersionRangeResult {
+  if (!isAcpProviderAgent(agent)) return checkProviderVersion(agent, version);
+  const compared = compareSemver(version, MIN_PROVIDER_VERSIONS[agent]);
+  if (compared === undefined) return "unparseable";
+  return compared === 0 ? "supported" : compared < 0 ? "too-old" : "too-new";
+}
+
+export function ownedVersionIsExact(agent: SupportedProviderAgent): boolean {
+  return isAcpProviderAgent(agent);
+}
+
+function maxExclusiveVersion(agent: SupportedProviderAgent) {
+  return isAcpProviderAgent(agent)
+    ? undefined
+    : MAX_EXCLUSIVE_PROVIDER_VERSIONS[agent];
+}
+
 export async function checkOwnedVersion(
   argv: VersionCommand,
-  agent: "claude" | "codex",
+  agent: SupportedProviderAgent,
   timeoutMs: number,
   run?: VersionRun,
   signal?: AbortSignal,
@@ -166,7 +190,7 @@ export async function checkOwnedVersion(
         version: "",
         minVersion,
       };
-    const verdict = checkProviderVersion(agent, version);
+    const verdict = checkVersionRange(agent, version);
     if (verdict === "supported") return { status: "supported", version };
     if (verdict === "unparseable")
       return {
@@ -181,7 +205,9 @@ export async function checkOwnedVersion(
         reason: "version-too-new",
         version,
         minVersion,
-        maxExclusiveVersion: MAX_EXCLUSIVE_PROVIDER_VERSIONS[agent],
+        ...(maxExclusiveVersion(agent)
+          ? { maxExclusiveVersion: maxExclusiveVersion(agent) }
+          : {}),
       };
     }
     return {
@@ -203,6 +229,7 @@ export function describeOwnedGateState(
   agent: string,
   minVersion: string,
   state: OwnedGateState,
+  exactVersion = false,
 ): string {
   switch (state.status) {
     case "unknown":
@@ -210,17 +237,25 @@ export function describeOwnedGateState(
     case "probing":
       return `Checking ${agent} version for owned sessions`;
     case "supported":
-      return `${agent} ${state.version} runs owned sessions (minimum ${minVersion})`;
+      return exactVersion
+        ? `${agent} ${state.version} runs owned sessions (verified version ${minVersion})`
+        : `${agent} ${state.version} runs owned sessions (minimum ${minVersion})`;
     case "unsupported":
       if (state.reason === "unparseable")
         return `${agent} reported an unparseable version`;
+      if (exactVersion)
+        return `${agent} ${state.version} is not the verified version ${state.minVersion}; owned sessions run only on ${state.minVersion}`;
+      if (state.reason === "version-too-new" && !state.maxExclusiveVersion)
+        return `${agent} ${state.version} is newer than the verified version ${state.minVersion}; owned sessions run only on ${state.minVersion}`;
       return state.reason === "version-too-new"
-        ? `${agent} ${state.version} is at or above unsupported major version ${state.maxExclusiveVersion ?? "unknown"}`
+        ? `${agent} ${state.version} is at or above unsupported major version ${state.maxExclusiveVersion}`
         : `${agent} ${state.version} is below the minimum supported version ${state.minVersion}; upgrade ${agent} to run owned sessions`;
     case "failed":
       switch (state.reason) {
         case "missing":
-          return `${agent} is not installed; install ${agent} ${minVersion} or newer to run owned sessions`;
+          return exactVersion
+            ? `${agent} is not installed; install ${agent} ${minVersion} to run owned sessions`
+            : `${agent} is not installed; install ${agent} ${minVersion} or newer to run owned sessions`;
         case "timeout":
           return `${agent} did not report its version in time`;
         case "unreadable":

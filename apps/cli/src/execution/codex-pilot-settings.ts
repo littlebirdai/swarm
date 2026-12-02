@@ -33,6 +33,7 @@ import type { RetryQueue } from "../retryQueue.js";
 import type { SyncService } from "../syncService.js";
 import { withWorktreeConfig } from "../worktreeEnv.js";
 import { deliveryFence } from "./codex-pilot-delivery.js";
+import * as policy from "./owned-definition-policy.js";
 import type { CodexPilotDisplayEffect } from "./codex-pilot-display.js";
 import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
 import {
@@ -84,6 +85,7 @@ export type PilotOptions = {
   permissions: () => Permissions;
   instructions: CodexPilotInstructions;
   claude?: ClaudeOwnedOptions;
+  acp?: import("./acp-owned-profile.js").AcpPilotOptions;
   display: {
     syncService: SyncService;
     retryQueue: RetryQueue;
@@ -121,6 +123,7 @@ export async function codexPilotSettings(
   request: EnsureBindingRequest,
   cwd = request.target.projectPath,
 ): Promise<EdgeJson> {
+  policy.assertDefinitionEnforceable("codex", request, policy.CODEX_SUPPORT);
   const stableMode = request.target.isolation?.stableMode;
   const stableExclude = request.target.isolation?.stableExclude;
   const prefs: StableLaunchPrefs = {
@@ -142,7 +145,10 @@ export async function codexPilotSettings(
     ...(request.configuration.effort
       ? { config: { model_reasoning_effort: request.configuration.effort } }
       : {}),
-    ...(developerInstructions ? { developerInstructions } : {}),
+    ...policy.codexDefinitionSettings(
+      request.configuration.definition,
+      developerInstructions,
+    ),
   });
 }
 
@@ -165,7 +171,8 @@ export function ownedProfiles(options: PilotOptions) {
           await import("./claude-owned-profile.js");
         profiles.push(claudeOwnedProfile({ ...claude, log: options.log }));
       }
-      return profiles;
+      const { acpOwnedProfiles } = await import("./acp-owned-profile.js");
+      return [...profiles, ...acpOwnedProfiles(options)];
     },
   };
 }
@@ -208,6 +215,12 @@ export function codexOwnedProfile(
     observe: async () => {},
     command: options.command,
     async start(request, open) {
+      const refused = policy.refusedStart(
+        "codex",
+        request,
+        policy.CODEX_SUPPORT,
+      );
+      if (refused) return refused;
       const resolved =
         request.target.isolation?.isolated ||
         request.target.isolation?.worktreeName
@@ -654,21 +667,6 @@ export function buildSessionStartedEvent(
     kind: "session.started",
     body: { machine: binding.ownerDeviceId, provider },
   };
-}
-
-export function assertLegacyDeliveryEnvelope(
-  message: Record<string, unknown>,
-): void {
-  if (
-    message.delivery_protocol_version !== undefined ||
-    message.delivery_id !== undefined ||
-    message.conversation_sequence !== undefined ||
-    message.execution_epoch !== undefined ||
-    message.delivery_status !== undefined ||
-    message.active_delivery_attempt_id !== undefined
-  ) {
-    throw new Error("FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL");
-  }
 }
 
 export async function resumeOwnedProvider(input: {

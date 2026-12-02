@@ -70,8 +70,7 @@ function harness(
     readConversationCache: () => ({}),
     syncServiceRef: null,
     workflowAgentTranscriptPathFor: async () => null,
-    clearConversationDeliveryAndResumeState: async () =>
-      events.push("clear-delivery"),
+    clearConversationResumeState: async () => events.push("clear-delivery"),
     repairAndResumeSession: async () => {
       events.push("repair");
       return true;

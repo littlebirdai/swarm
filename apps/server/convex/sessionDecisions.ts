@@ -41,7 +41,7 @@ import { emitNotification } from "./notificationRouter";
 import { nextShortId } from "./counters";
 import { internal } from "./_generated/api";
 import {
-  enqueuePendingMessage,
+  enqueueServerMessage,
   reachableRole,
   tellRole,
   wakeHostedConversation,
@@ -1226,7 +1226,7 @@ async function deliverAnswer(
   if (verdict.status !== "answered" || !label) return;
   const conversation = await ctx.db.get(row.conversation_id);
   if (!conversation) return;
-  await enqueuePendingMessage(
+  await enqueueServerMessage(
     ctx,
     conversation,
     by.user_id ?? conversation.user_id,

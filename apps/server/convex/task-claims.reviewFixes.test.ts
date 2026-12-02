@@ -36,14 +36,14 @@ async function setup(seed: string) {
     await rows.membership(ben, team, { role: "member" });
     await rows.token(ana, tokA);
     await rows.token(ben, tokB);
-    const convA1 = await rows.conversation(ana, {
+    const convA1 = await rows.ownedConversation(ana, {
       short_id: "jx7aaaa",
       title: "Ana one",
       team_id: team,
       is_private: false,
       updated_at: START,
     });
-    const convA2 = await rows.conversation(ana, {
+    const convA2 = await rows.ownedConversation(ana, {
       short_id: "jx7bbbb",
       title: "Ana two",
       team_id: team,
@@ -178,7 +178,7 @@ test("tokenless free/unresolved refusals, orgInit/issueSync release, unheld rebi
   expect((await f.getConv(f.convA2))?.active_task_id).toBe(f.taskId);
 
   const personalConvA = await f.t.run(({ db }) =>
-    fixtureRows(db, "xws-review").conversation(f.ana, {
+    fixtureRows(db, "xws-review").ownedConversation(f.ana, {
       short_id: "jx7xws1",
       title: "Ana personal",
       updated_at: START - 30 * 60_000,
@@ -402,7 +402,7 @@ test("cross-workspace private takeover does not leak session id or conversation_
   const f = await setup("cross-ws-takeover-comment");
   await f.start(f.tokA, { conversation_id: String(f.convA1) });
   const privateConv = await f.t.run(({ db }) =>
-    fixtureRows(db, "cross-ws-priv").conversation(f.ben, {
+    fixtureRows(db, "cross-ws-priv").ownedConversation(f.ben, {
       short_id: "priv999",
       title: "Secret session",
       is_private: true,
@@ -429,10 +429,13 @@ test("cross-workspace private takeover does not leak session id or conversation_
 test("workflowRunTaskTransition revokes live hand claim across open, in_review, and done, and updateProgress records log_note", async () => {
   const f = await setup("wf-transition");
   const { runId, primaryConvId } = await f.t.run(async ({ db }) => {
-    const primaryConvId = await fixtureRows(db, "wf-log").conversation(f.ana, {
-      session_id: "wf-primary-1",
-      short_id: "wfp1",
-    });
+    const primaryConvId = await fixtureRows(db, "wf-log").ownedConversation(
+      f.ana,
+      {
+        session_id: "wf-primary-1",
+        short_id: "wfp1",
+      },
+    );
     const runId = await db.insert("workflow_runs", {
       user_id: f.ana,
       task_id: f.taskId,

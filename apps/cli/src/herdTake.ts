@@ -19,8 +19,6 @@ export const HERD_TAKE_PATH = "/hook/herd-take";
 
 /** A crash backstop only: a take releases its hold in a finally, so a live take never reaches this. */
 const SWAP_HOLD_MS = 10 * 60_000;
-/** How long, under the hold, a delivery already in flight gets to land before the idle check is repeated. */
-const DRAIN_MS = 15_000;
 const AGENT_WAIT_MS = 30_000;
 const BUSY_POLL_MS = 3000;
 /** How often a wait that goes on is said again, with how long it has lasted. */
@@ -43,16 +41,6 @@ export function swapHeld(sessionId: string, now = Date.now()): boolean {
   if (until > now) return true;
   holds.delete(sessionId);
   return false;
-}
-
-/** A delivery that must wait for a take to finish: held with this reason, never spending its retries, and tried again after `recheckMs`. */
-export class SwapHeldError extends Error {
-  constructor(
-    readonly holdReason: string,
-    readonly recheckMs = 3000,
-  ) {
-    super(holdReason);
-  }
 }
 
 export type HerdTakeRequest = {
@@ -107,8 +95,6 @@ export type HerdTakeDeps = {
   ): Promise<{ tmuxTarget: string | null; proc: { pid: number } | null }>;
   /** What keeps the session from being interrupted now, or null. `kind` changes when the cause does; `detail` is for the person. */
   busy(sessionId: string): Busy | null | Promise<Busy | null>;
-  /** Whether a message to the session is mid-delivery. */
-  deliveryInFlight(sessionId: string): boolean;
   /** The clock the wait is timed by (Date.now). */
   now?(): number;
   /** Resolves after `ms`, or as soon as `signal` aborts. */
@@ -235,14 +221,6 @@ async function run(
   const swap = async (tmuxSession: string): Promise<HerdTakeResult | Busy> => {
     emit("holding message delivery to the session");
     if (!req.force) {
-      const drainUntil = Date.now() + DRAIN_MS;
-      while (
-        deps.deliveryInFlight(sessionId) &&
-        Date.now() < drainUntil &&
-        !signal.aborted
-      )
-        await deps.wait(500, signal);
-      if (signal.aborted) return cancelled();
       const busy = await deps.busy(sessionId);
       if (busy) return busy;
     }

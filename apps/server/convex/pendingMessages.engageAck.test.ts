@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { performSessionSend, enqueuePendingMessage } from "./pendingMessages";
 
@@ -81,43 +82,46 @@ function createDb(seed: Record<string, Rec[]>) {
 
 function world() {
   const now = Date.now();
-  return createDb({
-    users: [{ _id: "uBot", is_bot: true }, { _id: "uAsh" }],
-    teams: [{ _id: "tA" }],
-    team_memberships: [
-      { _id: "mBot", user_id: "uBot", team_id: "tA", visibility: "summary" },
-      { _id: "mAsh", user_id: "uAsh", team_id: "tA", visibility: "summary" },
-    ],
-    conversations: [
-      // The bot runs the session; it handed ownership to Ash (unacked ping).
-      {
-        _id: "convBot",
-        user_id: "uBot",
-        owner_user_id: "uAsh",
-        team_id: "tA",
-        short_id: "jxbot01",
-        session_id: "sess-bot",
-        is_private: false,
-        status: "active",
-      },
-    ],
-    session_owners: [
-      {
-        _id: "soAsh",
-        conversation_id: "convBot",
-        user_id: "uAsh",
-        added_by: "uBot",
-        added_at: now - 60_000,
-      },
-    ],
-    pending_messages: [],
-  });
+  return createDb(
+    fencedSeed({
+      users: [{ _id: "uBot", is_bot: true }, { _id: "uAsh" }],
+      teams: [{ _id: "tA" }],
+      team_memberships: [
+        { _id: "mBot", user_id: "uBot", team_id: "tA", visibility: "summary" },
+        { _id: "mAsh", user_id: "uAsh", team_id: "tA", visibility: "summary" },
+      ],
+      conversations: [
+        // The bot runs the session; it handed ownership to Ash (unacked ping).
+        {
+          _id: "convBot",
+          user_id: "uBot",
+          owner_user_id: "uAsh",
+          team_id: "tA",
+          short_id: "jxbot01",
+          session_id: "sess-bot",
+          is_private: false,
+          status: "active",
+        },
+      ],
+      session_owners: [
+        {
+          _id: "soAsh",
+          conversation_id: "convBot",
+          user_id: "uAsh",
+          added_by: "uBot",
+          added_at: now - 60_000,
+        },
+      ],
+      pending_messages: [],
+    }),
+  );
 }
 
 describe("engage-ack: a reply from the assignee retires the handoff ping", () => {
   test("performSessionSend by the assignee stamps seen_at", async () => {
     const { ctx, tables } = world();
     await performSessionSend(ctx as any, "uAsh" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbot01",
       body: "on it",
     });
@@ -129,6 +133,7 @@ describe("engage-ack: a reply from the assignee retires the handoff ping", () =>
     const { ctx, tables } = world();
     const conv = tables.conversations[0];
     await enqueuePendingMessage(ctx as any, conv, "uAsh" as any, {
+      client_id: crypto.randomUUID(),
       content: "triggered run",
       origin: "scheduler",
     });
@@ -139,6 +144,7 @@ describe("engage-ack: a reply from the assignee retires the handoff ping", () =>
     const { ctx, tables } = world();
     tables.session_owners[0].added_by = "uAsh"; // self-claim missing its pre-ack stamp
     await performSessionSend(ctx as any, "uAsh" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbot01",
       body: "note to self",
     });
@@ -148,6 +154,7 @@ describe("engage-ack: a reply from the assignee retires the handoff ping", () =>
   test("a sender without an owner row is a no-op", async () => {
     const { ctx, tables } = world();
     await performSessionSend(ctx as any, "uBot" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbot01",
       body: "bot turn",
     });

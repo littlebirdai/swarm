@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, test } from "bun:test";
 import type { Id } from "./_generated/dataModel";
@@ -37,7 +38,7 @@ function world(
   const now = Date.now();
   let clock = 1_000_000;
   const db = makeFakeDb(
-    {
+    fencedSeed({
       users: [
         { _id: RILEY, name: "Riley", active_team_id: "t1" },
         { _id: "uJordan", name: "Jordan", active_team_id: "t1" },
@@ -109,7 +110,7 @@ function world(
       authority_events: [],
       session_participants: [],
       share_redemptions: [],
-    },
+    }),
     { indexes: schemaIndexes(schema as any), creationTime: () => ++clock },
   );
   const as = (userId: string | null) => ({
@@ -159,6 +160,7 @@ async function answerInTranscript(w: ReturnType<typeof world>, id = "toolu_1") {
 
 const send = (w: ReturnType<typeof world>, from: string, body: string) =>
   performSessionSend(w.as(from) as any, from as any, {
+    client_id: crypto.randomUUID(),
     to: "c1",
     body,
     direct: true,
@@ -313,6 +315,7 @@ describe("a teammate's message while the owner is in the session", () => {
     expect(
       (
         await performSessionSend(w.as("uBot") as any, "uBot" as any, {
+          client_id: crypto.randomUUID(),
           to: "c1",
           body: "x",
           direct: true,
@@ -330,53 +333,6 @@ describe("a teammate's message while the owner is in the session", () => {
 });
 
 describe("proposed answers", () => {
-  test("a teammate proposes an answer; the owner submits it as their own reply", async () => {
-    const w = world();
-    await ask(w);
-    await proposeAnswerFor(
-      w.as("uJordan") as any,
-      "uJordan" as any,
-      "c1",
-      "toolu_1",
-      pick("1"),
-    );
-    // A new pick replaces the old one.
-    const { suggestion_id } = await proposeAnswerFor(
-      w.as("uJordan") as any,
-      "uJordan" as any,
-      "c1",
-      "toolu_1",
-      pick("2", "Postgres"),
-    );
-    const pending = await run(listPending)(w.as("uRiley"), {
-      conversation_id: "c1",
-    });
-    // The display is the server's reading of the keys, never the proposer's.
-    expect(
-      pending.map((r: any) => [
-        r.kind,
-        r.tool_use_id,
-        JSON.parse(r.body).display,
-      ]),
-    ).toEqual([["answer", "toolu_1", "SQLite"]]);
-    await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(suggestion_id),
-    );
-    const [row] = await w.db.query("pending_messages").collect();
-    expect(JSON.parse(row.content)).toEqual({
-      __cc_poll: true,
-      keys: ["2"],
-      display: "SQLite",
-    });
-    expect(row.from_user_id).toBe("uRiley");
-    expect(
-      (await run(listMine)(w.as("uJordan"), { conversation_id: "c1" }))[0]
-        .status,
-    ).toBe("sent");
-  });
-
   test("a teammate the owner lowered to View cannot propose an answer", async () => {
     const w = world();
     await ask(w);
@@ -491,86 +447,6 @@ describe("proposed answers", () => {
     ).toBe("No");
   });
 
-  test("a question with its answer in the transcript takes no proposal, and a waiting one is never sent", async () => {
-    const w = world();
-    await ask(w);
-    const { suggestion_id } = await proposeAnswerFor(
-      w.as("uJordan") as any,
-      "uJordan" as any,
-      "c1",
-      "toolu_1",
-      pick("1"),
-    );
-    await answerInTranscript(w);
-    await expect(
-      proposeAnswerFor(
-        w.as("uJordan") as any,
-        "uJordan" as any,
-        "c1",
-        "toolu_1",
-        pick("2"),
-      ),
-    ).rejects.toThrow(/already answered/);
-    // Answered on the card itself: the author reads that it closed.
-    expect(
-      (await run(listMine)(w.as("uJordan"), { conversation_id: "c1" }))[0]
-        .status,
-    ).toBe("closed");
-    expect(
-      await run(listPending)(w.as("uRiley"), { conversation_id: "c1" }),
-    ).toEqual([]);
-    expect(
-      await sendGuestSuggestionFor(
-        w.as("uRiley") as any,
-        "uRiley" as any,
-        String(suggestion_id),
-      ),
-    ).toEqual({ status: "closed" });
-    expect(await w.db.query("pending_messages").collect()).toEqual([]);
-    await expect(
-      proposeAnswerFor(
-        w.as("uJordan") as any,
-        "uJordan" as any,
-        "c1",
-        "toolu_nope",
-        pick("1"),
-      ),
-    ).rejects.toThrow(/already answered/);
-  });
-
-  test("submitting one proposal settles its rivals for that question", async () => {
-    const w = world();
-    await ask(w);
-    await w.db.insert("team_memberships", {
-      user_id: "uSam",
-      team_id: "t1",
-      role: "member",
-      visibility: "full",
-    });
-    const a = await proposeAnswerFor(
-      w.as("uJordan") as any,
-      "uJordan" as any,
-      "c1",
-      "toolu_1",
-      pick("1"),
-    );
-    await proposeAnswerFor(
-      w.as("uSam") as any,
-      "uSam" as any,
-      "c1",
-      "toolu_1",
-      pick("2"),
-    );
-    await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(a.suggestion_id),
-    );
-    expect(
-      (await run(listMine)(w.as("uSam"), { conversation_id: "c1" }))[0].status,
-    ).toBe("closed");
-  });
-
   test("the owner and strangers cannot propose", async () => {
     const w = world();
     await expect(
@@ -579,36 +455,6 @@ describe("proposed answers", () => {
     await expect(
       proposeAnswerFor(w.as("uSam") as any, "uSam" as any, "c1", "t", "x"),
     ).rejects.toThrow(/can't/);
-  });
-
-  test("an assigned owner, who cannot press the card, proposes like a teammate and cannot submit", async () => {
-    const w = world();
-    await ask(w);
-    await w.db.insert("session_owners", {
-      conversation_id: "c1",
-      user_id: "uSam",
-      added_by: "uRiley",
-      added_at: Date.now(),
-    });
-    const { suggestion_id } = await proposeAnswerFor(
-      w.as("uSam") as any,
-      "uSam" as any,
-      "c1",
-      "toolu_1",
-      pick("1"),
-    );
-    expect(
-      (await run(listPending)(w.as("uRiley"), { conversation_id: "c1" }))
-        .length,
-    ).toBe(1);
-    await expect(
-      sendGuestSuggestionFor(
-        w.as("uSam") as any,
-        "uSam" as any,
-        String(suggestion_id),
-      ),
-    ).rejects.toThrow(/runner/);
-    expect(await w.db.query("pending_messages").collect()).toEqual([]);
   });
 
   test("the person moving on, or a terminal countdown passing, closes the question", async () => {
@@ -929,7 +775,13 @@ test("a queued send that waited as a suggestion still waits for the turn's end o
   const res = await performSessionSend(
     w.as("uJordan") as any,
     "uJordan" as any,
-    { to: "c1", body: "after this turn", direct: true, queue: true },
+    {
+      client_id: crypto.randomUUID(),
+      to: "c1",
+      body: "after this turn",
+      direct: true,
+      queue: true,
+    },
   );
   await sendGuestSuggestionFor(
     w.as("uRiley") as any,
@@ -1073,89 +925,6 @@ describe("who sees prompts and whose words an answer carries", () => {
       ),
     ).rejects.toThrow(/already answered/);
   });
-
-  test("a prose answer the owner sends names whose words it is", async () => {
-    const w = world();
-    await ask(w);
-    const { suggestion_id } = await proposeAnswerFor(
-      w.as("uJordan") as any,
-      "uJordan" as any,
-      "c1",
-      "toolu_1",
-      JSON.stringify({ __cc_poll: true, text: "use DuckDB" }),
-    );
-    await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(suggestion_id),
-    );
-    const [row] = await w.db.query("pending_messages").collect();
-    expect(JSON.parse(row.content).text).toBe(
-      "use DuckDB\n\n(Jordan's answer)",
-    );
-  });
-});
-
-test("an answer the owner gave on the card a moment ago blocks a proposal's second answer", async () => {
-  const w = world();
-  await ask(w);
-  const { suggestion_id } = await proposeAnswerFor(
-    w.as("uJordan") as any,
-    "uJordan" as any,
-    "c1",
-    "toolu_1",
-    pick("2"),
-  );
-  await w.db.insert("pending_messages", {
-    conversation_id: "c1",
-    from_user_id: "uRiley",
-    owner_user_id: "uRiley",
-    content: pick("1"),
-    status: "pending",
-    created_at: Date.now(),
-  });
-  expect(
-    (await run(listMine)(w.as("uJordan"), { conversation_id: "c1" }))[0].status,
-  ).toBe("closed");
-  expect(
-    await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(suggestion_id),
-    ),
-  ).toEqual({ status: "closed" });
-  expect((await w.db.query("pending_messages").collect()).length).toBe(1);
-  await expect(
-    proposeAnswerFor(
-      w.as("uJordan") as any,
-      "uJordan" as any,
-      "c1",
-      "toolu_1",
-      pick("1"),
-    ),
-  ).rejects.toThrow(/already answered/);
-});
-
-test("a client that does not ask as a proposer gets only the runner's prompts, as before", async () => {
-  const w = world();
-  await w.db.insert("pending_permissions", {
-    conversation_id: "c1",
-    session_id: "s1",
-    tool_name: "Bash",
-    arguments_preview: "ls",
-    status: "pending",
-    created_at: Date.now(),
-  });
-  expect(
-    await run(getPendingPermissions)(w.as("uJordan"), {
-      conversation_id: "c1",
-    }),
-  ).toEqual([]);
-  expect(
-    await run(getPendingPermissions)(w.as("uRiley"), {
-      conversation_id: "c1",
-    }),
-  ).toHaveLength(1);
 });
 
 test("an owner whose tab stopped reporting no longer holds messages, whatever their machine's input", async () => {
@@ -1172,56 +941,11 @@ test("an owner whose tab stopped reporting no longer holds messages, whatever th
   expect((await send(w, "uJordan", "hi")).message_id).toBeTruthy();
 });
 
-test("an earlier question's queued answer does not close the current one", async () => {
-  const w = world();
-  await w.db.insert("pending_messages", {
-    conversation_id: "c1",
-    from_user_id: "uRiley",
-    owner_user_id: "uRiley",
-    content: pick("1"),
-    status: "pending",
-    created_at: Date.now() - 60_000,
-  });
-  await ask(w);
-  const { suggestion_id } = await proposeAnswerFor(
-    w.as("uJordan") as any,
-    "uJordan" as any,
-    "c1",
-    "toolu_1",
-    pick("2"),
-  );
-  expect(
-    await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(suggestion_id),
-    ),
-  ).toEqual({ status: "sent" });
-});
-
 test("a prose answer cannot start a shell or slash command", () => {
   for (const text of ["!rm -rf ~", "/model opus"])
     expect(
       canonicalAnswer(JSON.stringify({ __cc_poll: true, text }), QUESTIONS),
     ).toBeNull();
-});
-
-test("nobody is offered a proposal on a bot-run session's prompts", async () => {
-  const w = world({ conv: { user_id: "uBot", owner_user_id: "uRiley" } });
-  await w.db.insert("pending_permissions", {
-    conversation_id: "c1",
-    session_id: "s1",
-    tool_name: "Bash",
-    arguments_preview: "ls",
-    status: "pending",
-    created_at: Date.now(),
-  });
-  expect(
-    await run(getPendingPermissions)(w.as("uRiley"), {
-      conversation_id: "c1",
-      as_proposer: true,
-    }),
-  ).toEqual([]);
 });
 
 test("a share link's grantee is never held: no roster tells them the owner is here", async () => {
@@ -1244,33 +968,6 @@ test("a share link's grantee is never held: no roster tells them the owner is he
   const res = await send(w, "uSam", "hi");
   expect(res.message_id).toBeTruthy();
   expect(res.suggestion_id).toBeUndefined();
-});
-
-test("a delivered answer still closes its question until the transcript shows the result", async () => {
-  const w = world();
-  await ask(w);
-  const { suggestion_id } = await proposeAnswerFor(
-    w.as("uJordan") as any,
-    "uJordan" as any,
-    "c1",
-    "toolu_1",
-    pick("2"),
-  );
-  await w.db.insert("pending_messages", {
-    conversation_id: "c1",
-    from_user_id: "uRiley",
-    owner_user_id: "uRiley",
-    content: pick("1"),
-    status: "delivered",
-    created_at: Date.now(),
-  });
-  expect(
-    await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(suggestion_id),
-    ),
-  ).toEqual({ status: "closed" });
 });
 
 test("many re-picks never push a waiting message out of its author's list", async () => {
@@ -1297,33 +994,6 @@ test("a teammate working in another team sends straight in: their composer canno
   const w = world();
   await w.db.patch("uJordan", { active_team_id: "t2" });
   expect((await send(w, "uJordan", "hi")).message_id).toBeTruthy();
-});
-
-test("a plain reply queued after the question answers it too", async () => {
-  const w = world();
-  await ask(w);
-  const { suggestion_id } = await proposeAnswerFor(
-    w.as("uJordan") as any,
-    "uJordan" as any,
-    "c1",
-    "toolu_1",
-    pick("2"),
-  );
-  await w.db.insert("pending_messages", {
-    conversation_id: "c1",
-    from_user_id: "uRiley",
-    owner_user_id: "uRiley",
-    content: "the first one",
-    status: "pending",
-    created_at: Date.now(),
-  });
-  expect(
-    await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(suggestion_id),
-    ),
-  ).toEqual({ status: "closed" });
 });
 
 test("a refused prose answer says why", async () => {

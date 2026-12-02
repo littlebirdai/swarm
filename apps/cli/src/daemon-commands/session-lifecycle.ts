@@ -14,7 +14,7 @@ export async function handleSessionLifecycleCommand(
   daemon: Pick<
     DaemonCommandDeps,
     | "buildReverseConversationCache"
-    | "clearConversationDeliveryAndResumeState"
+    | "clearConversationResumeState"
     | "collectGitSweepTargets"
     | "currentAgentStatus"
     | "hibernateSessionNow"
@@ -41,7 +41,7 @@ export async function handleSessionLifecycleCommand(
 ): Promise<void> {
   const {
     buildReverseConversationCache,
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     collectGitSweepTargets,
     currentAgentStatus,
     hibernateSessionNow,
@@ -210,19 +210,15 @@ export async function handleSessionLifecycleCommand(
       try {
         await stopLocalSessionBackends(conversationId, sessionId);
       } catch (err) {
-        await clearConversationDeliveryAndResumeState(
-          conversationId,
-          sessionId,
-          "quiesce_session",
-        ).catch(() => {});
+        await clearConversationResumeState(conversationId, sessionId).catch(
+          () => {},
+        );
         commandOutcome.error = `quiesce_session: stopLocalSessionBackends failed: ${err instanceof Error ? err.message : String(err)}`;
         break;
       }
-      await clearConversationDeliveryAndResumeState(
-        conversationId,
-        sessionId,
-        "quiesce_session",
-      ).catch(() => {});
+      await clearConversationResumeState(conversationId, sessionId).catch(
+        () => {},
+      );
       commandOutcome.result = JSON.stringify({
         quiesced: true,
         mode,
@@ -328,22 +324,18 @@ export async function handleSessionLifecycleCommand(
       try {
         await stopLocalSessionBackends(conversationId, sessionId);
       } catch (err) {
-        await clearConversationDeliveryAndResumeState(
-          conversationId,
-          sessionId,
-          "release_session",
-        ).catch(() => {});
+        await clearConversationResumeState(conversationId, sessionId).catch(
+          () => {},
+        );
         commandOutcome.error = `release_session: stopLocalSessionBackends failed: ${err instanceof Error ? err.message : String(err)}`;
         break;
       }
       const stopped = sessionId
         ? await stopSessionProcessesOutsideTree(sessionId)
         : [];
-      await clearConversationDeliveryAndResumeState(
-        conversationId,
-        sessionId,
-        "release_session",
-      ).catch(() => {});
+      await clearConversationResumeState(conversationId, sessionId).catch(
+        () => {},
+      );
       commandOutcome.result = JSON.stringify({
         released: true,
         stopped: stopped.map((p) => ({

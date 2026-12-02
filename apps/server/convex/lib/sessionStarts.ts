@@ -5,16 +5,13 @@
 // mutation's db passes through (functions.ts): any insert, replace, delete,
 // or patch of a field the row derives from re-derives it. The row's team is
 // the visibility rule's answer (teamVisibleConvTeam), so a session made
-// private leaves its team's count at once. It also carries daemon_delivery,
-// which getPendingMessagesForDaemon reads instead of the conversation: drop a
-// field from DERIVED_FROM and the daemon delivers on a stale value.
+// private leaves its team's count at once.
 
 import { isClosedSession } from "@codecast/inbox/closedSession";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isConversationSafetyBlocked } from "../conversationSafety";
 import { teamVisibleConvTeam } from "../privacy";
-import { daemonDeliveryStateOf } from "./daemonDelivery";
 
 /** The conversation fields a session_starts row derives from. */
 const CARD_FIELDS = [
@@ -98,7 +95,6 @@ export function sessionStartFields(conv: Doc<"conversations">) {
     started_at: conv.started_at,
     subagent: !!(conv.is_subagent || conv.parent_conversation_id),
     card: cardOf(conv),
-    daemon_delivery: daemonDeliveryStateOf(conv),
     execution_safety_blocked: isConversationSafetyBlocked(conv),
     execution_stopped: isConversationExecutionStopped(conv),
     ...(isConversationExecutionHeld(conv) ? { execution_held: true } : {}),
@@ -141,9 +137,6 @@ const same = (row: any, next: ReturnType<typeof sessionStartFields>) =>
   row.agent_type === next.agent_type &&
   row.started_at === next.started_at &&
   row.subagent === next.subagent &&
-  row.daemon_delivery?.blocked === next.daemon_delivery.blocked &&
-  row.daemon_delivery?.owner_device_id ===
-    next.daemon_delivery.owner_device_id &&
   row.execution_safety_blocked === next.execution_safety_blocked &&
   row.execution_stopped === next.execution_stopped &&
   !!row.execution_held === !!next.execution_held &&

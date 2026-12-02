@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -37,78 +38,80 @@ const MSG = "msg_1" as any;
 const REPO = "codecast-sh/codecast";
 
 function context(user: string | null, seed: Record<string, any[]> = {}) {
-  const db = makeFakeDb({
-    users: [
-      { _id: USER, name: "Ashot" },
-      { _id: OTHER, name: "Sam" },
-    ],
-    teams: [{ _id: TEAM, name: "Codecast" }],
-    team_memberships: [
-      { _id: "m1", user_id: USER, team_id: TEAM },
-      { _id: "m2", user_id: OTHER, team_id: TEAM },
-    ],
-    github_app_installations: [
-      {
-        _id: "inst_1",
-        team_id: TEAM,
-        installation_id: 7,
-        account_login: "codecast-sh",
-        repository_selection: "all",
-      },
-    ],
-    directory_team_mappings: [],
-    session_owners: [],
-    session_participants: [],
-    // Shared with the team, so a teammate can read the conversation: the
-    // quotes on it must stay its author's anyway.
-    conversations: [
-      {
-        _id: CONV,
-        user_id: USER,
-        owner_user_id: USER,
-        team_id: TEAM,
-        is_private: false,
-        team_visibility: "full",
-        session_id: "sess-1",
-        title: "Git backend",
-        status: "active",
-        message_count: 1,
-        updated_at: 1,
-      },
-    ],
-    messages: [
-      {
-        _id: MSG,
-        conversation_id: CONV,
-        role: "assistant",
-        content: "Plan: rewrite the sync layer.",
-        timestamp: 1,
-      },
-    ],
-    pull_requests: [
-      {
-        _id: PR,
-        team_id: TEAM,
-        repository: REPO,
-        number: 12,
-        title: "PR",
-        state: "open",
-        head_sha: "abc",
-        linked_session_ids: [],
-        created_at: 1,
-        updated_at: 2,
-      },
-    ],
-    review_comments: [],
-    thread_reads: [],
-    pending_messages: [],
-    managed_sessions: [],
-    conversation_execution_heads: [],
-    execution_bindings: [],
-    local_view_heads: [],
-    local_command_receipts: [],
-    ...seed,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: USER, name: "Ashot" },
+        { _id: OTHER, name: "Sam" },
+      ],
+      teams: [{ _id: TEAM, name: "Codecast" }],
+      team_memberships: [
+        { _id: "m1", user_id: USER, team_id: TEAM },
+        { _id: "m2", user_id: OTHER, team_id: TEAM },
+      ],
+      github_app_installations: [
+        {
+          _id: "inst_1",
+          team_id: TEAM,
+          installation_id: 7,
+          account_login: "codecast-sh",
+          repository_selection: "all",
+        },
+      ],
+      directory_team_mappings: [],
+      session_owners: [],
+      session_participants: [],
+      // Shared with the team, so a teammate can read the conversation: the
+      // quotes on it must stay its author's anyway.
+      conversations: [
+        {
+          _id: CONV,
+          user_id: USER,
+          owner_user_id: USER,
+          team_id: TEAM,
+          is_private: false,
+          team_visibility: "full",
+          session_id: "sess-1",
+          title: "Git backend",
+          status: "active",
+          message_count: 1,
+          updated_at: 1,
+        },
+      ],
+      messages: [
+        {
+          _id: MSG,
+          conversation_id: CONV,
+          role: "assistant",
+          content: "Plan: rewrite the sync layer.",
+          timestamp: 1,
+        },
+      ],
+      pull_requests: [
+        {
+          _id: PR,
+          team_id: TEAM,
+          repository: REPO,
+          number: 12,
+          title: "PR",
+          state: "open",
+          head_sha: "abc",
+          linked_session_ids: [],
+          created_at: 1,
+          updated_at: 2,
+        },
+      ],
+      review_comments: [],
+      thread_reads: [],
+      pending_messages: [],
+      managed_sessions: [],
+      conversation_execution_heads: [],
+      execution_bindings: [],
+      local_view_heads: [],
+      local_command_receipts: [],
+      ...seed,
+    }),
+  );
   return {
     db,
     auth: {

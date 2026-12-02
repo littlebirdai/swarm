@@ -1,16 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import {
-  enqueuePendingMessage,
-  claimPendingMessageForDaemon,
-  markPendingDelivered,
-} from "./pendingMessages";
+import { enqueuePendingMessage, markPendingDelivered } from "./pendingMessages";
 import { makeFakeDb } from "./testDb";
 
 function world() {
   const conversation = {
     _id: "conv",
     user_id: "owner",
-    owner_device_id: "device",
+    agent_type: "codecast",
     session_id: "native",
     status: "active",
   };
@@ -18,50 +14,11 @@ function world() {
     conversations: [conversation],
     pending_messages: [],
   });
-  return { ctx: { db }, conversation };
+  const scheduler = { runAfter: async () => "scheduled" };
+  return { ctx: { db, scheduler }, conversation };
 }
 
 describe("scheduled wake backlog", () => {
-  test.each(["pending", "injected", "failed", "undeliverable", "held"])(
-    "coalesces identical %s wakes and permits the next wake after delivery",
-    async (status) => {
-      const { ctx, conversation } = world();
-      const fields = {
-        content:
-          '<scheduled-task task-id="trigger">Verify the fix</scheduled-task>',
-        origin: "scheduler" as const,
-      };
-      const first = await enqueuePendingMessage(
-        ctx,
-        conversation,
-        "owner" as any,
-        fields,
-      );
-      await ctx.db.patch(first, { status });
-      for (let i = 0; i < 5; i++)
-        expect(
-          await enqueuePendingMessage(
-            ctx,
-            conversation,
-            "owner" as any,
-            fields,
-          ),
-        ).toBe(first);
-      await ctx.db.patch(first, { status: "pending" });
-      const claimed = await claimPendingMessageForDaemon(
-        ctx,
-        first,
-        "owner" as any,
-        "device",
-      );
-      expect(claimed?.content).toBe(fields.content);
-      await markPendingDelivered(ctx, claimed);
-      expect(
-        await enqueuePendingMessage(ctx, conversation, "owner" as any, fields),
-      ).not.toBe(first);
-    },
-  );
-
   test("preserves repeated user messages and different scheduler content", async () => {
     const { ctx, conversation } = world();
     const first = await enqueuePendingMessage(

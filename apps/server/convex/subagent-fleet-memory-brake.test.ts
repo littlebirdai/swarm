@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, setSystemTime, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
@@ -48,20 +52,23 @@ function historyOf(points: Point[], now: number) {
 function world(points: Point[]) {
   const now = Date.now();
   const history = historyOf(points, now);
-  const db = makeFakeDb({
-    users: [{ _id: OWNER }],
-    conversations: [PARENT],
-    devices: [remoteLaunchDevice(OWNER, "mac")],
-    machine_resources: [
-      {
-        user_id: OWNER,
-        device_id: "mac",
-        received_at: now,
-        snapshot: { sample: { memoryTotal: 64 * GIB } },
-        history,
-      },
-    ],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [{ _id: OWNER }],
+      conversations: [PARENT],
+      devices: [remoteLaunchDevice(OWNER, "mac")],
+      execution_daemon_boots: [ownedBootRow(OWNER, "mac")],
+      machine_resources: [
+        {
+          user_id: OWNER,
+          device_id: "mac",
+          received_at: now,
+          snapshot: { sample: { memoryTotal: 64 * GIB } },
+          history,
+        },
+      ],
+    }),
+  );
   const scheduled: { delay: number; args: unknown }[] = [];
   const recheckFn = getFunctionName(internal.subagentFleet.recheckHeldFleet);
   const ctx = {
@@ -87,10 +94,7 @@ function world(points: Point[]) {
       ...extra,
     });
   const starts = () =>
-    db._inserted.filter(
-      (e: any) =>
-        e.table === "daemon_commands" && e.doc.command === "start_session",
-    ).length;
+    db._inserted.filter((e: any) => e.table === "execution_bindings").length;
   const runJob = () => drainFleet(ctx, OWNER as any);
   const refresh = async () => {
     const [row] = await db.query("machine_resources").collect();

@@ -157,10 +157,9 @@ export type SessionProcessHostBindings = {
     reapOrphanEngines: (sessionId: string) => Promise<void>;
     clearSessionTrackingForKill: (sessionId: string | null | undefined) => void;
     clearSessionRuntimeTracking: (sessionId: string) => void;
-    clearConversationDeliveryAndResumeState: (
+    clearConversationResumeState: (
       conversationId: string,
       sessionId: string | undefined,
-      context: string,
     ) => Promise<void>;
     releaseSessionMadeWorktrees: (
       sessionId: string,
@@ -369,8 +368,8 @@ export function buildSessionProcessHost(
         bindings.teardown.clearSessionTrackingForKill,
       clearSessionRuntimeTracking:
         bindings.teardown.clearSessionRuntimeTracking,
-      clearConversationDeliveryAndResumeState:
-        bindings.teardown.clearConversationDeliveryAndResumeState,
+      clearConversationResumeState:
+        bindings.teardown.clearConversationResumeState,
       releaseSessionMadeWorktrees:
         bindings.teardown.releaseSessionMadeWorktrees,
       releaseSessionWorktree: bindings.teardown.releaseSessionWorktree,

@@ -207,9 +207,6 @@
   "apps/cli/scripts/prompt-dry-run.ts": {
     "swarm/no-comments": 245
   },
-  "apps/cli/scripts/proto-confirm-harness.ts": {
-    "swarm/no-comments": 13
-  },
   "apps/cli/scripts/proto-confirm-sdk.ts": {
     "swarm/no-comments": 9
   },
@@ -224,9 +221,6 @@
   },
   "apps/cli/scripts/run-interactive.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/cli/scripts/screen-recording-e2e.ts": {
-    "swarm/no-comments": 25
   },
   "apps/cli/scripts/stale-incident.ts": {
     "swarm/no-comments": 3
@@ -351,10 +345,10 @@
     "swarm/no-comments": 2
   },
   "apps/cli/src/backgroundPriority.test.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 3
   },
   "apps/cli/src/backgroundPriority.ts": {
-    "swarm/no-comments": 17
+    "swarm/no-comments": 16
   },
   "apps/cli/src/backgroundTaskScan.ts": {
     "swarm/no-comments": 62
@@ -1286,7 +1280,7 @@
     "swarm/no-comments": 2
   },
   "apps/cli/src/claudeCloud.ts": {
-    "swarm/no-comments": 36
+    "swarm/no-comments": 34
   },
   "apps/cli/src/claudeConfigDirs.test.ts": {
     "swarm/no-comments": 4
@@ -1301,10 +1295,10 @@
     "swarm/no-comments": 13
   },
   "apps/cli/src/claudeSdk/backend.test.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 4
   },
   "apps/cli/src/claudeSdk/backend.ts": {
-    "swarm/no-comments": 72
+    "swarm/no-comments": 67
   },
   "apps/cli/src/claudeSdk/client.ts": {
     "swarm/no-comments": 36
@@ -1343,10 +1337,10 @@
     "swarm/no-comments": 46
   },
   "apps/cli/src/claudeSdk/switchBackend.test.ts": {
-    "swarm/no-comments": 5
+    "swarm/no-comments": 4
   },
   "apps/cli/src/claudeSdk/switchBackend.ts": {
-    "swarm/no-comments": 30
+    "swarm/no-comments": 29
   },
   "apps/cli/src/claudeSdk/testing/fakeClaude.ts": {
     "swarm/no-comments": 20
@@ -1364,7 +1358,7 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/claudeSdk/turnClaims.sdk.test.ts": {
-    "swarm/no-comments": 12
+    "swarm/no-comments": 8
   },
   "apps/cli/src/claudeWrapper.ts": {
     "swarm/no-blocking-child-process-call": 2,
@@ -1850,12 +1844,6 @@
   "apps/cli/src/commandGroups.ts": {
     "swarm/no-comments": 4
   },
-  "apps/cli/src/commandPanel.test.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/cli/src/commandPanel.ts": {
-    "swarm/no-comments": 31
-  },
   "apps/cli/src/commandSuggestion.test.ts": {
     "swarm/no-comments": 11
   },
@@ -2090,13 +2078,13 @@
     "swarm/no-comments": 14
   },
   "apps/cli/src/daemon-commands/dependencies.ts": {
-    "swarm/no-comments": 25
+    "swarm/no-comments": 23
   },
   "apps/cli/src/daemon-commands/dispatch.ts": {
     "swarm/no-comments": 53
   },
   "apps/cli/src/daemon-commands/launch-session.ts": {
-    "swarm/no-comments": 32
+    "swarm/no-comments": 28
   },
   "apps/cli/src/daemon-commands/line.ts": {
     "swarm/no-comments": 31
@@ -2136,20 +2124,17 @@
   "apps/cli/src/daemon-restart-gating.test.ts": {
     "swarm/no-comments": 72
   },
-  "apps/cli/src/daemon.agent-starved.test.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/cli/src/daemon.agent-status-files.test.ts": {
     "swarm/no-comments": 2
   },
   "apps/cli/src/daemon.appserver-registration.test.ts": {
-    "swarm/no-comments": 13
+    "swarm/no-comments": 4
   },
   "apps/cli/src/daemon.auq-prose.test.ts": {
     "swarm/no-comments": 18
   },
   "apps/cli/src/daemon.backend-switch.test.ts": {
-    "swarm/no-comments": 6
+    "swarm/no-comments": 4
   },
   "apps/cli/src/daemon.bootOrder.guard.test.ts": {
     "swarm/no-comments": 16
@@ -2159,9 +2144,6 @@
   },
   "apps/cli/src/daemon.cc-live-gate.test.ts": {
     "swarm/no-comments": 19
-  },
-  "apps/cli/src/daemon.circuit-breaker.test.ts": {
-    "swarm/no-comments": 21
   },
   "apps/cli/src/daemon.claude-config-dirs.test.ts": {
     "swarm/no-comments": 8
@@ -2191,10 +2173,7 @@
     "swarm/no-comments": 2
   },
   "apps/cli/src/daemon.delivery-cwd.test.ts": {
-    "swarm/no-comments": 15
-  },
-  "apps/cli/src/daemon.delivery-ids.e2e.test.ts": {
-    "swarm/no-comments": 12
+    "swarm/no-comments": 13
   },
   "apps/cli/src/daemon.deliveryAck.test.ts": {
     "swarm/no-comments": 7
@@ -2227,7 +2206,7 @@
     "swarm/no-comments": 2
   },
   "apps/cli/src/daemon.hibernation.adversarial.e2e.test.ts": {
-    "swarm/no-comments": 22
+    "swarm/no-comments": 21
   },
   "apps/cli/src/daemon.hibernation.concurrency.test.ts": {
     "swarm/no-comments": 3
@@ -2259,48 +2238,6 @@
   "apps/cli/src/daemon.ingest-window.test.ts": {
     "swarm/no-comments": 28
   },
-  "apps/cli/src/daemon.inject-clear.e2e.test.ts": {
-    "swarm/no-comments": 72
-  },
-  "apps/cli/src/daemon.inject-collapsed-paste.e2e.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/cli/src/daemon.inject-cross-user-paste.e2e.test.ts": {
-    "swarm/no-comments": 48
-  },
-  "apps/cli/src/daemon.inject-deaf-pane.e2e.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/cli/src/daemon.inject-double-paste.e2e.test.ts": {
-    "swarm/no-comments": 53
-  },
-  "apps/cli/src/daemon.inject-enter-gate.test.ts": {
-    "swarm/no-comments": 89
-  },
-  "apps/cli/src/daemon.inject-ghost-suggestion.test.ts": {
-    "swarm/no-comments": 13
-  },
-  "apps/cli/src/daemon.inject-ordering.test.ts": {
-    "swarm/no-comments": 56
-  },
-  "apps/cli/src/daemon.inject-retry-journal.e2e.test.ts": {
-    "swarm/no-comments": 40
-  },
-  "apps/cli/src/daemon.inject-scrolled-composer.test.ts": {
-    "swarm/no-comments": 26
-  },
-  "apps/cli/src/daemon.inject-slash-menu.test.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/cli/src/daemon.inject-split-paste.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/cli/src/daemon.inject-submit-evidence.test.ts": {
-    "swarm/no-comments": 40
-  },
-  "apps/cli/src/daemon.inject-submit-verify.test.ts": {
-    "swarm/no-comments": 71
-  },
   "apps/cli/src/daemon.interactive-prompt-dedup.test.ts": {
     "swarm/no-comments": 11
   },
@@ -2314,7 +2251,7 @@
     "swarm/no-comments": 5
   },
   "apps/cli/src/daemon.keystroke-callers.e2e.test.ts": {
-    "swarm/no-comments": 5
+    "swarm/no-comments": 4
   },
   "apps/cli/src/daemon.kill-foreign-tmux.e2e.test.ts": {
     "swarm/no-comments": 5
@@ -2336,12 +2273,6 @@
   },
   "apps/cli/src/daemon.loop-budget.guard.test.ts": {
     "swarm/no-comments": 57
-  },
-  "apps/cli/src/daemon.machine-prompt-safety.test.ts": {
-    "swarm/no-comments": 108
-  },
-  "apps/cli/src/daemon.mark-injected-best-effort.test.ts": {
-    "swarm/no-comments": 30
   },
   "apps/cli/src/daemon.no-local-checkout-banner.test.ts": {
     "swarm/no-comments": 9
@@ -2388,9 +2319,6 @@
   "apps/cli/src/daemon.resume-model-alias.test.ts": {
     "swarm/no-comments": 39
   },
-  "apps/cli/src/daemon.resume-presence.test.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/cli/src/daemon.resume-readiness.test.ts": {
     "swarm/no-comments": 25
   },
@@ -2404,7 +2332,7 @@
     "swarm/no-comments": 21
   },
   "apps/cli/src/daemon.session-reuse.test.ts": {
-    "swarm/no-comments": 46
+    "swarm/no-comments": 20
   },
   "apps/cli/src/daemon.session-teardown.test.ts": {
     "swarm/no-comments": 139
@@ -2431,13 +2359,10 @@
     "swarm/no-comments": 4
   },
   "apps/cli/src/daemon.started-pane-readiness.test.ts": {
-    "swarm/no-comments": 72
+    "swarm/no-comments": 70
   },
   "apps/cli/src/daemon.status-reconcile.test.ts": {
     "swarm/no-comments": 144
-  },
-  "apps/cli/src/daemon.statusFlipEndsTurn.test.ts": {
-    "swarm/no-comments": 1
   },
   "apps/cli/src/daemon.statuslineRoute.test.ts": {
     "swarm/no-comments": 18
@@ -2470,10 +2395,7 @@
     "swarm/no-comments": 26
   },
   "apps/cli/src/daemon.tmux-classify.test.ts": {
-    "swarm/no-comments": 185
-  },
-  "apps/cli/src/daemon.tmux-enter.test.ts": {
-    "swarm/no-comments": 3
+    "swarm/no-comments": 173
   },
   "apps/cli/src/daemon.tmux-orphan-reap.test.ts": {
     "swarm/no-comments": 3
@@ -2489,13 +2411,10 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 6026
+    "swarm/no-comments": 4845
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
-  },
-  "apps/cli/src/daemon.unresumable-cancel.test.ts": {
-    "swarm/no-comments": 8
   },
   "apps/cli/src/daemon.waiting-tasks.test.ts": {
     "swarm/no-comments": 143
@@ -2590,10 +2509,10 @@
     "swarm/no-comments": 34
   },
   "apps/cli/src/deliveryEchoLedger.test.ts": {
-    "swarm/no-comments": 16
+    "swarm/no-comments": 11
   },
   "apps/cli/src/deliveryEchoLedger.ts": {
-    "swarm/no-comments": 60
+    "swarm/no-comments": 58
   },
   "apps/cli/src/deployCommand.ts": {
     "swarm/no-comments": 12
@@ -2748,12 +2667,6 @@
   "apps/cli/src/execution/drivers/codex-app-server.ts": {
     "swarm/no-comments": 1
   },
-  "apps/cli/src/execution/drivers/managedTmux.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/cli/src/execution/externalEffectsBoundary.test.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/cli/src/execution/local-journal.ts": {
     "swarm/no-comments": 6
   },
@@ -2858,7 +2771,7 @@
     "swarm/no-comments": 8
   },
   "apps/cli/src/foreignSessionWriter.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 5
   },
   "apps/cli/src/forkFanout.ts": {
     "swarm/no-comments": 12
@@ -2908,12 +2821,6 @@
   "apps/cli/src/gatedSnippets.ts": {
     "swarm/no-comments": 15
   },
-  "apps/cli/src/ghostty.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/cli/src/ghostty.ts": {
-    "swarm/no-comments": 27
-  },
   "apps/cli/src/gitActivity.test.ts": {
     "swarm/no-comments": 1
   },
@@ -2959,12 +2866,6 @@
   "apps/cli/src/guide.ts": {
     "swarm/no-comments": 16
   },
-  "apps/cli/src/handHostGrace.test.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/cli/src/handHostGrace.ts": {
-    "swarm/no-comments": 23
-  },
   "apps/cli/src/handoffCommand.ts": {
     "swarm/no-comments": 10
   },
@@ -2996,13 +2897,13 @@
     "swarm/no-comments": 1
   },
   "apps/cli/src/herdTake.ts": {
-    "swarm/no-comments": 41
+    "swarm/no-comments": 38
   },
   "apps/cli/src/herdr.e2e.test.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 8
   },
   "apps/cli/src/herdr.ts": {
-    "swarm/no-comments": 24
+    "swarm/no-comments": 22
   },
   "apps/cli/src/hibernation-io.ts": {
     "swarm/no-comments": 8
@@ -3334,12 +3235,6 @@
   "apps/cli/src/launchFlags.test.ts": {
     "swarm/no-comments": 1
   },
-  "apps/cli/src/launchPrompt.test.ts": {
-    "swarm/no-comments": 4
-  },
-  "apps/cli/src/launchPrompt.ts": {
-    "swarm/no-comments": 20
-  },
   "apps/cli/src/launchToken.test.ts": {
     "swarm/no-comments": 20
   },
@@ -3550,9 +3445,6 @@
   "apps/cli/src/messagePreparationValidation.ts": {
     "swarm/no-comments": 1
   },
-  "apps/cli/src/messaging.e2e.test.ts": {
-    "swarm/no-comments": 145
-  },
   "apps/cli/src/metricsCommand.test.ts": {
     "swarm/no-comments": 3
   },
@@ -3664,12 +3556,6 @@
   "apps/cli/src/opencodeTranscriptAssembly.ts": {
     "swarm/no-comments": 1
   },
-  "apps/cli/src/orca.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/cli/src/orca.ts": {
-    "swarm/no-comments": 21
-  },
   "apps/cli/src/orgHistoryRun.test.ts": {
     "swarm/no-comments": 1
   },
@@ -3746,9 +3632,6 @@
   "apps/cli/src/ownTarget.ts": {
     "swarm/no-comments": 22
   },
-  "apps/cli/src/paneTransport.ts": {
-    "swarm/no-comments": 8
-  },
   "apps/cli/src/parser.cursorJsonl.test.ts": {
     "swarm/no-comments": 3
   },
@@ -3782,15 +3665,6 @@
   "apps/cli/src/peer/pull.ts": {
     "swarm/no-comments": 5
   },
-  "apps/cli/src/pendingDeliveryAdmission.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/cli/src/pendingDeliveryAdmission.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/cli/src/pendingPromptHold.ts": {
-    "swarm/no-comments": 36
-  },
   "apps/cli/src/permissionPromptWatch.test.ts": {
     "swarm/no-comments": 1
   },
@@ -3814,7 +3688,7 @@
     "swarm/no-comments": 6
   },
   "apps/cli/src/planHandoff.ts": {
-    "swarm/no-comments": 10
+    "swarm/no-comments": 9
   },
   "apps/cli/src/planLogDelivery.ts": {
     "swarm/no-blocking-child-process-call": 1,
@@ -3883,7 +3757,7 @@
     "swarm/no-comments": 3
   },
   "apps/cli/src/processEnv.ts": {
-    "swarm/no-comments": 27
+    "swarm/no-comments": 26
   },
   "apps/cli/src/processLineage.test.ts": {
     "swarm/no-comments": 14
@@ -4121,7 +3995,7 @@
     "swarm/no-comments": 5
   },
   "apps/cli/src/resumePlacement.ts": {
-    "swarm/no-comments": 38
+    "swarm/no-comments": 28
   },
   "apps/cli/src/retryQueue.dropped-ops.test.ts": {
     "swarm/no-comments": 7
@@ -4612,7 +4486,7 @@
     "swarm/no-comments": 49
   },
   "apps/cli/src/syncService.ts": {
-    "swarm/no-comments": 286
+    "swarm/no-comments": 278
   },
   "apps/cli/src/syncService.updateSessionId.test.ts": {
     "swarm/no-comments": 3
@@ -4705,7 +4579,7 @@
     "swarm/no-comments": 18
   },
   "apps/cli/src/terminal/daemon-bridge.ts": {
-    "swarm/no-comments": 44
+    "swarm/no-comments": 42
   },
   "apps/cli/src/terminal/paneStream.clipboard.test.ts": {
     "swarm/no-comments": 2
@@ -4735,7 +4609,7 @@
     "swarm/no-comments": 4
   },
   "apps/cli/src/terminalHold.ts": {
-    "swarm/no-comments": 12
+    "swarm/no-comments": 6
   },
   "apps/cli/src/test-helpers/agentContextLive.ts": {
     "swarm/no-blocking-child-process-call": 1,
@@ -4762,12 +4636,6 @@
   },
   "apps/cli/src/test-helpers/codexCloudFixtures.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/cli/src/test-helpers/codexQueuedDelivery.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/cli/src/test-helpers/codexQueuedTui.ts": {
-    "swarm/no-comments": 5
   },
   "apps/cli/src/test-helpers/computerBenchFixture.ts": {
     "swarm/no-blocking-child-process-call": 1,
@@ -4798,7 +4666,7 @@
     "swarm/no-comments": 4
   },
   "apps/cli/src/test-helpers/hibernationHarness.ts": {
-    "swarm/no-comments": 2
+    "swarm/no-comments": 1
   },
   "apps/cli/src/test-helpers/isolatedTmuxServer.ts": {
     "swarm/no-blocking-child-process-call": 1,
@@ -4814,7 +4682,7 @@
     "swarm/no-comments": 1
   },
   "apps/cli/src/test-helpers/messagingHarness.ts": {
-    "swarm/no-comments": 161
+    "swarm/no-comments": 156
   },
   "apps/cli/src/test-helpers/pollUntil.ts": {
     "swarm/no-comments": 1
@@ -4841,15 +4709,9 @@
   "apps/cli/src/test-helpers/systemPath.ts": {
     "swarm/no-comments": 2
   },
-  "apps/cli/src/test-helpers/tmuxExitAfterSubmit.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/cli/src/test-helpers/tmuxPane.ts": {
     "swarm/no-blocking-child-process-call": 1,
     "swarm/no-comments": 14
-  },
-  "apps/cli/src/test-helpers/tmuxSubmitVerifyIO.ts": {
-    "swarm/no-comments": 4
   },
   "apps/cli/src/test-helpers/trustDialogFrames.ts": {
     "swarm/no-comments": 32
@@ -4900,12 +4762,6 @@
     "swarm/no-blocking-child-process-call": 3,
     "swarm/no-comments": 87
   },
-  "apps/cli/src/tmuxDeliveryJournal.test.ts": {
-    "swarm/no-comments": 21
-  },
-  "apps/cli/src/tmuxDeliveryJournal.ts": {
-    "swarm/no-comments": 59
-  },
   "apps/cli/src/tmuxFleetInventory.e2e.test.ts": {
     "swarm/no-comments": 7
   },
@@ -4925,13 +4781,13 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/tmuxPaneState.ts": {
-    "swarm/no-comments": 356
+    "swarm/no-comments": 340
   },
   "apps/cli/src/tmuxPaste.test.ts": {
-    "swarm/no-comments": 17
+    "swarm/no-comments": 7
   },
   "apps/cli/src/tmuxPaste.ts": {
-    "swarm/no-comments": 47
+    "swarm/no-comments": 36
   },
   "apps/cli/src/tmuxRoute.test.ts": {
     "swarm/no-comments": 5
@@ -5134,7 +4990,7 @@
     "swarm/no-comments": 1
   },
   "apps/cli/src/workers/ingest-client.ts": {
-    "swarm/no-comments": 25
+    "swarm/no-comments": 24
   },
   "apps/cli/src/workers/ingest-jobs.ts": {
     "swarm/no-comments": 12
@@ -8257,7 +8113,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/agentTasks.roleCheckOwner.test.ts": {
-    "swarm/no-comments": 49
+    "swarm/no-comments": 48
   },
   "apps/server/convex/agentTasks.runOwner.test.ts": {
     "swarm/no-comments": 35
@@ -8559,9 +8415,6 @@
   "apps/server/convex/castMachineProxy.ts": {
     "swarm/no-comments": 5
   },
-  "apps/server/convex/castMachines.test.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/server/convex/castMachines.ts": {
     "swarm/no-comments": 33
   },
@@ -8629,7 +8482,7 @@
     "swarm/no-comments": 54
   },
   "apps/server/convex/chat.sessionReads.test.ts": {
-    "swarm/no-comments": 26
+    "swarm/no-comments": 20
   },
   "apps/server/convex/chat.test.ts": {
     "swarm/no-comments": 394
@@ -8827,7 +8680,7 @@
     "swarm/no-comments": 32
   },
   "apps/server/convex/conversationForks.ts": {
-    "swarm/no-comments": 143
+    "swarm/no-comments": 104
   },
   "apps/server/convex/conversationLifecycle.ts": {
     "swarm/no-comments": 58
@@ -8971,7 +8824,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/conversations.restartRecovery.test.ts": {
-    "swarm/no-comments": 20
+    "swarm/no-comments": 19
   },
   "apps/server/convex/conversations.retire.test.ts": {
     "swarm/no-comments": 3
@@ -9031,7 +8884,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/daemonCommandUtils.ts": {
-    "swarm/no-comments": 46
+    "swarm/no-comments": 45
   },
   "apps/server/convex/daemonLogs.ts": {
     "swarm/no-comments": 69
@@ -9219,29 +9072,23 @@
   "apps/server/convex/devices.cliSurface.test.ts": {
     "swarm/no-comments": 3
   },
-  "apps/server/convex/devices.move.test.ts": {
-    "swarm/no-comments": 11
-  },
   "apps/server/convex/devices.reachable.test.ts": {
     "swarm/no-comments": 3
   },
   "apps/server/convex/devices.remove.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/server/convex/devices.reparent.test.ts": {
-    "swarm/no-comments": 72
-  },
   "apps/server/convex/devices.selfUpdate.test.ts": {
     "swarm/no-comments": 5
   },
   "apps/server/convex/devices.test.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 7
   },
   "apps/server/convex/devices.ts": {
-    "swarm/no-comments": 276
+    "swarm/no-comments": 186
   },
   "apps/server/convex/dispatch.close.test.ts": {
-    "swarm/no-comments": 25
+    "swarm/no-comments": 14
   },
   "apps/server/convex/dispatch.cloudLaunch.test.ts": {
     "swarm/no-comments": 3
@@ -9265,7 +9112,7 @@
     "swarm/no-comments": 13
   },
   "apps/server/convex/dispatch.test.ts": {
-    "swarm/no-comments": 68
+    "swarm/no-comments": 37
   },
   "apps/server/convex/dispatch.ts": {
     "swarm/no-comments": 719
@@ -9460,10 +9307,10 @@
     "swarm/no-comments": 20
   },
   "apps/server/convex/forkCopy.test.ts": {
-    "swarm/no-comments": 49
+    "swarm/no-comments": 48
   },
   "apps/server/convex/forkCopy.ts": {
-    "swarm/no-comments": 29
+    "swarm/no-comments": 27
   },
   "apps/server/convex/forkHandoffRepair.ts": {
     "swarm/no-comments": 9
@@ -9562,7 +9409,7 @@
     "swarm/no-comments": 22
   },
   "apps/server/convex/handoff.contextRecovery.test.ts": {
-    "swarm/no-comments": 3
+    "swarm/no-comments": 1
   },
   "apps/server/convex/handoff.request.test.ts": {
     "swarm/no-comments": 7
@@ -9914,9 +9761,6 @@
   },
   "apps/server/convex/lib/daemonCommandClaim.ts": {
     "swarm/no-comments": 31
-  },
-  "apps/server/convex/lib/daemonDelivery.ts": {
-    "swarm/no-comments": 2
   },
   "apps/server/convex/lib/daemonLiveness.ts": {
     "swarm/no-comments": 7
@@ -10615,7 +10459,7 @@
     "swarm/no-comments": 31
   },
   "apps/server/convex/lib/sessionRestartHelpers.ts": {
-    "swarm/no-comments": 75
+    "swarm/no-comments": 69
   },
   "apps/server/convex/lib/sessionSearchPool.ts": {
     "swarm/no-comments": 51
@@ -10624,7 +10468,7 @@
     "swarm/no-comments": 51
   },
   "apps/server/convex/lib/sessionStarts.ts": {
-    "swarm/no-comments": 15
+    "swarm/no-comments": 13
   },
   "apps/server/convex/lib/sessionStatusWriter.ts": {
     "swarm/no-comments": 26
@@ -11359,7 +11203,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/orgInit.takeover.test.ts": {
-    "swarm/no-comments": 48
+    "swarm/no-comments": 41
   },
   "apps/server/convex/orgInit.test.ts": {
     "swarm/no-comments": 73
@@ -11416,7 +11260,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/orgRoles.lifecycle.test.ts": {
-    "swarm/no-comments": 13
+    "swarm/no-comments": 12
   },
   "apps/server/convex/orgRoles.projectLead.test.ts": {
     "swarm/no-comments": 19
@@ -11428,10 +11272,10 @@
     "swarm/no-comments": 54
   },
   "apps/server/convex/orgRoles.test.ts": {
-    "swarm/no-comments": 56
+    "swarm/no-comments": 48
   },
   "apps/server/convex/orgRoles.ts": {
-    "swarm/no-comments": 418
+    "swarm/no-comments": 417
   },
   "apps/server/convex/orgRoles.tune.test.ts": {
     "swarm/no-comments": 11
@@ -11520,12 +11364,6 @@
   "apps/server/convex/pageWatch.test.ts": {
     "swarm/no-comments": 6
   },
-  "apps/server/convex/paneRecovery.test.ts": {
-    "swarm/no-comments": 4
-  },
-  "apps/server/convex/paneRecovery.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/server/convex/passkeys.test.ts": {
     "swarm/no-comments": 31
   },
@@ -11563,7 +11401,7 @@
     "swarm/no-comments": 3
   },
   "apps/server/convex/pending-messages.test.ts": {
-    "swarm/no-comments": 86
+    "swarm/no-comments": 55
   },
   "apps/server/convex/pendingMessageWrites.ts": {
     "swarm/no-comments": 11
@@ -11571,14 +11409,11 @@
   "apps/server/convex/pendingMessages.cliQueue.test.ts": {
     "swarm/no-comments": 3
   },
-  "apps/server/convex/pendingMessages.daemonMatrix.test.ts": {
-    "swarm/no-comments": 63
-  },
   "apps/server/convex/pendingMessages.engageAck.test.ts": {
     "swarm/no-comments": 8
   },
   "apps/server/convex/pendingMessages.holdForPrompt.test.ts": {
-    "swarm/no-comments": 8
+    "swarm/no-comments": 5
   },
   "apps/server/convex/pendingMessages.quietSend.test.ts": {
     "swarm/no-comments": 4
@@ -11602,10 +11437,10 @@
     "swarm/no-comments": 8
   },
   "apps/server/convex/pendingMessages.teamSend.test.ts": {
-    "swarm/no-comments": 35
+    "swarm/no-comments": 29
   },
   "apps/server/convex/pendingMessages.ts": {
-    "swarm/no-comments": 518
+    "swarm/no-comments": 442
   },
   "apps/server/convex/permissionRules.test.ts": {
     "swarm/no-comments": 1
@@ -11926,7 +11761,7 @@
     "swarm/no-comments": 41
   },
   "apps/server/convex/roleFailover.test.ts": {
-    "swarm/no-comments": 28
+    "swarm/no-comments": 26
   },
   "apps/server/convex/roleFailover.ts": {
     "swarm/no-comments": 30
@@ -11983,7 +11818,7 @@
     "swarm/no-comments": 205
   },
   "apps/server/convex/schema/conversations.tables.ts": {
-    "swarm/no-comments": 297
+    "swarm/no-comments": 294
   },
   "apps/server/convex/schema/deployments.tables.ts": {
     "swarm/no-comments": 60
@@ -12106,7 +11941,7 @@
     "swarm/no-comments": 73
   },
   "apps/server/convex/session-goals.test.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 8
   },
   "apps/server/convex/sessionAsk.request.test.ts": {
     "swarm/no-comments": 13
@@ -12121,7 +11956,7 @@
     "swarm/no-comments": 14
   },
   "apps/server/convex/sessionControl.ts": {
-    "swarm/no-comments": 57
+    "swarm/no-comments": 55
   },
   "apps/server/convex/sessionDecisions.category.test.ts": {
     "swarm/no-comments": 1
@@ -12193,10 +12028,10 @@
     "swarm/no-comments": 8
   },
   "apps/server/convex/sessionMigrations.test.ts": {
-    "swarm/no-comments": 15
+    "swarm/no-comments": 5
   },
   "apps/server/convex/sessionMigrations.ts": {
-    "swarm/no-comments": 54
+    "swarm/no-comments": 52
   },
   "apps/server/convex/sessionOwners.ts": {
     "swarm/no-comments": 55
@@ -12703,7 +12538,7 @@
     "swarm/no-comments": 20
   },
   "apps/server/convex/teamSuggestions.test.ts": {
-    "swarm/no-comments": 5
+    "swarm/no-comments": 2
   },
   "apps/server/convex/teamSuggestions.ts": {
     "swarm/no-comments": 71
@@ -12886,7 +12721,7 @@
     "swarm/no-comments": 12
   },
   "apps/server/convex/users.ts": {
-    "swarm/no-comments": 560
+    "swarm/no-comments": 557
   },
   "apps/server/convex/vaultMirror.test.ts": {
     "swarm/no-comments": 10
@@ -27673,7 +27508,7 @@
     "swarm/no-comments": 5
   },
   "apps/web/store/__tests__/sim/actors.ts": {
-    "swarm/no-comments": 44
+    "swarm/no-comments": 40
   },
   "apps/web/store/__tests__/sim/device.ts": {
     "swarm/no-comments": 38
@@ -28514,7 +28349,7 @@
     "swarm/no-comments": 17
   },
   "packages/agent-clients/src/agentClients.ts": {
-    "swarm/no-comments": 467
+    "swarm/no-comments": 463
   },
   "packages/agent-clients/src/agentPins.ts": {
     "swarm/no-comments": 7
@@ -28523,7 +28358,7 @@
     "swarm/no-comments": 13
   },
   "packages/agent-clients/src/antigravityClient.ts": {
-    "swarm/no-comments": 42
+    "swarm/no-comments": 41
   },
   "packages/agent-clients/src/apiErrorBanner.ts": {
     "swarm/no-comments": 291
@@ -30242,13 +30077,13 @@
     "swarm/no-comments": 46
   },
   "scripts/ci/changed-path-scope.test.ts": {
-    "swarm/no-comments": 22
+    "swarm/no-comments": 20
   },
   "scripts/ci/changed-path-scope.ts": {
-    "swarm/no-comments": 78
+    "swarm/no-comments": 76
   },
   "scripts/ci/ci-workflow.contract.test.ts": {
-    "swarm/no-comments": 40
+    "swarm/no-comments": 36
   },
   "scripts/ci/cut-cli-release.contract.test.ts": {
     "swarm/no-comments": 22

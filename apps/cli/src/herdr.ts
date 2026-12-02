@@ -12,7 +12,7 @@ import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
-import { execFileAsync, findOnPath, TOOL_PATH } from "./proc.js";
+import { findOnPath, TOOL_PATH } from "./proc.js";
 
 /** The herdr session `cast herd` owns. Separate from the person's default
  *  session, so mirroring never rearranges a layout they built by hand. */
@@ -212,52 +212,6 @@ export function sameHerdrState(
   wanted: HerdrAgentState,
 ): boolean {
   return reported === wanted || (wanted === "idle" && reported === "done");
-}
-
-// ── The herdr pane holding a process ────────────────────────────────────────
-
-type ProcessInfo = {
-  shell_pid?: number;
-  foreground_processes?: Array<{ pid: number }>;
-};
-
-/** The herdr pane a terminal belongs to, across every running herdr session:
- *  the one whose shell or foreground job is a process on `tty`. */
-export async function findHerdrPaneForTty(
-  tty: string,
-): Promise<{ socketPath: string; paneId: string } | null> {
-  const { stdout } = await execFileAsync(
-    "ps",
-    ["-o", "pid=", "-t", tty.replace(/^\/dev\//, "")],
-    { encoding: "utf-8", timeout: 15_000 },
-  );
-  const wanted = new Set(
-    String(stdout)
-      .split("\n")
-      .map((l) => Number.parseInt(l.trim(), 10))
-      .filter((n) => n > 0),
-  );
-  if (wanted.size === 0) return null;
-  for (const socketPath of await herdrSocketPaths()) {
-    const snap = await herdrSnapshot(socketPath).catch(() => null);
-    if (!snap) continue;
-    for (const pane of snap.panes) {
-      const info = await herdrRequest<{ process_info: ProcessInfo }>(
-        socketPath,
-        "pane.process_info",
-        { pane_id: pane.pane_id },
-      ).then(
-        (r) => r.process_info,
-        () => null,
-      );
-      if (!info) continue;
-      const hit =
-        (info.foreground_processes ?? []).some((p) => wanted.has(p.pid)) ||
-        (info.shell_pid !== undefined && wanted.has(info.shell_pid));
-      if (hit) return { socketPath, paneId: pane.pane_id };
-    }
-  }
-  return null;
 }
 
 /** A focused tab in `workspaceId` running `line` in its shell: its pane id. The

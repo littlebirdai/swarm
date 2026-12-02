@@ -1,3 +1,5 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
 import { requireFixtureId } from "../test-helpers/database.testkit";
 import { seedChatChannel } from "../test-helpers/chat-channel.testkit";
 import {
@@ -61,6 +63,16 @@ async function seed(opts: { mainSession?: boolean } = {}) {
       created_at: now,
       updated_at: now,
     } as any);
+    await ctx.db.insert("devices", {
+      user_id: user,
+      device_id: "sources-machine",
+      label: "Sources machine",
+      platform: "darwin",
+      last_seen: Date.now(),
+      local_project_roots: ["/tmp/sources-test"],
+    } as any);
+    const { _id: bootId, ...boot } = ownedBootRow(user, "sources-machine");
+    await ctx.db.insert("execution_daemon_boots", boot as any);
     let main: any = null;
     if (opts.mainSession !== false) {
       main = await ctx.db.insert("conversations", {
@@ -74,6 +86,7 @@ async function seed(opts: { mainSession?: boolean } = {}) {
         is_private: true,
         project_id: project,
       } as any);
+      await fenceOwnedConversation(ctx.db, main);
       await ctx.db.patch(main, { short_id: String(main).slice(0, 7) });
       await ctx.db.patch(project, { default_session_id: main });
     }

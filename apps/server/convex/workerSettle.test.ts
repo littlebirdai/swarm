@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { performTellParent, REPORT_COVERS_SETTLE_MS } from "./workerSettle";
 import { scheduleWorkerSettle } from "./lib/workerSettleTrigger";
@@ -76,7 +77,7 @@ function world(
   };
   const scheduled: any[] = [];
   const ctx = {
-    db: makeFakeDb(tables),
+    db: makeFakeDb(fencedSeed(tables)),
     scheduler: {
       runAfter: async (delay: number, fn: any, args: any) => {
         scheduled.push({ delay, args });

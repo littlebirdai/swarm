@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb, schemaIndexes } from "./testDb";
 import schema from "./schema";
@@ -107,7 +108,7 @@ function seed(over: Record<string, any> = {}) {
     pending_messages: [],
     messages: [],
   };
-  const db = makeFakeDb(tables, {
+  const db = makeFakeDb(fencedSeed(tables), {
     indexes: schemaIndexes(schema as any),
     strictPatch: true,
   });

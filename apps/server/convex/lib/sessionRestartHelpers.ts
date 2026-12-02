@@ -1,18 +1,13 @@
 import { rearmResurfacedSession } from "./resurfaced-session.state";
 import { releaseHeldSessionMessages } from "./pending-session-admission.state";
-import {
-  admitLiveOnDevice,
-  insertAdmittedStartCommand,
-} from "./session-admission.state";
+import { admitLiveOnDevice } from "./session-admission.state";
 import { hasOwnerStanding } from "./participant-access.rules";
 import { currentOwnedBinding } from "./owned-live-turn.rules";
 import { requestOwnedRunStop } from "./execution-binding.state";
 import { endApprovalRun } from "./approval-run.state";
 import { heartbeatsFor } from "./sessionHeartbeat";
 import { refuseSeatKill } from "./seatKill";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { noteWriteCause } from "../lifecycleEvents";
-import { executionBinding, executionHead } from "./execution-binding.state";
 import { type MutationCtx } from "../functions";
 import { v } from "convex/values";
 import { subagentEnded } from "../subagentFleet";
@@ -24,27 +19,22 @@ import {
   stampConversationHide,
 } from "./sessionStatusWriter";
 import { Doc, Id } from "../_generated/dataModel";
-import {
-  resetConversationPendingMessages,
-  cancelQueuedMessagesOnKill,
-} from "../pendingMessages";
+import { cancelQueuedMessagesOnKill } from "../pendingMessages";
 import {
   cancelTasksBoundToConversation,
   reactivateTasksCanceledOnKill,
 } from "./agentTaskRows";
 import {
-  hasRecentPendingDaemonCommand,
-  extractDaemonCommandConversationId,
-  findSessionCommandByRequest,
-} from "../daemonCommandUtils";
-import {
   fromConvexAgentType,
-  localAgentTypeOf,
   toConvexAgentType,
 } from "@codecast/agent-clients/agentClients";
 import { scheduleLiveActivityRefresh } from "./liveActivityRefresh";
 import { resolveTeamForPath } from "../privacy";
 import { requestOwnedResume } from "./fenced-session-resume.state";
+import {
+  OWNED_RESTART_UNAVAILABLE,
+  requireOwnedSessionControl,
+} from "./watch-adopt.state";
 
 export async function resolveCommandableSession(
   ctx: MutationCtx,
@@ -276,17 +266,15 @@ export async function enqueueKillAndResume(
   } = {},
 ) {
   if (opts.cause) noteWriteCause(ctx, opts.cause);
+  requireOwnedSessionControl(conv);
   const fresh = await ctx.db.get(conv._id);
   if (!fresh) throw new Error("Session not found");
-  const grant = await admitLiveOnDevice(ctx, fresh, {
+  await admitLiveOnDevice(ctx, fresh, {
     kind: "revive",
     patch: {
       ...(fresh.status === "completed" ? { status: "active" } : {}),
       ...(fresh.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
       ...(fresh.inbox_dismissed_at ? { inbox_dismissed_at: undefined } : {}),
-      ...(fresh.fork_status !== "copying" && fresh.fork_daemon_args
-        ? { fork_daemon_args: undefined }
-        : {}),
       ...opts.revive,
     },
   });
@@ -296,157 +284,18 @@ export async function enqueueKillAndResume(
       ? await reactivateTasksCanceledOnKill(ctx, fresh.user_id, fresh._id)
       : undefined;
   await releaseHeldSessionMessages(ctx, fresh);
-  if (conv.execution_protocol_state === "fenced") {
-    const head = await executionHead(ctx, conv._id);
-    const binding =
-      head?.current_epoch !== undefined
-        ? await executionBinding(ctx, conv._id, head.current_epoch)
-        : null;
-    if (binding?.required_capabilities.includes(STEER_BATON_CAPABILITY)) {
-      if (
-        opts.switchAgent ||
-        opts.model !== undefined ||
-        opts.effort !== undefined
-      ) {
-        throw new Error(
-          "Fenced owned sessions do not support legacy switchAgent, model, or effort restart options",
-        );
-      }
-      const owned = await requestOwnedResume(ctx, conv, {
-        restart: true,
-        repair: opts.forceReconstitute,
-        requestId: opts.requestId,
-        restored: opts.restored,
-      });
-      return { rearmed, deduplicated: false, fenced: true as const, owned };
-    }
-  }
-  const now = Date.now();
-  // Throws for a hosted conversation: no daemon kills or resumes it.
-  const agentType = localAgentTypeOf(conv.agent_type);
-  if (
-    opts.requestId !== undefined &&
-    (await findSessionCommandByRequest(ctx, userId, opts.requestId))
-  ) {
-    return { rearmed, deduplicated: true };
-  }
-  if (await requestOwnedResume(ctx, conv))
-    return { rearmed, deduplicated: true };
-  const resumeArgs = {
-    session_id: conv.session_id,
-    conversation_id: conv._id,
-    project_path: conv.project_path ?? conv.git_root,
-    agent_type: agentType,
-    ...(opts.forceReconstitute ? { force_reconstitute: true } : {}),
-    ...(opts.switchAgent
-      ? { switch_agent: true, force_reconstitute: true }
-      : {}),
-    ...(opts.model !== undefined ? { model: opts.model } : {}),
-    ...(opts.effort !== undefined ? { effort: opts.effort } : {}),
-  };
-  if (opts.switchAgent && conv.fork_status === "copying") {
-    await ctx.db.patch(conv._id, {
-      fork_daemon_args: JSON.stringify({
-        ...resumeArgs,
-        fork: true,
-      }),
-    });
-    return { rearmed, deduplicated: false, deferred: true };
-  }
-  const pendingCommands = await ctx.db
-    .query("daemon_commands")
-    .withIndex("by_user_pending", (q) =>
-      q.eq("user_id", userId).eq("executed_at", undefined),
-    )
-    .collect();
-
-  const changesModel = opts.model !== undefined || opts.effort !== undefined;
-  const candidates = pendingCommands.filter((command) => {
-    if ((changesModel || opts.switchAgent) && command.claimed_by) return false;
-    if (!opts.switchAgent) return true;
-    if (
-      extractDaemonCommandConversationId(command.args) !== conv._id.toString()
-    )
-      return false;
-    const args = JSON.parse(command.args || "{}");
-    return (
-      args.switch_agent === true && args.agent_type === resumeArgs.agent_type
+  if (opts.switchAgent || opts.model !== undefined || opts.effort !== undefined)
+    throw new Error(
+      "Fenced owned sessions do not support legacy switchAgent, model, or effort restart options",
     );
+  const owned = await requestOwnedResume(ctx, conv, {
+    restart: true,
+    repair: opts.forceReconstitute,
+    requestId: opts.requestId,
+    restored: opts.restored,
   });
-  if (
-    hasRecentPendingDaemonCommand(candidates as any, {
-      conversationId: conv._id.toString(),
-      command: "resume_session",
-      now,
-    })
-  ) {
-    if (changesModel) {
-      const queued = candidates.find((command) =>
-        hasRecentPendingDaemonCommand([command], {
-          conversationId: conv._id.toString(),
-          command: "resume_session",
-          now,
-        }),
-      );
-      if (queued) {
-        await ctx.db.patch(queued._id, {
-          args: JSON.stringify({
-            ...JSON.parse(queued.args || "{}"),
-            ...(opts.model !== undefined ? { model: opts.model } : {}),
-            ...(opts.effort !== undefined ? { effort: opts.effort } : {}),
-          }),
-        });
-      }
-    }
-    // The click joins the resume already queued: it carries the request id
-    // when no earlier click bound one, so the painted row still settles.
-    if (opts.requestId !== undefined) {
-      const queued = candidates.find(
-        (command) =>
-          !command.request_id &&
-          hasRecentPendingDaemonCommand([command], {
-            conversationId: conv._id.toString(),
-            command: "resume_session",
-            now,
-          }),
-      );
-      if (queued)
-        await ctx.db.patch(queued._id, { request_id: opts.requestId });
-    }
-    await endApprovalRun(ctx, conv._id, opts.cause ?? "restarted");
-    await resetConversationPendingMessages(ctx, conv._id);
-    return { rearmed, deduplicated: true };
-  }
-
-  await ctx.db.insert("daemon_commands", {
-    user_id: userId,
-    command: "kill_session",
-    target_device_id: grant.device,
-    args: JSON.stringify({
-      conversation_id: conv._id,
-      session_id: conv.session_id,
-      // Survives a split kill/resume batch: the daemon otherwise treats this
-      // as a user kill, marks the conversation completed, and Codex keeps
-      // answering under the old thread (ct-51691).
-      ...(opts.switchAgent ? { switch_agent: true } : {}),
-      cause:
-        opts.cause ?? (opts.switchAgent ? "switch_agent" : "kill_and_resume"),
-    }),
-    created_at: now,
-  });
-
-  await insertAdmittedStartCommand(ctx, grant, {
-    user_id: userId,
-    conversation_id: conv._id,
-    command: "resume_session",
-    request_id: opts.requestId,
-    args: JSON.stringify(resumeArgs),
-    created_at: now + 1,
-  });
-
-  await endApprovalRun(ctx, conv._id, opts.cause ?? "restarted");
-  await resetConversationPendingMessages(ctx, conv._id);
-  return { rearmed, deduplicated: false };
+  if (!owned) throw new Error(OWNED_RESTART_UNAVAILABLE);
+  return { rearmed, deduplicated: false, fenced: true as const, owned };
 }
 
 /** The kill itself, for every caller that has already authenticated: the

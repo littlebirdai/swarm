@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -155,7 +156,7 @@ function world() {
     tasks: [],
     session_decisions: [],
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const ctx: any = { db, scheduler: { runAfter: async () => {} } };
   return { ctx, tables };
 }

@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import {
   enqueuePendingMessage,
@@ -84,31 +85,33 @@ function createDb(seed: Record<string, Rec[]>) {
 
 // Ann owns the session; Bob is on her team (team-visible), so both may send.
 function world(rows: Rec[]) {
-  return createDb({
-    users: [
-      { _id: "uAnn", name: "Ann" },
-      { _id: "uBob", name: "Bob" },
-    ],
-    teams: [{ _id: "t1" }],
-    team_memberships: [
-      { _id: "m1", team_id: "t1", user_id: "uAnn" },
-      { _id: "m2", team_id: "t1", user_id: "uBob" },
-    ],
-    conversations: [
-      {
-        _id: "c1",
-        user_id: "uAnn",
-        team_id: "t1",
-        workspace: "team:t1",
-        is_private: false,
-        team_visibility: "full",
-        short_id: "jxc1",
-        status: "active",
-      },
-    ],
-    pending_messages: rows,
-    doc_presence: [],
-  });
+  return createDb(
+    fencedSeed({
+      users: [
+        { _id: "uAnn", name: "Ann" },
+        { _id: "uBob", name: "Bob" },
+      ],
+      teams: [{ _id: "t1" }],
+      team_memberships: [
+        { _id: "m1", team_id: "t1", user_id: "uAnn" },
+        { _id: "m2", team_id: "t1", user_id: "uBob" },
+      ],
+      conversations: [
+        {
+          _id: "c1",
+          user_id: "uAnn",
+          team_id: "t1",
+          workspace: "team:t1",
+          is_private: false,
+          team_visibility: "full",
+          short_id: "jxc1",
+          status: "active",
+        },
+      ],
+      pending_messages: rows,
+      doc_presence: [],
+    }),
+  );
 }
 const row = (
   id: string,
@@ -248,6 +251,7 @@ describe("send together from a collaborator", () => {
       updated_at: Date.now(),
     });
     await performSessionSend(ctx as any, "uBob" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxc1",
       body: joint,
       direct: true,
@@ -258,6 +262,7 @@ describe("send together from a collaborator", () => {
   test("a part naming someone who did not write it is wrapped as the sender's own words", async () => {
     const { ctx, tables } = world([]);
     await performSessionSend(ctx as any, "uBob" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxc1",
       body: joint,
       direct: true,
@@ -279,6 +284,7 @@ describe("queue for later", () => {
       queue: true,
     });
     await performSessionSend(ctx as any, "uBob" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxc1",
       body: "stop, wrong file",
       direct: true,

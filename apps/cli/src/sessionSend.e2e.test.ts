@@ -1,50 +1,49 @@
 import { describe, expect, test } from "bun:test";
 import { Command } from "commander";
 import { makeFakeDb } from "../../../apps/server/convex/testDb";
-import {
-  performSessionSend,
-  claimPendingMessageForDaemon,
-  markPendingDelivered,
-} from "../../../apps/server/convex/pendingMessages";
+import { fencedSeed } from "../../../apps/server/test-helpers/fenced-conversation.testkit";
+import { performSessionSend } from "../../../apps/server/convex/pendingMessages";
 import { registerSessionSendCommand } from "./sessionSendCommand";
 import { sessionIdFromEnv } from "./sessionIdentity";
 import { expandCommandStdinDashes } from "./sendBody";
 
 function setup(env: NodeJS.ProcessEnv, alias = false) {
-  const db = makeFakeDb({
-    users: [{ _id: "owner" }],
-    conversations: [
-      {
-        _id: "source",
-        short_id: "jxsrc01",
-        session_id: alias ? "old-thread" : "native-thread",
-        user_id: "owner",
-        is_private: true,
-      },
-      // updated_at: a live target. Without it the row reads as decades idle and
-      // the wake-cost hold refuses the send before provenance is ever exercised.
-      {
-        _id: "target",
-        short_id: "jxdst01",
-        session_id: "target-thread",
-        user_id: "owner",
-        is_private: true,
-        owner_device_id: "device",
-        updated_at: Date.now(),
-      },
-    ],
-    managed_sessions: alias
-      ? [
-          {
-            _id: "alias",
-            session_id: "native-thread",
-            conversation_id: "source",
-            user_id: "owner",
-          },
-        ]
-      : [],
-    pending_messages: [],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [{ _id: "owner" }],
+      conversations: [
+        {
+          _id: "source",
+          short_id: "jxsrc01",
+          session_id: alias ? "old-thread" : "native-thread",
+          user_id: "owner",
+          is_private: true,
+        },
+        // updated_at: a live target. Without it the row reads as decades idle and
+        // the wake-cost hold refuses the send before provenance is ever exercised.
+        {
+          _id: "target",
+          short_id: "jxdst01",
+          session_id: "target-thread",
+          user_id: "owner",
+          is_private: true,
+          owner_device_id: "device",
+          updated_at: Date.now(),
+        },
+      ],
+      managed_sessions: alias
+        ? [
+            {
+              _id: "alias",
+              session_id: "native-thread",
+              conversation_id: "source",
+              user_id: "owner",
+            },
+          ]
+        : [],
+      pending_messages: [],
+    }),
+  );
   const program = new Command();
   registerSessionSendCommand(program, {
     currentSession: () => sessionIdFromEnv(env),
@@ -66,7 +65,7 @@ function setup(env: NodeJS.ProcessEnv, alias = false) {
   };
 }
 
-describe("sender provenance through CLI, enqueue, claim and acknowledgment", () => {
+describe("sender provenance through CLI and enqueue", () => {
   for (const alias of [false, true]) {
     test(`native Codex ${alias ? "managed alias" : "thread"} resolves to the sender session`, async () => {
       const { db, program, run } = setup(
@@ -83,16 +82,6 @@ describe("sender provenance through CLI, enqueue, claim and acknowledgment", () 
         `<session-message from="jxsrc01">\n${body}\n</session-message>`,
       );
       expect(row.from_user_id).toBe("owner");
-      const claimed = await claimPendingMessageForDaemon(
-        { db },
-        row._id,
-        "owner" as any,
-        "device",
-      );
-      expect(claimed).not.toBeNull();
-      await markPendingDelivered({ db } as any, await db.get(row._id));
-      expect((await db.get(row._id)).status).toBe("delivered");
-      expect((await db.get(row._id)).content).toBe(row.content);
     });
   }
 

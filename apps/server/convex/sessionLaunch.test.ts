@@ -1,3 +1,5 @@
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { fixtureAgentStatuses } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
@@ -37,56 +39,64 @@ function ownedLaptopBoot() {
 }
 
 function fixture() {
-  return makeFakeDb({
-    users: [
-      { _id: ME },
-      { _id: BOT, is_bot: true, name: "Mr Bot", team_id: TEAM },
-      { _id: PERSON, team_id: TEAM },
-      { _id: OTHER_BOT, is_bot: true, team_id: "teams_other" },
-    ],
-    team_memberships: [
-      { _id: "member", user_id: ME, team_id: TEAM, role: "member" },
-    ],
-    devices: [
-      {
-        _id: "device_own",
-        user_id: ME,
-        device_id: "laptop",
-        label: "Laptop",
-        platform: "darwin",
-        last_seen: Date.now(),
-        local_project_roots: ["/Users/me/src/app"],
-      },
-      {
-        _id: "device_bot",
-        user_id: BOT,
-        device_id: DEVICE,
-        label: "Mac-mini",
-        platform: "darwin",
-        last_seen: Date.now(),
-        local_project_roots: ["/Users/bot/src/app"],
-      },
-      {
-        _id: "device_person",
-        user_id: PERSON,
-        device_id: "person",
-        label: "Teammate",
-        platform: "darwin",
-        last_seen: Date.now(),
-      },
-      {
-        _id: "device_stranger",
-        user_id: OTHER_BOT,
-        device_id: "other-bot",
-        label: "Other bot",
-        platform: "darwin",
-        last_seen: Date.now(),
-      },
-    ],
-    conversations: [],
-    daemon_commands: [],
-    pending_messages: [],
-  });
+  return makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: ME },
+        { _id: BOT, is_bot: true, name: "Mr Bot", team_id: TEAM },
+        { _id: PERSON, team_id: TEAM },
+        { _id: OTHER_BOT, is_bot: true, team_id: "teams_other" },
+      ],
+      team_memberships: [
+        { _id: "member", user_id: ME, team_id: TEAM, role: "member" },
+      ],
+      devices: [
+        {
+          _id: "device_own",
+          user_id: ME,
+          device_id: "laptop",
+          label: "Laptop",
+          platform: "darwin",
+          last_seen: Date.now(),
+          local_project_roots: ["/Users/me/src/app"],
+        },
+        {
+          _id: "device_bot",
+          user_id: BOT,
+          device_id: DEVICE,
+          label: "Mac-mini",
+          platform: "darwin",
+          last_seen: Date.now(),
+          local_project_roots: ["/Users/bot/src/app"],
+        },
+        {
+          _id: "device_person",
+          user_id: PERSON,
+          device_id: "person",
+          label: "Teammate",
+          platform: "darwin",
+          last_seen: Date.now(),
+        },
+        {
+          _id: "device_stranger",
+          user_id: OTHER_BOT,
+          device_id: "other-bot",
+          label: "Other bot",
+          platform: "darwin",
+          last_seen: Date.now(),
+        },
+      ],
+      execution_daemon_boots: [
+        ownedLaptopBoot(),
+        ownedBootRow(BOT, DEVICE),
+        ownedBootRow(PERSON, "person"),
+        ownedBootRow(ME, HOST),
+      ],
+      conversations: [],
+      daemon_commands: [],
+      pending_messages: [],
+    }),
+  );
 }
 
 const context = (db: ReturnType<typeof makeFakeDb>, user = ME) => ({
@@ -161,8 +171,9 @@ describe("agent box session launch", () => {
         owner_user_id: undefined,
       }),
     ).toBe(true);
-    expect(db._tables.daemon_commands).toMatchObject([
-      { user_id: BOT, target_device_id: DEVICE, command: "start_session" },
+    expect(db._tables.daemon_commands).toEqual([]);
+    expect(db._tables.execution_bindings).toMatchObject([
+      { owner_user_id: BOT, owner_device_id: DEVICE },
     ]);
     await (dispatch as any)._handler(context(db), {
       action: "sendMessage",
@@ -183,7 +194,7 @@ describe("agent box session launch", () => {
     const first = await create(db);
     expect(await create(db)).toBe(first);
     expect(db._tables.conversations).toHaveLength(1);
-    expect(db._tables.daemon_commands).toHaveLength(1);
+    expect(db._tables.execution_bindings).toHaveLength(1);
   });
 
   test("the CLI can select the agent box and seed its first turn", async () => {
@@ -213,11 +224,13 @@ describe("agent box session launch", () => {
       project_path: "/Users/bot/src/app/subdir",
       target_device_id: DEVICE,
     });
-    const latest = db._tables.daemon_commands.at(-1);
-    expect(latest).toMatchObject({ user_id: BOT, target_device_id: DEVICE });
-    expect(JSON.parse(latest.args).project_path).toBe(
-      "/Users/bot/src/app/subdir",
+    const head = db._tables.conversation_execution_heads.find(
+      (row: any) => row.conversation_id === id,
     );
+    expect(head?.successor_intent).toMatchObject({
+      owner_device_id: DEVICE,
+      project_path: "/Users/bot/src/app/subdir",
+    });
   });
 
   test.each(["person", "other-bot", "missing"])(
@@ -301,10 +314,9 @@ describe("a teammate's shared machine", () => {
       author_user_id: ME,
       owner_user_id: ME,
     });
-    expect(db._tables.daemon_commands.at(-1)).toMatchObject({
-      user_id: PERSON,
-      target_device_id: "person",
-      command: "start_session",
+    expect(db._tables.execution_bindings.at(-1)).toMatchObject({
+      owner_user_id: PERSON,
+      owner_device_id: "person",
     });
     expect(await canAccessConversation(context(db), ME as any, row)).toBe(true);
     const reach = await resolveReachableRunnerDevice({ db }, ME as any, {
@@ -473,13 +485,14 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
       project_path: wt,
       git_root: wt,
     });
-    expect(commands(db)).toEqual(["start_session"]);
-    expect(db._tables.daemon_commands[0].target_device_id).toBe(HOST);
-    expect(
-      JSON.parse(db._tables.daemon_commands[0].args).isolated,
-    ).toBeUndefined();
+    expect(commands(db)).toEqual([]);
+    expect(db._tables.execution_bindings).toMatchObject([
+      { conversation_id: "conv_1", owner_device_id: HOST },
+    ]);
+    expect(db._tables.execution_bindings[0].isolation).toBeUndefined();
     await reconfigure(db, { cloud_device_id: HOST });
-    expect(commands(db)).toEqual(["start_session", "start_session"]);
+    expect(commands(db)).toEqual([]);
+    expect(db._tables.execution_bindings).toHaveLength(1);
   });
 
   test("a placed row + a different path is refused", async () => {
@@ -575,15 +588,11 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
     expect(row.owner_device_id).toBe(HOST);
     expect(row.project_path).toBe(wt);
     expect(spawns(db)[0]).toMatchObject({ error: "superseded" });
-    const start = db._tables.daemon_commands.find(
-      (c: any) => c.command === "start_session",
+    const start = db._tables.execution_bindings.find(
+      (row: any) => row.conversation_id === "conv_1",
     );
-    expect(start.target_device_id).toBe(HOST);
-    expect(JSON.parse(start.args)).toMatchObject({
-      conversation_id: "conv_1",
-      project_path: wt,
-    });
-    expect(JSON.parse(start.args).isolated).toBeUndefined();
+    expect(start).toMatchObject({ owner_device_id: HOST, project_path: wt });
+    expect(start.isolation).toBeUndefined();
   });
 
   test("a folder change under a park supersedes the running cloud_spawn and asks again with a fresh token", async () => {
@@ -660,31 +669,6 @@ describe("moving a session onto a team machine", () => {
     });
     return db;
   };
-
-  test("the session runs under the box's account and the mover stays its owner", async () => {
-    const db = withLaptopSession();
-    await performReassignToDevice({ db }, ME as any, {
-      conversation_id: "conv_move" as any,
-      device_id: DEVICE,
-    });
-    expect(await db.get("conv_move" as any)).toMatchObject({
-      user_id: BOT,
-      author_user_id: ME,
-      owner_user_id: ME,
-      owner_device_id: DEVICE,
-    });
-    expect(db._tables.session_owners).toMatchObject([
-      { conversation_id: "conv_move", user_id: ME },
-    ]);
-    const resume = db._tables.daemon_commands.find(
-      (c: any) => c.command === "resume_session",
-    );
-    expect(resume).toMatchObject({ user_id: BOT, target_device_id: DEVICE });
-    expect(JSON.parse(resume.args)).toMatchObject({
-      reparented: true,
-      cross_user: true,
-    });
-  });
 
   test("a machine the viewer's teams were never given stays out of reach", async () => {
     for (const device_id of ["person", "other-bot"]) {

@@ -1,4 +1,6 @@
 import { internalMutation, mutation, query } from "./functions";
+import { moveFencedSeat } from "./lib/role-seat-move.state";
+import { requireOwnedSessionControl } from "./lib/watch-adopt.state";
 import { roleRunner } from "./lib/seatPlace";
 import { armedTriggerKindFor } from "./dormancy";
 import { writePendingStatus } from "./lib/sessionStatusWriter";
@@ -151,7 +153,7 @@ import {
 } from "./anchors";
 import {
   clearHasPendingIfQuiet,
-  enqueuePendingMessage,
+  enqueueServerMessage,
   formatSessionMessage,
   tellRole,
   performSessionSend,
@@ -165,7 +167,6 @@ import {
   resolveRestartTarget,
 } from "./lib/sessionRestartHelpers";
 import { performSetThreadState } from "./sessionThreadState";
-import { performReparentSessionToDevice } from "./devices";
 import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
 import {
   normalizeThreadState,
@@ -3290,7 +3291,7 @@ export async function interruptHands(
       .first();
     if (!managed || !ACTIVE_AGENT_STATUSES.has(managed.agent_status ?? ""))
       continue;
-    await enqueuePendingMessage(ctx, hand, userId, {
+    await enqueueServerMessage(ctx, hand, userId, {
       content,
       client_id: `${tag}:${role._id}:${hand._id}`,
     });
@@ -3371,24 +3372,10 @@ async function latestRestartSeated(
   );
 }
 
-/** A seat's start still on its way: under two minutes old, and neither the
- *  row nor its start command reports that it failed. */
-async function seatStartPending(ctx: any, conv: any): Promise<boolean> {
-  const startedAt = conv.started_at ?? 0;
-  if (conv.session_error || Date.now() - startedAt >= FRESH_SEAT_START_MS)
-    return false;
-  const executed: any[] = await ctx.db
-    .query("daemon_commands")
-    .withIndex("by_user_pending", (q: any) =>
-      q.eq("user_id", conv.user_id).gte("executed_at", startedAt),
-    )
-    .collect();
-  return !executed.some(
-    (c) =>
-      c.command === "start_session" &&
-      c.error &&
-      String(JSON.parse(c.args ?? "{}").conversation_id ?? "") ===
-        String(conv._id),
+function seatStartPending(conv: any): boolean {
+  return (
+    !conv.session_error &&
+    Date.now() - (conv.started_at ?? 0) < FRESH_SEAT_START_MS
   );
 }
 
@@ -3552,7 +3539,7 @@ export async function performRestartRole(
     role.previous_standing_conversation_id &&
     String(role.previous_standing_conversation_id) !== String(conv._id) &&
     !conv.message_count &&
-    (await seatStartPending(ctx, conv)) &&
+    seatStartPending(conv) &&
     (await latestRestartSeated(ctx, role, conv))
   ) {
     const prev = await ctx.db.get(role.previous_standing_conversation_id);
@@ -3581,9 +3568,9 @@ export async function performRestartRole(
   }
   // A message on the fenced delivery path holds a place in the old session's
   // own sequence, so it cannot move to another session.
-  const fenced = (await queuedTurnsOf(ctx, conv._id)).filter(
-    isFencedPendingMessage,
-  ).length;
+  const fenced = conv.message_count
+    ? (await queuedTurnsOf(ctx, conv._id)).filter(isFencedPendingMessage).length
+    : 0;
   if (fenced)
     throw new Error(
       `@${role.handle}'s seat has ${fenced} queued message${fenced === 1 ? "" : "s"} that cannot move to a new session: let ${fenced === 1 ? "it" : "them"} deliver, or cancel ${fenced === 1 ? "it" : "them"}, then restart it fresh`,
@@ -3676,13 +3663,14 @@ export async function performRestartRole(
 export async function performMoveRole(
   ctx: any,
   userId: Id<"users">,
-  args: { role_id: string; device_id: string },
+  args: { role_id: string; device_id: string; forced?: boolean },
 ): Promise<any> {
   return moveStandingSession(
     ctx,
     userId,
     await requireRole(ctx, userId, args.role_id, "admin"),
     args.device_id,
+    { forced: args.forced === true },
   );
 }
 
@@ -3694,16 +3682,15 @@ export async function moveStandingSession(
   userId: Id<"users">,
   role: any,
   deviceId: string,
+  opts: { forced: boolean } = { forced: false },
 ): Promise<any> {
   const standing = await standingConversationOf(ctx, role);
   if (!standing)
     throw new Error(
       "This role has no standing session yet (cast role provision seats one)",
     );
-  const moved = await performReparentSessionToDevice(ctx, userId, {
-    session_id: String(standing._id),
-    device_id: deviceId,
-  });
+  requireOwnedSessionControl(standing);
+  const moved = await moveFencedSeat(ctx, userId, standing, deviceId, opts);
   if (role.failover) await ctx.db.patch(role._id, { failover: undefined });
   return {
     role_id: role._id,

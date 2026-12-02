@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import {
@@ -258,9 +259,10 @@ test("a replay does not append another task comment", async () => {
 
 test("a replay does not enqueue a second message", async () => {
   const { t, actor, outbox, conversation } = await setup();
+  await t.run(({ db }) => fenceOwnedConversation(db, conversation));
   const request = {
     action: "sendMessage",
-    args: [conversation, "One message"],
+    args: [conversation, "One message", null, "replay-message"],
     outbox,
   };
   const first = await actor.mutation(api.dispatch.dispatch, request);
@@ -773,8 +775,11 @@ test("a machine-only move to a valid device emits one conversation revision", as
   await t.run(async ({ db }) => {
     const fixtures = fixtureRows(db, "machine-only move");
     for (const device_id of ["laptop", "studio"])
-      await fixtures.device(owner, { device_id, last_seen: Date.now() });
-    await db.patch(conversation, { owner_device_id: "laptop" });
+      await fixtures.ownedDevice(owner, { device_id }, ["claude"]);
+    await db.patch(conversation, {
+      owner_device_id: "laptop",
+      project_path: "/work/app",
+    });
   });
   const response = await actor.mutation(api.dispatch.dispatch, {
     action: "convCommand",
@@ -786,8 +791,9 @@ test("a machine-only move to a valid device emits one conversation revision", as
     (row: { entity_type: string; entity_id: string }) =>
       row.entity_type === "conversations" && row.entity_id === conversation,
   );
-  expect(receipts).toEqual([expect.objectContaining({ revision: 1 })]);
+  expect(receipts).toHaveLength(1);
   expect(await t.run(({ db }) => db.get(conversation))).toMatchObject({
     owner_device_id: "studio",
+    execution_protocol_state: "fenced",
   });
 });

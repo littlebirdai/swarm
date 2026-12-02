@@ -4,6 +4,7 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   isValidWorktreeName,
   parseReadyBinding,
+  type DefinitionPolicy,
   type ReadyBinding,
   type RuntimeCapability,
 } from "@codecast/agent-clients/executionBinding";
@@ -50,6 +51,47 @@ function optionalEnum<const T extends string>(
   return value as T;
 }
 
+function optionalStringList(
+  value: unknown,
+  label: string,
+): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    throw new TypeError(`Invalid ${label}: expected array`);
+  }
+  return value.map((entry) => string(entry, `${label} entry`));
+}
+
+function parseDefinitionPolicy(value: unknown): DefinitionPolicy | undefined {
+  if (value === undefined) return undefined;
+  const raw = object(value, "definition policy");
+  const tools = optionalStringList(raw.tools, "definition tools");
+  const disallowedTools = optionalStringList(
+    raw.disallowedTools,
+    "definition disallowed tools",
+  );
+  const systemPrompt = optionalString(
+    raw.systemPrompt,
+    "definition system prompt",
+  );
+  const promptMode = optionalEnum(raw.promptMode, "definition prompt mode", [
+    "append",
+    "replace",
+  ] as const);
+  const mode = optionalEnum(raw.mode, "definition mode", [
+    "apply",
+    "propose",
+  ] as const);
+  const policy: DefinitionPolicy = {
+    ...(tools === undefined ? {} : { tools }),
+    ...(disallowedTools === undefined ? {} : { disallowedTools }),
+    ...(systemPrompt === undefined ? {} : { systemPrompt }),
+    ...(promptMode === undefined ? {} : { promptMode }),
+    ...(mode === undefined ? {} : { mode }),
+  };
+  return Object.keys(policy).length > 0 ? policy : undefined;
+}
+
 function parseCapabilities(value: unknown): RuntimeCapability[] {
   if (
     !Array.isArray(value) ||
@@ -75,6 +117,12 @@ function parseCapabilities(value: unknown): RuntimeCapability[] {
   return actual as RuntimeCapability[];
 }
 
+function definitionField(definition: DefinitionPolicy | undefined): {
+  definition?: DefinitionPolicy;
+} {
+  return definition === undefined ? {} : { definition };
+}
+
 export function parseEnsureRequest(value: unknown): EnsureBindingRequest {
   const request = object(value, "execution request");
   const target = object(request.target, "execution target");
@@ -88,6 +136,7 @@ export function parseEnsureRequest(value: unknown): EnsureBindingRequest {
     transport !== "tmux" &&
     transport !== "app-server" &&
     transport !== "sdk" &&
+    transport !== "acp" &&
     transport !== "external"
   ) {
     throw new TypeError(
@@ -156,6 +205,7 @@ export function parseEnsureRequest(value: unknown): EnsureBindingRequest {
       revision: integer(configuration.revision, "configuration revision"),
       model: optionalString(configuration.model, "model"),
       effort: optionalString(configuration.effort, "effort"),
+      ...definitionField(parseDefinitionPolicy(configuration.definition)),
     },
     ownerDeviceId: string(request.ownerDeviceId, "owner device id"),
     daemonBootId: string(request.daemonBootId, "daemon boot id"),

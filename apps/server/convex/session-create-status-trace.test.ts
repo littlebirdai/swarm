@@ -45,6 +45,7 @@ async function recordWrites<T>(run: () => Promise<T>) {
     "conversations",
     "pending_messages",
     "daemon_commands",
+    "execution_bindings",
     "tasks",
   ];
   Object.defineProperty(runtime, "asyncSyscall", {
@@ -87,6 +88,19 @@ async function seed() {
       is_remote: true,
       last_seen: now,
     });
+    await db.insert("execution_daemon_boots", {
+      user_id: user,
+      owner_device_id: "trace-machine",
+      daemon_boot_id: "trace-boot",
+      boot_number: 1,
+      registration_seq: 1,
+      registered_at: now,
+      reconciled_at: now,
+      agent_statuses: [
+        { agent: "claude", status: "owned" },
+        { agent: "codex", status: "owned" },
+      ],
+    });
     const task = await rows.task(user, {
       workspace: `user:${user}`,
       short_id: "ct-trace",
@@ -98,32 +112,39 @@ async function seed() {
   return { t, viewer: asUser(t, ids.user), ...ids };
 }
 
+const enrollment = [
+  "insert execution_bindings configuration_revision,conversation_id,created_at,daemon_boot_id,epoch,owner_device_id,owner_user_id,project_path,protocol_version,requested_agent,required_capabilities,state,transport,updated_at",
+  "patch conversations execution_protocol_state,execution_protocol_version",
+];
+const queued = [
+  "insert pending_messages pending",
+  "patch conversations has_pending_messages,updated_at",
+];
+
 const creationOrder = {
   anchor: [
     "insert anchors provisioning",
     "insert conversations active",
     "patch conversations short_id",
-    "patch conversations owner_device_id",
-    "insert daemon_commands start_session",
+    ...enrollment,
     "patch anchors active",
-    "insert pending_messages pending",
-    "patch conversations has_pending_messages,updated_at",
+    ...queued,
   ],
   task: [
     "insert conversations active",
     "patch conversations short_id",
     "patch tasks conversation_ids,first_linked_conversation,home_scope",
     "patch conversations active_task_id",
-    "insert pending_messages pending",
-    "patch conversations has_pending_messages,updated_at",
     "patch conversations live_device_id,owner_device_id",
-    "insert daemon_commands start_session",
+    ...enrollment,
+    ...queued,
   ],
   user: [
     "insert conversations active",
     "patch conversations short_id",
     "patch conversations live_device_id,owner_device_id",
-    "insert daemon_commands start_session",
+    ...enrollment,
+    ...queued,
   ],
 };
 
@@ -155,9 +176,13 @@ for (const kind of ["anchor", "task", "user"] as const) {
       });
       return result.conversation_id;
     });
-    const { row, cmd, taskRow } = await t.run(async ({ db }) => ({
+    const { row, commands, binding, taskRow } = await t.run(async ({ db }) => ({
       row: await db.get(id),
-      cmd: await db.query("daemon_commands").first(),
+      commands: await db.query("daemon_commands").collect(),
+      binding: await db
+        .query("execution_bindings")
+        .filter((q) => q.eq(q.field("conversation_id"), id))
+        .unique(),
       taskRow: await db.get(task),
     }));
     expect(row).toMatchObject({
@@ -179,13 +204,15 @@ for (const kind of ["anchor", "task", "user"] as const) {
     expect(taskRow?.conversation_ids).toEqual(
       kind === "task" ? [id] : undefined,
     );
-    expect(row?.has_pending_messages).toBe(kind === "user" ? undefined : true);
-    expect(JSON.parse(cmd!.args!)).toMatchObject({
-      conversation_id: id,
-      agent_type: "claude",
+    expect(row?.has_pending_messages).toBe(true);
+    expect(row?.execution_protocol_state).toBe("fenced");
+    expect(commands).toEqual([]);
+    expect(binding).toMatchObject({
+      requested_agent: "claude",
       project_path: path,
+      owner_device_id: "trace-machine",
+      daemon_boot_id: "trace-boot",
     });
-    expect(cmd?.target_device_id).toBe("trace-machine");
     expect(
       writes
         .filter((write) => write.table === "conversations")
@@ -221,7 +248,7 @@ async function seedRevival() {
   const { user, id } = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "session revival status replay");
     const user = await rows.user();
-    const id = await rows.conversation(user, {
+    const id = await rows.ownedConversation(user, {
       session_id: "revival-trace",
       owner_device_id: "trace-machine",
       ...hidden,
@@ -253,12 +280,24 @@ for (const human of [true, false]) {
     const { t, viewer, user, id } = await seedRevival();
     const { result, writes } = await recordWrites(() =>
       viewer.mutation(api.pendingMessages.sendMessageToSession, {
+        client_id: crypto.randomUUID(),
         conversation_id: id,
         content: "New input",
         ...(human ? { human: true } : { origin: "scheduler" }),
       }),
     );
     expect(writes).toEqual([
+      {
+        table: "conversations",
+        id,
+        operation: "patch",
+        fields: {
+          status: "active",
+          live_device_id: "trace-machine",
+          inbox_killed_at: unset,
+          inbox_dismissed_at: unset,
+        },
+      },
       {
         table: "pending_messages",
         id: requireFixture(result, "the queued message ID"),
@@ -277,7 +316,6 @@ for (const human of [true, false]) {
         fields: {
           updated_at: now,
           status: "active",
-          live_device_id: "trace-machine",
           has_pending_messages: true,
           inbox_dismissed_at: unset,
           inbox_killed_at: unset,
@@ -312,85 +350,5 @@ for (const human of [true, false]) {
       expectedTurn: null,
     }).state;
     expect(submitted.status).toBe("completed");
-  });
-}
-
-for (const ownerDevice of [true, false]) {
-  test(`${ownerDevice ? "daemon delivery" : "unbound delivery report"} preserves the revival trace`, async () => {
-    const { t, viewer, user, id } = await seedRevival();
-    const message = await t.run(({ db }) =>
-      db.insert("pending_messages", {
-        conversation_id: id,
-        from_user_id: user,
-        content: "Old input",
-        status: "pending",
-        created_at: earlier,
-        retry_count: 0,
-      }),
-    );
-    const { result, writes } = await recordWrites(() =>
-      viewer.mutation(api.pendingMessages.updateMessageStatus, {
-        message_id: message,
-        status: "injected",
-        paste_verified: true,
-        ...(ownerDevice ? { device_id: "trace-machine" } : {}),
-      }),
-    );
-    expect(result).toEqual({ success: true, skipped: false });
-    expect(writes).toEqual([
-      {
-        table: "pending_messages",
-        id: message,
-        operation: "patch",
-        fields: {
-          status: "injected",
-          delivered_at: unset,
-          paste_verified_at: now,
-        },
-      },
-      ...(ownerDevice
-        ? [
-            {
-              table: "conversations",
-              id,
-              operation: "patch" as const,
-              fields: {
-                status: "active",
-                live_device_id: "trace-machine",
-                inbox_killed_at: unset,
-                inbox_dismissed_at: unset,
-              },
-            },
-          ]
-        : []),
-    ]);
-    const row = await t.run(({ db }) => db.get(id));
-    expect(row?.status).toBe(ownerDevice ? "active" : "completed");
-    expect(row?.inbox_stashed_at).toBe(earlier);
-    expect(row?.thread_state).toBe(hidden.thread_state);
-
-    if (ownerDevice) {
-      const ended = endedSession(row!.session_id);
-      const receipt = sessionMachine.apply(ended, {
-        kind: "provider.event",
-        event: {
-          session: ended.session,
-          run: ended.run,
-          v: 1,
-          seq: 2,
-          at: now,
-          source: "provider",
-          turn: null,
-          kind: "receipt",
-          body: { delivery_id: "old-input" },
-        },
-      }).state;
-      expect(receipt.status).toBe("completed");
-
-      const retry = await recordWrites(() =>
-        t.run((ctx) => reviveConversationOnDelivery(ctx, id)),
-      );
-      expect(retry).toEqual({ result: false, writes: [] });
-    }
   });
 }

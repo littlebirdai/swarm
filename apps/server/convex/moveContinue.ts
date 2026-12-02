@@ -2,7 +2,7 @@ import { MOVE_INTERRUPT_MESSAGE } from "@codecast/messages/machineMessages";
 import { moveContinueClientId } from "@codecast/agent-clients/apiErrorBanner";
 import { MID_TURN_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
 import type { Id } from "./_generated/dataModel";
-import { enqueuePendingMessage } from "./pendingMessages";
+import { enqueueServerMessage } from "./pendingMessages";
 
 /**
  * A move stops the agent's process on the machine it leaves, so a turn in
@@ -44,7 +44,7 @@ export async function queueMoveContinueIfMidTurn(
   }
   const conv = await ctx.db.get(conversationId);
   if (!conv) return;
-  await enqueuePendingMessage(ctx, conv, fromUserId, {
+  await enqueueServerMessage(ctx, conv, fromUserId, {
     content: MOVE_INTERRUPT_MESSAGE,
     client_id: moveContinueClientId(String(conversationId), Date.now()),
   });

@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
@@ -58,6 +59,7 @@ async function page({
       updated_at: now,
       message_count: 0,
     });
+    await fenceOwnedConversation(ctx.db, conversation);
     if (live) {
       await ctx.db.insert("managed_sessions", {
         conversation_id: conversation,

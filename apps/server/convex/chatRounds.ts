@@ -31,7 +31,7 @@ import {
   type RoundMemberSeed,
 } from "@codecast/chat";
 import {
-  enqueuePendingMessage,
+  enqueueServerMessage,
   getAuthenticatedUserId,
   reachableRole,
 } from "./pendingMessages";
@@ -327,7 +327,7 @@ async function wakeMember(
     after,
   });
   try {
-    return await enqueuePendingMessage(ctx, opts.conversation, root.user_id, {
+    return await enqueueServerMessage(ctx, opts.conversation, root.user_id, {
       content: `<chat-mention channel="${where.replace(/"/g, "'")}" thread="${root._id}" from="round">\n${body}\n</chat-mention>`,
       // One wake per grant. Neither lap and turn numbers (a restarted lap reuses them) nor the
       // clock (two grants to one member can land in the same millisecond) tell grants apart.

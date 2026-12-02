@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -89,6 +90,7 @@ async function setup(target: Target) {
       short_id: "jx7send",
       owner_device_id: "mac",
     } as any);
+    await fenceOwnedConversation(ctx.db, sender);
     const recipient = await ctx.db.insert("conversations", {
       user_id: user,
       agent_type: target.agent_type ?? "claude_code",
@@ -97,6 +99,7 @@ async function setup(target: Target) {
       owner_device_id: "mac",
       ...(target.killed ? { inbox_killed_at: now - 1000 } : {}),
     } as any);
+    await fenceOwnedConversation(ctx.db, recipient);
     if (target.session) {
       await ctx.db.insert("managed_sessions", {
         session_id: "s-recv",
@@ -117,6 +120,7 @@ async function setup(target: Target) {
   });
   const send = (extra: Record<string, unknown> = {}) =>
     t.mutation(api.pendingMessages.sendSessionMessage, {
+      client_id: crypto.randomUUID(),
       to: "jx7recv",
       from: "jx7send",
       body: "the auth half is merged",
@@ -394,6 +398,7 @@ describe("cast send --status", () => {
         started_at: Date.now(),
         short_id: "jx7cron",
       } as any);
+      await fenceOwnedConversation(ctx.db, other);
       for (let i = 0; i < 250; i++) {
         await ctx.db.insert("pending_messages", {
           conversation_id: ids.recipient,
@@ -420,6 +425,7 @@ describe("cast send --status", () => {
         started_at: Date.now(),
         short_id: "jx7othr",
       } as any);
+      await fenceOwnedConversation(ctx.db, other);
       await ctx.db.insert("pending_messages", {
         conversation_id: ids.recipient,
         from_user_id: ids.user,

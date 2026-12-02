@@ -2,14 +2,12 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import {
   agentSwitchConversationId,
-  buildCodexUserTurnMessage,
   codexForkParentIdFromHead,
   isAppServerOwnedCodexTranscript,
   isImportBornCodexRolloutFirstSight,
   isMissingAppServerThreadError,
   isTmuxSessionMetadataMatch,
   conversationUsesCodexAppServer,
-  mayMaterializeClaudeTranscript,
   removeAppServerThreadRegistration,
   sessionFileStaleForAgent,
   upsertAppServerThreadRegistration,
@@ -112,30 +110,6 @@ describe("agent switch command gating", () => {
     expect(
       agentSwitchConversationId({ command: "kill_session", args: "{" }),
     ).toBeUndefined();
-  });
-});
-
-// Regression: ct-36429. Codex's app-server only streams the agent's output back, so the
-// daemon records the user turn itself at delivery time. The message must be role "user"
-// (so the server's addMessages content-matches the pending row and reconciles the web's
-// optimistic bubble) with a stable, per-pending-message uuid so re-delivery is idempotent.
-describe("buildCodexUserTurnMessage", () => {
-  test("builds an idempotent user-role message keyed to the pending id", () => {
-    const msg = buildCodexUserTurnMessage(
-      "investigate the video sync bug",
-      "pm-123",
-      1000,
-    );
-    expect(msg.role).toBe("user");
-    expect(msg.content).toBe("investigate the video sync bug");
-    expect(msg.uuid).toBe("codex-user-pm-123");
-    expect(msg.timestamp).toBe(1000);
-  });
-
-  test("derives the same uuid for the same pending message (re-delivery dedupe)", () => {
-    const a = buildCodexUserTurnMessage("hi", "pm-9", 1);
-    const b = buildCodexUserTurnMessage("hi", "pm-9", 2);
-    expect(a.uuid).toBe(b.uuid);
   });
 });
 
@@ -264,18 +238,6 @@ describe("Codex history import routing", () => {
     );
   });
 
-  test("defers pending messages until the replacement backend is registered", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon.ts", import.meta.url),
-      "utf8",
-    );
-    const start = source.indexOf("async function deliverMessage(");
-    const end = source.indexOf("const childConvId", start);
-    expect(source.slice(start, end)).toContain(
-      "pendingAgentSwitches.has(conversationId)",
-    );
-  });
-
   test("does not skip an in-place agent switch because a resume is already in flight", () => {
     const source = fs.readFileSync(
       new URL("./daemon-commands/resume-session.ts", import.meta.url),
@@ -319,36 +281,6 @@ describe("Codex history import routing", () => {
 });
 
 describe("one conversation, one agent", () => {
-  test("only a claude or unhinted conversation may be materialized", () => {
-    // Materialization writes a claude transcript and binds it as the
-    // conversation's session id, so anything else gains a second backend.
-    expect(mayMaterializeClaudeTranscript("claude")).toBe(true);
-    expect(mayMaterializeClaudeTranscript(null)).toBe(true);
-    expect(mayMaterializeClaudeTranscript(undefined)).toBe(true);
-    expect(mayMaterializeClaudeTranscript("codex")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("opencode")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("cursor")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("gemini")).toBe(false);
-    expect(mayMaterializeClaudeTranscript("grok")).toBe(false);
-  });
-
-  test("materialization is gated on the conversation's declared agent", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon.ts", import.meta.url),
-      "utf8",
-    );
-    const start = source.indexOf("async function materializeSession(");
-    const end = source.indexOf("logDelivery(`Materialized session=", start);
-    const body = source.slice(start, end);
-    expect(body).toContain("mayMaterializeClaudeTranscript(matAgentType)");
-    expect(body).not.toContain("clientOwnsSessionStore(matAgentType)");
-    // A codex conversation with history and no local backend is rebuilt as a
-    // codex rollout (a delivery held 2.5 days retrying every 5 min otherwise),
-    // and never while an app-server thread on this machine owns it.
-    expect(body).toContain("generateCodexJsonl(exportData");
-    expect(body).toContain("persistedAppServerThreads.has(conversationId)");
-  });
-
   test("only a provably missing thread counts as gone", () => {
     expect(isMissingAppServerThreadError(new Error("thread not found"))).toBe(
       true,
@@ -367,20 +299,6 @@ describe("one conversation, one agent", () => {
     expect(isMissingAppServerThreadError("turn/start timed out")).toBe(false);
   });
 
-  test("a failed turn keeps the registration unless the thread is gone", () => {
-    const source = fs.readFileSync(
-      new URL("./daemon.ts", import.meta.url),
-      "utf8",
-    );
-    const start = source.indexOf("if (isMissingAppServerThreadError(err))");
-    const end = source.indexOf("delivery failed, falling back to tmux", start);
-    const body = source.slice(start, end);
-    expect(start).toBeGreaterThan(-1);
-    expect(body.indexOf("removeAppServerThreadRegistration")).toBeGreaterThan(
-      0,
-    );
-  });
-
   test("Codex app-server delivery is only for a conversation that is still Codex", () => {
     expect(conversationUsesCodexAppServer(undefined)).toBe(true);
     expect(conversationUsesCodexAppServer(null)).toBe(true);
@@ -397,15 +315,6 @@ describe("one conversation, one agent", () => {
       new URL("./daemon.ts", import.meta.url),
       "utf8",
     );
-    const delivery = source.slice(
-      source.indexOf("const tryAppServerDelivery = async ("),
-      source.indexOf("if (await tryAppServerDelivery()) return true;"),
-    );
-    expect(delivery).toContain("conversationUsesCodexAppServer(agentTypeHint)");
-    expect(delivery).toContain(
-      "forgetPersistedAppServerConversation(conversationId)",
-    );
-
     const rehydrate = source.slice(
       source.indexOf("async function rehydratePersistedAppServerThreads"),
       source.indexOf("log(`[codex-app-server] resumed thread"),
@@ -419,10 +328,5 @@ describe("one conversation, one agent", () => {
     expect(resumeInner).toContain(
       "sessionFileStaleForAgent(sessionFile?.agentType, agentTypeHint)",
     );
-
-    expect(source).toMatch(
-      /rawAgent\s*\?\s*fromConvexAgentType\(rawAgent\)\s*:\s*undefined/,
-    );
-    expect(source).toContain("agentTypeHint ?? detectedType");
   });
 });

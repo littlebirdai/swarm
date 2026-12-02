@@ -1,12 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { SyncService } from "./syncService.js";
-import {
-  DeliveryEchoLedger,
-  deliveryRecordUuid,
-} from "./deliveryEchoLedger.js";
 
 function service(refuseEchoIds = false) {
   const calls: Array<Record<string, any>> = [];
@@ -126,43 +119,5 @@ describe("uploading echoes with their delivery ids", () => {
     expect(calls[0].messages[0].content).toBe(
       '<session-message from="jx7abcd">\nhi\n</session-message>',
     );
-  });
-});
-
-describe("a send a busy Claude absorbed mid-turn", () => {
-  test("its turn uploads with the delivery id it was sent under, and the sent uuid stays local", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "echo-upload-"));
-    const ledger = new DeliveryEchoLedger(join(dir, "ledger.sqlite"));
-    try {
-      const { sync, calls } = service();
-      sync.setDeliveryEchoes(ledger);
-      const sent = deliveryRecordUuid("pm-sdk", "codecast-sdk");
-      ledger.expect({
-        messageId: "pm-sdk",
-        conversationId: "c1",
-        payload: "steer now",
-        submittedAt: 1_000,
-        exactUuid: sent,
-      });
-      await sync.addMessages({
-        conversationId: "c1",
-        messages: [
-          {
-            messageUuid: "f0000000-0000-4000-8000-00000000a001",
-            sourceUuid: sent,
-            role: "human",
-            content: "steer now",
-            timestamp: 2_000,
-          },
-        ],
-      });
-      const wire = calls[0].messages[0];
-      expect(wire.message_uuid).toBe("f0000000-0000-4000-8000-00000000a001");
-      expect(wire.delivery_ids).toEqual(["pm-sdk"]);
-      expect(Object.keys(wire).some((k) => /source/i.test(k))).toBe(false);
-    } finally {
-      ledger.close();
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 });

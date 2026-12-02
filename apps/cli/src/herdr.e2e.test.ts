@@ -520,62 +520,6 @@ describe.skipIf(!bin || process.platform === "win32")("herdr", () => {
     }
   }, 60_000);
 
-  test("delivery reaches an agent in a herdr pane: one bracketed paste, one Enter", async () => {
-    const { injectViaTerminal } = await import("./daemon.js");
-    // A stand-in agent: turns bracketed paste on and prints every read it gets.
-    const agent = join(dir, "agent.py");
-    writeFileSync(
-      agent,
-      [
-        "import os, sys, tty",
-        "tty.setraw(0)",
-        "sys.stdout.write('\\x1b[?2004hready\\r\\n'); sys.stdout.flush()",
-        "while True:",
-        "    data = os.read(0, 4096)",
-        "    if not data: break",
-        "    sys.stdout.write('GOT ' + repr(data) + '\\r\\n'); sys.stdout.flush()",
-      ].join("\n"),
-    );
-    const ws = await herdrRequest<Record<string, any>>(
-      socketPath,
-      "workspace.create",
-      { cwd: dir, focus: false },
-    );
-    const paneId = ws.root_pane.pane_id as string;
-    await herdrRequest(socketPath, "pane.send_text", {
-      pane_id: paneId,
-      text: `exec python3 ${agent}\r`,
-    });
-    await until(
-      () => readPane(paneId),
-      (t) => t.includes("ready"),
-    );
-
-    const info = await herdrRequest<{
-      process_info: { foreground_processes: Array<{ pid: number }> };
-    }>(socketPath, "pane.process_info", { pane_id: paneId });
-    const pid = info.process_info.foreground_processes[0].pid;
-    const tty = String(
-      (
-        await execFileAsync("ps", ["-o", "tty=", "-p", String(pid)], {
-          encoding: "utf-8",
-        })
-      ).stdout,
-    ).trim();
-
-    await injectViaTerminal(tty, "hello herd\nsecond line", "herdr", {
-      agentType: "claude",
-    });
-    const text = await until(
-      () => readPane(paneId),
-      (t) => (t.match(/GOT b'\\r'/g) ?? []).length >= 1,
-    );
-    expect(text).toContain(
-      "GOT b'\\x1b[200~hello herd\\nsecond line\\x1b[201~'",
-    );
-    expect(text.match(/GOT b'\\r'/g)).toHaveLength(1);
-  }, 60_000);
-
   test("a taken session's tab opens focused and labelled in the caller's workspace, with its line typed there", async () => {
     const { openHerdrTab } = await import("./herdr.js");
     const ws = await herdrRequest<Record<string, any>>(

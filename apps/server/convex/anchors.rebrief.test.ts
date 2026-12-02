@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { briefingFor, rebriefWorkspaceAgents } from "./anchors";
@@ -81,7 +82,7 @@ function world() {
     session_commands: [],
     managed_sessions: [],
   };
-  return { tables, ctx: { db: makeFakeDb(tables) } as any };
+  return { tables, ctx: { db: makeFakeDb(fencedSeed(tables)) } as any };
 }
 
 const performRebrief = (

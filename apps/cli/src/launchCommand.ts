@@ -8,7 +8,6 @@
 // getPermissionFlags / getDefaultParamFlags live here so the
 // TUI launch path and `cast exec` (print mode) share one mapping.
 import {
-  AGENT_CLIENTS,
   findModelOption,
   type AgentClientId,
   localAgentClient,
@@ -88,40 +87,6 @@ export function assertApprovalLaunchFlags(
         `${flag} in ${source} is not allowed under the approval policy.`,
       );
   }
-}
-
-export function blankCodexRecoveryParams(
-  data: {
-    conversation: {
-      agent_type?: string;
-      model?: string | null;
-      effort?: string;
-      message_count?: number;
-    };
-    messages: unknown[];
-  },
-  cwd: string | null,
-  permissions: { approvalPolicy: ApprovalPolicy; sandbox: SandboxMode },
-): ThreadStartParams | null {
-  if (
-    data.conversation.agent_type !== "codex" ||
-    data.messages.length > 0 ||
-    (data.conversation.message_count ?? 0) > 0 ||
-    !cwd
-  )
-    return null;
-  const { model, effort } = data.conversation;
-  return {
-    cwd,
-    approvalPolicy: permissions.approvalPolicy,
-    sandbox: permissions.sandbox,
-    ...(model
-      ? { model: findModelOption("codex", model)?.cliAlias ?? model }
-      : {}),
-    ...(effort && (CODEX_EFFORT_LEVELS as readonly string[]).includes(effort)
-      ? { config: { model_reasoning_effort: effort } }
-      : {}),
-  };
 }
 
 function codexPermissionArgs(

@@ -39,7 +39,6 @@ import {
   type ShimOptions,
 } from "./fakeClaudeShim.js";
 import { tmuxRun } from "../tmux.js";
-import { injectViaTmux } from "../daemon.js";
 import { classifyLivePaneFor, type TmuxLiveState } from "../tmuxPaneState.js";
 import { parseTranscriptFor } from "../parser.js";
 import { claudeProjectDirName } from "../projectPathResolver.js";
@@ -1050,46 +1049,6 @@ export function spawnClientPane(
     },
   };
   return pane;
-}
-
-/**
- * Inject the way the daemon delivers: retry the transient pre-flight failures
- * (`AGENT_UNKNOWN_STATE`, `AGENT_NOT_READY`) until the pane classifies, the
- * way deliverMessage's backoff does. A cold TUI can take 15s+ to render, well
- * past ensureTmuxReady's own 8s stuck budget, so a single call would fail on
- * boot latency rather than on anything about injection.
- *
- * Returns the cold-boot delivery clock: how long the message took from the
- * first attempt, and how many attempts it cost.
- */
-export async function deliverToPane(
-  pane: ClientPane,
-  content: string,
-  opts: { budgetMs?: number } = {},
-): Promise<{ elapsedMs: number; attempts: number }> {
-  const budgetMs = opts.budgetMs ?? 60_000;
-  const started = Date.now();
-  let attempts = 0;
-  let lastErr: unknown = null;
-  while (Date.now() - started < budgetMs) {
-    attempts++;
-    try {
-      await injectViaTmux(pane.target, content, pane.client as AgentClientId);
-      return { elapsedMs: Date.now() - started, attempts };
-    } catch (err) {
-      lastErr = err;
-      // "No agent process in the pane" is a normal reading of a pane whose
-      // client has not finished exec'ing yet — the daemon sees it during a
-      // cold boot too. Only a tmux session that has actually gone away is
-      // terminal here; everything else gets the next attempt.
-      if (tmuxRun(["has-session", "-t", pane.tmuxSession]).status !== 0) break;
-      await new Promise((r) => setTimeout(r, 1_000));
-    }
-  }
-  throw new Error(
-    `deliver to ${pane.client} failed after ${attempts} attempts in ${Date.now() - started}ms: ` +
-      `${lastErr instanceof Error ? lastErr.message : String(lastErr)}\npane: ${pane.capture()}`,
-  );
 }
 
 /**

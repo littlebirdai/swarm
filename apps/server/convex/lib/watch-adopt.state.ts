@@ -52,19 +52,28 @@ export async function watchAdoptAuthority(
 
 type WatchAdoptAuthority = Awaited<ReturnType<typeof watchAdoptAuthority>>;
 
+function onFencedRail(
+  head: WatchAdoptAuthority["head"],
+  conversation: Doc<"conversations">,
+) {
+  return (
+    head?.protocol_state === "fenced" &&
+    conversation.execution_protocol_state === "fenced" &&
+    (conversation.watch_adopt === undefined ||
+      conversation.watch_adopt.phase === "owned")
+  );
+}
+
 export async function remoteInputAdmission(
   ctx: DbCtx,
   conversation: Doc<"conversations">,
   authority?: WatchAdoptAuthority,
 ): Promise<RemoteInputAdmission> {
   if (isHostedAgentType(conversation.agent_type)) return { allowed: true };
+  if (conversation.cloud_placement === "pending") return { allowed: true };
   const { head, state } =
     authority ?? (await watchAdoptAuthority(ctx, conversation));
-  if (
-    conversation.watch_adopt === undefined &&
-    (head !== null || conversation.execution_protocol_state !== undefined)
-  )
-    return { allowed: true };
+  if (onFencedRail(head, conversation)) return { allowed: true };
   return canInjectRemoteInput(state);
 }
 
@@ -72,8 +81,18 @@ export async function adoptionRefusesRemoteInput(
   ctx: DbCtx,
   conversation: Doc<"conversations">,
 ) {
-  return (
-    conversation.watch_adopt !== undefined &&
-    !(await remoteInputAdmission(ctx, conversation)).allowed
-  );
+  return !(await remoteInputAdmission(ctx, conversation)).allowed;
+}
+
+export const WATCH_ONLY_ADOPT_FIRST =
+  "WATCH_ONLY_ADOPT_FIRST: This session is watch-only. Adopt it first to restart, resume or change it.";
+
+export const OWNED_RESTART_UNAVAILABLE =
+  "OWNED_RESTART_UNAVAILABLE: This session's owned runtime cannot restart. Stop it and start a new session.";
+
+export function requireOwnedSessionControl(conversation: {
+  execution_protocol_state?: string;
+}) {
+  if (conversation.execution_protocol_state !== "fenced")
+    throw new Error(WATCH_ONLY_ADOPT_FIRST);
 }

@@ -138,7 +138,7 @@ export type OwnedReopen = {
   readonly worktree?: OwnedWorktreeInfo;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly account?: OwnedAccount;
-  readonly options: EdgeJson;
+  readonly options?: EdgeJson;
 };
 
 export type OwnedStart = {
@@ -228,8 +228,15 @@ export function profileHandles(
   );
 }
 
+const OWNED_LABELS: Readonly<Record<OwnedAgent, string>> = {
+  codex: "Codex",
+  claude: "Claude",
+  grok: "Grok",
+  antigravity: "Antigravity",
+};
+
 export function ownedLabel(agent: OwnedAgent): string {
-  return agent === "codex" ? "Codex" : "Claude";
+  return OWNED_LABELS[agent];
 }
 
 export function ownedFailureCode(agent: OwnedAgent, reason: string): string {
@@ -443,7 +450,7 @@ export class OwnedProfileSet {
       clearTimeout(gate.timer);
     }
     gate.checking = (async () => {
-      const { transitionGate, describeOwnedGateState } =
+      const { transitionGate, describeOwnedGateState, ownedVersionIsExact } =
         await import("./owned-agent-version.js");
       if (this.stopped) return;
       if (changed)
@@ -493,6 +500,7 @@ export class OwnedProfileSet {
           ownedLabel(profile.agent),
           profile.provider.version,
           next,
+          ownedVersionIsExact(profile.agent),
         );
         this.log(`[owned-${profile.agent}] ${gate.message}`);
       }

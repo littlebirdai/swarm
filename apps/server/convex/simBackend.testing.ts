@@ -144,6 +144,7 @@ const MODULES: Record<string, () => Promise<any>> = {
   projects: () => import("./projects"),
   chat: () => import("./chat"),
   pendingMessages: () => import("./pendingMessages"),
+  executionBindings: () => import("./executionBindings"),
   // The daemon's transcript sync (addMessages), whose user line echoes a delivered send.
   messages: () => import("./messages"),
   agentTasks: () => import("./agentTasks"),

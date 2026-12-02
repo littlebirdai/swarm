@@ -73,8 +73,6 @@ function fixture(writeSucceeded = true) {
     WORKING_STATUS_THROTTLE_MS: 10_000,
     statusFlipStartsTurn: () => false,
     markTurnStarted: () => {},
-    statusFlipEndsTurn: () => false,
-    releasePromptHold: () => false,
     pendingOpenTaskReports: new Map(),
     SETTLE_STATUSES_WITH_TASKS: new Set(["idle"]),
     SETTLE_VERDICT_STATUSES: new Set(),
@@ -214,7 +212,6 @@ test("guarded Escape observes only a successful send or signal", async () => {
     cloudAgents: { interrupt: async () => cloudEscape },
     appServerConversations: new Map(),
     persistedAppServerThreads: new Map(),
-    latestInjectionTsFor: () => null,
     log: () => {},
     resolveCommandSessionId: async () => "sid",
     detectSessionAgentType: () => "claude",
@@ -279,8 +276,7 @@ test("a stop-and-send Escape releases its queued message only when there is no t
   );
   const released: string[] = [];
   let hook = "working",
-    pane = "busy",
-    injectedAt: number | null = null;
+    pane = "busy";
   const clock = 1_800_000_000_000;
   const deps = {
     Date: { now: () => clock },
@@ -289,7 +285,6 @@ test("a stop-and-send Escape releases its queued message only when there is no t
     cloudAgents: { interrupt: async () => null },
     appServerConversations: new Map(),
     persistedAppServerThreads: new Map(),
-    latestInjectionTsFor: () => injectedAt,
     log: () => {},
     resolveCommandSessionId: async () => "sid",
     detectSessionAgentType: () => "claude",
@@ -323,12 +318,6 @@ test("a stop-and-send Escape releases its queued message only when there is no t
   expect((await run(false)).result).toBe("escape_no_active_turn");
   expect(released).toEqual([]);
   expect((await run(true)).result).toBe("escape_no_active_turn");
-  expect(released).toEqual(["conv"]);
-  // A newer message started a turn after the press: the row queues behind it.
-  hook = "working";
-  pane = "busy";
-  injectedAt = clock + 1;
-  expect((await run(true)).result).toBe("escape_message_injected_after_press");
   expect(released).toEqual(["conv"]);
 });
 

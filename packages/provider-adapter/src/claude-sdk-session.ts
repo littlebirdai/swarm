@@ -123,7 +123,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         "--verbose",
         "--permission-prompt-tool=stdio",
         `--${resume ? "resume" : "session-id"}=${checkpoint}`,
-        "--permission-mode=default",
+        `--permission-mode=${settings.permissionMode === "plan" ? "plan" : "default"}`,
         "--setting-sources",
         "",
         ...(settings.settings === undefined
@@ -135,6 +135,12 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
           : []),
         ...(appendSystemPrompt
           ? [`--append-system-prompt=${appendSystemPrompt}`]
+          : []),
+        ...(settings.tools?.length
+          ? [`--tools=${settings.tools.join(",")}`]
+          : []),
+        ...(settings.disallowedTools?.length
+          ? ["--disallowedTools", ...settings.disallowedTools]
           : []),
       ],
     },

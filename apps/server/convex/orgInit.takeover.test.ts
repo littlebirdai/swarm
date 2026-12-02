@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -54,88 +55,96 @@ const conv = (n: number, over: Record<string, any> = {}) => ({
 });
 
 function fixtures() {
-  return makeFakeDb({
-    users: [
-      { _id: ME, name: "Me", email: "me@x.ai" },
-      { _id: MATE, name: "Mate", email: "mate@x.ai" },
-    ],
-    team_memberships: [
-      { _id: "m1", user_id: ME, team_id: TEAM, role: "admin", joined_at: 1 },
-      { _id: "m2", user_id: MATE, team_id: TEAM, role: "member", joined_at: 1 },
-    ],
-    teams: [{ _id: TEAM, name: "Acme" }],
-    counters: [],
-    org_roles: [],
-    org_role_history: [],
-    anchors: [],
-    projects: [
-      {
-        _id: P,
-        user_id: ME,
-        team_id: TEAM,
-        workspace: WS,
-        short_id: "pr-1",
-        title: "Growth",
-        status: "active",
-        project_path: "/repo/growth",
-        created_at: 1,
-        updated_at: NOW,
-      },
-      {
-        _id: "projects_q",
-        user_id: ME,
-        team_id: TEAM,
-        workspace: WS,
-        short_id: "pr-2",
-        title: "Billing",
-        status: "active",
-        project_path: "/repo/billing",
-        created_at: 1,
-        updated_at: NOW,
-      },
-    ],
-    plans: [
-      {
-        _id: "plans_growth",
-        user_id: ME,
-        team_id: TEAM,
-        workspace: WS,
-        short_id: "pl-1",
-        title: "Growth plan",
-        status: "active",
-        project_id: P,
-        created_at: 1,
-        updated_at: NOW,
-      },
-      {
-        _id: "plans_billing",
-        user_id: ME,
-        team_id: TEAM,
-        workspace: WS,
-        short_id: "pl-2",
-        title: "Billing plan",
-        status: "active",
-        project_id: "projects_q",
-        created_at: 1,
-        updated_at: NOW,
-      },
-    ],
-    tasks: [],
-    docs: [],
-    conversations: [
-      conv(1),
-      conv(2),
-      conv(3, { user_id: MATE }), // a teammate's session on the same path: stays theirs
-      conv(4, { project_path: "/repo/billing" }), // the host's, outside the scope: stays
-    ],
-    session_owners: [],
-    session_decisions: [],
-    managed_sessions: [],
-    messages: [],
-    user_presence: [],
-    pending_messages: [],
-    devices: [],
-  });
+  return makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: ME, name: "Me", email: "me@x.ai" },
+        { _id: MATE, name: "Mate", email: "mate@x.ai" },
+      ],
+      team_memberships: [
+        { _id: "m1", user_id: ME, team_id: TEAM, role: "admin", joined_at: 1 },
+        {
+          _id: "m2",
+          user_id: MATE,
+          team_id: TEAM,
+          role: "member",
+          joined_at: 1,
+        },
+      ],
+      teams: [{ _id: TEAM, name: "Acme" }],
+      counters: [],
+      org_roles: [],
+      org_role_history: [],
+      anchors: [],
+      projects: [
+        {
+          _id: P,
+          user_id: ME,
+          team_id: TEAM,
+          workspace: WS,
+          short_id: "pr-1",
+          title: "Growth",
+          status: "active",
+          project_path: "/repo/growth",
+          created_at: 1,
+          updated_at: NOW,
+        },
+        {
+          _id: "projects_q",
+          user_id: ME,
+          team_id: TEAM,
+          workspace: WS,
+          short_id: "pr-2",
+          title: "Billing",
+          status: "active",
+          project_path: "/repo/billing",
+          created_at: 1,
+          updated_at: NOW,
+        },
+      ],
+      plans: [
+        {
+          _id: "plans_growth",
+          user_id: ME,
+          team_id: TEAM,
+          workspace: WS,
+          short_id: "pl-1",
+          title: "Growth plan",
+          status: "active",
+          project_id: P,
+          created_at: 1,
+          updated_at: NOW,
+        },
+        {
+          _id: "plans_billing",
+          user_id: ME,
+          team_id: TEAM,
+          workspace: WS,
+          short_id: "pl-2",
+          title: "Billing plan",
+          status: "active",
+          project_id: "projects_q",
+          created_at: 1,
+          updated_at: NOW,
+        },
+      ],
+      tasks: [],
+      docs: [],
+      conversations: [
+        conv(1),
+        conv(2),
+        conv(3, { user_id: MATE }), // a teammate's session on the same path: stays theirs
+        conv(4, { project_path: "/repo/billing" }), // the host's, outside the scope: stays
+      ],
+      session_owners: [],
+      session_decisions: [],
+      managed_sessions: [],
+      messages: [],
+      user_presence: [],
+      pending_messages: [],
+      devices: [],
+    }),
+  );
 }
 
 const ctxOf = (db: any) => ({ db }) as any;
@@ -633,8 +642,6 @@ describe("a Head of People plus one lead: ownership by specificity", () => {
       handle: "head-of-people",
       team_id: TEAM,
     });
-    // Two of the Head of People's sessions, one in Growth and one in Billing, beside the
-    // host's own Growth sessions (s1, s2) and Billing one (s4).
     db._tables.conversations.push(
       conv(5, { org_role_id: head._id }),
       conv(6, { org_role_id: head._id, project_path: "/repo/billing" }),
@@ -677,7 +684,6 @@ describe("a Head of People plus one lead: ownership by specificity", () => {
 
   test("the lead takes its area from the Head of People and from the person; the Head of People keeps the rest and takes nothing itself", async () => {
     const { db, ctx, head } = await headWithWork();
-    // A whole workspace role takes over nothing on its own.
     expect(await takeOverSessions(ctx, ME as any, head._id)).toBeNull();
     const dry = await previewTakeover(ctx, ME as any, BOUNDARY, {
       handle: "@growth",
@@ -715,13 +721,11 @@ describe("a Head of People plus one lead: ownership by specificity", () => {
       role: { _id: head._id },
       by: "workspace",
     });
-    // The Head of People's line never starts what the lead owns.
     expect(
       (await lineCandidates(ctx, await db.get(head._id)))
         .map((t: any) => t._id)
         .sort(),
     ).toEqual(["tasks_billing", "tasks_loose"]);
-    // The Head of People's open task in Growth moved to the lead in the same takeover, with a history row.
     const growthTask = () =>
       db._tables.tasks.find((t: any) => t._id === "tasks_growth");
     expect(growthTask().assignee).toBe(String(growth._id));
@@ -742,8 +746,6 @@ describe("a Head of People plus one lead: ownership by specificity", () => {
         (t: any) => t._id,
       ),
     ).toEqual(["tasks_growth"]);
-    // The lead's task and sessions fall back to the Head of People, not to the person it reports to.
-    // (`handoff: "skip"`: the knowledge handoff of S32 would otherwise defer the retire; this test is about the fallback.)
     await performRetireRole(ctx, ME as any, {
       role_id: growth._id,
       handoff: "skip",

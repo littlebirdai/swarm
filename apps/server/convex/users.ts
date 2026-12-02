@@ -37,12 +37,7 @@ import type {
 } from "convex/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import {
-  enqueueLegacyStartSession,
-  getDeviceLocalRoots,
-  getOnlineLocalRoots,
-  ownDevice,
-} from "./devices";
+import { getDeviceLocalRoots, getOnlineLocalRoots, ownDevice } from "./devices";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { reissueStrandedCloudSpawns } from "./cloudPlacement";
 import {
@@ -4535,45 +4530,23 @@ export const startSession = mutation({
       short_id: conversationId.toString().slice(0, 7),
     });
 
-    const { outcome: enrollment, route } = await enrollLocalOwnedLaunch(
-      ctx,
-      userId,
-      {
-        conversationId,
-        freshPlacement,
-        agentType: fromConvexAgentType(args.agent_type),
-        projectPath: args.project_path,
-      },
-    );
-    if (enrollment === "failed") {
-      return { command_id: null, conversation_id: conversationId };
-    }
-    if (enrollment === "enrolled") {
-      if (args.prompt?.trim()) {
-        const conversation = await ctx.db.get(conversationId);
-        await enqueuePendingMessage(ctx, conversation, userId, {
-          content: args.prompt,
-          client_id: launchPromptId(conversation, "start"),
-          human: true,
-        });
-      }
-      return { command_id: null, conversation_id: conversationId };
-    }
-    const commandId = await enqueueLegacyStartSession(ctx, userId, {
-      route,
-      freshPlacement,
+    const { outcome: enrollment } = await enrollLocalOwnedLaunch(ctx, userId, {
       conversationId,
-      // opencode/pi are first-class daemon clients; fromConvexAgentType maps each
-      // convex spelling to its daemon client id (opencode/pi to themselves) and falls
-      // back to "claude" only for unrecognized spellings.
+      freshPlacement,
       agentType: fromConvexAgentType(args.agent_type),
       projectPath: args.project_path,
-      sessionId,
-      prompt: args.prompt,
+      callerUserId: userId,
       createdAt: now,
     });
-
-    return { command_id: commandId ?? null, conversation_id: conversationId };
+    if (args.prompt?.trim() && enrollment !== "failed") {
+      const conversation = await ctx.db.get(conversationId);
+      await enqueuePendingMessage(ctx, conversation, userId, {
+        content: args.prompt,
+        client_id: launchPromptId(conversation, "start"),
+        human: true,
+      });
+    }
+    return { command_id: null, conversation_id: conversationId };
   },
 });
 

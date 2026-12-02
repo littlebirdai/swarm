@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import {
   applyContextRecovery,
@@ -22,78 +26,84 @@ const CONV = "conversations_full";
 const PARKED_AT = 1_700_000_000_000;
 
 function seed(extra: Record<string, unknown> = {}) {
-  return makeFakeDb({
-    conversations: [
+  return makeFakeDb(
+    fencedSeed(
       {
-        _id: CONV,
-        user_id: USER,
-        short_id: "jx7full",
-        title: "Market growth",
-        session_id: "4b1c2d3e-0000-4000-8000-000000000001",
-        agent_type: "claude_code",
-        model: "claude-opus",
-        effort: "high",
-        project_path: "/repo",
-        git_root: "/repo",
-        message_count: 6,
-        status: "active",
-        updated_at: 1,
-        pending_api_error: true,
-        pending_api_error_kind: "context",
-        pending_api_error_at: PARKED_AT,
-        ...extra,
+        conversations: [
+          {
+            _id: CONV,
+            user_id: USER,
+            short_id: "jx7full",
+            title: "Market growth",
+            session_id: "4b1c2d3e-0000-4000-8000-000000000001",
+            agent_type: "claude_code",
+            model: "claude-opus",
+            effort: "high",
+            project_path: "/repo",
+            git_root: "/repo",
+            message_count: 6,
+            status: "active",
+            updated_at: 1,
+            pending_api_error: true,
+            pending_api_error_kind: "context",
+            pending_api_error_at: PARKED_AT,
+            ...extra,
+          },
+        ],
+        messages: [
+          {
+            _id: "m0",
+            conversation_id: CONV,
+            role: "user",
+            content:
+              "This session is being continued from a previous conversation that ran out of context. Summary: grow a market.",
+            timestamp: 0,
+          },
+          {
+            _id: "m1",
+            conversation_id: CONV,
+            role: "user",
+            content: "Why has no market grown?",
+            timestamp: 1,
+          },
+          {
+            _id: "m2",
+            conversation_id: CONV,
+            role: "assistant",
+            content: "Reading the cold engine logs.",
+            timestamp: 2,
+          },
+          {
+            _id: "m3",
+            conversation_id: CONV,
+            role: "user",
+            content: "Also check the grading backlog.",
+            timestamp: 3,
+          },
+          {
+            _id: "m4",
+            conversation_id: CONV,
+            role: "assistant",
+            content: "Prompt is too long",
+            timestamp: 4,
+          },
+          {
+            _id: "m5",
+            conversation_id: CONV,
+            role: "user",
+            content: "/compact",
+            timestamp: 5,
+          },
+        ],
+        pending_messages: [],
+        daemon_commands: [],
+        devices: [remoteLaunchDevice(USER)],
+        execution_daemon_boots: [ownedBootRow(USER)],
+        anchors: [],
       },
-    ],
-    messages: [
-      {
-        _id: "m0",
-        conversation_id: CONV,
-        role: "user",
-        content:
-          "This session is being continued from a previous conversation that ran out of context. Summary: grow a market.",
-        timestamp: 0,
-      },
-      {
-        _id: "m1",
-        conversation_id: CONV,
-        role: "user",
-        content: "Why has no market grown?",
-        timestamp: 1,
-      },
-      {
-        _id: "m2",
-        conversation_id: CONV,
-        role: "assistant",
-        content: "Reading the cold engine logs.",
-        timestamp: 2,
-      },
-      {
-        _id: "m3",
-        conversation_id: CONV,
-        role: "user",
-        content: "Also check the grading backlog.",
-        timestamp: 3,
-      },
-      {
-        _id: "m4",
-        conversation_id: CONV,
-        role: "assistant",
-        content: "Prompt is too long",
-        timestamp: 4,
-      },
-      {
-        _id: "m5",
-        conversation_id: CONV,
-        role: "user",
-        content: "/compact",
-        timestamp: 5,
-      },
-    ],
-    pending_messages: [],
-    daemon_commands: [],
-    devices: [remoteLaunchDevice(USER)],
-    anchors: [],
-  });
+      { ownerDeviceId: "fixture-host", agent: "claude" },
+    ),
+  );
 }
 
 describe("context recovery", () => {
@@ -118,18 +128,14 @@ describe("context recovery", () => {
     const conv = await db.get(CONV as any);
     expect(conv.pending_api_error).toBe(false);
     expect(conv.context_recovery_mode).toBe("rebuild");
-    expect(
-      (await db.query("pending_messages").collect()).map((p: any) => p.content),
-    ).toEqual([prompt]);
-
-    const commands = await db.query("daemon_commands").collect();
-    expect(commands.map((c: any) => c.command)).toEqual([
-      "kill_session",
-      "resume_session",
-    ]);
-    const args = JSON.parse(commands[1].args);
-    expect(args.force_reconstitute).toBe(true);
-    expect(args.session_id).toBe("4b1c2d3e-0000-4000-8000-000000000001"); // the same session, rebuilt
+    expect(await db.query("pending_messages").collect()).toEqual([]);
+    expect(await db.query("daemon_commands").collect()).toEqual([]);
+    const [head] = await db.query("conversation_execution_heads").collect();
+    expect(head.successor_intent).toMatchObject({
+      kind: "restart",
+      recovery_prompt: prompt,
+      requested_agent: "claude",
+    });
   });
 
   test("an overflow right after a rebuild falls back to a fresh agent with the brief as its launch prompt", async () => {
@@ -181,17 +187,15 @@ describe("context recovery", () => {
     expect(typeof conv.context_recovered_at).toBe("number");
     expect(conv.context_recovery_mode).toBe("brief");
 
-    const pending = await db.query("pending_messages").collect();
-    expect(pending.map((p: any) => p.content)).toEqual([prompt]);
-
-    const commands = await db.query("daemon_commands").collect();
-    expect(commands.map((c: any) => c.command)).toEqual(["start_session"]);
-    const args = JSON.parse(commands[0].args);
-    expect(args.conversation_id).toBe(CONV);
-    expect(args.agent_type).toBe("claude");
-    expect(args.session_id).toBeUndefined(); // a fresh native session, never the overflowed one
-    expect(args.model).toBe("opus");
-    expect(args.effort).toBe("high");
+    expect(await db.query("pending_messages").collect()).toEqual([]);
+    expect(await db.query("daemon_commands").collect()).toEqual([]);
+    const [head] = await db.query("conversation_execution_heads").collect();
+    expect(head.successor_intent).toMatchObject({
+      recovery_prompt: prompt,
+      requested_agent: "claude",
+      effort: "high",
+    });
+    expect(head.successor_intent.model).toBeTruthy();
   });
 
   test("a /compact that landed first, or a newer park, wins", async () => {

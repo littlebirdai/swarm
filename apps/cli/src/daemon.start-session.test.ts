@@ -4,8 +4,6 @@ import {
   executeCommandBatch,
   setSyncServiceForTests,
   getInitialManagedSessionId,
-  shouldMaterializeFreshClaudeSession,
-  shouldStartBlankSessionAfterResumeFailure,
 } from "./daemon.js";
 import { CloudAgentSessions } from "./cloudAgents/sessions.js";
 import { SyncService } from "./syncService.js";
@@ -33,17 +31,6 @@ describe("getInitialManagedSessionId", () => {
       "session_not_found",
     );
     expect(classifyClaudeResumeFatalReason("command not found")).toBeNull();
-  });
-
-  test("materializes a fresh Claude session instead of starting a blank fallback for stale ids", () => {
-    expect(shouldMaterializeFreshClaudeSession("missing_conversation")).toBe(
-      true,
-    );
-    expect(shouldMaterializeFreshClaudeSession("session_not_found")).toBe(true);
-    expect(
-      shouldStartBlankSessionAfterResumeFailure("missing_conversation"),
-    ).toBe(false);
-    expect(shouldStartBlankSessionAfterResumeFailure(null)).toBe(true);
   });
 });
 

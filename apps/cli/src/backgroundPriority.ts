@@ -43,7 +43,6 @@ const byGovernor = new Set<string>();
  * report, which a loaded machine sends minutes apart; the daemon knows at once.
  */
 const delivering = new Map<string, number>();
-export const DELIVERY_HOLD_MS = 3 * 60_000;
 export const isDeliveryHeld = (id: string, now = Date.now()) =>
   (delivering.get(id) ?? 0) > now;
 const wanted = {
@@ -101,17 +100,6 @@ export async function setGovernorBackground(
   run: SetPriority = setPriority,
 ): Promise<void> {
   if (replace(byGovernor, ids)) await reconcile(lastSeen, run);
-}
-
-/** Lifts a session out of background priority while a message goes in; each attempt renews it, and the next tick after it lapses confines it again. */
-export async function holdForDelivery(
-  id: string,
-  run: SetPriority = setPriority,
-  now = Date.now(),
-): Promise<void> {
-  const held = isDeliveryHeld(id, now);
-  delivering.set(id, now + DELIVERY_HOLD_MS);
-  if (!held) await reconcile(lastSeen, run);
 }
 
 function replace(set: Set<string>, ids: readonly string[]): boolean {

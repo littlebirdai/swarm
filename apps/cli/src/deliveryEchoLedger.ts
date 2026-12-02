@@ -76,27 +76,6 @@ export type EchoCandidate = {
   deliveryIds?: string[];
 };
 
-/** Parsed transcript turns in the form the ledger pairs. */
-export function echoCandidatesOf(
-  turns: ReadonlyArray<{
-    uuid?: string;
-    sourceUuid?: string;
-    role: string;
-    content: string;
-    timestamp: number;
-    toolResults?: readonly unknown[];
-  }>,
-): EchoCandidate[] {
-  return turns.map((m) => ({
-    messageUuid: m.uuid,
-    sourceUuid: m.sourceUuid,
-    role: m.role,
-    content: m.content,
-    timestamp: m.timestamp,
-    toolResults: m.toolResults,
-  }));
-}
-
 type DeliveryRow = {
   messageId: string;
   conversationId: string;
@@ -437,15 +416,4 @@ export function transcriptRecordsSend(text: string, uuid: string): boolean {
       return true;
   }
   return false;
-}
-
-/** A record id derived from the delivery id, for a backend that takes one (Claude cloud events). */
-export function deliveryRecordUuid(
-  messageId: string,
-  namespace = "codecast-cloud",
-): string {
-  const h = createHash("sha256")
-    .update(`${namespace}:${messageId}`)
-    .digest("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16], 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }

@@ -26,7 +26,12 @@ export type AgentClientId =
   | "muse"
   | "antigravity";
 
-export type RuntimeTransport = "tmux" | "app-server" | "sdk" | "external";
+export type RuntimeTransport =
+  | "tmux"
+  | "app-server"
+  | "sdk"
+  | "acp"
+  | "external";
 
 export type RuntimeCapability =
   | (typeof EXECUTION_PROTOCOL_CAPABILITIES)[number]
@@ -35,6 +40,88 @@ export type RuntimeCapability =
 export type SuccessorPolicy = "drain-current" | "cancel-unstarted";
 
 type SuccessorIntentKind = "restart" | "reconfigure";
+
+export type DefinitionPolicyInput = {
+  tools?: string[];
+  disallowedTools?: string[];
+  systemPrompt?: string;
+  promptMode?: "append" | "replace";
+  mode?: "apply" | "propose";
+};
+
+type DefinitionSource = {
+  tools?: string[];
+  disallowed_tools?: string[];
+  system_prompt?: string;
+  prompt_mode?: "append" | "replace";
+  mode?: "apply" | "propose";
+};
+
+export function definitionPolicyFromSpec(
+  spec: DefinitionSource | undefined,
+): DefinitionPolicyInput | undefined {
+  if (!spec) return undefined;
+  const policy: DefinitionPolicyInput = {
+    ...(spec.tools !== undefined ? { tools: [...spec.tools] } : {}),
+    ...(spec.disallowed_tools !== undefined
+      ? { disallowedTools: [...spec.disallowed_tools] }
+      : {}),
+    ...(spec.system_prompt?.trim() ? { systemPrompt: spec.system_prompt } : {}),
+    ...(spec.prompt_mode !== undefined ? { promptMode: spec.prompt_mode } : {}),
+    ...(spec.mode !== undefined ? { mode: spec.mode } : {}),
+  };
+  return Object.keys(policy).length > 0 ? policy : undefined;
+}
+
+export function storedDefinitionPolicy(
+  input: DefinitionPolicyInput | undefined,
+): DefinitionSource | undefined {
+  if (!input) return undefined;
+  const stored: DefinitionSource = {
+    ...(input.tools !== undefined ? { tools: input.tools } : {}),
+    ...(input.disallowedTools !== undefined
+      ? { disallowed_tools: input.disallowedTools }
+      : {}),
+    ...(input.systemPrompt !== undefined
+      ? { system_prompt: input.systemPrompt }
+      : {}),
+    ...(input.promptMode !== undefined
+      ? { prompt_mode: input.promptMode }
+      : {}),
+    ...(input.mode !== undefined ? { mode: input.mode } : {}),
+  };
+  return Object.keys(stored).length > 0 ? stored : undefined;
+}
+
+export function wireDefinitionPolicy(
+  stored: DefinitionSource | undefined,
+): DefinitionPolicyInput | undefined {
+  if (!stored) return undefined;
+  const policy: DefinitionPolicyInput = {
+    ...(stored.tools !== undefined ? { tools: stored.tools } : {}),
+    ...(stored.disallowed_tools !== undefined
+      ? { disallowedTools: stored.disallowed_tools }
+      : {}),
+    ...(stored.system_prompt !== undefined
+      ? { systemPrompt: stored.system_prompt }
+      : {}),
+    ...(stored.prompt_mode !== undefined
+      ? { promptMode: stored.prompt_mode }
+      : {}),
+    ...(stored.mode !== undefined ? { mode: stored.mode } : {}),
+  };
+  return Object.keys(policy).length > 0 ? policy : undefined;
+}
+
+export function sameDefinitionPolicy(
+  stored: DefinitionSource | undefined,
+  input: DefinitionPolicyInput | undefined,
+): boolean {
+  return (
+    JSON.stringify(wireDefinitionPolicy(stored) ?? null) ===
+    JSON.stringify(wireDefinitionPolicy(storedDefinitionPolicy(input)) ?? null)
+  );
+}
 
 export type TargetInput = {
   requestedAgent: AgentClientId;
@@ -52,6 +139,7 @@ export type TargetInput = {
   configurationRevision: number;
   model?: string;
   effort?: string;
+  definition?: DefinitionPolicyInput;
   ownerDeviceId: string;
   daemonBootId: string;
   requiredCapabilities: RuntimeCapability[];
@@ -254,6 +342,7 @@ export const transportValidator = v.union(
   v.literal("tmux"),
   v.literal("app-server"),
   v.literal("sdk"),
+  v.literal("acp"),
   v.literal("external"),
 );
 
@@ -273,6 +362,14 @@ const isolationValidator = v.object({
   stable_exclude: v.optional(v.array(v.string())),
 });
 
+export const definitionPolicyValidator = v.object({
+  tools: v.optional(v.array(v.string())),
+  disallowed_tools: v.optional(v.array(v.string())),
+  system_prompt: v.optional(v.string()),
+  prompt_mode: v.optional(v.union(v.literal("append"), v.literal("replace"))),
+  mode: v.optional(v.union(v.literal("apply"), v.literal("propose"))),
+});
+
 export const targetValidator = v.object({
   requested_agent: agentClientValidator,
   transport: transportValidator,
@@ -281,6 +378,7 @@ export const targetValidator = v.object({
   configuration_revision: v.number(),
   model: v.optional(v.string()),
   effort: v.optional(v.string()),
+  definition_policy: v.optional(definitionPolicyValidator),
   owner_device_id: v.string(),
   daemon_boot_id: v.string(),
   required_capabilities: v.array(capabilityValidator),
@@ -306,6 +404,7 @@ export function targetFromWire(target: any): TargetInput {
     configurationRevision: target.configuration_revision,
     model: target.model,
     effort: target.effort,
+    definition: wireDefinitionPolicy(target.definition_policy),
     ownerDeviceId: target.owner_device_id,
     daemonBootId: target.daemon_boot_id,
     requiredCapabilities: target.required_capabilities,

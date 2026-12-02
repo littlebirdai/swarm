@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 // Red main's test world: a team whose repository declares a deploy target, its CI jobs, and failures read from them.
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -59,8 +60,8 @@ export async function world(opts: { personal?: boolean } = {}) {
         joined_at: 1,
         visibility: "full",
       } as any);
-    const conv = (user: any, title: string) =>
-      ctx.db.insert("conversations", {
+    const conv = async (user: any, title: string) => {
+      const id = await ctx.db.insert("conversations", {
         user_id: user,
         team_id: team,
         session_id: title,
@@ -70,6 +71,9 @@ export async function world(opts: { personal?: boolean } = {}) {
         started_at: 1,
         updated_at: 1,
       } as any);
+      await fenceOwnedConversation(ctx.db, id);
+      return id;
+    };
     const anaConv = await conv(ana, "ana's session");
     const boConv = await conv(bo, "bo's session");
     await ctx.db.insert("deploy_targets", {

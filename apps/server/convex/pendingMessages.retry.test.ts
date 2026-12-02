@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   retryPendingMessageForUser,
   cancelPendingMessageForUser,
-  claimPendingMessageForDaemon,
-  updatePendingMessageStatusForDaemon,
 } from "./pendingMessages";
 import { makeFakeDb } from "./testDb";
 import { dispatch } from "./dispatch";
@@ -39,56 +37,6 @@ function world(status = "undeliverable", message = {}, conversation = {}) {
 }
 
 describe("explicit message retry", () => {
-  test("requeues the same exhausted message and delivers through the daemon rail", async () => {
-    const ctx = world();
-    expect(
-      await (dispatch as any)._handler(
-        {
-          ...ctx,
-          auth: {
-            getUserIdentity: async () => ({ subject: "sender|session" }),
-          },
-        },
-        {
-          action: "retryPendingMessage",
-          args: ["conv", { clientId: "client" }],
-        },
-      ),
-    ).toBe("pending");
-    expect(await ctx.db.get("msg")).toMatchObject({
-      status: "pending",
-      retry_count: 0,
-      content: "original",
-      image_storage_ids: ["image"],
-    });
-    expect((await ctx.db.get("conv")).has_pending_messages).toBe(true);
-    const claimed = await claimPendingMessageForDaemon(
-      ctx,
-      "msg" as any,
-      "owner" as any,
-      "device",
-    );
-    expect(claimed?._id).toBe("msg");
-    await updatePendingMessageStatusForDaemon(
-      ctx,
-      "msg" as any,
-      "owner" as any,
-      "device",
-      { status: "injected" },
-    );
-    await updatePendingMessageStatusForDaemon(
-      ctx,
-      "msg" as any,
-      "owner" as any,
-      "device",
-      { status: "delivered" },
-    );
-    expect((await ctx.db.get("msg")).status).toBe("delivered");
-    expect(
-      ctx.db._inserted.filter((row: any) => row.table === "pending_messages"),
-    ).toHaveLength(0);
-  });
-
   test("the owner can retry a server-backed message by its exact id", async () => {
     expect(
       await retryPendingMessageForUser(

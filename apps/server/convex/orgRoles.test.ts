@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -19,28 +20,36 @@ const TEAM = "teams_acme" as any;
 const NOW = 1_800_000_000_000;
 
 function fixtures(extra: Record<string, any[]> = {}) {
-  return makeFakeDb({
-    users: [
-      { _id: ME, name: "Me", email: "me@x.ai" },
-      { _id: MATE, name: "Mate", email: "mate@x.ai" },
-    ],
-    team_memberships: [
-      { _id: "m1", user_id: ME, team_id: TEAM, role: "admin", joined_at: 1 },
-      { _id: "m2", user_id: MATE, team_id: TEAM, role: "member", joined_at: 1 },
-    ],
-    teams: [{ _id: TEAM, name: "Acme", features: { org: true } }],
-    counters: [],
-    org_roles: [],
-    conversations: [],
-    session_owners: [],
-    managed_sessions: [],
-    messages: [],
-    user_presence: [],
-    pending_messages: [],
-    devices: [],
-    anchors: [],
-    ...extra,
-  });
+  return makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: ME, name: "Me", email: "me@x.ai" },
+        { _id: MATE, name: "Mate", email: "mate@x.ai" },
+      ],
+      team_memberships: [
+        { _id: "m1", user_id: ME, team_id: TEAM, role: "admin", joined_at: 1 },
+        {
+          _id: "m2",
+          user_id: MATE,
+          team_id: TEAM,
+          role: "member",
+          joined_at: 1,
+        },
+      ],
+      teams: [{ _id: TEAM, name: "Acme", features: { org: true } }],
+      counters: [],
+      org_roles: [],
+      conversations: [],
+      session_owners: [],
+      managed_sessions: [],
+      messages: [],
+      user_presence: [],
+      pending_messages: [],
+      devices: [],
+      anchors: [],
+      ...extra,
+    }),
+  );
 }
 
 const ctxOf = (db: any) => ({ db }) as any;
@@ -752,6 +761,7 @@ describe("orgRoles.reparentSession + retire", () => {
     // The next real message releases it, and it is the older row, so it reads first.
     const { enqueuePendingMessage } = await import("./pendingMessages");
     await enqueuePendingMessage(ctx, c, ME as any, {
+      client_id: crypto.randomUUID(),
       content: "pick this up",
       human: true,
     });
@@ -1302,11 +1312,6 @@ describe("org.tree standing state", () => {
   });
 });
 
-// org.roles: the tree without anything a session touches (ct-53363). The
-// inbox, the owners badge and the task board name roles; they must get the
-// same role and seat rows as org.tree, and must not read a single session,
-// because every session read makes the subscription re-run on that
-// session's every write.
 describe("org.roles", () => {
   const SESSION_FIELDS = ["counts", "sessions", "total"];
   const ANCHOR_LIVE_FIELDS = [
@@ -1442,8 +1447,6 @@ describe("org.roles", () => {
         without(twin, [...SESSION_FIELDS, "standing"]),
       );
       for (const k of SESSION_FIELDS) expect(k in r).toBe(false);
-      // The standing session is named, never read: its live state comes
-      // from the last full tree on the client.
       expect(r.standing).toEqual(
         twin.standing
           ? { conversation_id: twin.standing.conversation_id }
@@ -1453,7 +1456,6 @@ describe("org.roles", () => {
     expect(
       roles.anchors.map((a: any) => without(a, ANCHOR_LIVE_FIELDS)),
     ).toEqual(tree.anchors.map((a: any) => without(a, ANCHOR_LIVE_FIELDS)));
-    // Members as identity: the same people, without presence or sessions.
     expect(
       tree.people.map((p) => p && without(p, ["presence", ...SESSION_FIELDS])),
     ).toEqual(roles.people);

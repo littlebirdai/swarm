@@ -51,7 +51,7 @@ export function copiedFolder(stdout: string): string | null {
 export async function handleCloudCommand(
   daemon: Pick<
     DaemonCommandDeps,
-    | "clearConversationDeliveryAndResumeState"
+    | "clearConversationResumeState"
     | "cloudAgents"
     | "cloudSpawnInFlight"
     | "computeLocalProjectRoots"
@@ -72,7 +72,7 @@ export async function handleCloudCommand(
   commandArgs: string | undefined,
 ): Promise<void> {
   const {
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     cloudAgents,
     cloudSpawnInFlight,
     computeLocalProjectRoots,
@@ -133,11 +133,9 @@ export async function handleCloudCommand(
             `[MOVE] ERROR stopping local backends for ${sessionId.slice(0, 8)} -> ${toDeviceId.slice(0, 8)}: ${stopError}`,
           );
         }
-        await clearConversationDeliveryAndResumeState(
-          conversationId,
-          sessionId,
-          "move_to_device",
-        ).catch(() => {});
+        await clearConversationResumeState(conversationId, sessionId).catch(
+          () => {},
+        );
         if (stopError) {
           commandOutcome.error = `moved to ${toDeviceId}, but stopping local backends failed: ${stopError}`;
         } else {

@@ -4,7 +4,6 @@
 // touches the filesystem, the sync service or tmux.
 
 import * as path from "node:path";
-import { isResumableCwd } from "./projectPathResolver.js";
 import {
   folderOnThisMachine,
   folderUnderHome,
@@ -20,43 +19,6 @@ export type ConversationProjectInfo = {
   git_root?: string | null;
   git_remote_url?: string | null;
 };
-
-// Does the conversation name a project at all? A blank quick-create records
-// nothing; anything else — a path, a repo root, a remote — is a repo the
-// session must run in, and $HOME is never a substitute for it.
-export function conversationNamesRepo(
-  conv: ConversationProjectInfo | null | undefined,
-): boolean {
-  return (
-    isResumableCwd(conv?.project_path) ||
-    !!conv?.git_root?.trim() ||
-    !!conv?.git_remote_url?.trim()
-  );
-}
-
-export type FreshDeliveryPlacement =
-  | { kind: "run"; cwd: string }
-  | { kind: "refuse"; reason: "no_local_checkout" | "remote_no_project" };
-
-// Where a fresh delivery session (startFreshSessionForDelivery) may run once
-// the resolver has spoken. A resolved checkout runs there. A conversation that
-// names a repo the resolver could not place is refused — the message stays
-// pending and the caller surfaces "clone it first" — rather than running in
-// $HOME on whichever machine happened to take the delivery. $HOME is only for
-// a conversation with no project at all, and only on a local device; a remote
-// box would run it under the wrong identity and context.
-export function placeFreshDeliverySession(args: {
-  resolvedCwd: string | null;
-  conversation: ConversationProjectInfo | null | undefined;
-  isRemote: boolean;
-  home: string;
-}): FreshDeliveryPlacement {
-  if (args.resolvedCwd) return { kind: "run", cwd: args.resolvedCwd };
-  if (conversationNamesRepo(args.conversation))
-    return { kind: "refuse", reason: "no_local_checkout" };
-  if (args.isRemote) return { kind: "refuse", reason: "remote_no_project" };
-  return { kind: "run", cwd: args.home };
-}
 
 // "Clone it first" is only an actionable banner when there is a git remote to
 // clone. This predicate is consulted ONLY after every resolution attempt has

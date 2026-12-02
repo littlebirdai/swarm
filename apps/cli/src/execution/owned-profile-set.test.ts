@@ -346,6 +346,8 @@ test("both agents can fail without waiting on the other agent's probe", async ()
     expect(set.agentStatuses()).toMatchObject([
       { agent: "codex", status: "failed" },
       { agent: "claude", status: "failed" },
+      { agent: "grok", status: "probing" },
+      { agent: "antigravity", status: "probing" },
     ]);
   } finally {
     set.stop();

@@ -33,6 +33,8 @@ import {
   type WorldRow,
 } from "@codecast/inbox/__fixtures__/teamWorldGen";
 import { hashToken } from "@codecast/convex/convex/apiTokens";
+import { fencedSeed } from "@codecast/convex/test-helpers/fenced-conversation.testkit";
+import { OWNED_AGENTS } from "@codecast/agent-clients/executionBinding";
 import { internalMutation } from "@codecast/convex/convex/functions";
 import { patchConversationVisibility } from "@codecast/convex/convex/lib/conversationVisibility";
 import { _resetChildAuqProbeCacheForTests } from "@codecast/convex/convex/inboxLiveness";
@@ -90,6 +92,7 @@ export interface SessionOptions {
   agentStatus?: AgentStatus;
   /** Any other conversation fields (message_count: 0, inbox_pinned_at, ...). */
   row?: Record<string, unknown>;
+  baton?: boolean;
 }
 
 export interface WorkItemOptions {
@@ -484,7 +487,24 @@ export class SimWorld implements SimWindowWorld {
         label: name,
         platform: "darwin",
         last_seen: this.epoch,
+        local_project_roots: [`/sim/${name}`],
       })),
+      execution_daemon_boots: this.users.flatMap((name) =>
+        [`sim-machine-${name}`, daemonDeviceFor(name)].map((device) => ({
+          _id: convexIdFor(`daemon-boot:${device}`),
+          user_id: userIdFor(name),
+          owner_device_id: device,
+          daemon_boot_id: `${device}-boot`,
+          boot_number: 1,
+          registration_seq: 1,
+          registered_at: this.epoch - GEN_MIN,
+          reconciled_at: this.epoch - GEN_MIN,
+          agent_statuses: OWNED_AGENTS.map((agent) => ({
+            agent,
+            status: "owned" as const,
+          })),
+        })),
+      ),
       teams: gen.teams,
       team_memberships: [],
       api_tokens: tokens,
@@ -504,7 +524,31 @@ export class SimWorld implements SimWindowWorld {
       ),
       // The armed trigger behind each generated session's armed_trigger_kind.
       agent_tasks: gen.agent_tasks,
+      conversation_execution_heads: [],
+      execution_bindings: [],
     };
+    const nameOf = new Map(this.users.map((name) => [userIdFor(name), name]));
+    for (const conversation of tables.conversations) {
+      const name = nameOf.get(conversation.user_id);
+      if (!name) continue;
+      const device = daemonDeviceFor(name);
+      fencedSeed(
+        {
+          conversations: [conversation],
+          conversation_execution_heads: tables.conversation_execution_heads,
+          execution_bindings: tables.execution_bindings,
+        },
+        {
+          ownerDeviceId: device,
+          daemonBootId: `${device}-boot`,
+          baton: this.sessions.some(
+            ({ user, name, opts }) =>
+              opts.baton === true &&
+              convexIdFor(`session:${user}/${name}`) === conversation._id,
+          ),
+        },
+      );
+    }
     this._backend = makeSimBackend({
       tables,
       now: realm.now,

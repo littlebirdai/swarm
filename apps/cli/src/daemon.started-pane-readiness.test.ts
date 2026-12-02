@@ -369,24 +369,6 @@ describe("discovery binds the assigned session id at prompt readiness", () => {
     expect(body.indexOf("UUID_JSONL_RE", scanAt + 1)).toBeGreaterThan(linkAt);
   });
 
-  test("first-message delivery reuses the same probe instead of its own capture loop", () => {
-    const at = daemonSource.indexOf("const tryStartedTmux = async");
-    const delivery = daemonSource.slice(at, at + 4000);
-    expect(delivery).toContain("probeStartedPane(entry, assertPromptAbsent)");
-    expect(delivery).not.toContain("trustPromptPatterns");
-  });
-
-  test("ensureTmuxReady answers trust before the glyphless skip", () => {
-    // The glyphless continue used to swallow grok's folder-trust dialog as
-    // "unknown" and poll until the 20s startup timeout (jx702ea).
-    const at = daemonSource.indexOf("export async function ensureTmuxReady");
-    const body = daemonSource.slice(at, daemonSource.indexOf("\n}\n", at));
-    const trustAt = body.indexOf('if (state === "trust")');
-    const skipAt = body.indexOf("if (glyphlessPattern)");
-    expect(trustAt).toBeGreaterThan(0);
-    expect(skipAt).toBeGreaterThan(trustAt);
-  });
-
   test("a restarted daemon resumes discovery for persisted, still-unlinked panes", () => {
     const bootAt = daemonSource.indexOf("syncServiceRef = syncService;");
     const resumeAt = daemonSource.indexOf(

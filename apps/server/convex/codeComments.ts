@@ -31,10 +31,7 @@ import { recordExternalEvent } from "./externalEvents";
 import { resolveTeamForRepository } from "./githubWebhooks";
 import { commitUrl, normalizeRepository, shortSha } from "./lib/gitRefs";
 import { resolveMentions, resolveSessionMentions } from "./lib/mentionResolve";
-import {
-  canSendProductMessage,
-  enqueuePendingMessage,
-} from "./pendingMessages";
+import { canSendProductMessage, enqueueServerMessage } from "./pendingMessages";
 import { webBaseUrl } from "./lib/slackOAuth";
 import { touchThread } from "./threadReads";
 import type { MutationCtx } from "./_generated/server";
@@ -341,7 +338,7 @@ async function fanOutCodeComment(
     (conversation) => canSendProductMessage(ctx, opts.actorId, conversation),
   );
   for (const conversation of sessions) {
-    await enqueuePendingMessage(ctx, conversation, opts.actorId, {
+    await enqueueServerMessage(ctx, conversation, opts.actorId, {
       content: buildCodeCommentPrompt({
         actorName,
         repository,

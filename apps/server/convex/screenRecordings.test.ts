@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 // A screen recording is a message in a session, stored as a recording call:
 // whoever can read the session can read it, the team's call sharing never
 // reaches it, and it stays out of the call history.
@@ -45,8 +46,8 @@ async function world() {
       role: "member",
       joined_at: 1,
     } as any);
-    const conv = (is_private: boolean, short: string) =>
-      ctx.db.insert("conversations", {
+    const conv = async (is_private: boolean, short: string) => {
+      const id = await ctx.db.insert("conversations", {
         user_id: owner,
         agent_type: "claude_code",
         session_id: crypto.randomUUID(),
@@ -58,6 +59,9 @@ async function world() {
         team_id: team,
         short_id: short,
       } as any);
+      await fenceOwnedConversation(ctx.db, id);
+      return id;
+    };
     const privateConv = await conv(true, "jx7priv");
     const sharedConv = await conv(false, "jx7shar");
     const rec = (
@@ -182,6 +186,7 @@ describe("unsent screen recordings", () => {
         (await ctx.db.get(ids.sharedConv))!,
         ids.owner,
         {
+          client_id: crypto.randomUUID(),
           content: `<screen-recording call="${sent.short_id}" id="${sent._id}" duration="0:10">\nA screen recording\n</screen-recording>\n\nfix it`,
         },
       );
@@ -240,6 +245,7 @@ describe("sent is a mark, not a search", () => {
       const rec = (await ctx.db.get(ids.inShared))!;
       const conv = (await ctx.db.get(ids.sharedConv))!;
       await enqueuePendingMessage(ctx as any, conv, ids.owner, {
+        client_id: crypto.randomUUID(),
         content: `<screen-recording call="${rec.short_id}" id="${rec._id}" duration="0:10">\nA screen recording\n</screen-recording>\n\nfix it`,
       });
       // A busy session: far more messages after it than any scan would read.
@@ -273,6 +279,7 @@ describe("sent is a mark, not a search", () => {
       const r = (await ctx.db.get(ids.inShared))!;
       const conv = (await ctx.db.get(ids.sharedConv))!;
       await enqueuePendingMessage(ctx as any, conv, ids.mate, {
+        client_id: crypto.randomUUID(),
         content: `<screen-recording call="${r.short_id}" id="${r._id}" duration="0:10">\nx\n</screen-recording>`,
       });
       return r._id;

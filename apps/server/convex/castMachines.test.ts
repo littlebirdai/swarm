@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
@@ -35,23 +36,25 @@ afterEach(() =>
 );
 
 function setup(extra: Record<string, any[]> = {}) {
-  const db = makeFakeDb({
-    rate_limits: [],
-    directory_team_mappings: [],
-    conversations: [],
-    daemon_commands: [],
-    local_view_heads: [],
-    docs: [],
-    plans: [],
-    tasks: [],
-    session_owners: [],
-    pending_messages: [],
-    cast_machines: [],
-    devices: [],
-    users: [{ _id: ME }],
-    team_memberships: [],
-    ...extra,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      rate_limits: [],
+      directory_team_mappings: [],
+      conversations: [],
+      daemon_commands: [],
+      local_view_heads: [],
+      docs: [],
+      plans: [],
+      tasks: [],
+      session_owners: [],
+      pending_messages: [],
+      cast_machines: [],
+      devices: [],
+      users: [{ _id: ME }],
+      team_memberships: [],
+      ...extra,
+    }),
+  );
   const scheduled: Array<{ fn: string; args: any }> = [];
   const scheduler = {
     runAfter: async (_d: number, fn: any, args: any) => {
@@ -80,103 +83,6 @@ function setup(extra: Record<string, any[]> = {}) {
 }
 
 describe("Cast on a cast machine", () => {
-  test("a first start makes a pi session, launches the machine and holds the start until it signs in", async () => {
-    const { db, scheduled, create } = setup();
-    const id = await create();
-    expect(await db.get(id)).toMatchObject({ agent_type: "pi", user_id: ME });
-    const [machine] = db._tables.cast_machines;
-    expect(machine).toMatchObject({
-      status: "launching",
-      region: "us-west-2",
-      held_conversation_ids: [id],
-    });
-    expect(scheduled.map((s) => s.fn)).toContain("castMachines:launch");
-    expect(db._tables.daemon_commands).toEqual([]);
-    expect(db._tables.pending_messages.map((m: any) => m.content)).toEqual([
-      "hello",
-    ]);
-  });
-
-  test("sign-in binds the device and starts every held session on it", async () => {
-    const { db, ctx, create } = setup();
-    const id = await create();
-    const voucher = "setup-token-abc";
-    await db.patch(db._tables.cast_machines[0]._id, {
-      voucher_hash: await sha256Hex(voucher),
-      status: "booting",
-      instance_id: "i-0123456789abcdef0",
-    });
-    await (bindDevice as any)._handler(ctx, {
-      voucher_hash: await sha256Hex(voucher),
-      device_id: "machine-1",
-    });
-    expect(db._tables.cast_machines[0]).toMatchObject({
-      status: "ready",
-      device_id: "machine-1",
-    });
-    expect(db._tables.cast_machines[0].voucher_hash).toBeUndefined();
-    const machineId = db._tables.cast_machines[0]._id;
-    // No heartbeat yet: nothing starts, and it checks again.
-    await (startHeld as any)._handler(ctx, { machine_id: machineId, tries: 0 });
-    expect(db._tables.daemon_commands).toEqual([]);
-    await insertDevice(db, {
-      user_id: ME,
-      device_id: "machine-1",
-      label: "Cast machine",
-      platform: "linux",
-      is_remote: true,
-      last_seen: Date.now(),
-    });
-    await (startHeld as any)._handler(ctx, { machine_id: machineId, tries: 1 });
-    expect(db._tables.cast_machines[0].held_conversation_ids).toEqual([]);
-    const [cmd] = db._tables.daemon_commands;
-    expect(cmd).toMatchObject({
-      command: "start_session",
-      target_device_id: "machine-1",
-    });
-    expect(JSON.parse(cmd.args)).toMatchObject({
-      conversation_id: id,
-      agent_type: "pi",
-      project_path: "/home/ubuntu",
-    });
-  });
-
-  test("a ready machine gets the start at once", async () => {
-    const { db, create } = setup({
-      cast_machines: [
-        {
-          _id: "cm1",
-          user_id: ME,
-          region: "us-west-2",
-          status: "ready",
-          device_id: "machine-1",
-          instance_id: "i-0123456789abcdef0",
-          held_conversation_ids: [],
-          launch_attempts: 1,
-          created_at: 0,
-          updated_at: 0,
-        },
-      ],
-      devices: [
-        {
-          _id: "d1",
-          user_id: ME,
-          device_id: "machine-1",
-          platform: "linux",
-          is_remote: true,
-          last_seen: Date.now(),
-        },
-      ],
-    });
-    await create();
-    expect(
-      db._tables.daemon_commands.map((c: any) => [
-        c.command,
-        c.target_device_id,
-      ]),
-    ).toEqual([["start_session", "machine-1"]]);
-  });
-
   test("a person not enabled keeps the hosted engine", async () => {
     process.env.CAST_MACHINES_USERS = "someone_else";
     const { db, create } = setup({

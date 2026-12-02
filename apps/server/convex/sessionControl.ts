@@ -1,7 +1,8 @@
 import { admitLiveOnDevice } from "./lib/session-admission.state";
+import { requireOwnedSessionControl } from "./lib/watch-adopt.state";
 import { launchFencedSuccessor } from "./lib/fenced-session-launch.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
-import { mutation, query, type MutationCtx } from "./functions";
+import { mutation, type MutationCtx } from "./functions";
 import { v, type GenericValidator, type ObjectType } from "convex/values";
 import { enqueueStartSession } from "./devices";
 import {
@@ -16,24 +17,19 @@ import { agentTypeChangeRefusal } from "@codecast/agent-clients/agentClients";
 import { cloudPlacementFor } from "@codecast/cloud-hosts/cloudPlacement";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Doc } from "./_generated/dataModel";
-import { enqueuePendingMessage } from "./pendingMessages";
 import { requireSessionCommandTarget } from "./daemonCommandUtils";
 import {
   AGENT_MODEL_CONFIG,
   AGENT_CLIENTS,
   modelAgentKey,
   fromConvexAgentType,
-  findModelOption,
   canSessionBecomeAgent,
 } from "@codecast/agent-clients/agentClients";
-import { formatAgentSwitchNotice } from "@codecast/agent-clients/agentSwitch";
 import { isSessionOwner } from "./sessionOwners";
-import { navPromptField } from "./userMessagesFilter";
 import { resolveTeamForPath } from "./privacy";
 import { advanceCommentsAccessRevision } from "./commentViewWrites";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import {
-  enqueueKillAndResume,
   resolveCommandableSession,
   sessionCommandResult,
 } from "./lib/sessionRestartHelpers";
@@ -477,153 +473,20 @@ export const switchSessionAgent = mutation({
       );
     }
 
-    if (conv.execution_protocol_state) {
-      const outcome = await launchFencedSuccessor(ctx, conv.user_id, {
-        conversationId: conv._id,
-        agentType: fromConvexAgentType(nextAgent),
-        projectPath: conv.project_path || conv.git_root,
-        model: args.model,
-        effort: args.effort,
-        callerUserId: userId,
-      });
-      return {
-        ...sessionCommandResult(conv),
-        switched: outcome === "enrolled",
-        blank,
-        reconstituted: false,
-      };
-    }
-
-    const patch: Record<string, any> = { updated_at: Date.now() };
-    if (agentChanged) {
-      patch.agent_type = args.agent_type;
-      patch.model = undefined;
-      patch.effort = undefined;
-    }
-    const launchCfg = AGENT_MODEL_CONFIG[modelAgentKey(nextAgent)];
-    const launchModelOpt = args.model
-      ? findModelOption(nextAgent, args.model)
-      : undefined;
-    if (args.model !== undefined) {
-      if (args.model !== "default" && !launchModelOpt)
-        throw new Error(`Unknown model: ${args.model}`);
-      patch.model =
-        args.model === "default" || !launchModelOpt?.cliAlias
-          ? undefined
-          : modelAgentKey(nextAgent) === "claude"
-            ? `claude-${launchModelOpt.key}`
-            : launchModelOpt.key;
-    }
-    if (args.effort !== undefined) {
-      if (args.effort === "default") {
-        patch.effort = undefined;
-      } else {
-        if (!launchCfg?.efforts.includes(args.effort))
-          throw new Error(`Unknown effort: ${args.effort}`);
-        patch.effort = args.effort;
-      }
-    }
-
-    await ctx.db.patch(conv._id, patch);
-    const updated = { ...conv, ...patch } as Doc<"conversations">;
-    const midSession = launchCfg?.midSession === true;
-    const reconstitutes = !blank && (agentChanged || !midSession);
-
-    if (blank) {
-      const daemonAgentType = fromConvexAgentType(nextAgent);
-      const stampedModelKey =
-        args.model !== undefined
-          ? launchModelOpt?.cliAlias
-            ? launchModelOpt.key
-            : undefined
-          : undefined;
-      await enqueueStartSession(ctx, conv.user_id, {
-        conversationId: conv._id,
-        agentType: daemonAgentType,
-        projectPath: updated.project_path || updated.git_root,
-        gitRoot: updated.git_root,
-        sessionId: updated.session_id,
-        ...(stampedModelKey ? { model: stampedModelKey } : {}),
-        ...(updated.effort && launchCfg?.efforts.includes(updated.effort)
-          ? { effort: updated.effort }
-          : {}),
-      });
-      return {
-        ...sessionCommandResult(updated),
-        switched: true,
-        blank: true,
-        reconstituted: false,
-      };
-    }
-
-    if (reconstitutes) {
-      if (!retryCodexSwitch) {
-        const notice = formatAgentSwitchNotice({
-          toAgent: nextAgent,
-          fromAgent: prevAgent,
-          toModel: args.model ?? (agentChanged ? undefined : conv.model),
-          fromModel: agentChanged
-            ? conv.model
-            : args.model !== undefined
-              ? conv.model
-              : undefined,
-        });
-        await ctx.db.insert("messages", {
-          conversation_id: conv._id,
-          role: "user",
-          content: notice,
-          subtype: "agent_switch",
-          message_uuid: crypto.randomUUID(),
-          timestamp: Date.now(),
-          ...navPromptField({
-            role: "user",
-            content: notice,
-            subtype: "agent_switch",
-          }),
-        });
-        await ctx.db.patch(conv._id, {
-          message_count: (conv.message_count ?? 0) + 1,
-          last_message_role: "user",
-          updated_at: Date.now(),
-        });
-      }
-      if (!updated.session_id && updated.execution_protocol_state !== "fenced")
-        throw new Error("No session to switch");
-      await enqueueKillAndResume(ctx, conv.user_id, updated, {
-        forceReconstitute: agentChanged || nextAgent === "codex",
-        switchAgent: agentChanged || nextAgent === "codex",
-        model: args.model ?? updated.model,
-        effort: args.effort ?? updated.effort,
-      });
-      return {
-        ...sessionCommandResult(updated),
-        switched: true,
-        reconstituted: true,
-      };
-    }
-
-    // Same-provider live rail: stamp the row, then inject `/model` / `/effort`
-    // so the running agent applies it. The slash echo is the divider.
-    const liveCommands: string[] = [];
-    if (args.model !== undefined) {
-      const alias =
-        args.model === "default" ? "default" : launchModelOpt?.cliAlias;
-      if (alias) liveCommands.push(`/model ${alias}`);
-    }
-    if (args.effort !== undefined && args.effort !== "default") {
-      liveCommands.push(`/effort ${args.effort}`);
-    }
-    for (const content of liveCommands) {
-      await enqueuePendingMessage(ctx, updated, userId, {
-        content,
-        client_id: `switch-${crypto.randomUUID()}`,
-      });
-    }
+    requireOwnedSessionControl(conv);
+    const outcome = await launchFencedSuccessor(ctx, conv.user_id, {
+      conversationId: conv._id,
+      agentType: fromConvexAgentType(nextAgent),
+      projectPath: conv.project_path || conv.git_root,
+      model: args.model,
+      effort: args.effort,
+      callerUserId: userId,
+    });
     return {
-      ...sessionCommandResult(updated),
-      switched: true,
+      ...sessionCommandResult(conv),
+      switched: outcome === "enrolled",
+      blank,
       reconstituted: false,
-      live_commands: liveCommands,
     };
   },
 });
@@ -646,39 +509,12 @@ export const switchSessionProject = mutation({
       args.conversation_id,
     );
 
-    if (conv.execution_protocol_state) {
-      await launchFencedSuccessor(ctx, conv.user_id, {
-        conversationId: conv._id,
-        agentType: fromConvexAgentType(conv.agent_type),
-        projectPath: args.project_path,
-        callerUserId: userId,
-      });
-      return;
-    }
-    const now = Date.now();
-
-    await ctx.db.insert("daemon_commands", {
-      user_id: conv.user_id,
-      command: "kill_session",
-      args: JSON.stringify({
-        conversation_id: args.conversation_id,
-        cause: "switch_project",
-      }),
-      created_at: now,
-    });
-
-    await ctx.db.patch(args.conversation_id, {
-      project_path: args.project_path,
-      git_root: args.project_path,
-    });
-
-    const daemonAgentType = fromConvexAgentType(conv.agent_type);
-    await enqueueStartSession(ctx, conv.user_id, {
-      conversationId: args.conversation_id,
-      agentType: daemonAgentType,
+    requireOwnedSessionControl(conv);
+    await launchFencedSuccessor(ctx, conv.user_id, {
+      conversationId: conv._id,
+      agentType: fromConvexAgentType(conv.agent_type),
       projectPath: args.project_path,
-      gitRoot: args.project_path,
-      createdAt: now + 1,
+      callerUserId: userId,
     });
   },
 });

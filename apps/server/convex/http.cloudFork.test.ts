@@ -1,5 +1,5 @@
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
-import { requireFixture } from "../test-helpers/database.testkit";
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
@@ -36,6 +36,8 @@ async function fixture() {
       is_remote: true,
       last_seen: now,
     });
+    const { _id, ...boot } = ownedBootRow(userId, deviceId);
+    await db.insert("execution_daemon_boots", { ...boot, user_id: userId });
     await insertDevice(db, {
       user_id: userId,
       device_id: "laptop",
@@ -72,7 +74,7 @@ async function fixture() {
   };
 }
 
-test("the CLI fork route places the fork and queues its resume on the cloud host", async () => {
+test("the CLI fork route places the fork and starts it fenced on the cloud host", async () => {
   const { t, args } = await fixture();
   const response = await t.fetch("/cli/fork", {
     method: "POST",
@@ -80,9 +82,9 @@ test("the CLI fork route places the fork and queues its resume on the cloud host
   });
   const body = await response.json();
   expect(response.status, JSON.stringify(body)).toBe(200);
-  const { row, commands } = await t.run(async ({ db }) => ({
+  const { row, bindings } = await t.run(async ({ db }) => ({
     row: await db.get("conversations", body.conversation_id),
-    commands: await db.query("daemon_commands").collect(),
+    bindings: await db.query("execution_bindings").collect(),
   }));
   expect(row).toMatchObject({
     owner_device_id: deviceId,
@@ -92,14 +94,14 @@ test("the CLI fork route places the fork and queues its resume on the cloud host
     worktree_path: worktree.path,
     cloud_seed: cloudSeed,
   });
-  const command = commands.find((row) => row.command === "resume_session");
-  expect(command?.target_device_id).toBe(deviceId);
-  expect(
-    JSON.parse(requireFixture(command?.args, "the fork command arguments")),
-  ).toMatchObject({
-    conversation_id: body.conversation_id,
-    project_path: worktree.path,
-  });
+  expect(row?.execution_protocol_state).toBe("fenced");
+  expect(bindings).toMatchObject([
+    {
+      conversation_id: body.conversation_id,
+      owner_device_id: deviceId,
+      project_path: worktree.path,
+    },
+  ]);
 });
 
 test("a cloud fork has its own isolated worktree stamped with the seed and fork time", async () => {

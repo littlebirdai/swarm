@@ -81,7 +81,7 @@ async function runRemoteCommand(
   commandArgs?: string,
 ): Promise<void> {
   const {
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     discardPrimedClaim,
     dropClaim,
     forgetProcessedCommand,
@@ -152,11 +152,9 @@ async function runRemoteCommand(
             } catch (err) {
               sweepFailed = err;
             }
-            await clearConversationDeliveryAndResumeState(
-              convId,
-              sessionIdHint,
-              "OWNER",
-            ).catch(() => {});
+            await clearConversationResumeState(convId, sessionIdHint).catch(
+              () => {},
+            );
             log(
               sweepFailed
                 ? `[OWNER] kill_session for ${String(convId).slice(0, 12)} failed local pane sweep (${sweepFailed instanceof Error ? sweepFailed.message : String(sweepFailed)}); cleared in-flight resume state before deferring to the owner`

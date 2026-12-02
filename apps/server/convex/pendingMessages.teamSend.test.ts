@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { internal } from "./_generated/api";
 import { requireFixture, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
@@ -5,10 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { evalFilter, filterBuilder } from "./testDb";
 import {
   performSessionSend,
-  collectDeliverableForOwner,
-  claimPendingMessageForDaemon,
   markPendingDelivered,
-  updatePendingMessageStatusForDaemon,
   applyStuckMessages,
   DEAD_SESSION_REVIVES_PER_PASS,
   enqueuePendingMessage,
@@ -34,7 +32,7 @@ type Rec = Record<string, any>;
 function createDb(seed: Record<string, Rec[]>) {
   const tables: Record<string, Rec[]> = {};
   const counters: Record<string, number> = {};
-  for (const [table, rows] of Object.entries(seed)) {
+  for (const [table, rows] of Object.entries(fencedSeed(seed))) {
     tables[table] = rows.map((r) => ({ ...r }));
   }
 
@@ -241,6 +239,7 @@ describe("direct send — a person typing into a session", () => {
     const { ctx, tables } = world({ now: Date.now() });
     await ctx.db.patch("uAlice", { name: "Alice" });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       body: "its me - you can proceed",
       direct: true,
@@ -261,6 +260,7 @@ describe("direct send — a person typing into a session", () => {
     const { ctx, tables } = world({ now: Date.now() });
     await ctx.db.patch("uAlice", { name: "Alice" });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxalice",
       body: "hi",
       direct: true,
@@ -276,6 +276,7 @@ describe("send with a sender that resolves to nothing", () => {
     const { ctx, tables } = world({ now: Date.now() });
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxbob01",
         from: "0199c3ab-1234-4d8f-9c1e-not-a-session",
         body: "ship it",
@@ -287,11 +288,13 @@ describe("send with a sender that resolves to nothing", () => {
   test("an explicit jx short id still attributes without a row, and no sender still delivers", async () => {
     const { ctx, tables } = world({ now: Date.now() });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxghost",
       body: "a",
     });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       body: "b",
     });
@@ -311,17 +314,20 @@ describe("reply to the session that wrote to you", () => {
     const { ctx, tables } = world({ now: Date.now() });
     await expect(
       performSessionSend(ctx as any, "uBob" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxalice",
         from: "jxbob01",
         body: "before",
       }),
     ).rejects.toThrow(/No session found/);
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "please take this",
     });
     await performSessionSend(ctx as any, "uBob" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxalice",
       from: "jxbob01",
       body: "done",
@@ -335,12 +341,14 @@ describe("reply to the session that wrote to you", () => {
   test("another session of the same person, or a stranger, still may not", async () => {
     const { ctx } = world({ now: Date.now() });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "please take this",
     });
     await expect(
       performSessionSend(ctx as any, "uBob" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxalice",
         from: "jxbobpv",
         body: "x",
@@ -348,6 +356,7 @@ describe("reply to the session that wrote to you", () => {
     ).rejects.toThrow(/No session found/);
     await expect(
       performSessionSend(ctx as any, "uCarol" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxalice",
         from: "jxcarol",
         body: "x",
@@ -359,6 +368,7 @@ describe("reply to the session that wrote to you", () => {
   test("a member removed since may no longer answer", async () => {
     const { ctx, tables } = world({ now: Date.now() });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "please take this",
@@ -368,6 +378,7 @@ describe("reply to the session that wrote to you", () => {
     );
     await expect(
       performSessionSend(ctx as any, "uBob" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxalice",
         from: "jxbob01",
         body: "still here",
@@ -378,12 +389,14 @@ describe("reply to the session that wrote to you", () => {
   test("a sender cannot borrow a session it does not run", async () => {
     const { ctx } = world({ now: Date.now() });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "please take this",
     });
     await expect(
       performSessionSend(ctx as any, "uCarol" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxalice",
         from: "jxbob01",
         body: "x",
@@ -433,12 +446,18 @@ describe("a short id shared by several sessions", () => {
         status: "active",
       },
     );
+    fencedSeed({
+      conversations: w.tables.conversations.slice(-4),
+      conversation_execution_heads: w.tables.conversation_execution_heads,
+      execution_bindings: w.tables.execution_bindings,
+    });
     return w;
   }
 
   test("a worker's report reaches its own lead, not a newer session with the same short id", async () => {
     const { ctx, tables } = await twins();
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxtwin0",
       from: "jxworkr",
       body: "done",
@@ -456,7 +475,13 @@ describe("a short id shared by several sessions", () => {
       is_private: true,
       status: "active",
     });
+    fencedSeed({
+      conversations: tables.conversations.slice(-1),
+      conversation_execution_heads: tables.conversation_execution_heads,
+      execution_bindings: tables.execution_bindings,
+    });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxworkr",
       from: "jxtwin0",
       body: "next",
@@ -465,6 +490,7 @@ describe("a short id shared by several sessions", () => {
     // so pin the sender by its longer prefix to speak as the lead.
     tables.pending_messages.length = 0;
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxworkr",
       from: "convLead",
       body: "next",
@@ -483,6 +509,7 @@ describe("a short id shared by several sessions", () => {
       created_at: 1,
     });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxtwin0",
       from: "jxpenpl",
       body: "answer",
@@ -493,11 +520,13 @@ describe("a short id shared by several sessions", () => {
   test("with no relation to the sender the newest match still wins", async () => {
     const { ctx, tables } = await twins();
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxtwin0",
       from: "jxpenpl",
       body: "hello",
     });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxtwin0",
       body: "hello",
     });
@@ -510,6 +539,7 @@ describe("a short id shared by several sessions", () => {
   test("cast send --status reads the same session a send reaches", async () => {
     const { ctx } = await twins();
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxtwin0",
       from: "jxworkr",
       body: "done",
@@ -526,6 +556,7 @@ describe("team send — authorization", () => {
   test("Alice can send to Bob's team-shared session; row is owned by Bob, attributed to Alice", async () => {
     const { ctx, db, tables } = world({ now: Date.now() });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "can you take the auth half?",
@@ -548,6 +579,7 @@ describe("team send — authorization", () => {
     const { ctx, tables } = world({ now: Date.now() });
     const body = "    const answer = 42;\n\n";
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body,
@@ -561,6 +593,7 @@ describe("team send — authorization", () => {
   test("raw slash commands stay unwrapped; a report body is refused", async () => {
     const { ctx, tables } = world({ now: Date.now() });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxalice",
       body: "/model opus",
       raw: true,
@@ -568,6 +601,7 @@ describe("team send — authorization", () => {
     expect(tables.pending_messages[0].content).toBe("/model opus");
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxalice",
         from: "jxalice",
         body: "Backend B (ct-51438) review fixes: all five of mine fixed.",
@@ -580,6 +614,7 @@ describe("team send — authorization", () => {
     const { ctx } = world({ now: Date.now() });
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxbob01",
         from: "jxalice",
         body: " \n\t ",
@@ -591,6 +626,7 @@ describe("team send — authorization", () => {
     const { ctx } = world({ now: 1_000_000_000_000 });
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxbobpv",
         from: "jxalice",
         body: "hi",
@@ -602,6 +638,7 @@ describe("team send — authorization", () => {
     const { ctx } = world({ now: 1_000_000_000_000 });
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxcarol",
         from: "jxalice",
         body: "hi",
@@ -612,6 +649,7 @@ describe("team send — authorization", () => {
   test("send to an OFFLINE teammate session still queues, but reports target_live=false (CLI warns)", async () => {
     const { ctx, tables } = world({ bobLive: false, now: Date.now() });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "you there?",
@@ -627,6 +665,7 @@ describe("team send — authorization", () => {
       now: Date.now(),
     });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "still there?",
@@ -641,6 +680,7 @@ describe("team send — authorization", () => {
       now: Date.now(),
     });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "still there?",
@@ -651,6 +691,7 @@ describe("team send — authorization", () => {
   test("a cross-user send into a human-run session does not claim it — the starter stays responsible", async () => {
     const { ctx, tables } = world({ now: Date.now() });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "picking this up",
@@ -665,6 +706,7 @@ describe("team send — authorization", () => {
   test("a cross-user send into a BOT-run unowned session auto-owns it onto the sender", async () => {
     const { ctx, tables } = world({ now: Date.now() });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbotrn",
       from: "jxalice",
       body: "picking this up",
@@ -680,6 +722,7 @@ describe("team send — authorization", () => {
     tables.conversations.find((c) => c._id === "convBotRun")!.author_user_id =
       "uBob";
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbotrn",
       from: "jxalice",
       body: "fyi",
@@ -693,6 +736,7 @@ describe("team send — authorization", () => {
   test("a BOT sender never auto-owns — a bot-run thread stays claimable by the first human", async () => {
     const { ctx, tables } = world({ now: Date.now() });
     const botRes = await performSessionSend(ctx as any, "uBot2" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbotrn",
       body: "status ping",
     });
@@ -702,6 +746,7 @@ describe("team send — authorization", () => {
     ).toBeUndefined();
     expect(tables.pending_messages[0].content).toContain("status ping");
     const humanRes = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbotrn",
       from: "jxalice",
       body: "on it",
@@ -717,6 +762,7 @@ describe("team send — authorization", () => {
     tables.conversations.find((c) => c._id === "convBob")!.owner_user_id =
       "uCarol";
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "fyi",
@@ -742,6 +788,7 @@ describe("team send — authorization", () => {
       },
     ];
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "fyi",
@@ -757,6 +804,7 @@ describe("team send — authorization", () => {
   test("auto-claim writes the canonical join row, not just the owner_user_id cache", async () => {
     const { ctx, tables } = world({ now: Date.now() });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbotrn",
       from: "jxalice",
       body: "on it",
@@ -773,6 +821,7 @@ describe("team send — authorization", () => {
   test("a self-send (Bob → his own session) records its sender and keeps owner == sender", async () => {
     const { ctx, db, tables } = world({ now: 1_000_000_000_000 });
     const res = await performSessionSend(ctx as any, "uBob" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxbob01",
       body: "note to self",
@@ -789,841 +838,6 @@ describe("team send — authorization", () => {
   });
 });
 
-describe("team send — delivery routing", () => {
-  test("Bob's daemon (not Alice's) picks up the cross-user message and delivers it", async () => {
-    const { ctx, db, tables } = world({ now: 1_000_000_000_000 });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "ping",
-    });
-    const msgId = tables.pending_messages[0]._id;
-
-    expect(
-      await collectDeliverableForOwner(ctx as any, "uAlice" as any, "devAlice"),
-    ).toHaveLength(0);
-
-    const forBob = await collectDeliverableForOwner(
-      ctx as any,
-      "uBob" as any,
-      "devBob",
-    );
-    expect(forBob.map((m) => m._id)).toEqual([msgId]);
-
-    expect(
-      await claimPendingMessageForDaemon(
-        ctx as any,
-        msgId as any,
-        "uAlice" as any,
-        "devAlice",
-      ),
-    ).toBeNull();
-    const claimed = await claimPendingMessageForDaemon(
-      ctx as any,
-      msgId as any,
-      "uBob" as any,
-      "devBob",
-    );
-    expect(claimed?._id).toBe(msgId);
-
-    await markPendingDelivered(ctx as any, (await db.get(msgId)) as any);
-    expect((await db.get(msgId))?.status).toBe("delivered");
-  });
-});
-
-describe("delivery routing — backfill independence", () => {
-  test("a legacy self-send with NO owner_user_id is still delivered (by_user_status safety net)", async () => {
-    const { ctx, tables } = world({ now: 1_000_000_000_000 });
-    // Simulate a row written before owner_user_id existed: only from_user_id is set.
-    tables.pending_messages.push({
-      _id: "legacy1",
-      conversation_id: "convBob",
-      from_user_id: "uBob",
-      status: "pending",
-      retry_count: 0,
-      content: "legacy",
-    });
-    const forBob = await collectDeliverableForOwner(
-      ctx as any,
-      "uBob" as any,
-      "devBob",
-    );
-    expect(forBob.map((m) => m._id)).toContain("legacy1");
-  });
-
-  test("a cross-user row never surfaces to the SENDER's daemon even via the sender index", async () => {
-    const { ctx, tables } = world({ now: 1_000_000_000_000 });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "x",
-    });
-    const forAlice = await collectDeliverableForOwner(
-      ctx as any,
-      "uAlice" as any,
-      "devAlice",
-    );
-    expect(forAlice).toHaveLength(0);
-    void tables;
-  });
-});
-
-describe("settled recipient recovery end to end", () => {
-  test.each(["starting", "resuming", "connected"])(
-    "recovers an exhausted send after %s stops progressing",
-    async (agentStatus) => {
-      const now = Date.now();
-      const t = serverTest();
-      const body = "The release is ready";
-      const { bob, conversation, session, message } = await t.run(
-        async (ctx) => {
-          const rows = fixtureRows(ctx.db, "settled recipient recovery");
-          const bob = await rows.user({ name: "Bob" });
-          const conversation = await rows.conversation(bob, {
-            short_id: "jxbob01",
-            session_id: "sess-bob",
-            owner_device_id: "devBob",
-            is_private: false,
-          });
-          const session = await rows.session(bob, {
-            conversation_id: conversation,
-            session_id: "sess-bob",
-            last_heartbeat: now - 5000,
-            agent_status: "idle",
-          });
-          const sent = await performSessionSend(ctx, bob, {
-            to: "jxbob01",
-            body,
-          });
-          const message = requireFixture(sent.message_id, "a queued message");
-          await ctx.db.patch(message, {
-            status: "undeliverable",
-            retry_count: 10,
-            created_at: now - 600000,
-          });
-          await ctx.db.patch(session, {
-            agent_status: agentStatus,
-            agent_status_updated_at: now - 60000,
-          });
-          return { bob, conversation, session, message };
-        },
-      );
-      const sweep = () =>
-        t.mutation(internal.pendingMessages.applyStuckMessages, {
-          ids: [message],
-          now,
-          deadRevivesRemaining: DEAD_SESSION_REVIVES_PER_PASS,
-          allowHostedWake: true,
-        });
-      expect(await sweep()).toMatchObject({ revived: 0, waiting: 1 });
-      await t.run(({ db }) =>
-        db.patch(session, { agent_status_updated_at: now - 300000 }),
-      );
-      expect(await sweep()).toMatchObject({ revived: 1, waiting: 0 });
-      await t.run(async (ctx) => {
-        expect(
-          await claimPendingMessageForDaemon(ctx, message, bob, "devBob"),
-        ).toMatchObject({
-          status: "pending",
-          retry_count: 0,
-        });
-        const queued = requireFixture(
-          await ctx.db.get(message),
-          "the revived message",
-        );
-        expect(queued.content).toContain(body);
-        expect(await markPendingDelivered(ctx, queued)).toBe(true);
-      });
-      expect(await sweep()).toMatchObject({ revived: 0 });
-      expect(
-        await t.run(
-          async ({ db }) => (await db.get(conversation))?.has_pending_messages,
-        ),
-      ).toBe(false);
-    },
-  );
-
-  test("a send the agent took an Enter for and never echoed fails visibly, leaves Working, and retries only when a person asks", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "The release is ready",
-    });
-    const msg = tables.pending_messages[0];
-    await claimPendingMessageForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-    );
-    await updatePendingMessageStatusForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-      { status: "injected", paste_verified_at: now - 9 * 60_000 },
-    );
-    await db.patch(msg._id, { created_at: now - 10 * 60_000 });
-    await db.patch("msBob", { agent_status: "idle" });
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ revived: 0, failedUnconfirmed: 1 });
-    expect(await db.get(msg._id)).toMatchObject({
-      status: "failed",
-      delivery_disposition_reason: "unconfirmed",
-    });
-    const notices = tables.pending_messages.filter(
-      (r: any) =>
-        r.conversation_id === "convAlice" && /never confirmed/.test(r.content),
-    );
-    expect(notices).toHaveLength(1);
-    expect((await db.get("convBob"))?.has_pending_messages).toBe(false);
-    expect(
-      await applySweepPage(
-        ctx,
-        now + 60_000,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ revived: 0, failedUnconfirmed: 0 });
-    expect(
-      await collectDeliverableForOwner(ctx as any, "uBob" as any, "devBob"),
-    ).toHaveLength(0);
-    expect(
-      await retryPendingMessageForUser(
-        ctx as any,
-        "uAlice" as any,
-        "convBob" as any,
-        { messageId: msg._id },
-      ),
-    ).toBe("pending");
-    expect(
-      (
-        await collectDeliverableForOwner(ctx as any, "uBob" as any, "devBob")
-      ).map((row) => row._id),
-    ).toEqual([msg._id]);
-  });
-
-  test("a sender killed since its send gets no receipt, and stays killed", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "The release is ready",
-    });
-    const msg = tables.pending_messages[0];
-    await claimPendingMessageForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-    );
-    await updatePendingMessageStatusForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-      { status: "injected", paste_verified_at: now - 9 * 60_000 },
-    );
-    await db.patch(msg._id, { created_at: now - 10 * 60_000 });
-    await db.patch("msBob", { agent_status: "idle" });
-    await db.patch("convAlice", {
-      status: "completed",
-      inbox_killed_at: now - 60_000,
-    });
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ failedUnconfirmed: 1 });
-    expect(
-      tables.pending_messages.filter(
-        (r: any) => r.conversation_id === "convAlice",
-      ),
-    ).toHaveLength(0);
-    expect(await db.get("convAlice")).toMatchObject({ status: "completed" });
-    expect((await db.get(msg._id))?.sender_notified_at).toBeDefined();
-  });
-
-  test("a send waiting on a busy session says nothing; once it turns unconfirmed the sender hears it once, quoted on one line", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "Heads-up from Alice.\n\nRoot cause: the verifier pressed Enter on a stale frame.",
-    });
-    const msg = tables.pending_messages[0];
-    await db.patch(msg._id, { created_at: now - 4 * 60_000 });
-    await db.patch("msBob", { agent_status: "working" });
-    await applySweepPage(
-      ctx,
-      now,
-      tables.pending_messages.map((row) => row._id),
-    );
-    const receipts = () =>
-      tables.pending_messages.filter(
-        (r: any) => r.conversation_id === "convAlice",
-      );
-    expect(receipts()).toHaveLength(0);
-
-    await claimPendingMessageForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-    );
-    await updatePendingMessageStatusForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-      { status: "injected", paste_verified_at: now - 9 * 60_000 },
-    );
-    await db.patch(msg._id, { created_at: now - 10 * 60_000 });
-    await db.patch("msBob", { agent_status: "idle" });
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ failedUnconfirmed: 1 });
-    expect(receipts()).toHaveLength(1);
-    expect(receipts()[0].content).toMatch(/never confirmed/);
-    expect(receipts()[0].content).toContain(
-      "> Heads-up from Alice. Root cause: the verifier",
-    );
-  });
-
-  test("an unconfirmed send is not typed again by a resume, not merged into by a new trigger wake, and expires after a day", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "The release is ready",
-    });
-    const msg = tables.pending_messages[0];
-    await claimPendingMessageForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-    );
-    await updatePendingMessageStatusForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-      { status: "injected", paste_verified_at: now - 5 * 60_000 },
-    );
-    await db.patch(msg._id, { created_at: now - 6 * 60_000 });
-    await db.patch("msBob", { agent_status: "idle" });
-    await applySweepPage(
-      ctx,
-      now,
-      tables.pending_messages.map((row) => row._id),
-    );
-    expect(await db.get(msg._id)).toMatchObject({
-      status: "failed",
-      delivery_disposition_reason: "unconfirmed",
-    });
-
-    expect(
-      await resetConversationPendingMessages(ctx as any, "convBob" as any),
-    ).toBe(0);
-    expect((await db.get(msg._id))?.status).toBe("failed");
-
-    const conversation = await db.get("convBob");
-    const wake = "<scheduled-task>check CI</scheduled-task>";
-    const first = await enqueuePendingMessage(
-      ctx as any,
-      conversation,
-      "uBob" as any,
-      { content: wake, origin: "scheduler" },
-    );
-    await db.patch(first, {
-      status: "failed",
-      delivery_disposition_reason: "unconfirmed",
-      paste_verified_at: now - 5 * 60_000,
-    });
-    const second = await enqueuePendingMessage(
-      ctx as any,
-      await db.get("convBob"),
-      "uBob" as any,
-      { content: wake, origin: "scheduler" },
-    );
-    expect(second).not.toBe(first);
-
-    expect(
-      await applySweepPage(
-        ctx,
-        now + 25 * 60 * 60_000,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ expiredUnconfirmed: 2 });
-    expect([
-      (await db.get(msg._id))?.status,
-      (await db.get(first))?.status,
-    ]).toEqual(["cancelled", "cancelled"]);
-  });
-
-  test("a submitted send whose daemon went quiet waits for it to come back before failing", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "The release is ready",
-    });
-    const msg = tables.pending_messages[0];
-    await claimPendingMessageForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-    );
-    await updatePendingMessageStatusForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-      { status: "injected", paste_verified_at: now - 5 * 60_000 },
-    );
-    await db.patch(msg._id, { created_at: now - 60 * 60_000 });
-    await db.patch("msBob", { last_heartbeat: now - 10 * 60_000 });
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ failedUnconfirmed: 0 });
-    expect((await db.get(msg._id))?.status).toBe("injected");
-    await db.patch(msg._id, { paste_verified_at: now - 40 * 60_000 });
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ failedUnconfirmed: 1 });
-    expect((await db.get("convBob"))?.has_pending_messages).toBe(false);
-  });
-
-  test.each(["idle", "waiting", "dormant", "done"])(
-    "recovers an unacknowledged send to a %s recipient",
-    async (agentStatus) => {
-      const now = Date.now();
-      const { ctx, db, tables } = world({ now });
-      await performSessionSend(ctx as any, "uAlice" as any, {
-        to: "jxbob01",
-        from: "jxalice",
-        body: "The release is ready",
-      });
-      const msg = tables.pending_messages[0];
-      const originalContent = msg.content;
-      await claimPendingMessageForDaemon(
-        ctx as any,
-        msg._id,
-        "uBob" as any,
-        "devBob",
-      );
-      await updatePendingMessageStatusForDaemon(
-        ctx as any,
-        msg._id,
-        "uBob" as any,
-        "devBob",
-        { status: "injected" },
-      );
-      await db.patch(msg._id, {
-        created_at: now - 6 * 60 * 60_000,
-        retry_count: 6,
-      });
-      await db.patch("msBob", { agent_status: agentStatus });
-
-      expect(
-        await collectDeliverableForOwner(ctx as any, "uBob" as any, "devBob"),
-      ).toHaveLength(0);
-      expect(
-        await applySweepPage(
-          ctx,
-          now,
-          tables.pending_messages.map((row) => row._id),
-        ),
-      ).toMatchObject({ revived: 1, waiting: 0 });
-      const deliverable = await collectDeliverableForOwner(
-        ctx as any,
-        "uBob" as any,
-        "devBob",
-      );
-      expect(deliverable.map((row) => row._id)).toEqual([msg._id]);
-      expect(
-        await claimPendingMessageForDaemon(
-          ctx as any,
-          msg._id,
-          "uBob" as any,
-          "devBob",
-        ),
-      ).toMatchObject({
-        content: originalContent,
-        status: "pending",
-        retry_count: 0,
-      });
-      await markPendingDelivered(ctx as any, (await db.get(msg._id)) as any);
-      expect(
-        await applySweepPage(
-          ctx,
-          now,
-          tables.pending_messages.map((row) => row._id),
-        ),
-      ).toMatchObject({ revived: 0 });
-      expect((await db.get(msg._id))?.status).toBe("delivered");
-      expect((await db.get("convBob"))?.has_pending_messages).toBe(false);
-    },
-  );
-
-  test.each([
-    "working",
-    "thinking",
-    "compacting",
-    "permission_blocked",
-    "starting",
-    "resuming",
-    "stopped",
-  ])(
-    "preserves unacknowledged input while recipient is %s",
-    async (agentStatus) => {
-      const now = Date.now();
-      const { ctx, db, tables } = world({ now });
-      await performSessionSend(ctx as any, "uBob" as any, {
-        to: "jxbob01",
-        body: "Preserve this",
-      });
-      const msg = tables.pending_messages[0];
-      await db.patch(msg._id, {
-        status: "injected",
-        created_at: now - 600_000,
-        retry_count: 6,
-      });
-      await db.patch("msBob", { agent_status: agentStatus });
-      expect(
-        await applySweepPage(
-          ctx,
-          now,
-          tables.pending_messages.map((row) => row._id),
-        ),
-      ).toMatchObject({ revived: 0, waiting: 1 });
-      expect(msg).toMatchObject({ status: "injected", retry_count: 6 });
-    },
-  );
-
-  // jx71gjy: a send to a reaped session was marked injected, the resumed process died before
-  // the text was submitted, and nothing resumed the session again for a day.
-  test("a recent message stranded on a session with no live process is re-pended once", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ bobLive: false, now });
-    await performSessionSend(ctx as any, "uBob" as any, {
-      to: "jxbob01",
-      body: "here is the card",
-    });
-    const msg = tables.pending_messages[0];
-    await db.patch(msg._id, {
-      status: "injected",
-      created_at: now - 600_000,
-      retry_count: 2,
-    });
-    await db.patch("msBob", { agent_status: "dormant" });
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ revived: 1, waiting: 0 });
-    expect(
-      await collectDeliverableForOwner(ctx as any, "uBob" as any, "devBob"),
-    ).toEqual([expect.objectContaining({ _id: msg._id })]);
-    expect(await db.get(msg._id)).toMatchObject({
-      status: "pending",
-      retry_count: 0,
-      dead_session_revived_at: now,
-    });
-    expect((await db.get("convBob"))?.has_pending_messages).toBe(true);
-
-    // The resumed session failed again: the row waits for readiness like any other.
-    await db.patch(msg._id, { status: "injected" });
-    expect(
-      await applySweepPage(
-        ctx,
-        now + 600_000,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ revived: 0, waiting: 1 });
-  });
-
-  test("an old or exhausted message on a session with no live process keeps waiting", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ bobLive: false, now });
-    await performSessionSend(ctx as any, "uBob" as any, {
-      to: "jxbob01",
-      body: "old",
-    });
-    await performSessionSend(ctx as any, "uBob" as any, {
-      to: "jxbob01",
-      body: "spent",
-    });
-    await db.patch(tables.pending_messages[0]._id, {
-      status: "injected",
-      created_at: now - DEAD_SESSION_REVIVE_WINDOW_MS,
-    });
-    await db.patch(tables.pending_messages[1]._id, {
-      status: "undeliverable",
-      created_at: now - 600_000,
-    });
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ revived: 0, waiting: 2 });
-  });
-
-  test("planDeadSessionRevive", () => {
-    const now = 1_000_000_000_000;
-    const row = {
-      status: "injected",
-      content: "hi",
-      created_at: now - 600_000,
-    };
-    expect(planDeadSessionRevive(row, now)).toBe(true);
-    expect(planDeadSessionRevive({ ...row, status: "failed" }, now)).toBe(true);
-    expect(
-      planDeadSessionRevive({ ...row, created_at: now - 60_000 }, now),
-    ).toBe(false);
-    expect(
-      planDeadSessionRevive({ ...row, dead_session_revived_at: now - 1 }, now),
-    ).toBe(false);
-    expect(planDeadSessionRevive({ ...row, status: "pending" }, now)).toBe(
-      false,
-    );
-  });
-});
-
-describe("remote not responding — feedback to the sending session", () => {
-  test("a deleted target with a live managed row cannot abort recovery for other sessions", async () => {
-    const now = 1_000_000_000_000;
-    const { ctx, tables } = world({ now });
-    const orphan = {
-      _id: "orphan",
-      conversation_id: "convBob",
-      from_user_id: "uBob",
-      owner_user_id: "uBob",
-      status: "failed",
-      retry_count: 3,
-      content: "Keep this message",
-      created_at: now - 600_000,
-    };
-    const healthy = {
-      ...orphan,
-      _id: "healthy",
-      conversation_id: "convAlice",
-      from_user_id: "uAlice",
-      owner_user_id: "uAlice",
-    };
-    tables.pending_messages.push(orphan, healthy);
-    tables.conversations = tables.conversations.filter(
-      (row) => row._id !== "convBob",
-    );
-    tables.managed_sessions.push({
-      _id: "msAlice",
-      conversation_id: "convAlice",
-      agent_status: "idle",
-      last_heartbeat: now,
-    });
-
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ revived: 1, waiting: 1 });
-    expect(orphan).toMatchObject({
-      status: "failed",
-      retry_count: 3,
-      content: "Keep this message",
-    });
-    expect(healthy.status).toBe("pending");
-    expect(await ctx.db.get("convAlice")).toMatchObject({
-      has_pending_messages: true,
-    });
-  });
-
-  test("a deleted cross-user target is reported offline despite a fresh managed heartbeat", async () => {
-    const now = 1_000_000_000_000;
-    const { ctx, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "urgent",
-    });
-    const msg = tables.pending_messages[0];
-    msg.created_at = now - STUCK_SEND_NOTIFY_DEADLINE_MS - 60_000;
-    tables.conversations = tables.conversations.filter(
-      (row) => row._id !== "convBob",
-    );
-
-    expect(
-      await applySweepPage(
-        ctx,
-        now,
-        tables.pending_messages.map((row) => row._id),
-      ),
-    ).toMatchObject({ revived: 0, notified: 1 });
-    expect(msg.status).toBe("cancelled");
-    expect(
-      tables.pending_messages.find((row) => row.conversation_id === "convAlice")
-        ?.content,
-    ).toContain("could not be delivered");
-  });
-
-  test("target OFFLINE past the deadline: nothing is said, and the message is KEPT for when the daemon returns", async () => {
-    const now = 1_000_000_000_000;
-    const { ctx, tables } = world({ bobLive: false, now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "urgent",
-    });
-    const msg = tables.pending_messages[0];
-    msg.created_at = now - (STUCK_SEND_NOTIFY_DEADLINE_MS + 60_000);
-
-    expect(
-      (
-        await applySweepPage(
-          ctx,
-          now,
-          tables.pending_messages.map((row) => row._id),
-        )
-      ).notified,
-    ).toBe(0);
-    expect(msg.status).toBe("pending");
-    expect(
-      tables.pending_messages.filter((m) => m.conversation_id === "convAlice"),
-    ).toHaveLength(0);
-
-    // Bob's daemon returns and the session settles: the cron's readiness gate is all that held it.
-    tables.managed_sessions.push({
-      _id: "msBobBack",
-      conversation_id: "convBob",
-      agent_status: "idle",
-      last_heartbeat: now + 60_000,
-    });
-    msg.status = "undeliverable";
-    expect(
-      (
-        await applySweepPage(
-          ctx,
-          now + 60_000,
-          tables.pending_messages.map((row) => row._id),
-        )
-      ).revived,
-    ).toBe(1);
-    expect(msg.status).toBe("pending");
-  });
-
-  test("target BUSY past the deadline: nothing is said, message KEPT", async () => {
-    const now = 1_000_000_000_000;
-    const { ctx, tables } = world({ bobLive: true, bobIdle: false, now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "later",
-    });
-    const msg = tables.pending_messages[0];
-    msg.created_at = now - (STUCK_SEND_NOTIFY_DEADLINE_MS + 60_000);
-
-    expect(
-      (
-        await applySweepPage(
-          ctx,
-          now,
-          tables.pending_messages.map((row) => row._id),
-        )
-      ).notified,
-    ).toBe(0);
-    expect(msg.status).toBe("pending");
-    expect(
-      tables.pending_messages.filter((m) => m.conversation_id === "convAlice"),
-    ).toHaveLength(0);
-  });
-
-  test("a send held in a terminal codecast cannot type into tells the sender once (sender_notified_at gates re-runs)", async () => {
-    const now = 1_000_000_000_000;
-    const { ctx, tables } = world({ bobLive: true, bobIdle: false, now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "later",
-    });
-    tables.pending_messages[0].created_at =
-      now - (STUCK_SEND_NOTIFY_DEADLINE_MS + 60_000);
-    tables.pending_messages[0].delivery_disposition_reason =
-      "runs in Ghostty, which Codecast can't type into";
-
-    const first = await applySweepPage(
-      ctx,
-      now,
-      tables.pending_messages.map((row) => row._id),
-    );
-    const second = await applySweepPage(
-      ctx,
-      now + 60_000,
-      tables.pending_messages.map((row) => row._id),
-    );
-    expect(first.notified).toBe(1);
-    expect(second.notified).toBe(0);
-    const receipts = tables.pending_messages.filter(
-      (m) => m.conversation_id === "convAlice",
-    );
-    expect(receipts).toHaveLength(1);
-    expect(receipts[0].content).toContain("is held");
-  });
-
-  test("before the deadline, nothing is sent to Alice", async () => {
-    const now = 1_000_000_000_000;
-    const { ctx, db, tables } = world({ bobLive: false, now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "fresh",
-    });
-    tables.pending_messages[0].created_at = now - 30_000; // young
-
-    const summary = await applySweepPage(
-      ctx,
-      now,
-      tables.pending_messages.map((row) => row._id),
-    );
-    expect(summary.notified).toBe(0);
-    expect(tables.pending_messages[0].status).toBe("pending");
-    expect(
-      tables.pending_messages.filter((m) => m.conversation_id === "convAlice"),
-    ).toHaveLength(0);
-  });
-});
-
 describe("a session's own agents: a wait is never reported", () => {
   // An orchestrator's workers reported into it and sat undelivered for an hour
   // while the senders read "sent" (jx77xjt, 2026-10-16).
@@ -1631,6 +845,7 @@ describe("a session's own agents: a wait is never reported", () => {
     const now = 1_000_000_000_000;
     const { ctx, tables } = world({ bobLive: true, bobIdle: true, now });
     await performSessionSend(ctx as any, "uBob" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxbobpv",
       body: "plan is ready",
@@ -1659,6 +874,7 @@ describe("a session's own agents: a wait is never reported", () => {
     const now = 1_000_000_000_000;
     const { ctx, tables } = world({ bobLive: true, bobIdle: false, now });
     await performSessionSend(ctx as any, "uBob" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxbobpv",
       body: "plan is ready",
@@ -1852,6 +1068,7 @@ describe("idle and killed targets", () => {
   test("delivers into a session idle past the cache lifetime: idling never holds a send", async () => {
     const { ctx, tables } = staleWorld(idle);
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "any update?",
@@ -1867,6 +1084,7 @@ describe("idle and killed targets", () => {
     });
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxbob01",
         from: "jxalice",
         body: "any update?",
@@ -1881,6 +1099,7 @@ describe("idle and killed targets", () => {
   test("delivers into a session that ran recently", async () => {
     const { ctx, tables } = staleWorld(fresh);
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "hi",
@@ -1896,6 +1115,7 @@ describe("idle and killed targets", () => {
     });
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxbob01",
         from: "jxalice",
         body: "hi",
@@ -1908,6 +1128,7 @@ describe("idle and killed targets", () => {
   test("--wake, a worker reporting back, a dormant session, and a caller that never asked all deliver", async () => {
     const woken = staleWorld(idle);
     await performSessionSend(woken.ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "go",
@@ -1919,6 +1140,7 @@ describe("idle and killed targets", () => {
       spawned_by_conversation_id: "convBob",
     });
     await performSessionSend(reporting.ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "done: abc123",
@@ -1928,6 +1150,7 @@ describe("idle and killed targets", () => {
 
     const dormant = staleWorld({ ...idle, thread_state_status: "dormant" });
     await performSessionSend(dormant.ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "your review is ready",
@@ -1937,6 +1160,7 @@ describe("idle and killed targets", () => {
 
     const legacy = staleWorld(idle);
     await performSessionSend(legacy.ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "old cli",
@@ -1947,6 +1171,7 @@ describe("idle and killed targets", () => {
   test("a role's seat and a lead's own worker deliver however long they idled", async () => {
     const seat = staleWorld({ ...idle, standing_role_id: "role1" });
     await performSessionSend(seat.ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "the review command works again",
@@ -1959,6 +1184,7 @@ describe("idle and killed targets", () => {
       spawned_by_conversation_id: "convAlice",
     });
     await performSessionSend(worker.ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "one more fix",
@@ -1974,6 +1200,7 @@ describe("idle and killed targets", () => {
     );
     await expect(
       performSessionSend(ctx as any, "uAlice" as any, {
+        client_id: crypto.randomUUID(),
         to: "jxbob01",
         from: "jxalice",
         body: "done",
@@ -1990,110 +1217,12 @@ describe("idle and killed targets", () => {
       spawned_by_conversation_id: "convAlice",
     });
     await performSessionSend(ctx as any, "uAlice" as any, {
+      client_id: crypto.randomUUID(),
       to: "jxbob01",
       from: "jxalice",
       body: "one more fix",
       wake: false,
     });
     expect(tables.pending_messages).toHaveLength(1);
-  });
-});
-
-describe("stuck message pass split into plan and apply", () => {
-  test("the plan writes nothing and names the row; applying just that row revives it", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      from: "jxalice",
-      body: "The release is ready",
-    });
-    const msg = tables.pending_messages[0];
-    await claimPendingMessageForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-    );
-    await updatePendingMessageStatusForDaemon(
-      ctx as any,
-      msg._id,
-      "uBob" as any,
-      "devBob",
-      { status: "injected" },
-    );
-    await db.patch(msg._id, {
-      created_at: now - 6 * 60 * 60_000,
-      retry_count: 6,
-    });
-    await db.patch("msBob", { agent_status: "idle" });
-    const before = JSON.stringify(tables.pending_messages);
-
-    const { groups: planned } = await (planStuckMessages as any)._handler(ctx, {
-      now,
-    });
-    expect(planned).toEqual([
-      { conversationId: msg.conversation_id, ids: [msg._id] },
-    ]);
-    expect(JSON.stringify(tables.pending_messages)).toBe(before);
-
-    expect(await applySweepPage(ctx, now, planned[0].ids)).toMatchObject({
-      revived: 1,
-      waiting: 0,
-    });
-    expect(
-      await collectDeliverableForOwner(ctx as any, "uBob" as any, "devBob"),
-    ).toHaveLength(1);
-  });
-
-  test("the plan groups rows by conversation, so each applies on its own", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      body: "first",
-    });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxalice",
-      body: "mine",
-      direct: true,
-    });
-    await performSessionSend(ctx as any, "uAlice" as any, {
-      to: "jxbob01",
-      body: "second",
-    });
-    for (const row of tables.pending_messages)
-      await db.patch(row._id, { status: "failed", created_at: now - 600000 });
-    await db.patch("msBob", { agent_status: "idle" });
-    const [bob1, alice, bob2] = tables.pending_messages.map((m: any) => m._id);
-
-    const { groups: planned } = await (planStuckMessages as any)._handler(ctx, {
-      now,
-    });
-    expect(planned.map((g: { ids: string[] }) => [...g.ids].sort())).toEqual([
-      [bob1, bob2].sort(),
-      [alice],
-    ]);
-  });
-
-  test("a row waiting on a busy session is not planned", async () => {
-    const now = Date.now();
-    const { ctx, db, tables } = world({ now });
-    await performSessionSend(ctx as any, "uBob" as any, {
-      to: "jxbob01",
-      body: "later",
-    });
-    await db.patch(tables.pending_messages[0]._id, {
-      status: "undeliverable",
-      retry_count: 10,
-      created_at: now - 600000,
-    });
-    await db.patch("msBob", {
-      agent_status: "working",
-      agent_status_updated_at: now - 60000,
-    });
-    expect(
-      await (planStuckMessages as any)._handler(ctx, { now }),
-    ).toMatchObject({ groups: [] });
   });
 });

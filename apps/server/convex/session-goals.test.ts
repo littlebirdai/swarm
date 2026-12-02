@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 // The session goal loop end to end under convex-test (task ct-87437): a goal
 // set on a session sends its start, every backend's turn end (applyAgentStatus)
 // schedules one judge, and the verdict continues, stops or surfaces the loop.
@@ -118,6 +119,7 @@ async function setup() {
       is_private: true,
       status: "active",
     } as any);
+    await fenceOwnedConversation(ctx.db, conversation);
     await ctx.db.insert("managed_sessions", {
       session_id: "goal-session",
       conversation_id: conversation,
@@ -759,7 +761,6 @@ describe("the idle limit", () => {
       performSetGoal(ctx as any, user, conversation, "x", "ck-1"),
     );
     const goal = await goalOf(t, conversation);
-    // The session moved a minute ago: the check reschedules.
     expect(
       await t.mutation(internal.sessionGoals.idleCheck, {
         goal_id: goal._id,

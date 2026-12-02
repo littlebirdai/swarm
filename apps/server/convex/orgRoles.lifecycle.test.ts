@@ -1,3 +1,8 @@
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
+import {
+  fencedSeed,
+  pushFenced,
+} from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { applyCancel, applyPause } from "./agentTasks";
@@ -52,8 +57,10 @@ function world(extra: Record<string, any[]> = {}) {
         user_id: ME,
         device_id: "host-mac",
         last_seen: Date.now(),
+        local_project_roots: ["/repo"],
       },
     ],
+    execution_daemon_boots: [ownedBootRow(ME, "host-mac")],
     users: [
       { _id: ME, name: "Me", email: "me@x.ai" },
       { _id: PEER, name: "Peer", email: "peer@x.ai" },
@@ -113,7 +120,7 @@ function world(extra: Record<string, any[]> = {}) {
     decision_grants: [],
     ...extra,
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const scheduled: any[] = [];
   const ctx: any = {
     db,
@@ -548,7 +555,8 @@ describe("a role's own session is retired, never killed (S16)", () => {
 describe("a wake reaches the role the way cast send does", () => {
   test("from a session it names that session, so the role can answer with cast send", async () => {
     const { ctx, tables } = world({ conversations: [] });
-    tables.conversations.push(
+    pushFenced(
+      tables,
       {
         _id: "mine",
         user_id: ME,
@@ -578,6 +586,7 @@ describe("a wake reaches the role the way cast send does", () => {
     const res = await performWakeRole(ctx, PEER as any, {
       role_id: String(role._id),
       message: "send me only what needs Ashot",
+      client_id: "wake-from-session",
       from_session: "s-peer",
     });
     const row = tables.pending_messages.find(
@@ -598,6 +607,7 @@ describe("a wake reaches the role the way cast send does", () => {
     const res = await performWakeRole(ctx, PEER as any, {
       role_id: String(role._id),
       message: "how is infra?",
+      client_id: "wake-from-terminal",
     });
     const row = tables.pending_messages.find(
       (m) => String(m._id) === String(res.pending_message_id),
@@ -619,7 +629,7 @@ describe("moving a role to the caller's machine", () => {
         },
       ],
     });
-    w.tables.conversations.push({
+    pushFenced(w.tables, {
       _id: "peerseat",
       user_id: PEER,
       session_id: "s-peer",
@@ -655,7 +665,7 @@ describe("moving a role to the caller's machine", () => {
     return { ...w, role, anchor, seat };
   }
 
-  test("the standing session moves to the caller's device and account; the role and anchor rows are not rewritten", async () => {
+  test("the standing session records a fenced move to the caller's device and account; the role and anchor rows are not rewritten", async () => {
     const { ctx, tables, role, anchor, seat } = await peerHostedLead();
     const roleBefore = {
       ...tables.org_roles.find((r) => String(r._id) === String(role._id)),
@@ -666,8 +676,6 @@ describe("moving a role to the caller's machine", () => {
       device_id: "mydev",
     });
 
-    expect(seat().owner_device_id).toBe("mydev");
-    expect(String(seat().user_id)).toBe(ME);
     expect(result).toMatchObject({
       handle: "infra",
       device_id: "mydev",
@@ -679,14 +687,16 @@ describe("moving a role to the caller's machine", () => {
     ).toMatchObject({ host_user_id: roleBefore.host_user_id });
     expect(anchor()).toMatchObject({ host_user_id: anchorBefore.host_user_id });
     expect(anchor().project_path).toBeUndefined();
-    const resume = tables.daemon_commands.find(
-      (c) => c.command === "resume_session" && c.target_device_id === "mydev",
-    );
-    expect(String(resume.user_id)).toBe(ME);
-    expect(JSON.parse(resume.args)).toMatchObject({
-      reparented: true,
-      cross_user: true,
+    expect(
+      tables.conversation_execution_heads.find(
+        (head) => head.conversation_id === "peerseat",
+      )?.device_move,
+    ).toMatchObject({
+      destination_device_id: "mydev",
+      destination_runner_id: ME,
     });
+    expect(seat().owner_device_id).toBe("peerdev");
+    expect(tables.daemon_commands ?? []).toEqual([]);
   });
 
   test("after the move, the role runs as the caller and in the session's folder, wherever the daemon placed it", async () => {
@@ -697,8 +707,11 @@ describe("moving a role to the caller's machine", () => {
       role_id: String(role._id),
       device_id: "mydev",
     });
-    // The destination daemon resolves this machine's checkout and records it.
-    seat().project_path = "/Users/me/src/repo";
+    Object.assign(seat(), {
+      user_id: ME,
+      owner_device_id: "mydev",
+      project_path: "/Users/me/src/repo",
+    });
     const r = await fresh();
     expect(String(await roleRunner(ctx, r))).toBe(ME);
     expect(seatPlace(r, seat())).toEqual({

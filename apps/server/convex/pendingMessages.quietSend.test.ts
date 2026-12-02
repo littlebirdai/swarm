@@ -1,3 +1,4 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -42,10 +43,12 @@ async function setup(recipient: Record<string, unknown>) {
       short_id: "jx7recv",
       ...recipient,
     } as any);
+    await fenceOwnedConversation(ctx.db, conv);
     return { conv };
   });
   const send = (extra: Record<string, unknown>) =>
     t.mutation(api.pendingMessages.sendSessionMessage, {
+      client_id: crypto.randomUUID(),
       to: "jx7recv",
       body: "Check failed; fix it",
       api_token: TOKEN,

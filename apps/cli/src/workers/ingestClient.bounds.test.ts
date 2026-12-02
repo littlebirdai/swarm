@@ -1,24 +1,11 @@
 import { expect, test } from "bun:test";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import {
-  configureDaemonWorkers,
-  closeDaemonWorkers,
-  ingestWorkerHost,
-} from "./bridge.js";
-import { WorkerUnavailable } from "./host.js";
-import {
-  readTranscriptIngest,
   serializeTranscript,
   IngestDeadlineExceeded,
   IngestCapacityError,
-  ingestIdentity,
   retryOnIngestCapacity,
-  awaitDeliveryEcho,
   ORDINARY_RESERVATIONS,
 } from "./ingest-client.js";
-import { ingestTokens } from "./ingestTransport.js";
 import { checkTranscriptDeadline } from "./ingestDeadline.js";
 
 test("expired reservations never release a held continuation into successor state", async () => {
@@ -178,29 +165,4 @@ test("a sweep refused for capacity syncs its transcript once a reservation frees
     }),
   ).rejects.toThrow("parse");
   expect(other).toBe(1);
-});
-test("a session just typed into still syncs when ordinary passes hold every slot they may take", async () => {
-  let release!: () => void;
-  const blocked = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const holders = Array.from({ length: ORDINARY_RESERVATIONS }, (_, i) =>
-    serializeTranscript(`ingest-session:flood-${i}`, () => blocked),
-  );
-  await expect(
-    serializeTranscript("ingest-session:new-subagent", async () => {}),
-  ).rejects.toBeInstanceOf(IngestCapacityError);
-  await expect(
-    serializeTranscript("ingest-session:recipient", async () => {}),
-  ).rejects.toBeInstanceOf(IngestCapacityError);
-  awaitDeliveryEcho("recipient");
-  await expect(
-    serializeTranscript("ingest-session:recipient", async () => "echo synced"),
-  ).resolves.toBe("echo synced");
-  awaitDeliveryEcho("expired", Date.now() - 6 * 60_000);
-  await expect(
-    serializeTranscript("ingest-session:expired", async () => {}),
-  ).rejects.toBeInstanceOf(IngestCapacityError);
-  release();
-  await Promise.all(holders);
 });

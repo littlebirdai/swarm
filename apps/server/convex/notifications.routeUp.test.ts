@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { performNeedsInputCheck } from "./notifications";
@@ -68,6 +69,15 @@ describe("the route up", () => {
     persistent: true,
     ...extra,
   });
+  const addFenced = (tables: Record<string, Rec[]>, ...rows: Rec[]) => {
+    tables.conversations.push(...rows);
+    fencedSeed({
+      conversations: rows,
+      conversation_execution_heads: (tables.conversation_execution_heads ??=
+        []),
+      execution_bindings: (tables.execution_bindings ??= []),
+    });
+  };
   const told = (tables: Record<string, Rec[]>, conv: string) =>
     (tables.pending_messages ?? [])
       .filter((m) => m.conversation_id === conv)
@@ -89,7 +99,8 @@ describe("the route up", () => {
       },
       extra: { ...org(), agent_tasks: [] },
     });
-    world.tables.conversations.push(
+    addFenced(
+      world.tables,
       standing("standing_top", "role_top"),
       standing("standing_sub", "role_sub"),
     );
@@ -314,7 +325,7 @@ describe("the route up", () => {
       ],
       extra: org(),
     });
-    sub.tables.conversations.push(standing("standing_top", "role_top"));
+    addFenced(sub.tables, standing("standing_top", "role_top"));
     const subRes = await performNeedsInputCheck(sub.ctx as any, {
       conversation_id: "standing_sub",
     });

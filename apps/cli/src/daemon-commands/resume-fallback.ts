@@ -42,7 +42,7 @@ export async function resumeFallback(
     | "autoResumeSession"
     | "blankLaunchAccount"
     | "buildBlankLaunchArgs"
-    | "clearConversationDeliveryAndResumeState"
+    | "clearConversationResumeState"
     | "conversationCacheRef"
     | "conversationResumeFailures"
     | "discoverAndLinkSession"
@@ -92,7 +92,7 @@ export async function resumeFallback(
     autoResumeSession,
     blankLaunchAccount,
     buildBlankLaunchArgs,
-    clearConversationDeliveryAndResumeState,
+    clearConversationResumeState,
     conversationResumeFailures,
     discoverAndLinkSession,
     findSessionFile,
@@ -170,7 +170,6 @@ export async function resumeFallback(
       }
       const forked = await autoResumeSession(
         nativeId,
-        "",
         readTitleCache(),
         projectPath,
         conversationId,
@@ -207,7 +206,6 @@ export async function resumeFallback(
     );
     resumed = await repairAndResumeSession(
       sessionId,
-      "",
       readTitleCache(),
       projectPath,
       conversationId,
@@ -223,7 +221,6 @@ export async function resumeFallback(
       () =>
         autoResumeSession(
           sessionId,
-          "",
           readTitleCache(),
           projectPath,
           conversationId,
@@ -236,7 +233,6 @@ export async function resumeFallback(
         );
         return repairAndResumeSession(
           sessionId,
-          "",
           readTitleCache(),
           projectPath,
           conversationId,
@@ -279,11 +275,7 @@ export async function resumeFallback(
     // messages, else the re-queued pending message hits the "injected Ns ago" dedup
     // branch and never reaches the freshly-resumed pane. (Server resumeSession already
     // re-pends in Convex; this clears the *local* state that would otherwise suppress it.)
-    await clearConversationDeliveryAndResumeState(
-      conversationId,
-      sessionId,
-      "resume_session",
-    );
+    await clearConversationResumeState(conversationId, sessionId);
     commandOutcome.result = JSON.stringify({
       resumed: true,
       session_id: sessionId,
@@ -403,7 +395,6 @@ export async function resumeFallback(
 
           const reconResumed = await autoResumeSession(
             newSessionId,
-            "",
             readTitleCache(),
             cwd,
             conversationId,
@@ -430,11 +421,7 @@ export async function resumeFallback(
               conversationResumeFailures.delete(conversationId);
             // Same redelivery contract as the plain-resume branch above — clear local
             // dedup so re-pended messages reach the reconstituted pane.
-            await clearConversationDeliveryAndResumeState(
-              conversationId,
-              newSessionId,
-              "resume_session_reconstitute",
-            );
+            await clearConversationResumeState(conversationId, newSessionId);
             commandOutcome.result = JSON.stringify({
               reconstituted: true,
               session_id: newSessionId,
@@ -589,11 +576,7 @@ export async function resumeFallback(
         // Same redelivery contract as the resume branches above: a first
         // message that exhausted its budget against the old pane, or on
         // the previous owner, has to reach this one.
-        await clearConversationDeliveryAndResumeState(
-          conversationId,
-          undefined,
-          "resume_session_blank",
-        );
+        await clearConversationResumeState(conversationId, undefined);
         commandOutcome.result = JSON.stringify({
           started_fresh: true,
           tmux_session: tmuxSession,

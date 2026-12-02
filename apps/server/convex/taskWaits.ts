@@ -41,7 +41,7 @@ import { dependentRefs, taskByRef, taskLookups } from "./lib/taskGraph";
 import { prByNumber } from "./lib/gitRefs";
 import { liveTaskOwnerSession } from "./lib/taskOwner";
 import { waitTargetValidator } from "./lib/taskWaitValidator";
-import { enqueuePendingMessage } from "./pendingMessages";
+import { enqueueServerMessage } from "./pendingMessages";
 import { ExecutionAuthorityError } from "./executionBindings";
 import { emitNotification } from "./notificationRouter";
 import { insertTaskComment } from "./lib/taskComments";
@@ -1266,7 +1266,7 @@ async function wakeOwner(
   if (!owner) return false;
   if (skip.some((s) => s && String(owner._id) === String(s))) return true;
   try {
-    await enqueuePendingMessage(ctx, owner, owner.user_id, {
+    await enqueueServerMessage(ctx, owner, owner.user_id, {
       content,
       origin: "scheduler",
       client_id: `task-wait:${task._id}:${key}`,

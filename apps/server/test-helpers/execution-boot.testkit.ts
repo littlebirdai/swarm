@@ -145,3 +145,24 @@ export function remoteLaunchDevice(userId: string, deviceId = "fixture-host") {
     last_seen: Date.now() - 10_000,
   };
 }
+
+export function ownedBootRow(
+  userId: string,
+  deviceId = "fixture-host",
+  agents: readonly OwnedAgent[] = ["claude", "codex"],
+) {
+  return {
+    _id: `boot-${userId}-${deviceId}`,
+    user_id: userId,
+    owner_device_id: deviceId,
+    daemon_boot_id: `${deviceId}-boot`,
+    boot_number: 1,
+    registration_seq: 1,
+    registered_at: Date.now() - 10_000,
+    reconciled_at: Date.now() - 10_000,
+    agent_statuses: agents.map((agent) => ({
+      agent,
+      status: "owned" as const,
+    })),
+  };
+}

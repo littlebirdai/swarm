@@ -1,3 +1,5 @@
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { dispatch } from "./dispatch";
 import { makeFakeDb } from "./testDb";
@@ -15,58 +17,65 @@ describe("createSession — dropdown-targeted cloud host launches (ct-49427)", (
     db,
   });
   function cloudDb(opts: { laptopOnline?: boolean } = {}) {
-    return makeFakeDb({
-      rate_limits: [],
-      directory_team_mappings: [],
-      conversations: [],
-      daemon_commands: [],
-      local_view_heads: [],
-      docs: [],
-      plans: [],
-      tasks: [],
-      session_owners: [],
-      pending_messages: [],
-      users: [
-        { _id: ME },
-        { _id: BOT, is_bot: true, name: "Mr Bot", team_id: TEAM },
-      ],
-      team_memberships: [
-        { _id: "member", user_id: ME, team_id: TEAM, role: "member" },
-      ],
-      devices: [
-        {
-          _id: "dev_host",
-          user_id: ME,
-          device_id: HOST,
-          label: "Linux - ip-172-31-40-243",
-          platform: "linux",
-          is_remote: true,
-          last_seen: 0,
-          local_project_roots: ["/home/ubuntu/work/app"],
-          cloud_host: { managed_by: "laptop", state: "stopped", at: 0 },
-        },
-        {
-          _id: "dev_laptop",
-          user_id: ME,
-          device_id: "laptop",
-          label: "macOS - MacBook",
-          platform: "darwin",
-          is_remote: false,
-          last_seen: opts.laptopOnline === false ? 0 : Date.now(),
-          local_project_roots: ["/Users/me/src/app"],
-        },
-        {
-          _id: "dev_box",
-          user_id: BOT,
-          device_id: "bot-box",
-          label: "Linux - ip-10-0-0-1",
-          platform: "linux",
-          is_remote: true,
-          last_seen: Date.now(),
-          local_project_roots: ["/home/bot/work/app"],
-        },
-      ],
-    });
+    return makeFakeDb(
+      fencedSeed({
+        execution_daemon_boots: [
+          ownedBootRow(ME, HOST),
+          ownedBootRow(ME, "laptop"),
+          ownedBootRow(BOT, "bot-box"),
+        ],
+        rate_limits: [],
+        directory_team_mappings: [],
+        conversations: [],
+        daemon_commands: [],
+        local_view_heads: [],
+        docs: [],
+        plans: [],
+        tasks: [],
+        session_owners: [],
+        pending_messages: [],
+        users: [
+          { _id: ME },
+          { _id: BOT, is_bot: true, name: "Mr Bot", team_id: TEAM },
+        ],
+        team_memberships: [
+          { _id: "member", user_id: ME, team_id: TEAM, role: "member" },
+        ],
+        devices: [
+          {
+            _id: "dev_host",
+            user_id: ME,
+            device_id: HOST,
+            label: "Linux - ip-172-31-40-243",
+            platform: "linux",
+            is_remote: true,
+            last_seen: 0,
+            local_project_roots: ["/home/ubuntu/work/app"],
+            cloud_host: { managed_by: "laptop", state: "stopped", at: 0 },
+          },
+          {
+            _id: "dev_laptop",
+            user_id: ME,
+            device_id: "laptop",
+            label: "macOS - MacBook",
+            platform: "darwin",
+            is_remote: false,
+            last_seen: opts.laptopOnline === false ? 0 : Date.now(),
+            local_project_roots: ["/Users/me/src/app"],
+          },
+          {
+            _id: "dev_box",
+            user_id: BOT,
+            device_id: "bot-box",
+            label: "Linux - ip-10-0-0-1",
+            platform: "linux",
+            is_remote: true,
+            last_seen: Date.now(),
+            local_project_roots: ["/home/bot/work/app"],
+          },
+        ],
+      }),
+    );
   }
   const create = (db: any, args: Record<string, unknown>) =>
     (dispatch as any)._handler(ctx(db), {
@@ -114,7 +123,10 @@ describe("createSession — dropdown-targeted cloud host launches (ct-49427)", (
       owner_device_id: "bot-box",
     });
     expect((await db.get(id)).cloud_placement).toBeUndefined();
-    expect(commands(db)).toEqual(["start_session"]);
+    expect(commands(db)).toEqual([]);
+    expect(db._tables.execution_bindings).toMatchObject([
+      { owner_user_id: BOT, owner_device_id: "bot-box" },
+    ]);
   });
 
   test("cloud_device_id naming an agent box is refused before any row exists", async () => {
@@ -134,8 +146,10 @@ describe("createSession — dropdown-targeted cloud host launches (ct-49427)", (
       git_root: wt,
     });
     expect((await db.get(id)).cloud_placement).toBeUndefined();
-    expect(commands(db)).toEqual(["start_session"]);
-    expect(db._tables.daemon_commands[0].target_device_id).toBe(HOST);
+    expect(commands(db)).toEqual([]);
+    expect(db._tables.execution_bindings).toMatchObject([
+      { owner_device_id: HOST },
+    ]);
   });
 
   test("cloud_device_id with no online laptop parks, targets the most-recent laptop, and says it is waiting", async () => {

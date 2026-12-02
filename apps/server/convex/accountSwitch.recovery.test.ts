@@ -1,3 +1,7 @@
+import {
+  fencedSeed,
+  pushFenced,
+} from "../test-helpers/fenced-conversation.testkit";
 import type { Doc } from "./_generated/dataModel";
 import { describe, expect, test } from "bun:test";
 import {
@@ -65,7 +69,7 @@ function fixture() {
     daemon_commands: [],
     pending_messages: [],
   };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   const scheduled: Array<{ at?: number; delay?: number }> = [];
   const scheduler = {
     async runAt(at: number) {
@@ -117,7 +121,8 @@ describe("burst-throttle recovery through the backend handler", () => {
         updated_at: f.now - agoMs,
         cc_account: undefined,
       });
-    f.tables.conversations.push(
+    pushFenced(
+      f.tables,
       parked("conversations_t1", 5 * 60_000),
       parked("conversations_t2", 4 * 60_000),
       parked("conversations_t3", 3 * 60_000),
@@ -451,7 +456,7 @@ describe("Codex limit parks through the backend handler", () => {
       fetched_at: pegged.now,
       session: { percent: 5, resets_at: pegged.now + 3_600_000 },
     } as any;
-    pegged.tables.conversations.push(pegged.park());
+    pushFenced(pegged.tables, pegged.park());
     expect(await pegged.run()).toMatchObject({ acted: "exhausted" });
     expect(
       pegged.db._inserted.filter((i: any) => i.table === "pending_messages"),
@@ -460,7 +465,7 @@ describe("Codex limit parks through the backend handler", () => {
     // Same machine, codex's own window has now rolled: continue for free.
     const rolled = codexFixture({ codexResetsIn: -10_000 });
     const park = rolled.park();
-    rolled.tables.conversations.push(park);
+    pushFenced(rolled.tables, park);
     expect(await rolled.run()).toMatchObject({
       acted: "codex_continue",
       conversations: 1,
@@ -525,7 +530,8 @@ describe("Codex limit parks through the backend handler", () => {
       fetched_at: f.now,
       session: { percent: 100, resets_at: f.now - 5_000 },
     } as any;
-    f.tables.conversations.push(
+    pushFenced(
+      f.tables,
       f.park(),
       f.conversation("conversations_claude", "limit", {
         cc_account: undefined,
@@ -614,7 +620,7 @@ describe("classifying a stranded codex plan-window park", () => {
 function parkFixture() {
   const now = Date.now();
   const tables: Record<string, any[]> = { conversations: [], messages: [] };
-  const db = makeFakeDb(tables);
+  const db = makeFakeDb(fencedSeed(tables));
   let seq = 0;
   const park = (
     id: string,
@@ -862,7 +868,7 @@ describe("requestAccountSwitch scoped to conversation ids", () => {
     const rows = Array.from({ length: 31 }, (_, i) =>
       f.conversation(`conversations_b${i}`, "limit"),
     );
-    f.tables.conversations.push(...rows);
+    pushFenced(f.tables, ...rows);
     const res = await (requestAccountSwitch as any)._handler(
       { db: f.db, auth },
       {},
@@ -957,7 +963,7 @@ describe("token switches through the backend handler", () => {
       pending_api_error_at: f.now - 600_000,
       updated_at: f.now - 600_000,
     });
-    f.tables.conversations.push(onToken, unpinned);
+    pushFenced(f.tables, onToken, unpinned);
     // The keychain login is pegged, but the fleet is not on it: a free
     // continue, staged behind a probe because two rows are parked.
     expect(await f.run()).toMatchObject({
@@ -1036,7 +1042,7 @@ describe("staged continue behind a probe after a limit reset", () => {
         updated_at: f.now - (6 - n) * 60_000,
       }),
     );
-    f.tables.conversations.push(...rows);
+    pushFenced(f.tables, ...rows);
     const sentIds = () =>
       f.db._inserted
         .filter((i: any) => i.table === "pending_messages")

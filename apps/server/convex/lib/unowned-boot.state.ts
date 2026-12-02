@@ -9,6 +9,8 @@ import { type DbCtx, executionBinding } from "./execution-binding.state";
 const agentLabels: Record<OwnedAgent, string> = {
   codex: "Codex",
   claude: "Claude Code",
+  grok: "Grok",
+  antigravity: "Antigravity",
 };
 
 const recoveries: Record<OwnedAgent, string> = {
@@ -16,6 +18,9 @@ const recoveries: Record<OwnedAgent, string> = {
     "the Codex app-server did not start. Messages to this session wait. Fix the Codex install, then restart the daemon to deliver them.",
   claude:
     "the installed Claude Code is not a supported version. Messages to this session wait. Install a supported Claude Code version, then restart the daemon to deliver them.",
+  grok: "the installed Grok is not a supported version. Messages to this session wait. Install a supported Grok version, then restart the daemon to deliver them.",
+  antigravity:
+    "the installed Antigravity is not a supported version. Messages to this session wait. Install a supported Antigravity version, then restart the daemon to deliver them.",
 };
 
 export function unownedRuntimeError(agent: OwnedAgent): string {

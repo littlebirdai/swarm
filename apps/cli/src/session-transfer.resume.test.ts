@@ -1,7 +1,6 @@
 import "./test-helpers/isolatedTmuxServer.js";
 import { afterEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
-import * as path from "node:path";
 import {
   hibernationConcurrencyForTests as h,
   RESUME_IN_FLIGHT_TIMEOUT_MS,
@@ -17,7 +16,7 @@ const defer = () => {
   return { promise, resolve };
 };
 const resume = (sessionId: string) =>
-  h.autoResumeSession(sessionId, "", {}, undefined, undefined, "claude", {
+  h.autoResumeSession(sessionId, {}, undefined, undefined, "claude", {
     userInitiated: true,
   });
 afterEach(() => {
@@ -33,7 +32,7 @@ test("a transcript transfer drops the account hold, keeps the in-flight guard fr
   let innerCalls = 0;
   let switchAfter: Promise<() => void> | undefined;
   let switched = false;
-  h.setResumeInner(async (_s, _c, _t, _cwd, _conv, _a, o) => {
+  h.setResumeInner(async (_s, _t, _cwd, _conv, _a, o) => {
     innerCalls++;
     const out = await o!.duringTransfer!(async () => {
       inside.resolve();
@@ -82,7 +81,7 @@ test("a transcript transfer drops the account hold, keeps the in-flight guard fr
 test("a resume that another one replaced during its transfer stops there", async () => {
   const sessionId = `transfer-${crypto.randomUUID()}`;
   let outcome: unknown;
-  h.setResumeInner(async (_s, _c, _t, _cwd, _conv, _a, o) => {
+  h.setResumeInner(async (_s, _t, _cwd, _conv, _a, o) => {
     outcome = await o!.duringTransfer!(async () => {
       h.resumeInFlight.delete(sessionId);
       h.resumeInFlightStarted.delete(sessionId);
@@ -98,7 +97,7 @@ test("a cancelled transcript transfer is neither repaired nor rebuilt; any other
   const sessionId = `transfer-${crypto.randomUUID()}`;
   let fetchResult: unknown = "cancelled";
   h.setResumeInner(
-    async (_s, _c, _t, _cwd, _conv, _a, o) =>
+    async (_s, _t, _cwd, _conv, _a, o) =>
       (await o!.duringTransfer!(async () => fetchResult)) === "ok",
   );
   let repairs = 0;
@@ -121,8 +120,7 @@ test("a cancelled transcript transfer is neither repaired nor rebuilt; any other
   );
 });
 
-test("resume_session and delivery stop on a cancelled transfer before any repair, rebuild or failure count", () => {
-  const src = fs.readFileSync(path.join(import.meta.dir, "daemon.ts"), "utf-8");
+test("resume_session stops on a cancelled transfer before any repair, rebuild or failure count", () => {
   const handler = fs.readFileSync(
     new URL("./daemon-commands/resume-fallback.ts", import.meta.url),
     "utf8",
@@ -134,15 +132,4 @@ test("resume_session and delivery stop on a cancelled transfer before any repair
   ).toContain("return;");
   expect(handler.slice(stop)).toContain('reason: "transfer_cancelled"');
   expect(handler).not.toMatch(/resumed = await autoResumeSession\(sessionId,/);
-  const delivery = src.slice(
-    src.indexOf("const outcome = await resumeOrRepair(\n    sessionId,"),
-  );
-  const cancelAt = delivery.indexOf('if (outcome === "cancelled")');
-  expect(cancelAt).toBeGreaterThan(0);
-  expect(
-    delivery.slice(cancelAt, delivery.indexOf("\n  }\n", cancelAt)),
-  ).toContain("return false;");
-  expect(delivery.slice(0, cancelAt)).not.toMatch(
-    /await repairAndResumeSession\(/,
-  );
 });

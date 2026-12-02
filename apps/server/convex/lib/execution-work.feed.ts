@@ -17,6 +17,7 @@ import {
   requireNonEmpty,
   requireProtocolCapabilities,
   requireProtocolVersion,
+  wireDefinitionPolicy,
   wireIsolation,
 } from "./execution-binding.validators";
 import { sessionStartOf } from "./sessionStarts";
@@ -274,6 +275,7 @@ export async function executionWorkFor(
                 revision: intent.configuration_revision,
                 model: intent.model,
                 effort: intent.effort,
+                definition: wireDefinitionPolicy(intent.definition_policy),
               },
               ownerDeviceId: intent.owner_device_id,
               daemonBootId: args.daemon_boot_id,

@@ -3,118 +3,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  freshDeliveryStartVerdict,
-  pickReusableConversationTmux,
   startedSessionGuard,
   STARTED_SESSION_BOOT_WINDOW_MS,
 } from "./daemon.js";
-import {
-  BLANK_START_HOLD_RECHECK_MS,
-  BlankStartHoldError,
-} from "./terminalHold.js";
-
-// Regression coverage for the web new-session double-start (root-caused 2026-05-25).
-//
-// Root cause recap: one conversation spawned three Claude sessions (a killed
-// conv-id-named session, an orphaned resume-fallback session, and the linked
-// delivery-fresh session). startedSessionTmux is an in-memory cache that
-// persists to disk and reloads on every daemon construction, so across the
-// daemon's frequent restarts it can hold an entry pointing at a session killed
-// in a prior lifetime. The delivery path acted on that stale entry, its cleanup
-// deleted it (orphaning the live resume-fallback session whose discovery then
-// aborted), and a redundant fresh session was spawned and became the winner.
-//
-// Fix: before spawning a fresh session, consult tmux — the durable source of
-// truth — for a live session already tagged with this conversation, and reuse
-// it. pickReusableConversationTmux is the pure selector at the heart of that.
-
-describe("pickReusableConversationTmux", () => {
-  const conv = "jx78tg3ttvyekf336x2kq402an87atbn";
-
-  test("returns a live session tagged with the conversation", () => {
-    expect(
-      pickReusableConversationTmux(
-        [
-          {
-            tmuxSession: "cc-claude-oqssy1",
-            conversationId: conv,
-            alive: true,
-          },
-        ],
-        conv,
-      ),
-    ).toBe("cc-claude-oqssy1");
-  });
-
-  test("ignores a dead session even if it matches the conversation (the killed q402 case)", () => {
-    expect(
-      pickReusableConversationTmux(
-        [
-          {
-            tmuxSession: "cc-claude-q402an87atbn",
-            conversationId: conv,
-            alive: false,
-          },
-        ],
-        conv,
-      ),
-    ).toBeNull();
-  });
-
-  test("ignores live sessions for other conversations (no cwd-fallback hijack)", () => {
-    expect(
-      pickReusableConversationTmux(
-        [
-          {
-            tmuxSession: "cc-claude-other",
-            conversationId: "someOtherConv",
-            alive: true,
-          },
-        ],
-        conv,
-      ),
-    ).toBeNull();
-  });
-
-  test("skips a dead match and reuses the live one for the same conversation", () => {
-    expect(
-      pickReusableConversationTmux(
-        [
-          {
-            tmuxSession: "cc-claude-q402an87atbn",
-            conversationId: conv,
-            alive: false,
-          },
-          {
-            tmuxSession: "cc-claude-oqssy1",
-            conversationId: conv,
-            alive: true,
-          },
-        ],
-        conv,
-      ),
-    ).toBe("cc-claude-oqssy1");
-  });
-
-  test("ignores untagged sessions", () => {
-    expect(
-      pickReusableConversationTmux(
-        [
-          {
-            tmuxSession: "cc-claude-legacy",
-            conversationId: null,
-            alive: true,
-          },
-        ],
-        conv,
-      ),
-    ).toBeNull();
-  });
-
-  test("returns null when there are no candidates", () => {
-    expect(pickReusableConversationTmux([], conv)).toBeNull();
-  });
-});
 
 // Source-invariant guards: the fix relies on two structural properties that are
 // easy to silently regress. These assert against daemon.ts text (they do not
@@ -133,19 +24,6 @@ describe("double-start fix invariants", () => {
     expect(daemonSource.slice(start, end)).toMatch(
       /setTmuxSessionOption\(\s*tmuxSession,\s*"@codecast_conversation_id",\s*conversationId,?\s*\)/,
     );
-  });
-
-  test("startFreshSessionForDelivery consults tmux before spawning fresh", () => {
-    const start = daemonSource.indexOf(
-      "async function startFreshSessionForDelivery",
-    );
-    expect(start).toBeGreaterThan(-1);
-    const body = daemonSource.slice(start, start + 6000);
-    const reuseIdx = body.indexOf("findLiveTmuxForConversation");
-    const spawnIdx = body.indexOf("new-session");
-    expect(reuseIdx).toBeGreaterThan(-1);
-    // The reuse lookup must precede the new-session spawn.
-    expect(reuseIdx).toBeLessThan(spawnIdx);
   });
 
   test("the resume fallback tags its tmux with @codecast_conversation_id", () => {
@@ -168,70 +46,6 @@ describe("double-start fix invariants", () => {
     expect(region).toMatch(
       /setTmuxSessionOption\(\s*tmuxSession,\s*"@codecast_conversation_id",\s*conversationId,?\s*\)/,
     );
-  });
-
-  test("first-message startup rechecks app-server registration while waiting", () => {
-    const start = daemonSource.indexOf(
-      "Waiting for start_session to register a session",
-    );
-    expect(start).toBeGreaterThan(-1);
-    const waitLoop = daemonSource.slice(start, start + 2500);
-    // The recheck runs inside `deliveryStep`, which times the step; the await
-    // moved to the wrapper, so the call is its last argument. The step is the
-    // backend one: a cloud agent first, and the app-server when none owns it.
-    expect(waitLoop).toMatch(
-      /if \(\s*await deliveryStep\([^)]*?,\s*tryBackendDelivery\)\s*\)\s*return true/,
-    );
-    expect(waitLoop.indexOf("tryBackendDelivery")).toBeLessThan(
-      waitLoop.indexOf("deliverViaFreshStart()"),
-    );
-    const backendStart = daemonSource.indexOf(
-      "const tryBackendDelivery = async",
-    );
-    expect(backendStart).toBeGreaterThan(-1);
-    expect(
-      daemonSource.slice(
-        backendStart,
-        daemonSource.indexOf("\n  };", backendStart),
-      ),
-    ).toMatch(/if \(!delivered\) \{[^}]*return tryAppServerDelivery\(\);/);
-  });
-
-  test("the Claude-only delivery fallback refuses a different declared agent", () => {
-    const start = daemonSource.indexOf(
-      "async function startFreshSessionForDelivery",
-    );
-    expect(start).toBeGreaterThan(-1);
-    const body = daemonSource.slice(start, start + 5000);
-    expect(body).toContain('if (declaredAgentType !== "claude")');
-    expect(body.indexOf('if (declaredAgentType !== "claude")')).toBeLessThan(
-      body.indexOf("const tmuxSession = `cc-claude-${shortId}`"),
-    );
-  });
-
-  // A Grok role start that failed left its launch prompt pending; every pass
-  // refused the Claude fallback, returned false, and retried on the failure
-  // ladder with no reason shown: 461 retries over 38h (2026-11-19).
-  test("refusing a different declared agent holds the message with its reason", () => {
-    const start = daemonSource.indexOf(
-      "async function startFreshSessionForDelivery",
-    );
-    const body = daemonSource.slice(start, start + 5000);
-    const refusal = body.slice(
-      body.indexOf('if (declaredAgentType !== "claude")'),
-    );
-    expect(refusal.slice(0, refusal.indexOf("\n  }\n"))).toContain(
-      "throw new BlankStartHoldError(declaredAgentType)",
-    );
-    const holdBranch = daemonSource.slice(
-      daemonSource.indexOf("err instanceof CloudAgentHoldError ||"),
-    );
-    expect(holdBranch.slice(0, holdBranch.indexOf("{"))).toContain(
-      "err instanceof BlankStartHoldError",
-    );
-    const hold = new BlankStartHoldError("grok");
-    expect(hold.holdReason).toContain("no grok session to resume");
-    expect(hold.recheckMs).toBe(BLANK_START_HOLD_RECHECK_MS);
   });
 });
 
@@ -312,7 +126,7 @@ describe("startedSessionGuard", () => {
       'startedSessionGuard(existingStarted, false) === "skip_booting"',
     );
     expect(region).toMatch(
-      /clearConversationDeliveryAndResumeState\(\s*conversationId,\s*undefined,\s*"resume_session_blank",?\s*\)/,
+      /clearConversationResumeState\(\s*conversationId,\s*undefined,?\s*\)/,
     );
   });
 });
@@ -349,16 +163,7 @@ describe("adopted panes keep their tmux creation time", () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const source = fs.readFileSync(path.join(here, "daemon.ts"), "utf-8");
 
-  test("findLiveTmuxForConversation and warm restart read session_created", () => {
-    const find = source.slice(
-      source.indexOf("async function findLiveTmuxForConversation"),
-    );
-    expect(
-      find.slice(
-        0,
-        find.indexOf("async function recoverBlankCodexForDelivery"),
-      ),
-    ).toContain("startedAt: await tmuxSessionCreatedAtMs(match)");
+  test("warm restart reads session_created", () => {
     const warmStart = source.indexOf(
       "const cachedSessionId = findCachedSessionIdForConversation(",
     );
@@ -373,65 +178,5 @@ describe("adopted panes keep their tmux creation time", () => {
     expect(warm).toContain(
       "startedAt:\n                      await tmuxSessionCreatedAtMs(recoveredTmuxSession)",
     );
-  });
-});
-
-// A spawned station's brief was in flight while its start_session was still
-// creating a worktree (2026-10-12). Delivery's wait ran out, it started a blank
-// claude of its own, and that pane's link took the conversation's session
-// binding: the real session synced into a new conversation and the workflow
-// run read its hand as empty. A start_session owns the launch.
-describe("freshDeliveryStartVerdict", () => {
-  const conv = "jx7aq8wvcwppnq11b85c2e51h98g5953";
-  const entry = {
-    tmuxSession: "cc-claude-2e51h98g5953",
-    projectPath: "/repo",
-    startedAt: 1,
-    agentType: "claude" as const,
-  };
-
-  test("reuses the session a start already registered", async () => {
-    let polled = 0;
-    const verdict = await freshDeliveryStartVerdict(conv, {
-      started: () => entry,
-      startPending: () => false,
-      pollCommands: async () => {
-        polled++;
-      },
-    });
-    expect(verdict).toEqual({ kind: "reuse", entry });
-    expect(polled).toBe(0);
-  });
-
-  test("holds while this daemon is running the conversation's start", async () => {
-    const verdict = await freshDeliveryStartVerdict(conv, {
-      started: () => undefined,
-      startPending: () => true,
-      pollCommands: async () => {},
-    });
-    expect(verdict).toEqual({ kind: "held" });
-  });
-
-  test("a start still queued on the server runs before delivery decides, and its session is reused", async () => {
-    let started: typeof entry | undefined;
-    const verdict = await freshDeliveryStartVerdict(conv, {
-      started: () => started,
-      startPending: () => false,
-      pollCommands: async () => {
-        started = entry;
-      },
-    });
-    expect(verdict).toEqual({ kind: "reuse", entry });
-  });
-
-  test("starts fresh only when no start exists anywhere, even if the queue cannot be read", async () => {
-    const verdict = await freshDeliveryStartVerdict(conv, {
-      started: () => undefined,
-      startPending: () => false,
-      pollCommands: async () => {
-        throw new Error("offline");
-      },
-    });
-    expect(verdict).toEqual({ kind: "start" });
   });
 });

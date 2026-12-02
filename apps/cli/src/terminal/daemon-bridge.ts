@@ -248,37 +248,6 @@ export function planLeadPaneHeal(
   return cmds;
 }
 
-// Best-effort — classification proceeds either way.
-export async function ensureTmuxPaneWide(
-  target: string,
-  tmuxExec: TmuxExec,
-): Promise<void> {
-  try {
-    const { stdout } = await tmuxExec([
-      "display-message",
-      "-p",
-      "-t",
-      target,
-      "#{pane_width}|#{window_panes}|#{window_height}|#{session_attached}",
-    ]);
-    const [paneWidth, windowPanes, windowHeight, sessionAttached] = stdout
-      .trim()
-      .split("|")
-      .map((part) => parseInt(part, 10));
-    const heals = planLeadPaneHeal(
-      paneWidth,
-      windowPanes,
-      windowHeight,
-      sessionAttached,
-    );
-    if (!heals.length) return;
-    for (const [cmd, ...rest] of heals)
-      await tmuxExec([cmd, "-t", target, ...rest]);
-    // Give the TUI a beat to reflow before the first capture.
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  } catch {}
-}
-
 // Boot + periodic sweep over every managed agent window nobody is attached
 // to. The per-target heal above only runs when a message is injected, so a
 // pane left squeezed by a viewer that never handed the size back — the daemon

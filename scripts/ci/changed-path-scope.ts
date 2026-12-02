@@ -238,26 +238,6 @@ export function computerScope(files: string[]): boolean {
   return paths.length === 0 || paths.some(touchesComputer);
 }
 
-/**
- * The message-injection path: the most fragile code in the daemon. A change to
- * it runs the injection suites as an extra step of test-cli (ct-49536).
- */
-const INJECTION_PATHS = new Set([
-  "apps/cli/src/daemon.ts",
-  "apps/cli/src/tmuxPaste.ts",
-  "packages/agent-clients/src/agentClients.ts",
-]);
-
-export function touchesInjection(file: string): boolean {
-  return INJECTION_PATHS.has(file);
-}
-
-/** The injection suites' gate. Fails closed on an empty diff, like computerScope. */
-export function injectionScope(files: string[]): boolean {
-  const paths = files.map((file) => file.trim()).filter(Boolean);
-  return paths.length === 0 || paths.some(touchesInjection);
-}
-
 export type Scope = {
   /** Every area and job flag, in emit order. */
   flags: Record<string, boolean>;
@@ -309,8 +289,6 @@ if (import.meta.main) {
   const files = stdin.split("\n");
   if (process.argv.includes("--computer-only")) {
     console.log(`run_test_computer=${computerScope(files)}`);
-  } else if (process.argv.includes("--injection-only")) {
-    console.log(`run_test_injection=${injectionScope(files)}`);
   } else {
     const scope = classifyChangedPaths(files);
     if (scope.forcedBy.length > 0) {

@@ -12,8 +12,8 @@ import { sessionCardFor } from "./lib/sessionCard";
 import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { machineLiveLimitFromMemory } from "./lib/session-nesting.rules";
 import { enqueueResumeSession } from "./daemonCommandUtils";
-import { enqueueLegacyStartSession, enqueueStartSession } from "./devices";
-import { enqueuePendingMessage } from "./pendingMessages";
+import { enqueueStartSession } from "./devices";
+import { enqueuePendingMessage, enqueueServerMessage } from "./pendingMessages";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
@@ -50,10 +50,14 @@ test("resume refuses an unpinned root and an unpinned root with finished childre
     const rows = fixtureRows(raw.db, "unpinned revive");
     const runner = await rows.user();
     const ctx = { ...raw, db: makeLifecycleEventDb(raw.db, raw.db) };
-    const root = await rows.conversation(runner, { status: "completed" });
-    const rootWithChild = await rows.conversation(runner, {
+    const root = await rows.ownedConversation(runner, {
       status: "completed",
     });
+    const rootWithChild = await rows.ownedConversation(runner, {
+      status: "completed",
+    });
+    for (const id of [root, rootWithChild])
+      await raw.db.patch(id, { owner_device_id: undefined });
     await rows.conversation(runner, {
       parent_conversation_id: rootWithChild,
       status: "completed",
@@ -78,11 +82,11 @@ test("internal send to a finished standalone session holds when the machine is f
     const device = "standalone-full";
     await rows.device(owner, { device_id: device });
     for (let index = 0; index < 2; index++)
-      await rows.conversation(other, {
+      await rows.ownedConversation(other, {
         owner_device_id: device,
         live_device_id: device,
       });
-    const id = await rows.conversation(owner, {
+    const id = await rows.ownedConversation(owner, {
       status: "completed",
       owner_device_id: device,
     });
@@ -106,7 +110,7 @@ test("internal send to a finished standalone session holds when the machine is f
   });
 });
 
-test("a closed unpinned root holds an internal send and refuses undismiss", async () => {
+test("a closed unpinned root that was never owned skips an internal send and refuses undismiss", async () => {
   const t = serverTest();
   const { id, owner } = await t.run(async (ctx) => {
     const rows = fixtureRows(ctx.db, "closed unpinned internal wake");
@@ -115,7 +119,7 @@ test("a closed unpinned root holds an internal send and refuses undismiss", asyn
       inbox_closed_at: 10,
       inbox_dismissed_at: 10,
     });
-    const pending = await enqueuePendingMessage(
+    const pending = await enqueueServerMessage(
       ctx,
       (await ctx.db.get(id))!,
       owner,
@@ -125,10 +129,8 @@ test("a closed unpinned root holds an internal send and refuses undismiss", asyn
         origin: "scheduler",
       },
     );
-    expect(await ctx.db.get(pending)).toMatchObject({
-      status: "held",
-      admission_held: true,
-    });
+    expect(pending).toBeNull();
+    expect(await ctx.db.query("pending_messages").collect()).toEqual([]);
     return { id, owner };
   });
   await expect(
@@ -151,12 +153,16 @@ test("resume admits a closed root before clearing its stamps and retires its def
     await rows.device(owner, { device_id: "root-device" });
     return {
       owner,
-      id: await rows.conversation(owner, {
-        owner_device_id: "root-device",
-        inbox_dismissed_at: 10,
-        inbox_closed_at: 10,
-        fork_daemon_args: "{}",
-      }),
+      id: await rows.ownedConversation(
+        owner,
+        {
+          owner_device_id: "root-device",
+          inbox_dismissed_at: 10,
+          inbox_closed_at: 10,
+          fork_daemon_args: "{}",
+        },
+        { baton: true },
+      ),
     };
   });
   await asUser(t, owner).mutation(api.cliSessionActions.cliResumeSession, {
@@ -268,82 +274,17 @@ test("automated root spawns refuse missing machines and use the gate's pin", asy
   });
 });
 
-test("only a fresh standalone legacy start broadcasts without a machine", async () => {
-  const t = serverTest();
-  await t.run(async ({ db }) => {
-    const rows = fixtureRows(db, "fresh legacy broadcast");
-    const owner = await rows.user();
-    const ctx = { db: makeLifecycleEventDb(db, db) };
-    const freshRoot = (session_id: string) =>
-      admitLiveOnDevice(ctx, null, {
-        kind: "place",
-        fields: {
-          user_id: owner,
-          agent_type: "opencode",
-          started_at: 1,
-          updated_at: 1,
-          session_id,
-          status: "active",
-          message_count: 0,
-          is_private: true,
-        },
-      });
-    const plain = await freshRoot("plain");
-    const hasChild = await freshRoot("has-finished-child");
-    await rows.conversation(owner, {
-      parent_conversation_id: hasChild.conversationId,
-      status: "completed",
-    });
-    const launch = (freshPlacement: typeof plain) =>
-      enqueueLegacyStartSession(ctx, owner, {
-        conversationId: freshPlacement.conversationId,
-        agentType: "opencode",
-        freshPlacement,
-      });
-    expect(await launch(plain)).not.toBeNull();
-    await expect(launch(hasChild)).rejects.toThrow("SESSION_NESTING_NO_DEVICE");
-    const commands = await db.query("daemon_commands").collect();
-    expect(commands).toHaveLength(1);
-    expect(commands[0].target_device_id).toBeUndefined();
-  });
-});
-
-test("the legacy fallback uses its owned launch routing result once", async () => {
+test("a launch on a cloud host enrolls on the owned rail and never queues a legacy start", async () => {
   const t = serverTest();
   await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "single launch route");
     const owner = await rows.user();
     await rows.device(owner, {
-      device_id: "legacy-device",
+      device_id: "cloud-device",
       is_remote: true,
       last_seen: Date.now(),
     });
-    const writer = makeLifecycleEventDb(db, db);
-    let deviceQueries = 0;
-    const ctx = {
-      db: new Proxy(writer, {
-        get(db, field, receiver) {
-          if (field !== "query") return Reflect.get(db, field, receiver);
-          return (table: "devices") => {
-            const initializer = db.query(table);
-            if (table !== "devices") return initializer;
-            return new Proxy(initializer, {
-              get(query, key, queryReceiver) {
-                if (key !== "withIndex")
-                  return Reflect.get(query, key, queryReceiver);
-                return (index: string, ...args: unknown[]) => {
-                  if (index === "by_user_id") deviceQueries++;
-                  return Reflect.apply(query.withIndex, query, [
-                    index,
-                    ...args,
-                  ]);
-                };
-              },
-            });
-          };
-        },
-      }),
-    };
+    const ctx = { db: makeLifecycleEventDb(db, db) };
     const freshPlacement = await admitLiveOnDevice(ctx, null, {
       kind: "place",
       fields: {
@@ -351,7 +292,7 @@ test("the legacy fallback uses its owned launch routing result once", async () =
         agent_type: "claude_code",
         started_at: 1,
         updated_at: 1,
-        session_id: "legacy-route",
+        session_id: "cloud-route",
         project_path: "/repo",
         status: "active",
         message_count: 0,
@@ -364,9 +305,11 @@ test("the legacy fallback uses its owned launch routing result once", async () =
       projectPath: "/repo",
       freshPlacement,
     });
-    expect(command).not.toBeNull();
-    expect((await db.get(command!))?.target_device_id).toBe("legacy-device");
-    expect(deviceQueries).toBe(1);
+    expect(command).toBe("failed");
+    expect(await db.query("daemon_commands").collect()).toHaveLength(0);
+    expect(
+      (await db.get(freshPlacement.conversationId))?.session_error,
+    ).toContain("has not reported its agents yet");
   });
 });
 
@@ -625,8 +568,8 @@ test("retire and kill find a counted descendant beyond the finished-child scan",
     const { db } = ctx;
     const rows = fixtureRows(db, "counted descendant outside the recent range");
     const owner = await rows.user();
-    const parent = await rows.conversation(owner, { message_count: 0 });
-    const child = await rows.conversation(owner, {
+    const parent = await rows.ownedConversation(owner, { message_count: 0 });
+    const child = await rows.ownedConversation(owner, {
       parent_conversation_id: parent,
       is_subagent: true,
       nesting_live_root_id: parent,
@@ -637,7 +580,7 @@ test("retire and kill find a counted descendant beyond the finished-child scan",
       client_id: "old-child-work",
     });
     for (let index = 0; index < NESTED_GROUP_SCAN; index++) {
-      await rows.conversation(owner, {
+      await rows.ownedConversation(owner, {
         parent_conversation_id: parent,
         is_subagent: true,
         status: "completed",

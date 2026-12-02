@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 // A review is a batch. Notes wait as pending rows the author alone can see,
 // then leave as ONE GitHub review, and the webhook echo of those notes is
 // adopted rather than ingested twice.
@@ -29,57 +30,59 @@ const HEAD = "abcdef1234567890abcdef1234567890abcdef12";
 
 function context(user: string | null, seed: Record<string, any[]> = {}) {
   const scheduled: any[] = [];
-  const db = makeFakeDb({
-    users: [
-      { _id: USER, name: "Ashot", github_username: "ashot" },
-      { _id: OTHER, name: "Sam" },
-    ],
-    team_memberships: [
-      { _id: "m1", user_id: USER, team_id: TEAM },
-      { _id: "m2", user_id: OTHER, team_id: TEAM },
-    ],
-    github_app_installations: [
-      {
-        _id: "inst_1",
-        team_id: TEAM,
-        installation_id: 7,
-        account_login: "codecast-sh",
-        repository_selection: "all",
-      },
-    ],
-    conversations: [],
-    pull_requests: [
-      {
-        _id: PR,
-        team_id: TEAM,
-        repository: "codecast-sh/codecast",
-        number: 12,
-        title: "PR",
-        state: "open",
-        head_sha: HEAD,
-        head_ref: "b",
-        author_github_username: "sam",
-        linked_session_ids: [],
-        created_at: 1,
-        updated_at: 2,
-        files: [
-          {
-            filename: "src/foo.ts",
-            status: "modified",
-            additions: 1,
-            deletions: 0,
-            changes: 1,
-          },
-        ],
-      },
-    ],
-    review_comments: [],
-    reviews: [],
-    external_events: [],
-    tasks: [],
-    managed_sessions: [],
-    ...seed,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [
+        { _id: USER, name: "Ashot", github_username: "ashot" },
+        { _id: OTHER, name: "Sam" },
+      ],
+      team_memberships: [
+        { _id: "m1", user_id: USER, team_id: TEAM },
+        { _id: "m2", user_id: OTHER, team_id: TEAM },
+      ],
+      github_app_installations: [
+        {
+          _id: "inst_1",
+          team_id: TEAM,
+          installation_id: 7,
+          account_login: "codecast-sh",
+          repository_selection: "all",
+        },
+      ],
+      conversations: [],
+      pull_requests: [
+        {
+          _id: PR,
+          team_id: TEAM,
+          repository: "codecast-sh/codecast",
+          number: 12,
+          title: "PR",
+          state: "open",
+          head_sha: HEAD,
+          head_ref: "b",
+          author_github_username: "sam",
+          linked_session_ids: [],
+          created_at: 1,
+          updated_at: 2,
+          files: [
+            {
+              filename: "src/foo.ts",
+              status: "modified",
+              additions: 1,
+              deletions: 0,
+              changes: 1,
+            },
+          ],
+        },
+      ],
+      review_comments: [],
+      reviews: [],
+      external_events: [],
+      tasks: [],
+      managed_sessions: [],
+      ...seed,
+    }),
+  );
   return {
     db,
     auth: {

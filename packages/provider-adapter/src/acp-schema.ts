@@ -35,7 +35,14 @@ export const Initialize = Schema.Struct({
 });
 
 export const LoadSession = Schema.NullOr(Schema.Struct({}));
-export const NewSession = Schema.Struct({ sessionId: identifier });
+export const NewSession = Schema.Struct({
+  sessionId: identifier,
+  models: Schema.optionalKey(
+    Schema.Struct({
+      availableModels: Schema.Array(Schema.Struct({ modelId: identifier })),
+    }),
+  ),
+});
 export const PromptResult = Schema.Struct({ stopReason: identifier });
 
 export const Update = Schema.Struct({
@@ -150,10 +157,22 @@ export const establishSession = Effect.fn("acp.establishSession")(function* (
       "ACP agent reported a different version",
     );
 
+  const record =
+    spec.options !== null &&
+    typeof spec.options === "object" &&
+    !Array.isArray(spec.options)
+      ? spec.options
+      : undefined;
+  const { model, ...rest } = record ?? {};
+  const meta = record
+    ? Object.keys(rest).length > 0
+      ? rest
+      : undefined
+    : spec.options;
   const setup = {
     cwd: spec.cwd,
     mcpServers: [],
-    ...(spec.options === undefined ? {} : { _meta: spec.options }),
+    ...(meta === undefined ? {} : { _meta: meta }),
   };
   if ("checkpoint" in spec) {
     if (!initialization.agentCapabilities?.loadSession)
@@ -188,5 +207,18 @@ export const establishSession = Effect.fn("acp.establishSession")(function* (
       ),
     ),
   );
+  if (
+    typeof model === "string" &&
+    created.models?.availableModels.some((offered) => offered.modelId === model)
+  )
+    yield* roundTrip(
+      "session/set_model",
+      { sessionId: created.sessionId, modelId: model },
+      "30 seconds",
+    ).pipe(
+      Effect.mapError((error) =>
+        processError("invalid-options", "ACP agent refused the model", error),
+      ),
+    );
   return created.sessionId;
 });

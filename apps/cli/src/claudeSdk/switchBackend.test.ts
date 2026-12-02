@@ -12,7 +12,7 @@ import {
   type BackendSwitchDeps,
 } from "./switchBackend.js";
 import type { ClaudeBackend } from "./select.js";
-import { fakeWorld, until, type FakeWorld } from "./testing/harness.js";
+import { fakeWorld, type FakeWorld } from "./testing/harness.js";
 import type { SdkActivity } from "./protocol.js";
 
 function stubDeps(
@@ -268,7 +268,6 @@ function realBackend(
     tooOld: () => {},
     sessionChanged: () => {},
     resumed: () => {},
-    transcriptHas: async () => false,
     mayResume: async () => true,
     resumeAccount: async (_c, saved) => saved,
     resumeModelEffort: () => ({ model: [], effort: [] }),
@@ -287,55 +286,6 @@ function realBackend(
 const T = 600_000;
 
 describe("switching against real SDK hosts", () => {
-  test(
-    "tmux to SDK resumes the same session id with the model the transcript last ran",
-    async () => {
-      const world = fakeWorld(["resume"]);
-      worlds.push(world);
-      const { backend, activity } = realBackend(world, {
-        resumeModelEffort: () => ({ model: ["--model", "opus"], effort: [] }),
-      });
-      const sessionId = world.spec().sessionId;
-      let paneStopped = false;
-      const out = await switchClaudeBackend(
-        {
-          current: () => (backend.owns("conv1") ? "sdk" : "tmux"),
-          busy: async () => null,
-          sdkRefusal: async () => null,
-          interrupt: async () => {},
-          settleResumes: async () => {},
-          requeue: async () => {},
-          stop: async () => {
-            paneStopped = true;
-          },
-          // What the daemon's startSdk does: a start of the existing session, which resumes it.
-          startSdk: async () => {
-            await backend.start("conv1", world.spec({ resume: true }));
-          },
-          startTmux: async () => {
-            throw new Error("must not fall back");
-          },
-          log: () => {},
-        },
-        { target: "sdk", interrupt: false, holdKeys: ["conv1"] },
-      );
-      expect(out).toEqual({ ok: true, backend: "sdk" });
-      expect(paneStopped).toBe(true);
-      expect(backend.sessionFor("conv1")).toBe(sessionId);
-      const spawn = world.fakeLog().find((l) => l.startsWith("spawn "))!;
-      expect(spawn).toContain(`session=${sessionId}`);
-      expect(spawn).toContain(`--resume=${sessionId}`);
-      expect(spawn).toContain("--model=opus");
-      await backend.deliver("conv1", "m1", "continue");
-      await until(
-        () => activity.some((a) => a.turnCompletedAt),
-        240_000,
-        "resumed turn end",
-      );
-    },
-    T,
-  );
-
   test(
     "SDK to tmux stops the host, drops the binding, and only then starts the pane",
     async () => {

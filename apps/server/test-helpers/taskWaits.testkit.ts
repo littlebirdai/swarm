@@ -120,10 +120,13 @@ export async function setup(seeds: Seeds) {
       active_task_id: _,
       ...fields
     } of seeds.conversations ?? []) {
-      conversations[_id] = await rows.conversation(users[user_id] ?? user, {
-        team_id: team_id ? team : undefined,
-        ...fields,
-      });
+      conversations[_id] = await rows.ownedConversation(
+        users[user_id] ?? user,
+        {
+          team_id: team_id ? team : undefined,
+          ...fields,
+        },
+      );
     }
     if (
       !conversations.conv_asker &&
@@ -131,7 +134,7 @@ export async function setup(seeds: Seeds) {
         (seed) => seed.conversation_id === "conv_asker",
       )
     ) {
-      const asker = await rows.conversation(user);
+      const asker = await rows.ownedConversation(user);
       await db.delete(asker);
       conversations.conv_asker = asker;
     }

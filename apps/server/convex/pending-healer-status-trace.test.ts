@@ -350,21 +350,13 @@ test("bulk cancellation keeps its dry run and preserves the unconfirmed reason",
   }
 });
 
-for (const path of [
-  "daemon retry",
-  "daemon hold",
-  "daemon reset",
-  "resume reset",
-  "person retry",
-] as const) {
+for (const path of ["resume reset", "person retry"] as const) {
   test(`${path} keeps its requeue fields and order`, async () => {
     const byPerson = path === "person retry";
     const { t, viewer, conversation, message, readMessage } = await seed({
       message: {
         status: byPerson ? "failed" : "injected",
-        ...(path === "daemon retry" || byPerson
-          ? { paste_verified_at: now - age }
-          : {}),
+        ...(byPerson ? { paste_verified_at: now - age } : {}),
         ...(byPerson
           ? { delivery_disposition_reason: UNCONFIRMED_DELIVERY_REASON }
           : {}),
@@ -372,18 +364,6 @@ for (const path of [
     });
     const { result, writes } = await recordWrites(async () => {
       switch (path) {
-        case "daemon retry":
-        case "daemon hold":
-          return viewer.mutation(api.pendingMessages.retryMessage, {
-            message_id: message,
-            ...(path === "daemon hold"
-              ? { hold_reason: "terminal dialog", hold_screen: "Continue?" }
-              : {}),
-          });
-        case "daemon reset":
-          return viewer.mutation(api.pendingMessages.resetInjectedMessages, {
-            conversation_id: conversation,
-          });
         case "resume reset":
           return t.run((ctx) =>
             resetConversationPendingMessages(ctx, conversation),
@@ -395,21 +375,8 @@ for (const path of [
           });
       }
     });
-    const retryCount =
-      path === "daemon retry" || path === "daemon reset"
-        ? 4
-        : path === "daemon hold"
-          ? 3
-          : 0;
-    expect(result).toEqual(
-      byPerson
-        ? "pending"
-        : path === "daemon reset"
-          ? { reset: 1 }
-          : path === "resume reset"
-            ? 1
-            : { success: true, skipped: false },
-    );
+    const retryCount = 0;
+    expect(result).toEqual(byPerson ? "pending" : 1);
     expect(writes).toEqual([
       {
         id: message,
@@ -417,17 +384,9 @@ for (const path of [
           ...repend,
           retry_count: retryCount,
           ...(byPerson ? { delivery_force: true } : {}),
-          ...(path === "daemon hold"
-            ? {
-                delivery_disposition_reason: "terminal dialog",
-                delivery_hold_screen: "Continue?",
-              }
-            : {}),
         },
       },
-      ...(path === "daemon retry" || path === "daemon hold"
-        ? []
-        : [{ id: conversation, fields: { has_pending_messages: true } }]),
+      { id: conversation, fields: { has_pending_messages: true } },
     ]);
     expect(await readMessage()).toMatchObject({
       status: "pending",
@@ -435,82 +394,6 @@ for (const path of [
     });
   });
 }
-
-for (const correlated of [true, false]) {
-  test(`${correlated ? "correlated" : "blanket"} daemon ack preserves transcript and status write order`, async () => {
-    const { t, viewer, user, conversation, message, readMessage } = await seed({
-      message: { client_id: "delivery-trace" },
-    });
-    const { transcript, other } = await t.run(async ({ db }) => {
-      const rows = fixtureRows(db, "ack transcript");
-      return {
-        transcript: await rows.message(conversation),
-        other: await db.insert("pending_messages", {
-          conversation_id: conversation,
-          from_user_id: user,
-          status: "injected",
-          content: "Another input",
-          created_at: now - age + 1,
-          retry_count: 0,
-        }),
-      };
-    });
-    const { result, writes } = await recordWrites(() =>
-      viewer.mutation(api.pendingMessages.ackInjectedMessages, {
-        conversation_id: conversation,
-        ...(correlated
-          ? {
-              message_ids: [message],
-              delivery_acks: [
-                {
-                  pending_message_id: message,
-                  transcript_message_id: transcript,
-                },
-              ],
-            }
-          : {}),
-      }),
-    );
-    expect(result).toEqual({ acked: correlated ? 1 : 2 });
-    expect(writes).toEqual([
-      ...(correlated
-        ? [
-            { id: transcript, fields: { client_id: "delivery-trace" } },
-            { id: message, fields: { echo_message_id: transcript } },
-          ]
-        : []),
-      { id: message, fields: { status: "delivered", delivered_at: now } },
-      ...(correlated
-        ? []
-        : [
-            { id: other, fields: { status: "delivered", delivered_at: now } },
-            { id: conversation, fields: { has_pending_messages: false } },
-          ]),
-    ]);
-    expect(await readMessage()).toMatchObject({
-      status: "delivered",
-      delivered_at: now,
-    });
-    expect((await t.run(({ db }) => db.get(other)))?.status).toBe(
-      correlated ? "injected" : "delivered",
-    );
-  });
-}
-
-test("pane refusal writes cancellation before clearing the queue flag", async () => {
-  const { viewer, conversation, message, readMessage } = await seed();
-  const { result, writes } = await recordWrites(() =>
-    viewer.mutation(api.paneRecovery.reportPaneRefused, {
-      message_id: message,
-    }),
-  );
-  expect(result).toEqual({ recovered: false });
-  expect(writes).toEqual([
-    { id: message, fields: { status: "cancelled" } },
-    { id: conversation, fields: { has_pending_messages: false } },
-  ]);
-  expect((await readMessage())?.status).toBe("cancelled");
-});
 
 test("delivery facts preserve the known healer replay gaps", async () => {
   const scope = { session: "healer-trace", run: 1 };

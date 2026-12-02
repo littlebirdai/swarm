@@ -303,7 +303,6 @@ describe("grok on the direct backend", () => {
         turnError: () => {},
         stopped: () => {},
         tooOld: () => {},
-        transcriptHas: async () => false,
         mayResume: async () => true,
         resumeAccount: async () => undefined,
         resumeModelEffort: () => ({ model: [], effort: [] }),

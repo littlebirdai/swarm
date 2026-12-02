@@ -13,7 +13,7 @@ import { buildThreadHandoff } from "./chatWakePrompts";
 import { patchChat } from "./lib/chatRows";
 import { chatRelayClientId } from "./lib/chatWakeIds";
 import { displayName } from "./lib/displayNames";
-import { enqueuePendingMessage } from "./pendingMessages";
+import { enqueueServerMessage } from "./pendingMessages";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 
 export const HAND_THREAD_LIMIT = 40;
@@ -119,7 +119,7 @@ export async function handThreadToSession(
     threadLimit: HAND_THREAD_LIMIT,
   });
   const team = await ctx.db.get(channel.team_id);
-  const wakeId = await enqueuePendingMessage(ctx, conversation, userId, {
+  const wakeId = await enqueueServerMessage(ctx, conversation, userId, {
     content: buildThreadHandoff({
       channelName: channel.name,
       channelKind: channel.kind,

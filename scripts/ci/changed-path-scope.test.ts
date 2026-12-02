@@ -20,8 +20,6 @@ import {
   touchesPlatform,
   touchesComputer,
   computerScope,
-  touchesInjection,
-  injectionScope,
 } from "./changed-path-scope";
 import { webFfmpegInputs } from "./web-ffmpeg-inputs";
 
@@ -389,63 +387,6 @@ describe("computer test scope", () => {
     const stdout = await new Response(proc.stdout).text();
     expect(await proc.exited).toBe(0);
     expect(stdout.trim()).toBe("run_test_computer=true");
-  });
-});
-
-describe("injection suite scope", () => {
-  test("runs for the daemon, the paste path and the agent client contract", () => {
-    for (const file of [
-      "apps/cli/src/daemon.ts",
-      "apps/cli/src/tmuxPaste.ts",
-      "packages/agent-clients/src/agentClients.ts",
-    ])
-      expect(touchesInjection(file)).toBe(true);
-  });
-
-  test("does not run for other files", () => {
-    for (const file of [
-      "apps/cli/src/daemon.test.ts",
-      "apps/cli/src/index.ts",
-      "docs/README.md",
-      "",
-    ])
-      expect(touchesInjection(file)).toBe(false);
-  });
-
-  // Every commit of a push is in the list ci.yml hands over, so an injection
-  // change in an earlier commit of a multi-commit push still counts.
-  test("an empty diff runs the suites, an unrelated one skips them", () => {
-    expect(injectionScope([])).toBe(true);
-    expect(injectionScope(["", "  "])).toBe(true);
-    expect(injectionScope(["apps/cli/src/index.ts"])).toBe(false);
-    expect(
-      injectionScope(["apps/cli/src/index.ts", "apps/cli/src/tmuxPaste.ts"]),
-    ).toBe(true);
-  });
-
-  test("the script prints the flag", async () => {
-    const run = async (input: string) => {
-      const proc = Bun.spawn(
-        [
-          "bun",
-          new URL("./changed-path-scope.ts", import.meta.url).pathname,
-          "--injection-only",
-        ],
-        {
-          stdin: new TextEncoder().encode(input),
-          stdout: "pipe",
-          stderr: "pipe",
-        },
-      );
-      const stdout = await new Response(proc.stdout).text();
-      expect(await proc.exited).toBe(0);
-      return stdout.trim();
-    };
-    expect(await run("\n")).toBe("run_test_injection=true");
-    expect(await run("apps/web/index.ts\n")).toBe("run_test_injection=false");
-    expect(await run("apps/cli/src/daemon.ts\n")).toBe(
-      "run_test_injection=true",
-    );
   });
 });
 

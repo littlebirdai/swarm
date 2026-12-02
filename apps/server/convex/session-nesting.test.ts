@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { afterEach, describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
@@ -60,19 +61,21 @@ function makeWorld(
         row.status !== "completed" && root !== row ? root._id : undefined,
     };
   });
-  const db = makeFakeDb({
-    users: [{ _id: OWNER }],
-    conversations: indexed,
-    devices: [
-      {
-        _id: "device-row",
-        user_id: OWNER,
-        device_id: "mac-1",
-        last_seen: Date.now(),
-      },
-    ],
-    machine_resources: machineResources,
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [{ _id: OWNER }],
+      conversations: indexed,
+      devices: [
+        {
+          _id: "device-row",
+          user_id: OWNER,
+          device_id: "mac-1",
+          last_seen: Date.now(),
+        },
+      ],
+      machine_resources: machineResources,
+    }),
+  );
   const ctx = {
     db,
     scheduler: { runAfter: async () => null },

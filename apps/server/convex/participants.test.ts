@@ -39,7 +39,7 @@ async function world(
     await rows.membership(owner, team, { visibility: "full", role: "admin" });
     await rows.membership(teammate, team);
     await rows.membership(duplicate, team);
-    const conversation = await rows.conversation(owner, {
+    const conversation = await rows.ownedConversation(owner, {
       team_id: team,
       is_private: false,
       share_token: "participant-link",
@@ -611,10 +611,13 @@ test("leaving the team ends the person's baton and rows in the same write", asyn
     }),
   );
   const other = await w.t.run(({ db }) =>
-    fixtureRows(db, "participants second session").conversation(w.ids.owner, {
-      team_id: w.ids.team,
-      is_private: false,
-    }),
+    fixtureRows(db, "participants second session").ownedConversation(
+      w.ids.owner,
+      {
+        team_id: w.ids.team,
+        is_private: false,
+      },
+    ),
   );
   await w.t.run(({ db }) =>
     db.insert("claims", {

@@ -64,40 +64,12 @@ export function isCodexTrustDialog(text: string): boolean {
   );
 }
 
-// Claude Code's idle-resume dialog ("This conversation has been inactive for
-// … Resume / Start a new conversation"). CLAUDE_CODE_RESUME_* does not silence it.
-export function isClaudeIdleResumeDialog(text: string): boolean {
-  return (
-    /has been inactive for\b/i.test(text) &&
-    /^[^\S\n]*[❯›>]?[^\S\n]*(?:\d+[.)][^\S\n]*)?Start a new conversation\b/im.test(
-      text,
-    )
-  );
-}
-
 // Claude Code's Rewind picker (opened by a double Escape on an empty composer).
 // Its "Continue / Cancel" footer parses as a question, but nobody asked one:
 // delivery cancels it with Escape. Read as a question, it held every message
 // for jx7f403 for an hour (2026-11-11).
 export function isClaudeRewindDialog(text: string): boolean {
   return /^\s*Rewind\s*$/m.test(text) && /❯\s*\(current\)/.test(text);
-}
-
-// What a machine wake answers there. Resume keeps the session id codecast maps
-// and the history the wake was written against; the runner armed the wake.
-export const MACHINE_WAKE_IDLE_RESUME_CHOICE = "Resume";
-
-export function isIdleResumeOptionRow(
-  line: string,
-  label = MACHINE_WAKE_IDLE_RESUME_CHOICE,
-): boolean {
-  return (
-    line
-      .replace(/^\s*[❯›>]?\s*/, "")
-      .replace(/^\d+[.)]\s*/, "")
-      .split(/\s{3,}/)[0]
-      .trim() === label
-  );
 }
 
 export function isCodexUpdateDialog(text: string): boolean {
@@ -300,19 +272,6 @@ export const CLAUDE_OVERPAINTED_RULE = /^\s*[·✢✳✶✻✽*][─━][^\n]*[�
 export const TURN_SPINNER_OR_INTERRUPT =
   /⠋|⠙|⠹|⠸|⠼|⠴|⠦|⠧|⠇|⠏|esc to interrupt/i;
 
-// Whether the pane shows a turn running now, by the marks only a running turn
-// draws. Narrower than classifyTmuxLiveState's "busy", which also reads two
-// idle shapes as busy because typing into them is safe either way: the
-// overpainted rule an idle compaction leaves (for hours), and a lead's
-// teammate panel. A slash command held for a turn's end is not safe either
-// way: on those shapes it would wait for a turn that is not running.
-export function claudeTurnRunningOnPane(region: string): boolean {
-  return (
-    TURN_SPINNER_OR_INTERRUPT.test(region) ||
-    CLAUDE_TURN_STATUS_LINE.test(region)
-  );
-}
-
 // A draft taller than Claude Code's composer scrolls inside the box, and the
 // box's rules then count the hidden lines: "─── ↑ 74 more ───…" on top, where
 // the ❯ row has scrolled out of view, and "─── ↓ 3 more ───…" at the bottom.
@@ -321,8 +280,6 @@ export function claudeTurnRunningOnPane(region: string): boolean {
 // (2026-11-17: six messages to two sessions, 2h+ each). One line each.
 export const CLAUDE_COMPOSER_SCROLLED_ABOVE =
   /^\s*[─━]{2,}\s+↑\s*\d+\s+more\s+[─━]{2,}\s*$/;
-export const CLAUDE_COMPOSER_SCROLLED_BELOW =
-  /^\s*[─━]{2,}\s+↓\s*\d+\s+more\s+[─━]{2,}\s*$/;
 
 // Claude Code's slash-command menu hangs under the composer's bottom rule and
 // marks its selected row with the same ❯, indented ("  ❯ /drive   Take an ask
@@ -335,57 +292,6 @@ export const CLAUDE_COMPOSER_SCROLLED_BELOW =
 // proceed?" / " ❯ 1. Yes") is never skipped, so the transcript's last user
 // turn above it can never read as an unsent draft and draw an Enter.
 const COMPOSER_RULE = /^[─━═]{3,}\s*$/;
-function lineEndingAt(pane: string, newlineAt: number): string {
-  return pane.slice(pane.lastIndexOf("\n", newlineAt - 1) + 1, newlineAt);
-}
-function skipSuggestionMenu(pane: string, glyphAt: number): number {
-  if (glyphAt === -1) return -1;
-  const rowStart = pane.lastIndexOf("\n", glyphAt) + 1;
-  if (rowStart === 0 || !/^[ \t]+$/.test(pane.slice(rowStart, glyphAt)))
-    return glyphAt;
-  if (!COMPOSER_RULE.test(lineEndingAt(pane, rowStart - 1))) return glyphAt;
-  const bottomRuleStart = pane.lastIndexOf("\n", rowStart - 2) + 1;
-  const composerGlyph = Math.max(
-    pane.lastIndexOf("❯", bottomRuleStart),
-    pane.lastIndexOf("›", bottomRuleStart),
-  );
-  if (composerGlyph <= 0 || pane[composerGlyph - 1] !== "\n") return glyphAt;
-  const topRule = lineEndingAt(pane, composerGlyph - 1);
-  return COMPOSER_RULE.test(topRule) || CLAUDE_OVERPAINTED_RULE.test(topRule)
-    ? composerGlyph
-    : glyphAt;
-}
-
-// Where the composer's text starts: after its last ❯/› glyph, or under the top
-// rule of a composer scrolled past its ❯ row, whichever is lower on the pane.
-// Taking the last glyph alone read the transcript's newest user turn, above the
-// box, as the draft. -1 when neither is in view.
-export function composerTextStart(pane: string): number {
-  const glyphAt = skipSuggestionMenu(
-    pane,
-    Math.max(pane.lastIndexOf("❯"), pane.lastIndexOf("›")),
-  );
-  let scrolledAt = -1;
-  let offset = 0;
-  for (const line of pane.split("\n")) {
-    if (CLAUDE_COMPOSER_SCROLLED_ABOVE.test(line))
-      scrolledAt = offset + line.length + 1;
-    offset += line.length + 1;
-  }
-  if (scrolledAt > glyphAt) return Math.min(scrolledAt, pane.length);
-  return glyphAt === -1 ? -1 : glyphAt + 1;
-}
-
-// True when the composer in view is scrolled past its ❯ row, so its text
-// starts under an "↑ N more" rule and the start of the draft is off the screen.
-export function composerScrolledPastCaret(pane: string): boolean {
-  const start = composerTextStart(pane);
-  if (start === -1) return false;
-  const above = pane.slice(0, start).replace(/\n$/, "");
-  return CLAUDE_COMPOSER_SCROLLED_ABOVE.test(
-    above.slice(above.lastIndexOf("\n") + 1),
-  );
-}
 
 // Classifies the live region only. Ordering matters: more-specific dialogs are
 // matched before more-general ones (e.g. Rewind contains "Interrupted" in its option

@@ -23,8 +23,7 @@ export const ANTIGRAVITY_CLIENT: AgentClientDescriptor = {
   id: "antigravity",
   displayName: "Antigravity",
   convexId: "antigravity",
-  // tmux TUI only. `agy acp` (an ACP stdio server) exists and is unresearched.
-  executionTransports: ["tmux"],
+  executionTransports: ["acp"],
   binary: "agy",
   launchArgs: [],
   // `agy -p "<prompt>"`: -p is the print flag and takes the prompt as its value.

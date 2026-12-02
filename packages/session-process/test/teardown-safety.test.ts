@@ -36,7 +36,6 @@ function createTeardownHarness(opts: {
   const clearedDelivery: Array<{
     convId: string;
     sessionId?: string;
-    context: string;
   }> = [];
   const liveTeardowns: string[] = [];
   const logs: string[] = [];
@@ -250,12 +249,8 @@ function createTeardownHarness(opts: {
         clearedRuntime.push(sid);
         processCache.delete(sid);
       },
-      clearConversationDeliveryAndResumeState: async (
-        convId,
-        sessionId,
-        context,
-      ) => {
-        clearedDelivery.push({ convId, sessionId, context });
+      clearConversationResumeState: async (convId, sessionId) => {
+        clearedDelivery.push({ convId, sessionId });
       },
       releaseSessionMadeWorktrees: async () => {},
       releaseSessionWorktree: async () => ({ action: "skipped" }),

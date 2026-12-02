@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  handoffParentSessionId,
-  linkPlanHandoffChild,
-  planHandoffTarget,
-} from "./planHandoff.js";
+import { handoffParentSessionId, linkPlanHandoffChild } from "./planHandoff.js";
 
 const OWN = "b6f02af8-bae7-476b-8d14-d130da0af41a";
 const PARENT = "2e7dee08-e873-4f7e-b68e-e2607999b559";
@@ -58,50 +54,6 @@ describe("handoffParentSessionId", () => {
     expect(
       handoffParentSessionId("what should I read tonight?", OWN),
     ).toBeNull();
-  });
-});
-
-describe("planHandoffTarget", () => {
-  test("no child keeps the message where it was sent", () => {
-    expect(planHandoffTarget(new Map(), "a")).toBeUndefined();
-  });
-
-  test("a chain delivers to its last session", () => {
-    expect(
-      planHandoffTarget(
-        new Map([
-          ["a", "b"],
-          ["b", "c"],
-        ]),
-        "a",
-      ),
-    ).toBe("c");
-  });
-
-  test("a self-link keeps the message where it was sent", () => {
-    expect(planHandoffTarget(new Map([["a", "a"]]), "a")).toBeUndefined();
-  });
-
-  test("a loop keeps the message where it was sent", () => {
-    const children = new Map([
-      ["a", "b"],
-      ["b", "a"],
-    ]);
-    expect(planHandoffTarget(children, "a")).toBeUndefined();
-    expect(planHandoffTarget(children, "b")).toBeUndefined();
-  });
-
-  test("a chain that runs into a loop keeps the message where it was sent", () => {
-    expect(
-      planHandoffTarget(
-        new Map([
-          ["a", "b"],
-          ["b", "c"],
-          ["c", "b"],
-        ]),
-        "a",
-      ),
-    ).toBeUndefined();
   });
 });
 

@@ -95,7 +95,7 @@ function createMinimalHost(
       reapOrphanEngines: async () => {},
       clearSessionTrackingForKill: () => {},
       clearSessionRuntimeTracking: () => {},
-      clearConversationDeliveryAndResumeState: async () => {},
+      clearConversationResumeState: async () => {},
       releaseSessionMadeWorktrees: async () => {},
       releaseSessionWorktree: async () => ({ action: "skipped" }),
       resumeSessionCache,

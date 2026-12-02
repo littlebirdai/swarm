@@ -33,6 +33,7 @@ import {
   canSendProductMessage,
   cancelPendingMessageForUser,
   enqueuePendingMessage,
+  enqueueServerMessage,
 } from "./pendingMessages";
 import { checkConversationAccess } from "./privacy";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
@@ -557,7 +558,7 @@ export const applyVerdict = internalMutation({
     if (step.status === "active") {
       // Queued first: a session that no longer takes this person's messages pauses the goal and says why.
       try {
-        await enqueuePendingMessage(ctx, conv, goal.set_by, {
+        await enqueueServerMessage(ctx, conv, goal.set_by, {
           content: formatGoalMessage(step.deliver),
           origin: "scheduler",
           client_id: loopClientId(

@@ -5,8 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   foreignSessionWriter,
-  foreignWriterScreen,
-  ForeignWriterHoldError,
   parsePsRows,
   PS_ROWS_ARGS,
 } from "./foreignSessionWriter.js";
@@ -42,11 +40,7 @@ describe("another program running the session (GitHub #88)", () => {
 
   test("a headless agent under another app, named by --resume=<id>, is", () => {
     const rows = parsePsRows(`${PS}\n${OTHER_APP}`);
-    const writer = foreignSessionWriter(rows, SID, DAEMON);
-    expect(writer?.pid).toBe(4551);
-    const screen = foreignWriterScreen(writer!, rows);
-    expect(screen).toContain("pid 4551");
-    expect(screen).toContain("Runner.app");
+    expect(foreignSessionWriter(rows, SID, DAEMON)?.pid).toBe(4551);
   });
 
   test("--session-id and a person's own terminal count; another session, a fork child, or a non-agent do not", () => {
@@ -88,13 +82,6 @@ describe("another program running the session (GitHub #88)", () => {
       ),
     ).toBeNull();
   });
-
-  test("the hold names the process and is not a failure", () => {
-    const rows = parsePsRows(OTHER_APP);
-    const err = new ForeignWriterHoldError(rows[2], "screen");
-    expect(err.holdReason).toContain("pid 4551");
-    expect(err.recheckMs).toBeGreaterThan(0);
-  });
 });
 
 describe("found on the live process table", () => {
@@ -135,20 +122,15 @@ describe("the resume path checks before it touches the transcript or a pane", ()
     readFileSync(new URL("./daemon.ts", import.meta.url), "utf8"),
     "autoResumeSessionInner",
   ).text;
-  test("held with the process as its screen, ahead of transcript repair and tmux", () => {
+  test("refused ahead of transcript repair and tmux", () => {
     const at = inner.indexOf(
       "foreignSessionWriter(rows, sessionId, process.pid)",
     );
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(inner.indexOf("awaitRecentSessionFile"));
     expect(at).toBeLessThan(inner.indexOf('"new-session"'));
-    expect(inner).toContain(
-      "if (opts?.delivery)\n        throw new ForeignWriterHoldError(\n          writer,\n          foreignWriterScreen(writer, rows),\n        );",
-    );
   });
-  test("Send anyway and a resume the person asked for go ahead", () => {
-    expect(inner).toContain(
-      "if (!opts?.userInitiated && !isForcedPastDialog(opts?.delivery?.messageId)) {",
-    );
+  test("a resume the person asked for goes ahead", () => {
+    expect(inner).toContain("if (!opts?.userInitiated) {");
   });
 });

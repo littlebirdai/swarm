@@ -33,7 +33,7 @@ import { enqueueKillAndResume } from "./lib/sessionRestartHelpers";
 import { launchModelKeyOf } from "./sessionControl";
 import { performSetThreadState } from "./sessionThreadState";
 import { briefingFor } from "./anchors";
-import { enqueuePendingMessage } from "./pendingMessages";
+import { enqueueServerMessage } from "./pendingMessages";
 import { enqueueStartSession } from "./devices";
 import { launchFencedSuccessor } from "./lib/fenced-session-launch.state";
 import { isBannerTurn } from "./inboxFilters";
@@ -836,7 +836,7 @@ export const applyContextRecovery = internalMutation({
       updated_at: now,
     });
     if (conv.execution_protocol_state) return { recovered: true, mode };
-    await enqueuePendingMessage(ctx, conv, conv.user_id, {
+    await enqueueServerMessage(ctx, conv, conv.user_id, {
       content: args.prompt,
       client_id: `context-recovery:${conv._id}:${args.parked_at ?? now}`,
     });

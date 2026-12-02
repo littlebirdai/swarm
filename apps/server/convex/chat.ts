@@ -42,7 +42,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import {
   canSendProductMessage,
-  enqueuePendingMessage,
+  enqueueServerMessage,
   getAuthenticatedUserId,
   tellRole,
 } from "./pendingMessages";
@@ -4724,7 +4724,7 @@ async function maybeRelayToOriginSession(
   // (origin_session_id is ownership-checked at post time). A hosted
   // conversation takes input from its owner alone, mention or not, so a
   // teammate's reply into one is skipped here rather than refused (and the
-  // post lost) by enqueuePendingMessage.
+  // post lost) by enqueueServerMessage.
   const needsSendGrant =
     !mentionReply || isHostedAgentType(conversation.agent_type);
   if (
@@ -4819,7 +4819,7 @@ async function maybeRelayToOriginSession(
       opts.channel,
     ));
   const team = await ctx.db.get(opts.channel.team_id);
-  const wakeId = await enqueuePendingMessage(ctx, conversation, opts.senderId, {
+  const wakeId = await enqueueServerMessage(ctx, conversation, opts.senderId, {
     content: buildSessionRelay({
       channelName: opts.channel.name,
       channelKind: opts.channel.kind,
@@ -5435,7 +5435,7 @@ export async function wakeMentionedParties(
       replyTail,
     );
     const where = opts.channel.kind === "dm" ? "dm" : `#${opts.channel.name}`;
-    const wakeId = await enqueuePendingMessage(
+    const wakeId = await enqueueServerMessage(
       ctx,
       conversation,
       opts.senderId,
@@ -5546,7 +5546,7 @@ async function deliverToChannelAgents(
         String(conversation._id) === opts.alreadyDelivered
       )
         continue;
-      const wakeId = await enqueuePendingMessage(
+      const wakeId = await enqueueServerMessage(
         ctx,
         conversation,
         opts.senderId,

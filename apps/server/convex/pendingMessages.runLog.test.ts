@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { makeFakeDb } from "./testDb";
@@ -13,10 +14,12 @@ function world(conv: Record<string, unknown>) {
     status: "active",
     ...conv,
   };
-  const db = makeFakeDb({
-    conversations: [conversation],
-    pending_messages: [],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      conversations: [conversation],
+      pending_messages: [],
+    }),
+  );
   return { ctx: { db }, conversation, db };
 }
 
@@ -35,7 +38,7 @@ describe("a run's own log takes no turns", () => {
         ctx,
         conversation,
         "owner" as any,
-        { content, human: true },
+        { client_id: crypto.randomUUID(), content, human: true },
       );
       expect((await db.get(id)).status).toBe("held");
     }
@@ -51,6 +54,7 @@ describe("a run's own log takes no turns", () => {
       is_workflow_primary: true,
     });
     const id = await enqueuePendingMessage(ctx, conversation, "owner" as any, {
+      client_id: crypto.randomUUID(),
       content: "continue",
     });
     expect((await db.get(id)).status).toBe("pending");

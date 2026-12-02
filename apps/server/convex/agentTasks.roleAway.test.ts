@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { performSeatRootRoles } from "./orgRootSeat";
@@ -110,7 +111,7 @@ async function world(machineSilentMs: number | null) {
     session_decisions: [],
   };
   const ctx: any = {
-    db: makeFakeDb(tables),
+    db: makeFakeDb(fencedSeed(tables)),
     scheduler: { runAfter: async () => {} },
   };
   await performSeatRootRoles(ctx, false);

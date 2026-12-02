@@ -123,7 +123,7 @@ const ROWS: Row[] = [
     minLines: 40,
     mustContain: "has_tmux",
   },
-  // The `cast herd` mirror tick, and the herdr pane lookup message delivery uses.
+  // The `cast herd` mirror tick.
   {
     file: D,
     name: "tickHerd",
@@ -144,13 +144,6 @@ const ROWS: Row[] = [
     kind: "function",
     minLines: 15,
     mustContain: "pane.report_metadata",
-  },
-  {
-    file: "herdr.ts",
-    name: "findHerdrPaneForTty",
-    kind: "function",
-    minLines: 10,
-    mustContain: "await execFileAsync",
   },
   {
     file: "herdr.ts",
@@ -1027,7 +1020,7 @@ describe("daemon loop budget guard", () => {
       for (const block of blocks)
         for (const { line } of codeLines(block.text)) {
           expect(line, row.name).not.toMatch(
-            /\b(readIngestWindow|readFileHead|readFileTailSync|parseTranscriptFor|parseSessionFile|parseCodexSessionFile|extractMessagesFromCursorDb|assembleOpencodeSession|recoverImagesFromBackup|readCodexModelBeforeOffset|generateTitleFromMessage|detectPermissionPrompt|codexSessionMetadataFor|resolveCodexForkRoot)\s*\(|JSON\.parse\s*\(|fs\.promises\.readFile\s*\(/,
+            /\b(readIngestWindow|readFileHead|readFileTailSync|parseTranscriptFor|parseSessionFile|parseCodexSessionFile|extractMessagesFromCursorDb|assembleOpencodeSession|readCodexModelBeforeOffset|generateTitleFromMessage|detectPermissionPrompt)\s*\(|JSON\.parse\s*\(|fs\.promises\.readFile\s*\(/,
           );
         }
     }

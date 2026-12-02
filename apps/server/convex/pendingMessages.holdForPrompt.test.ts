@@ -3,9 +3,7 @@ import {
   getConversationPendingMessage,
   applyStuckMessages,
   DEAD_SESSION_REVIVES_PER_PASS,
-  retryMessage,
   retryPendingMessageForUser,
-  updateMessageStatus,
 } from "./pendingMessages";
 import { updateAgentStatus } from "./managedSessions";
 import { makeFakeDb } from "./testDb";
@@ -65,55 +63,6 @@ function setup(row: Record<string, unknown> = {}) {
 }
 
 describe("hold for a human prompt", () => {
-  test("a daemon's retry timer never moves a row failed as unconfirmed; a person's retry does", async () => {
-    const f = setup({
-      status: "failed",
-      delivery_disposition_reason: "unconfirmed",
-      paste_verified_at: 50,
-    });
-    expect(
-      await (retryMessage as any)._handler(f.ctx, {
-        message_id: "message",
-        device_id: "device",
-      }),
-    ).toMatchObject({ skipped: true });
-    expect(f.row().status).toBe("failed");
-    expect(
-      await retryPendingMessageForUser(f.ctx, USER, CONVERSATION, {
-        messageId: "message",
-      }),
-    ).toBe("pending");
-    expect(f.row().delivery_disposition_reason).toBeUndefined();
-  });
-
-  test("a hold re-pends without spending a retry and stamps the reason", async () => {
-    const f = setup({ paste_verified_at: 50 });
-    await (retryMessage as any)._handler(f.ctx, {
-      message_id: "message",
-      device_id: "device",
-      hold_reason: "waiting for a human answer in the terminal",
-    });
-    expect(f.row().status).toBe("pending");
-    expect(f.row().retry_count).toBe(3);
-    expect(f.row().delivery_disposition_reason).toBe(
-      "waiting for a human answer in the terminal",
-    );
-    expect(f.row().paste_verified_at).toBeUndefined();
-  });
-
-  test("an ordinary retry still spends one and clears a stale hold reason", async () => {
-    const f = setup({
-      delivery_disposition_reason: "waiting for a human answer in the terminal",
-    });
-    await (retryMessage as any)._handler(f.ctx, {
-      message_id: "message",
-      device_id: "device",
-    });
-    expect(f.row().status).toBe("pending");
-    expect(f.row().retry_count).toBe(4);
-    expect(f.row().delivery_disposition_reason).toBeUndefined();
-  });
-
   test("the sender's card can read the hold reason", async () => {
     const f = setup({
       status: "pending",
@@ -126,25 +75,6 @@ describe("hold for a human prompt", () => {
     expect(status?.hold_reason).toBe(
       "waiting for a human answer in the terminal",
     );
-  });
-
-  // jx78gaw (2026-10-10): held for days behind a dialog nobody was shown.
-  // The hold keeps the screen it was decided on for the card, and the
-  // person's Send anyway drops the hold and marks the row to go past the check.
-  test("a hold keeps the screen it was decided on, and the card can read it", async () => {
-    const f = setup();
-    await (retryMessage as any)._handler(f.ctx, {
-      message_id: "message",
-      device_id: "device",
-      hold_reason: "waiting for a human answer in the terminal",
-      hold_screen: "❯ 1. Yes\n  2. No",
-    });
-    expect(f.row().delivery_hold_screen).toBe("❯ 1. Yes\n  2. No");
-    const status = await (getConversationPendingMessage as any)._handler(
-      f.ctx,
-      { conversation_id: CONVERSATION },
-    );
-    expect(status?.hold_screen).toBe("❯ 1. Yes\n  2. No");
   });
 
   test("Send anyway clears the hold and marks the row to go past the dialog check", async () => {
@@ -195,24 +125,6 @@ describe("hold for a human prompt", () => {
 });
 
 describe("paste verification and the status ack", () => {
-  test("only a verified injected write stamps paste_verified_at", async () => {
-    const f = setup({ status: "pending" });
-    await (updateMessageStatus as any)._handler(f.ctx, {
-      message_id: "message",
-      status: "injected",
-      device_id: "device",
-    });
-    expect(f.row().status).toBe("injected");
-    expect(f.row().paste_verified_at).toBeUndefined();
-    await (updateMessageStatus as any)._handler(f.ctx, {
-      message_id: "message",
-      status: "injected",
-      device_id: "device",
-      paste_verified: true,
-    });
-    expect(typeof f.row().paste_verified_at).toBe("number");
-  });
-
   test("an observed working status leaves a pre-paste mark alone and acks a verified paste", async () => {
     const unverified = setup();
     await (updateAgentStatus as any)._handler(unverified.ctx, {

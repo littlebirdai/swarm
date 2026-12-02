@@ -72,6 +72,8 @@ test("a newer boot's registration replaces the older boot", async () => {
     agent_statuses: [
       { agent: "codex", status: "owned" },
       { agent: "claude", status: "owned" },
+      { agent: "grok", status: "failed" },
+      { agent: "antigravity", status: "failed" },
     ],
   });
 });

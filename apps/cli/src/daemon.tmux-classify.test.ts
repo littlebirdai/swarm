@@ -1,17 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { isTitledRule } from "./interactivePrompt.js";
 import {
-  tmuxComposerHoldsPayload,
-  tmuxComposerText,
-  autoContinueArmedOnPane,
   inputGuard,
   classifyStartedPane,
   parsePermissionModeFooter,
   stepPermissionMode,
-  clearUnresolvablePane,
   extractTmuxLiveRegion,
   limitDialogOnPane,
-  noteUnresolvablePane,
   paneContentAfterLaunchEcho,
   parseInteractivePrompt,
   planHighlightStep,
@@ -22,12 +17,9 @@ import {
   classifyGlyphlessClientPaneState,
   classifyLivePaneFor,
   classifyTmuxLiveState,
-  composerScrolledPastCaret,
   GROK_TRUST_PANE_CAPTURE_LINES,
-  isClaudeIdleResumeDialog,
   isClaudeRewindDialog,
   isGrokTrustDialog,
-  isIdleResumeOptionRow,
 } from "./tmuxPaneState.js";
 import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
 import {
@@ -194,51 +186,6 @@ describe("classifyTmuxLiveState", () => {
   test("idle even when 'Interrupted' is in scrollback only (the original bug)", () => {
     const region = extractTmuxLiveRegion(INTERRUPTED_IN_SCROLLBACK_ONLY);
     expect(classifyTmuxLiveState(region)).toBe("idle");
-  });
-
-  // Captured 2026-09-30 from a session parked on Claude Code's auto-continue.
-  // Its footer says "esc to cancel"; read as Rewind, delivery's Escape
-  // cancelled the continue and the next one opened a real dialog.
-  test("idle: Claude Code's armed auto-continue at a usage limit is not a Rewind dialog", () => {
-    const pane = [
-      "⏺ Usage limit reached · continuing automatically at 6:10pm · esc to cancel",
-      "",
-      "✻ Cogitated for 9m 52s · done 3:44 PM",
-      "─".repeat(80),
-      "❯ ",
-      "─".repeat(80),
-      "  ⚠ Usage limit reached · limit resets 6:10pm · clau.de/wrap-up",
-      "    Continuing automatically at 6:10pm · esc to cancel · /usage-credits to continue now",
-      "  fresh · session 99%, resets in 1h 25m · week 27%, resets in 6d 10h",
-      "  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents",
-    ].join("\n");
-    expect(classifyTmuxLiveState(extractTmuxLiveRegion(pane))).toBe("idle");
-    expect(autoContinueArmedOnPane(extractTmuxLiveRegion(pane))).toBe(true);
-  });
-
-  // The footer of the seven panes found waiting on 2026-10-04 while a fresh
-  // account was active. Delivery cancels this wait (one Escape) before pasting;
-  // once cancelled, the transcript's record of it must not read as still armed.
-  test("the armed wait is recognised in the live region only", () => {
-    const armed = [
-      "─".repeat(80),
-      "❯ ",
-      "─".repeat(80),
-      "  ⚠ Usage limit reached · limit resets Oct 5 at 3pm",
-      "    Continuing automatically at Oct 5 at 3pm · esc to cancel · /usage-credits to continue now",
-    ].join("\n");
-    expect(autoContinueArmedOnPane(extractTmuxLiveRegion(armed))).toBe(true);
-    const cancelled = [
-      "⏺ Usage limit reached · continuing automatically at 6:10pm · esc to cancel",
-      "  ⎿  Automatic continue cancelled · /rate-limit-options to re-arm",
-      "─".repeat(80),
-      "❯ ",
-      "─".repeat(80),
-      "  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents",
-    ].join("\n");
-    expect(autoContinueArmedOnPane(extractTmuxLiveRegion(cancelled))).toBe(
-      false,
-    );
   });
 
   test("rewind: Restore dialog with 'Enter to continue · Esc to cancel'", () => {
@@ -891,83 +838,6 @@ describe("codex resume", () => {
   });
 });
 
-// ── Deferral is finite (ct-48187) ──────────────────────────────────────────
-describe("noteUnresolvablePane", () => {
-  test("rebuilds only after the threshold, counting well-spaced failures", () => {
-    const store = new Map<string, { count: number; last: number }>();
-    const results = [1, 2, 3, 4, 5].map((i) =>
-      noteUnresolvablePane(
-        "s1",
-        "AGENT_UNKNOWN_STATE: deferring",
-        20_000 * i,
-        store,
-      ),
-    );
-    expect(results).toEqual([false, false, false, false, true]);
-  });
-
-  test("a burst during one slow boot counts once, not five times", () => {
-    // The first deploy tore down a pane that was merely booting: it failed this
-    // check five times in four seconds while its TUI painted.
-    const store = new Map<string, { count: number; last: number }>();
-    const burst = [0, 900, 1800, 2700, 3600, 4500].map((t) =>
-      noteUnresolvablePane("s1", "AGENT_UNKNOWN_STATE: deferring", t, store),
-    );
-    expect(burst).toEqual([false, false, false, false, false, false]);
-    expect(store.get("s1")!.count).toBe(1);
-  });
-
-  test("a pane that recovered in between starts a fresh streak", () => {
-    const store = new Map<string, { count: number; last: number }>();
-    noteUnresolvablePane("s1", "AGENT_UNKNOWN_STATE", 0, store);
-    noteUnresolvablePane("s1", "AGENT_UNKNOWN_STATE", 20_000, store);
-    // Long gap: unrelated failures must not accumulate into a teardown.
-    expect(
-      noteUnresolvablePane("s1", "AGENT_UNKNOWN_STATE", 60 * 60_000, store),
-    ).toBe(false);
-    expect(store.get("s1")!.count).toBe(1);
-  });
-
-  test("a success clears the streak", () => {
-    const store = new Map<string, { count: number; last: number }>();
-    for (const i of [1, 2, 3, 4])
-      noteUnresolvablePane("s1", "AGENT_STUCK_WARNING", 20_000 * i, store);
-    clearUnresolvablePane("s1", store);
-    expect(
-      noteUnresolvablePane("s1", "AGENT_STUCK_WARNING", 100_000, store),
-    ).toBe(false);
-  });
-
-  test("ignores errors that already terminate in a rebuild", () => {
-    const store = new Map<string, { count: number; last: number }>();
-    for (const i of [1, 2, 3, 4, 5, 6]) {
-      expect(
-        noteUnresolvablePane(
-          "s1",
-          "SESSION_EXITED: no agent process in the pane",
-          20_000 * i,
-          store,
-        ),
-      ).toBe(false);
-    }
-  });
-
-  test("counts every state we cannot act on", () => {
-    for (const err of [
-      "AGENT_UNKNOWN_STATE: deferring",
-      "AGENT_NOT_READY: live state",
-      "AGENT_STUCK_WARNING: x",
-      "AGENT_CAPTURE_FAILED: x",
-    ]) {
-      const store = new Map<string, { count: number; last: number }>();
-      const last = [1, 2, 3, 4, 5]
-        .map((i) => noteUnresolvablePane("s", err, 20_000 * i, store))
-        .pop();
-      expect(last).toBe(true);
-    }
-  });
-});
-
 // ── Workspace trust dialog (jx745rs5, 2026-09-03) ──────────────────────────
 // Verbatim from Claude Code 2.1.259 in an untrusted directory. The detail that
 // caused the outage: "No, exit" is the DEFAULT highlight, so the blind Enter the
@@ -1401,37 +1271,6 @@ describe("a composer whose top rule a status line painted over", () => {
   });
 });
 
-describe("Claude idle-resume dialog", () => {
-  const pane = [
-    "Resume this conversation?",
-    "This conversation has been inactive for 33d 16h 10m and is 354.6k tokens long. Resuming it will use about 6% of your 5-hour usage limit.",
-    "❯ 1. Resume",
-    "  2. Start a new conversation   Claude can look this one up if you refer to it later",
-    "Enter to select · Esc to cancel",
-  ].join("\n");
-
-  test("is recognized by its inactivity line and its start-new option", () => {
-    expect(isClaudeIdleResumeDialog(pane)).toBe(true);
-    expect(
-      isClaudeIdleResumeDialog(
-        "Resume from summary?\n❯ 1. Resume from summary\n  2. Resume full session",
-      ),
-    ).toBe(false);
-    expect(
-      isClaudeIdleResumeDialog(
-        "The user said the job has been inactive for days.\n❯ ",
-      ),
-    ).toBe(false);
-  });
-
-  test("the Resume row matches exactly, never the question text or a longer option", () => {
-    const rows = pane.split("\n").filter((line) => isIdleResumeOptionRow(line));
-    expect(rows).toEqual(["❯ 1. Resume"]);
-    expect(isIdleResumeOptionRow("  1. Resume")).toBe(true);
-    expect(isIdleResumeOptionRow("❯ 3. Resume from summary")).toBe(false);
-  });
-});
-
 // Captured 2026-11-11 from jx7f403: the Rewind picker after repeated Escapes
 // under a limit message. Its "Continue / Cancel" footer parsed as a question,
 // so every message was held for an hour instead of the picker being cancelled.
@@ -1608,31 +1447,6 @@ describe("a composer scrolled past its ❯ row", () => {
     );
     expect(classifyTmuxLiveState(extractTmuxLiveRegion(busy))).toBe("busy");
   });
-
-  test("the composer text is the box under the rule, not the transcript's last ❯", () => {
-    expect(tmuxComposerText(pane(scrolledTop))).toBe(draft.join("\n"));
-  });
-
-  test("a payload whose tail fills the box is recognized as its tail", () => {
-    const payload = [
-      '<scheduled-task title="Launch morning">',
-      "Steps:",
-      ...draft.map((l) => l.trim()),
-    ].join("\n");
-    expect(tmuxComposerHoldsPayload(pane(scrolledTop), payload)).toBe(false);
-    expect(tmuxComposerText(pane(scrolledTop))?.replace(/^\s+/gm, "")).toBe(
-      draft.map((l) => l.trim()).join("\n"),
-    );
-  });
-
-  test("a bottom rule counting lines below ends the composer", () => {
-    const head = pane(rule, `─── ↓ 5 more ${"─".repeat(100)}`)
-      .replace("❯ continue\n", "")
-      .replace(draft[0], `❯ ${draft[0].trim()}`);
-    expect(tmuxComposerText(head)).toBe(
-      [` ${draft[0].trim()}`, ...draft.slice(1)].join("\n"),
-    );
-  });
 });
 
 // Claude Code 2.1.326 in fullscreen mode, 220x50, holding a 71-row typed draft
@@ -1694,34 +1508,5 @@ describe("a fullscreen composer whose draft overflows the box", () => {
         shown[0],
     );
     expect(classifyTmuxLiveState(extractTmuxLiveRegion(tall))).toBe("idle");
-  });
-
-  test("the composer text is the visible end of the draft, and only this box counts as scrolled", () => {
-    expect(tmuxComposerText(pane(FOOTER))?.split("\n")).toEqual([
-      ...shown,
-      "  </session-message>",
-    ]);
-    expect(composerScrolledPastCaret(pane(FOOTER))).toBe(true);
-    // A quoted overflow rule in the transcript above a plain composer is not the box.
-    const quoted = [
-      overflowRule(48),
-      "  ## Service tiers",
-      rule,
-      "❯ ",
-      rule,
-      ...FOOTER,
-    ].join("\n");
-    expect(composerScrolledPastCaret(quoted)).toBe(false);
-    expect(
-      composerScrolledPastCaret(
-        ["⏺ Done.", rule, "❯ short draft", rule, ...FOOTER].join("\n"),
-      ),
-    ).toBe(false);
-    // A select list's own overflow marker is not a composer.
-    expect(
-      composerScrolledPastCaret(
-        ["   ↑ 16 more above", " ❯ option", rule, " Esc to cancel"].join("\n"),
-      ),
-    ).toBe(false);
   });
 });

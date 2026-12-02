@@ -4,7 +4,7 @@ import { api } from "./_generated/api";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { type Ids, world } from "../test-helpers/session-nesting.testkit";
-import { performMoveSessionToDevice } from "./devices";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { executionWorkFor } from "./lib/execution-work.feed";
 import { requestOwnedRunStop } from "./lib/execution-binding.state";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./lib/execution-binding.validators";
@@ -194,11 +194,10 @@ describe("device moves", () => {
         project_path: "/repo/a",
       });
     });
-    await t.run((ctx) =>
-      performMoveSessionToDevice(ctx, ids.alice, {
-        conversation_id: conv,
-        owner_device_id: "device-1",
-        project_path: "/repo/b",
+    await t.run(async (ctx) =>
+      admitLiveOnDevice(ctx, (await ctx.db.get(conv))!, {
+        kind: "move",
+        target: "device-1",
       }),
     );
     const row = await t.run((ctx) => ctx.db.get(conv));
@@ -242,11 +241,10 @@ describe("device moves", () => {
     process.env.SESSION_MACHINE_LIVE_LIMIT = "1";
     let moveError: unknown;
     try {
-      await t.run((ctx) =>
-        performMoveSessionToDevice(ctx, ids.alice, {
-          conversation_id: conv,
-          owner_device_id: "device-1",
-          project_path: "/repo/c",
+      await t.run(async (ctx) =>
+        admitLiveOnDevice(ctx, (await ctx.db.get(conv))!, {
+          kind: "move",
+          target: "device-1",
         }),
       );
     } catch (error) {

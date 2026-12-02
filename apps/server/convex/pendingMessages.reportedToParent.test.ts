@@ -1,3 +1,4 @@
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import { describe, expect, test } from "bun:test";
 import { enqueuePendingMessage, performSessionSend } from "./pendingMessages";
 import { makeFakeDb } from "./testDb";
@@ -39,7 +40,7 @@ function world() {
     pending_messages: [],
   };
   return {
-    ctx: { db: makeFakeDb(tables) },
+    ctx: { db: makeFakeDb(fencedSeed(tables)) },
     tables,
     row: (id: string) =>
       tables.conversations.find((c) => c._id === `conversations_${id}`),
@@ -50,12 +51,14 @@ describe("a worker's report to its parent", () => {
   test("stamps the worker, and only a send to its own parent does", async () => {
     const { ctx, row } = world();
     await performSessionSend(ctx as any, USER as any, {
+      client_id: crypto.randomUUID(),
       to: "jxother",
       body: "fyi",
       from: "jxworkr",
     });
     expect(row("worker").reported_to_parent_at).toBeUndefined();
     await performSessionSend(ctx as any, USER as any, {
+      client_id: crypto.randomUUID(),
       to: "jxparnt",
       body: "done: all green",
       from: "jxworkr",
@@ -66,11 +69,13 @@ describe("a worker's report to its parent", () => {
   test("new input to the worker clears the stamp", async () => {
     const { ctx, row } = world();
     await performSessionSend(ctx as any, USER as any, {
+      client_id: crypto.randomUUID(),
       to: "jxparnt",
       body: "done",
       from: "jxworkr",
     });
     await enqueuePendingMessage(ctx as any, row("worker"), USER as any, {
+      client_id: crypto.randomUUID(),
       content: "one more thing",
     });
     expect(row("worker").reported_to_parent_at).toBeUndefined();

@@ -11,9 +11,10 @@ import { serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { api, internal } from "./_generated/api";
 import { parkOnCloudHost } from "./cloudPlacement";
+import { WATCH_ONLY_ADOPT_FIRST } from "./lib/watch-adopt.state";
 
 type Fixture = Awaited<ReturnType<typeof moveFixture>>;
-const cases: Array<[string, (f: Fixture) => Promise<unknown>]> = [
+const deviceMoves: Array<[string, (f: Fixture) => Promise<unknown>]> = [
   [
     "moveSessionToDevice",
     ({ caller, conversation }) =>
@@ -40,6 +41,8 @@ const cases: Array<[string, (f: Fixture) => Promise<unknown>]> = [
         remote_url: "https://example.test/repo.git",
       }),
   ],
+];
+const cases: Array<[string, (f: Fixture) => Promise<unknown>]> = [
   [
     "claimConversation",
     ({ caller, conversation }) =>
@@ -84,6 +87,31 @@ const cases: Array<[string, (f: Fixture) => Promise<unknown>]> = [
   ],
 ];
 
+async function expectFencedRefusals(move: (f: Fixture) => Promise<unknown>) {
+  for (const state of ["fenced", "legacy-quiescing"] as const) {
+    const fenced = await moveFixture({
+      execution_protocol_state: state,
+      cloud_placement: "pending",
+    });
+    const before = await fenced.read();
+    await expect(move(fenced)).rejects.toThrow(refusal);
+    expect(await fenced.read()).toEqual(before);
+    expect(await fenced.commands()).toEqual([]);
+  }
+}
+
+test.each(deviceMoves)(
+  "%s refuses fenced moves and watch-only rows",
+  async (_name, move) => {
+    const watchOnly = await moveFixture({ cloud_placement: "pending" });
+    const before = await watchOnly.read();
+    await expect(move(watchOnly)).rejects.toThrow(WATCH_ONLY_ADOPT_FIRST);
+    expect(await watchOnly.read()).toEqual(before);
+    expect(await watchOnly.commands()).toEqual([]);
+    await expectFencedRefusals(move);
+  },
+);
+
 test.each(cases)(
   "%s refuses fenced moves and still moves legacy rows",
   async (_name, move) => {
@@ -93,17 +121,7 @@ test.each(cases)(
       owner_device_id: destination,
       user_id: legacy.user,
     });
-
-    for (const state of ["fenced", "legacy-quiescing"] as const) {
-      const fenced = await moveFixture({
-        execution_protocol_state: state,
-        cloud_placement: "pending",
-      });
-      const before = await fenced.read();
-      await expect(move(fenced)).rejects.toThrow(refusal);
-      expect(await fenced.read()).toEqual(before);
-      expect(await fenced.commands()).toEqual([]);
-    }
+    await expectFencedRefusals(move);
   },
 );
 
@@ -123,15 +141,10 @@ test("moveToRemote refuses a quiescing session before it queues a file transfer"
       conversation_id: f.conversation,
       to_device_id: destination,
     });
-    if (state) {
-      await expect(move).rejects.toThrow(refusal);
-      expect(await f.commands()).toEqual([]);
-    } else {
-      expect(await move).toMatchObject({ source, dest: destination });
-      expect(await f.commands()).toMatchObject([
-        { command: "move_to_device", target_device_id: source },
-      ]);
-    }
+    await expect(move).rejects.toThrow(
+      state ? refusal : WATCH_ONLY_ADOPT_FIRST,
+    );
+    expect(await f.commands()).toEqual([]);
   }
 });
 
@@ -233,7 +246,7 @@ test("cloud un-park keeps the fenced placement and its spawn", async () => {
     } else {
       expect((await f.read())?.owner_device_id).toBe(destination);
       expect((await f.read())?.cloud_placement_token).toBeUndefined();
-      expect((await f.commands()).map(({ command }) => command)).toContain(
+      expect((await f.commands()).map(({ command }) => command)).not.toContain(
         "start_session",
       );
     }
@@ -388,7 +401,7 @@ test("web dispatch reports the fenced un-park refusal", async () => {
   }
 });
 
-test("migration planning skips fenced sessions before a transfer is queued", async () => {
+test("migration planning skips fenced and watch-only sessions before a transfer is queued", async () => {
   for (const state of [undefined, "fenced"] as const) {
     const f = await moveFixture({ execution_protocol_state: state });
     await f.t.run(async ({ db }) => {
@@ -404,52 +417,15 @@ test("migration planning skips fenced sessions before a transfer is queued", asy
       conversation_ids: [f.conversation],
       to_device_id: destination,
     });
-    if (state) {
-      expect(plan.skipped).toMatchObject([
-        { conversation_id: f.conversation, reason: refusal },
-      ]);
-      expect(plan.rows).toEqual([]);
-      expect(await f.commands()).toEqual([]);
-    } else {
-      expect(plan.rows).toMatchObject([{ conversation_id: f.conversation }]);
-      expect(await f.commands()).toMatchObject([
-        { command: "migrate_sessions" },
-      ]);
-    }
+    expect(plan.skipped).toMatchObject([
+      {
+        conversation_id: f.conversation,
+        reason: state ? refusal : WATCH_ONLY_ADOPT_FIRST,
+      },
+    ]);
+    expect(plan.rows).toEqual([]);
+    expect(await f.commands()).toEqual([]);
   }
-});
-
-test("migration begin refuses a queued session that became fenced", async () => {
-  const f = await moveFixture();
-  await f.t.run(async ({ db }) => {
-    const devices = await db.query("devices").collect();
-    for (const device of devices) {
-      await db.patch(device._id, {
-        is_remote: device.device_id === destination,
-        last_seen: Date.now(),
-      });
-    }
-  });
-  const plan = await f.caller.mutation(api.sessionMigrations.createBatch, {
-    conversation_ids: [f.conversation],
-    to_device_id: destination,
-  });
-  const migrationId = await f.t.run(async ({ db }) => {
-    await db.patch(f.conversation, { execution_protocol_state: "fenced" });
-    return db.normalizeId("session_migrations", plan.rows[0].migration_id)!;
-  });
-  const before = await f.read();
-  await expect(
-    f.caller.mutation(api.sessionMigrations.beginSession, {
-      migration_id: migrationId,
-      device_id: source,
-    }),
-  ).resolves.toEqual({ ok: false, reason: refusal });
-  expect(await f.read()).toEqual(before);
-  expect(await f.t.run(({ db }) => db.get(migrationId))).toMatchObject({
-    status: "failed",
-    error: refusal,
-  });
 });
 
 test("mergeDuplicateUser finds a fenced head within its document read budget", async () => {
@@ -480,72 +456,6 @@ test("mergeDuplicateUser finds a fenced head within its document read budget", a
       dry_run: false,
     }),
   ).rejects.toMatchObject({ data: refusal });
-});
-
-test("migration quiesce and restore refuse a session that starts quiescing after begin", async () => {
-  for (const state of [undefined, "legacy-quiescing"] as const) {
-    const f = await moveFixture();
-    await f.t.run(async ({ db }) => {
-      for (const device of await db.query("devices").collect()) {
-        await db.patch(device._id, {
-          is_remote: device.device_id === destination,
-          last_seen: Date.now(),
-        });
-      }
-    });
-    const plan = await f.caller.mutation(api.sessionMigrations.createBatch, {
-      conversation_ids: [f.conversation],
-      to_device_id: destination,
-    });
-    const migration_id = await f.t.run(async ({ db }) =>
-      db.normalizeId("session_migrations", plan.rows[0].migration_id),
-    );
-    if (!migration_id) throw new Error("Expected a session migration ID");
-    await expect(
-      f.caller.mutation(api.sessionMigrations.beginSession, {
-        migration_id,
-        device_id: source,
-      }),
-    ).resolves.toMatchObject({ ok: true });
-    if (state) {
-      await f.t.run(({ db }) =>
-        db.patch(f.conversation, { execution_protocol_state: state }),
-      );
-      await expect(
-        f.caller.mutation(api.dispatch.dispatch, {
-          action: "moveSessionToDevice",
-          args: ["retry-move", f.conversation, destination, false],
-        }),
-      ).rejects.toMatchObject({ data: refusal });
-      expect((await f.read())?.migration?.migration_id).toBe(migration_id);
-    }
-    const quiesce = f.caller.mutation(api.sessionMigrations.enqueueQuiesce, {
-      migration_id,
-      mode: "idle",
-    });
-    if (state) await expect(quiesce).rejects.toMatchObject({ data: refusal });
-    else
-      await expect(quiesce).resolves.toMatchObject({
-        target_device_id: source,
-      });
-    await expect(
-      f.caller.mutation(api.sessionMigrations.failSession, {
-        migration_id,
-        error: "failed move",
-        restore: true,
-      }),
-    ).resolves.toEqual({ ok: true, status: "failed" });
-    expect(await f.read()).toMatchObject({
-      owner_device_id: source,
-      user_id: f.user,
-    });
-    expect((await f.read())?.migration).toBeUndefined();
-    expect((await f.commands()).map(({ command }) => command)).toEqual(
-      state
-        ? ["migrate_sessions"]
-        : ["migrate_sessions", "quiesce_session", "resume_session"],
-    );
-  }
 });
 
 test.each([

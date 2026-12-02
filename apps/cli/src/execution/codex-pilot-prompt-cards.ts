@@ -33,6 +33,8 @@ type Question = {
   options: { label: string; description?: string }[];
 };
 
+export type ProviderPromptSource = "claude" | "codex" | "acp";
+
 type PermissionCard = { kind: "permission"; turn: string; rowId: string };
 type QuestionCard = {
   kind: "question";
@@ -135,11 +137,11 @@ export class CodexPilotPromptCards {
   private readonly open = new Map<string, OpenCard>();
   private readonly providerPrompts = new Map<
     string,
-    { agent: "claude" | "codex"; prompt: AppServerPromptDetails; cwd: string }
+    { agent: ProviderPromptSource; prompt: AppServerPromptDetails; cwd: string }
   >();
 
   retainProviderPrompt(
-    agent: "claude" | "codex",
+    agent: ProviderPromptSource,
     prompt: AppServerPromptDetails,
     cwd: string,
   ) {
@@ -235,7 +237,11 @@ export class CodexPilotPromptCards {
         const { decideClaudePrompt, decideCodexPrompt } =
           await import("./approval-decision-client.js");
         const decide =
-          provider.agent === "claude" ? decideClaudePrompt : decideCodexPrompt;
+          provider.agent === "claude"
+            ? decideClaudePrompt
+            : provider.agent === "acp"
+              ? (await import("./acp-prompt-approval.js")).decideAcpPrompt
+              : decideCodexPrompt;
         const decision = await decide(
           syncService,
           provider.prompt,

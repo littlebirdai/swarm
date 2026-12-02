@@ -1,4 +1,8 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
@@ -22,18 +26,21 @@ const PARENT = {
 };
 
 function world(memoryTotal = 16 * 1024 ** 3) {
-  const db = makeFakeDb({
-    users: [{ _id: OWNER }],
-    conversations: [PARENT],
-    devices: [remoteLaunchDevice(OWNER, "mac")],
-    machine_resources: [
-      {
-        device_id: "mac",
-        received_at: 1,
-        snapshot: { sample: { memoryTotal } },
-      },
-    ],
-  });
+  const db = makeFakeDb(
+    fencedSeed({
+      users: [{ _id: OWNER }],
+      conversations: [{ ...PARENT }],
+      devices: [remoteLaunchDevice(OWNER, "mac")],
+      execution_daemon_boots: [ownedBootRow(OWNER, "mac")],
+      machine_resources: [
+        {
+          device_id: "mac",
+          received_at: 1,
+          snapshot: { sample: { memoryTotal } },
+        },
+      ],
+    }),
+  );
   const ctx = {
     db,
     scheduler: { runAfter: async () => null },
@@ -55,8 +62,10 @@ function world(memoryTotal = 16 * 1024 ** 3) {
     });
   const commands = (name: string) =>
     db._inserted
-      .filter(
-        (e: any) => e.table === "daemon_commands" && e.doc.command === name,
+      .filter((e: any) =>
+        name === "start_session"
+          ? e.table === "execution_bindings"
+          : e.table === "daemon_commands" && e.doc.command === name,
       )
       .map((e: any) => e.doc);
   const pendingFor = (id: string) =>

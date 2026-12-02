@@ -1,6 +1,10 @@
-import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
+import {
+  ownedBootRow,
+  remoteLaunchDevice,
+} from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 import {
   performCreateRole,
   performPauseRole,
@@ -23,7 +27,7 @@ const RUNNER = "u".repeat(31) + "r";
 const TEAM = "teams_acme" as any;
 const NOW = 1_800_000_000_000;
 
-function world() {
+function world({ fenced = false }: { fenced?: boolean } = {}) {
   const tables: Record<string, any[]> = {
     users: [
       { _id: ME, name: "Me", email: "me@x.ai" },
@@ -85,6 +89,7 @@ function world() {
     messages: [],
     user_presence: [],
     devices: [remoteLaunchDevice(ME), remoteLaunchDevice(RUNNER)],
+    execution_daemon_boots: [ownedBootRow(ME), ownedBootRow(RUNNER)],
     docs: [],
     projects: [
       {
@@ -131,6 +136,12 @@ function world() {
     decision_inbox: [],
     decision_grants: [],
   };
+  if (fenced)
+    fencedSeed(tables, {
+      baton: true,
+      ownerDeviceId: "fixture-host",
+      daemonBootId: "fixture-host-boot",
+    });
   const db = makeFakeDb(tables);
   const ctx: any = { db, scheduler: { runAfter: async () => {} } };
   return { ctx, tables };
@@ -774,15 +785,9 @@ describe("cast role restart --fresh", () => {
       role_id: String(role._id),
       fresh: true,
     });
-    const start = tables.daemon_commands.find(
-      (c) =>
-        c.command === "start_session" &&
-        JSON.parse(c.args).conversation_id === String(first.conversation_id),
-    )!;
-    Object.assign(start, {
-      executed_at: Date.now(),
-      error: "checkout not found",
-    });
+    tables.conversations.find(
+      (c) => String(c._id) === String(first.conversation_id),
+    )!.session_error = "Owned launch failed: checkout not found";
     const second = await performRestartRole(ctx, ME as any, {
       role_id: String(role._id),
       fresh: true,
@@ -874,7 +879,7 @@ describe("cast role restart --fresh", () => {
   });
 
   test("plain restart keeps the same standing session", async () => {
-    const { ctx, tables } = world();
+    const { ctx, tables } = world({ fenced: true });
     const role = await lead(ctx);
     const anchorId = tables.org_roles[0].anchor_id;
     const out = await performRestartRole(ctx, ME as any, {
@@ -891,7 +896,7 @@ describe("cast role restart --fresh", () => {
   });
 
   test("plain restart of a closed seat brings it back to the list, as a session's Restart does", async () => {
-    const { ctx, tables } = world();
+    const { ctx, tables } = world({ fenced: true });
     const role = await lead(ctx);
     const seat = tables.conversations.find((c) => c._id === "mine")!;
     Object.assign(seat, {
@@ -900,12 +905,11 @@ describe("cast role restart --fresh", () => {
     });
     await performRestartRole(ctx, ME as any, { role_id: String(role._id) });
     expect(seat.inbox_dismissed_at).toBeUndefined();
+    expect(tables.daemon_commands).toEqual([]);
     expect(
-      tables.daemon_commands.some(
-        (c) =>
-          c.command === "resume_session" ||
-          String(c.args ?? "").includes("mine"),
+      tables.conversation_execution_heads.find(
+        (head) => head.conversation_id === "mine",
       ),
-    ).toBe(true);
+    ).toMatchObject({ restart_generation: 1, resume_generation: 1 });
   });
 });

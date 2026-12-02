@@ -15,10 +15,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { canAccessDoc } from "./lib/access";
 import { resolveMentions, resolveSessionMentions } from "./lib/mentionResolve";
-import {
-  canSendProductMessage,
-  enqueuePendingMessage,
-} from "./pendingMessages";
+import { canSendProductMessage, enqueueServerMessage } from "./pendingMessages";
 import { siteUrl } from "./lib/siteUrl";
 import {
   artifactSpec,
@@ -146,7 +143,7 @@ export async function notifyLiveComments(
           url: `${siteUrl()}/docs/${doc._id}`,
           comment_key: rootKey,
         });
-        await enqueuePendingMessage(ctx, conv, caller.userId, {
+        await enqueueServerMessage(ctx, conv, caller.userId, {
           content: brief,
           client_id: `doc-comment:${doc._id}:${c.key}`,
           human: true,
