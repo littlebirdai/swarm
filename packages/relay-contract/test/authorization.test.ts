@@ -30,6 +30,8 @@ const claims = {
         "presence",
         "draft_cursor",
         "reading_cursor",
+        "draft_preview",
+        "draft_claim",
         "baton_heartbeat",
       ],
     },

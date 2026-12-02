@@ -75,9 +75,15 @@ export type RelayClientOptions = {
   random(): number;
 };
 
-const COALESCING = ["presence", "draft_cursor", "reading_cursor"] as const;
+const COALESCING = [
+  "presence",
+  "draft_cursor",
+  "reading_cursor",
+  "draft_preview",
+] as const;
 const CAPABILITIES = [
   ...COALESCING,
+  "draft_claim",
   "baton_heartbeat",
   "session_liveness",
   "machine_liveness",
@@ -662,7 +668,8 @@ export function createRelayClient(options: RelayClientOptions) {
       const coalesces =
         (frame.type === "presence" && frame.state === "active") ||
         ((frame.type === "draft_cursor" || frame.type === "reading_cursor") &&
-          frame.cursor !== null);
+          frame.cursor !== null) ||
+        (frame.type === "draft_preview" && frame.preview !== null);
       if (coalesces && Number.isFinite(ttlMs) && ttlMs > 0) {
         if (queued.size >= RELAY_MAX_HUBS_PER_CONNECTION) {
           const oldest = queued.keys().next().value;

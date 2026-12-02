@@ -13,6 +13,7 @@ export {
 } from "./authorization";
 export {
   parseRelayClientFrame,
+  RELAY_MAX_DRAFT_TEXT_BYTES,
   parseRelayServerFrame,
   type RelayClientFrame,
   type RelayServerFrame,

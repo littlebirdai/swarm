@@ -86,18 +86,15 @@ export async function refuseUnsavedEdits(
   const { unsaved } = live ?? (await docLiveState(ctx, doc._id));
   const now = Date.now();
   if (!unsaved) {
-    // Steps a person typed a moment ago may still be on their way: the editor
-    // sends its cursor with every keystroke (CollabDocEditor's presence), so a
-    // cursor that just moved means typing the server may not have yet.
-    const typing = await ctx.db
-      .query("doc_presence")
-      .withIndex("by_doc", (q: any) => q.eq("doc_id", String(doc._id)))
-      .filter((q: any) => q.gt(q.field("updated_at"), now - CURSOR_MOVED_MS))
+    const latest = await ctx.db
+      .query("doc_deltas")
+      .withIndex("id_version", (q: any) => q.eq("id", String(doc._id)))
+      .order("desc")
       .first();
-    if (typing && typing.cursor_pos !== undefined) {
+    if (latest && now - latest._creationTime < STEP_IN_FLIGHT_MS) {
       throw docConflict(
         "live_edit",
-        `${typing.user_name} is editing it in the editor right now. Nothing was written. Wait a few seconds, ${reread}, and write again.`,
+        `${await personName(ctx, latest.user_id)} is editing it in the editor right now. Nothing was written. Wait a few seconds, ${reread}, and write again.`,
       );
     }
     return;
@@ -117,8 +114,8 @@ export async function refuseUnsavedEdits(
  *  tab that closed or failed to save. */
 const LIVE_EDIT_FRESH_MS = 30_000;
 
-/** A cursor that moved this recently in the editor counts as typing in flight. */
-const CURSOR_MOVED_MS = 3_000;
+/** A step that arrived this recently means more steps can still be in flight. */
+const STEP_IN_FLIGHT_MS = 3_000;
 
 function docConflict(
   reason: "stale" | "live_edit" | "no_base",

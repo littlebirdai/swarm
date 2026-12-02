@@ -55,7 +55,12 @@ export function observations(emit: (key: string, event: RelayEvent) => void) {
       if (prior && prior.seq >= signal.seq) return;
       const removed: Observation[] = [];
       if (signal.type === "presence" && signal.state === "left") {
-        for (const type of ["draft_cursor", "reading_cursor"]) {
+        for (const type of [
+          "draft_cursor",
+          "reading_cursor",
+          "draft_preview",
+          "draft_claim",
+        ]) {
           const cursor = entries.get(`${peer}/${type}`);
           if (cursor?.signal) {
             removed.push({ ...cursor });

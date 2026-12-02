@@ -4,8 +4,10 @@ import {
   parseRelayClientFrame,
   parseRelayGrantClaims,
   parseRelayServerFrame,
+  RELAY_MAX_DRAFT_TEXT_BYTES,
   RELAY_MAX_FRAME_BYTES,
   RELAY_MAX_TERMINAL_FRAME_BYTES,
+  RELAY_MAX_TOKEN_BYTES,
   type RelayClientFrame,
   type RelayServerFrame,
 } from "../src";
@@ -56,6 +58,14 @@ test("client frames accept the v1 session and machine signals", () => {
     { v: 1, type: "reading_cursor", hub: session, cursor: reading },
     { v: 1, type: "draft_cursor", hub: session, cursor: null },
     { v: 1, type: "reading_cursor", hub: session, cursor: null },
+    { v: 1, type: "draft_preview", hub: session, preview: { text: "ship" } },
+    { v: 1, type: "draft_preview", hub: session, preview: null },
+    {
+      v: 1,
+      type: "draft_claim",
+      hub: session,
+      claim: { user_id: "user-2", text: "ship", how: "joint" },
+    },
     { v: 1, type: "baton_heartbeat", hub: session },
     { v: 1, type: "session_liveness", hub: session, run: 2 },
     {
@@ -98,6 +108,13 @@ test("relay frames carry the negotiated connection, signal expiry, and ordering 
     { ...user, type: "reading_cursor", cursor: reading },
     { ...user, type: "draft_cursor", cursor: null, ttl_ms: 0 },
     { ...user, type: "reading_cursor", cursor: null, ttl_ms: 0 },
+    { ...user, type: "draft_preview", preview: { text: "ship 🦉" } },
+    { ...user, type: "draft_preview", preview: null, ttl_ms: 0 },
+    {
+      ...user,
+      type: "draft_claim",
+      claim: { user_id: "user-2", text: "ship", how: "composer" },
+    },
     { ...user, type: "baton_heartbeat" },
     {
       ...timed,
@@ -363,7 +380,7 @@ test("parsers enforce field bounds and the encoded byte cap before JSON decoding
     });
   }
   for (const [frame, path] of [
-    [{ ...connect, token: "a".repeat(6145) }, "$.token"],
+    [{ ...connect, token: "a".repeat(RELAY_MAX_TOKEN_BYTES + 1) }, "$.token"],
     [
       { ...connect, versions: Array.from({ length: 9 }, () => 1) },
       "$.versions",
@@ -438,7 +455,7 @@ test("grant updates correlate a credential with an acknowledgement or a typed re
   }
   expect(
     parseRelayClientFrame(
-      JSON.stringify({ ...grantUpdate, token: "a".repeat(6145) }),
+      JSON.stringify({ ...grantUpdate, token: "a".repeat(RELAY_MAX_TOKEN_BYTES + 1) }),
     ),
   ).toEqual({
     ok: false,
@@ -658,4 +675,40 @@ test("unavailable hello, active presence and reading cursor tolerate added respo
     ok: true,
     value: readingFrame,
   });
+});
+
+test("draft previews and claims carry bounded text and a known claim kind", () => {
+  const preview = { v: 1, type: "draft_preview", hub: session };
+  const claim = { v: 1, type: "draft_claim", hub: session };
+  const longText = "x".repeat(RELAY_MAX_DRAFT_TEXT_BYTES + 1);
+  const rejected = [
+    { ...preview, preview: { text: "" } },
+    { ...preview, preview: { text: longText } },
+    { ...preview, preview: { text: "a", in_draft: true } },
+    { ...claim, claim: { user_id: "user-2", text: "a", how: "steal" } },
+    { ...claim, claim: { user_id: "user-2", text: longText, how: "joint" } },
+    { ...claim, claims: [] },
+  ];
+  for (const frame of rejected)
+    expect(parseRelayClientFrame(JSON.stringify(frame)).ok).toBe(false);
+  expect(
+    parseRelayServerFrame(
+      JSON.stringify({
+        ...user,
+        type: "draft_preview",
+        preview: null,
+        ttl_ms: 4000,
+      }),
+    ).ok,
+  ).toBe(false);
+  expect(
+    parseRelayServerFrame(
+      JSON.stringify({
+        ...user,
+        type: "draft_preview",
+        preview: { text: "a" },
+        ttl_ms: 0,
+      }),
+    ).ok,
+  ).toBe(false);
 });

@@ -40,7 +40,8 @@ export function stampSignal(
 export function signalTtl(signal: ClientSignal, ttl: number): number {
   const clear =
     (signal.type === "presence" && signal.state === "left") ||
-    ("cursor" in signal && signal.cursor === null);
+    ("cursor" in signal && signal.cursor === null) ||
+    ("preview" in signal && signal.preview === null);
   return clear ? 0 : ttl;
 }
 
