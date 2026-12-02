@@ -135,7 +135,11 @@ function parseHostPath(value: string): string | null {
   if (!(value.startsWith("/") || value.startsWith("~/"))) return null;
   if (value === "/" || value === "~/" || value.length > 1024) return null;
   if (value.includes("\\") || CONTROL_CHAR_RE.test(value)) return null;
-  if (value.split("/").some((segment) => segment === "..")) return null;
+  const rest = value.slice(value.startsWith("~/") ? 2 : 1);
+  const body = rest.endsWith("/") ? rest.slice(0, -1) : rest;
+  const segments = body.split("/");
+  if (segments.some((segment) => segment === "" || /^\.+$/.test(segment)))
+    return null;
   return value;
 }
 
