@@ -71,7 +71,7 @@ const seed = () =>
         },
       },
     },
-    modObjects: {
+    extRows: {
       o1: {
         _id: "o1",
         user_id: "u1",

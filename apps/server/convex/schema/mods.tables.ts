@@ -77,32 +77,6 @@ export const modTables = {
     created_at: v.number(),
   }).index("by_mod_version", ["mod_id", "version"]),
 
-  // Objects of the kinds mods declare (packages/mods/src/mods.ts ModObjectKind):
-  // `bug-14`, `inc-3`. One table for every kind; `prefix` names the kind and
-  // `number` counts per workspace and prefix. `workspace` is the access key,
-  // written by computeWorkspaceKey like tasks; `fields` holds the kind's own
-  // fields as the declaring manifest types them.
-  mod_objects: defineTable({
-    user_id: v.id("users"),
-    team_id: v.optional(v.id("teams")),
-    workspace: v.string(),
-    prefix: v.string(),
-    number: v.number(),
-    short_id: v.string(),
-    title: v.string(),
-    status: v.optional(v.string()),
-    fields: v.optional(v.any()),
-    body: v.optional(v.string()),
-    archived: v.optional(v.boolean()),
-    client_key: v.optional(v.string()),
-    created_at: v.number(),
-    updated_at: v.number(),
-  })
-    .index("by_workspace_prefix_number", ["workspace", "prefix", "number"])
-    .index("by_workspace_updated", ["workspace", "updated_at"])
-    .index("by_short_id", ["short_id"])
-    .index("by_client_key", ["client_key"]),
-
   // A mod's secrets (manifest `secrets`): encrypted values its author set,
   // attached on the server to requests bound for their declared origins
   // (extDispatch.ts), never sent to a browser.

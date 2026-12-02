@@ -9586,7 +9586,7 @@
     "swarm/no-comments": 1
   },
   "apps/server/convex/http.ts": {
-    "swarm/no-comments": 484
+    "swarm/no-comments": 483
   },
   "apps/server/convex/huddleBackfill.test.ts": {
     "swarm/no-comments": 2
@@ -11217,9 +11217,6 @@
   "apps/server/convex/modLogs.ts": {
     "swarm/no-comments": 6
   },
-  "apps/server/convex/modObjects.ts": {
-    "swarm/no-comments": 7
-  },
   "apps/server/convex/modSecrets.test.ts": {
     "swarm/no-comments": 6
   },
@@ -12007,7 +12004,7 @@
     "swarm/no-comments": 119
   },
   "apps/server/convex/schema/mods.tables.ts": {
-    "swarm/no-comments": 105
+    "swarm/no-comments": 100
   },
   "apps/server/convex/schema/notifications.tables.ts": {
     "swarm/no-comments": 69
@@ -29546,7 +29543,7 @@
     "swarm/no-comments": 11
   },
   "packages/mods/src/mods.ts": {
-    "swarm/no-comments": 60
+    "swarm/no-comments": 59
   },
   "packages/mods/src/sdk.ts": {
     "swarm/no-comments": 24

@@ -1,4 +1,9 @@
-import { OBJECT_PREFIX_RE, RESERVED_OBJECT_PREFIXES } from "./mods";
+import {
+  OBJECT_PREFIX_RE,
+  RESERVED_OBJECT_PREFIXES,
+  type ModObjectFieldType,
+  type ModObjectKind,
+} from "./mods";
 
 export const EXT_COLLECTION_HOMES = [
   "workspace",
@@ -158,6 +163,39 @@ export function validateExtCollection(
       ...(index && index.length ? { index } : {}),
     },
   };
+}
+
+const OBJECT_FIELD_TYPES: Record<ModObjectFieldType, ExtFieldType> = {
+  text: "string",
+  markdown: "string",
+  person: "string",
+  ref: "string",
+  date: "string",
+  number: "number",
+  enum: "enum",
+  bool: "bool",
+  url: "url",
+};
+
+export function extCollectionForObjectKind(
+  kind: Pick<ModObjectKind, "prefix" | "fields">,
+):
+  | { ok: true; collection: ExtCollectionDecl }
+  | { ok: false; errors: string[] } {
+  const fields: Record<string, ExtFieldDecl> = {};
+  for (const [name, field] of Object.entries(kind.fields ?? {})) {
+    const type = OBJECT_FIELD_TYPES[field.type];
+    fields[name] =
+      type === "enum"
+        ? { type, options: [...(field.options ?? [])] }
+        : { type };
+  }
+  return validateExtCollection({
+    name: kind.prefix,
+    prefix: kind.prefix,
+    home: "workspace",
+    fields,
+  });
 }
 
 export function validateExtCollections(

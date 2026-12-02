@@ -24,7 +24,7 @@ export function objectTabLabel(path: string): string {
   }
   if (area === "objects")
     return kind?.plural ?? (kind ? `${kind.title}s` : ref);
-  const obj = Object.values((st?.modObjects ?? {}) as Record<string, any>).find(
+  const obj = Object.values((st?.extRows ?? {}) as Record<string, any>).find(
     (o: any) => o?.short_id === ref.toLowerCase(),
   );
   return obj?.title ?? ref;

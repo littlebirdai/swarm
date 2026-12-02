@@ -1,6 +1,6 @@
 // `cast obj`: objects of the kinds mods declare (bug-14, inc-3), for agents.
-// A kind is a mod's manifest entry (packages/mods/src/mods.ts ModObjectKind);
-// these verbs work every kind the same way, so a new kind needs no CLI code.
+// A kind is a mod's manifest entry, stored in ext_rows while the workspace
+// grants the mod that collection (`cast obj grant`).
 
 import { Option, type Command } from "commander";
 import { apiPost, type PublishDeps } from "./castApi.js";
@@ -167,6 +167,33 @@ export function registerObjCommand(program: Command, deps: PublishDeps): void {
           );
       }
     });
+
+  obj
+    .command("grant <prefix>")
+    .description(
+      "Let a workspace store objects of one kind: grants the declaring mod read and write on it",
+    )
+    .option(
+      "--team <name|id|personal>",
+      "The workspace to grant in (default: your active one)",
+    )
+    .option("--json", "As JSON")
+    .action(
+      async (prefix: string, options: { team?: string; json?: boolean }) => {
+        await kindOrFail(deps, prefix);
+        const where = await scope(deps, options.team, true);
+        const res = await apiPost(deps, "/cli/objects/grant", {
+          prefix,
+          ...(where.team_id ? { team_id: where.team_id } : {}),
+        });
+        if (options.json) return console.log(JSON.stringify(res, null, 2));
+        console.log(
+          res.state === "granted"
+            ? `ok ${res.extension_id} may store ${prefix} objects in ${res.workspace}`
+            : `requested: a team admin must approve ${res.extension_id} for ${prefix} objects in ${res.workspace}`,
+        );
+      },
+    );
 
   obj
     .command("ls <prefix>")

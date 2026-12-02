@@ -102,7 +102,7 @@ export type TriggersAndModsSliceActions = {
 
 export const TRIGGERS_AND_MODS_SYNC_OPTS: Record<string, SyncOpts> = {
   savedViews: { altKey: "client_key" },
-  modObjects: { altKey: "client_key" },
+  extRows: { altKey: "client_key" },
 };
 
 export type TriggersAndModsSlice = TriggersAndModsSliceState &
@@ -324,18 +324,21 @@ export function createTriggersAndModsSlice(): TriggersAndModsSlice {
     ) {
       if (!opts.client_key)
         opts.client_key = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-      const teamId = this.clientState.ui?.active_team_id;
-      if (teamId && opts.team_id === undefined) opts.team_id = teamId;
+      const teamId =
+        opts.team_id === undefined
+          ? this.clientState.ui?.active_team_id
+          : opts.team_id;
       const userId = String((this as any).currentUser?._id ?? "");
+      const workspace = teamId ? `team:${teamId}` : `user:${userId}`;
       const stubId = `temp_obj_${opts.client_key}`;
-      const coll = ((this as any).modObjects ??= {});
+      const coll = ((this as any).extRows ??= {});
       const now = Date.now();
       coll[stubId] = {
         _id: stubId,
         client_key: opts.client_key,
         user_id: userId,
-        team_id: opts.team_id,
-        workspace: opts.team_id ? `team:${opts.team_id}` : `user:${userId}`,
+        ...(teamId ? { team_id: teamId } : {}),
+        workspace,
         prefix: opts.prefix,
         short_id: `${opts.prefix}-…`,
         title: opts.title,
@@ -345,7 +348,15 @@ export function createTriggersAndModsSlice(): TriggersAndModsSlice {
         created_at: now,
         updated_at: now,
       };
-      return { ...opts };
+      return {
+        prefix: opts.prefix,
+        title: opts.title,
+        status: opts.status,
+        fields: opts.fields,
+        body: opts.body,
+        workspace,
+        client_key: opts.client_key,
+      };
     }),
     updateModObject: action(function (
       this: TriggersAndModsDraft,
@@ -358,7 +369,7 @@ export function createTriggersAndModsSlice(): TriggersAndModsSlice {
         archived?: boolean;
       },
     ) {
-      const row = ((this as any).modObjects ?? {})[id];
+      const row = ((this as any).extRows ?? {})[id];
       if (!row) return;
       const { fields, ...rest } = patch;
       Object.assign(row, rest, { updated_at: Date.now() });

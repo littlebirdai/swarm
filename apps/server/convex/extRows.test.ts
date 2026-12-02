@@ -24,23 +24,13 @@ afterEach(() => {
 });
 
 describe("the change log tracks extension rows", () => {
-  test("before: a mod_objects write emits no sync action; after: an ext_rows write emits upsert, patch and delete actions", async () => {
+  test("an ext_rows write emits upsert, patch and delete actions", async () => {
     const t = serverTest();
     await t.run(async (ctx) => {
       const rows = fixtureRows(ctx.db, "ext-rows-before-after");
       const user = await rows.user();
       const db = makeChangeTrackedDb(ctx.db);
       const ws = `user:${user}`;
-      await db.insert("mod_objects", {
-        user_id: user,
-        workspace: ws,
-        prefix: "card",
-        number: 1,
-        short_id: "card-1",
-        title: "Mod object",
-        created_at: 1,
-        updated_at: 1,
-      });
       expect(await ctx.db.query("sync_actions").collect()).toHaveLength(0);
 
       const id = await db.insert("ext_rows", {

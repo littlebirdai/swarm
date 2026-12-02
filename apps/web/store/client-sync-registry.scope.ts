@@ -71,7 +71,7 @@ export const DATA_SCOPE = {
   savedViews: "viewer",
   mods: "viewer",
   modState: "viewer",
-  modObjects: "workspace",
+  extRows: "workspace",
   plans: "workspace",
   projects: "workspace",
   initiatives: "workspace",

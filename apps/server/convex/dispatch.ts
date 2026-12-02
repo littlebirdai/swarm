@@ -4371,17 +4371,14 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     });
   },
   createModObject: async (ctx, _userId, [opts]: [any]) => {
-    return await (ctx as any).runMutation(
-      (api as any).modObjects.webCreate,
-      opts,
-    );
+    return await (ctx as any).runMutation(api.extRows.webCreate, opts);
   },
   updateModObject: async (
     ctx,
     _userId,
     [id, patch]: [string, Record<string, unknown>],
   ) => {
-    await (ctx as any).runMutation((api as any).modObjects.webUpdate, {
+    await (ctx as any).runMutation(api.extRows.webUpdate, {
       id,
       ...patch,
     });

@@ -52,6 +52,7 @@ export const extTables = {
     fields: v.any(),
     body: v.optional(v.string()),
     archived: v.optional(v.boolean()),
+    client_key: v.optional(v.string()),
     created_at: v.number(),
     updated_at: v.number(),
   })
@@ -89,5 +90,6 @@ export const extTables = {
     .index("by_workspace_updated", ["workspace", "updated_at"])
     .index("by_workspace", ["workspace"])
     .index("by_conversation", ["conversation_id"])
-    .index("by_short_id", ["short_id"]),
+    .index("by_short_id", ["short_id"])
+    .index("by_client_key", ["client_key"]),
 };

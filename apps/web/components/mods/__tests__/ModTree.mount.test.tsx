@@ -472,7 +472,7 @@ describe("object pages", () => {
           },
         },
       },
-      modObjects: {
+      extRows: {
         o1: {
           _id: "o1",
           user_id: "u1",
@@ -540,9 +540,7 @@ describe("object pages", () => {
           new (globalThis as any).window.MouseEvent("click", { bubbles: true }),
         );
       });
-      const row = Object.values(
-        (useInboxStore.getState() as any).modObjects,
-      ).find(
+      const row = Object.values((useInboxStore.getState() as any).extRows).find(
         (r: any) => r.short_id === "bug-1" && r.workspace === "user:u1",
       ) as any;
       expect(row.status).toBe("open");

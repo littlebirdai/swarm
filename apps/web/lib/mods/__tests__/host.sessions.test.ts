@@ -57,7 +57,7 @@ describe("session rows a mod reads", () => {
 
   it("where takes a dotted path into a row", () => {
     useInboxStore.setState({
-      modObjects: {
+      extRows: {
         o1: {
           _id: "o1",
           prefix: "bug",

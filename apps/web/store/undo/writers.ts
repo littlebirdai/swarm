@@ -373,7 +373,7 @@ export const LOCAL_ONLY_UNDO_KEYS: Record<string, string> = {
     "Written only by saveSessionFlow, which writes a new library version; never undoable.",
   liveElements:
     "Written only by applyLiveOps and liveDraft, neither undoable here: a board, sheet or dashboard takes an edit back through its own undo stack of inverse ops, which it writes as ordinary applyLiveOps.",
-  modObjects:
+  extRows:
     "Written by createModObject, a create and never undoable, and updateModObject, whose spec carries an inverse naming the prior fields.",
   agentTasks:
     "Owned triggers. triggerAction pause/resume, setTriggerInterval and editTrigger carry an inverse naming the opposite verb, the prior interval or the prior prompt and schedule; run now, cancel, reactivate and delete are never undoable.",

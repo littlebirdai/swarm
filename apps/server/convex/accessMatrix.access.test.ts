@@ -35,6 +35,7 @@ import {
 } from "../../../apps/web/store/clientSyncRegistry";
 import { routerRoster } from "./orgRoute";
 import { gatherShipFacts } from "./ship";
+import { seedMatrixExtRows } from "../test-helpers/ext-rows-matrix.testkit";
 
 const MATRIX_KEYS = ["tasks", "docs", "plans", "projects"] as const;
 
@@ -59,7 +60,6 @@ const NOT_YET_COVERED = new Set([
   "lineTrial.cards",
   "lineTrial.projects",
   "lineTrial.runs",
-  "modObjects.webList",
   "initiatives.webList",
   "agentDefinitions.list",
   "secrets.list",
@@ -190,6 +190,7 @@ const FEED_CASES: Record<string, (ids: Ids) => Record<string, unknown>[]> = {
   "plans.webMentionList": listArgs,
   // One standing per env a goal names, keyed workspace|env.
   "envs.workspaceStandings": listArgs,
+  "extRows.webList": () => [{}],
 };
 
 // Feeds outside the registry: the table whose seeded rows they return.
@@ -543,6 +544,7 @@ async function seed(t: TestConvex<typeof schema>) {
         } as any);
       }
     }
+    rows.extRows = await seedMatrixExtRows(db, placements, owner, now);
     return {
       owner,
       teammate,

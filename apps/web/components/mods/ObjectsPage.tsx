@@ -161,7 +161,7 @@ function TableView({ kind, rows }: { kind: ModObjectKind; rows: Row[] }) {
 export function ObjectsPage({ prefix }: { prefix: string }) {
   useModRows();
   const kind = objectKind(prefix);
-  const all = useWorkspaceCollection<Row>("modObjects");
+  const all = useWorkspaceCollection<Row>("extRows");
   const rows = useMemo(
     () =>
       all

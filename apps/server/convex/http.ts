@@ -5591,21 +5591,23 @@ cliRoute("/cli/mods/guide", async (ctx, body) =>
   ctx.runQuery((api as any).mods.cliGuide, body),
 );
 
-// Mod objects (packages/mods/src/mods.ts objects): cast obj <prefix> create|ls|show|set|done
 cliRoute("/cli/objects/create", async (ctx, body) =>
-  ctx.runMutation((api as any).modObjects.cliCreate, body),
+  ctx.runMutation((api as any).extRows.cliCreate, body),
 );
 cliRoute("/cli/objects/update", async (ctx, body) =>
-  ctx.runMutation((api as any).modObjects.cliUpdate, body),
+  ctx.runMutation((api as any).extRows.cliUpdate, body),
+);
+cliRoute("/cli/objects/grant", async (ctx, body) =>
+  ctx.runMutation((api as any).extRows.cliGrant, body),
 );
 cliRoute("/cli/objects/get", async (ctx, body) =>
-  ctx.runQuery((api as any).modObjects.cliGet, body),
+  ctx.runQuery((api as any).extRows.cliGet, body),
 );
 cliRoute("/cli/objects/list", async (ctx, body) =>
-  ctx.runQuery((api as any).modObjects.cliList, body),
+  ctx.runQuery((api as any).extRows.cliList, body),
 );
 cliRoute("/cli/objects/kinds", async (ctx, body) =>
-  ctx.runQuery((api as any).modObjects.cliKinds, body),
+  ctx.runQuery((api as any).extRows.cliKinds, body),
 );
 
 // Mods' local halves (convex/modLocal.ts): the daemon's side of the bridge
