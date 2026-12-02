@@ -16,13 +16,18 @@
     "./codecastSignature": "./src/codecastSignature.ts",
     "./githubAppInstallState": "./src/githubAppInstallState.ts",
     "./appDescriptors": "./src/appDescriptors.ts",
-    "./__fixtures__/codecastSignature.vectors.json": "./src/__fixtures__/codecastSignature.vectors.json"
+    "./__fixtures__/codecastSignature.vectors.json": "./src/__fixtures__/codecastSignature.vectors.json",
+    "./mcp-broker-state": "./src/mcp-broker-state.ts",
+    "./mcp-broker-policy": "./src/mcp-broker-policy.ts",
+    "./mcp-broker": "./src/mcp-broker.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
+    "@codecast/edge-contract": "workspace:*",
     "@codecast/ingest": "workspace:*",
+    "@codecast/network": "workspace:*",
     "@codecast/time": "workspace:*"
   }
 }

@@ -152,6 +152,7 @@ function plans() {
     under("chat_channel_agents", "by_conversation", "conversation_id"),
     under("chat_session_rooms", "by_conversation_channel", "conversation_id"),
     under("authority_events", "by_conversation_created", "conversation_id"),
+    under("mcp_broker_calls", "by_conversation_created", "conversation_id"),
     // Pages published from the session carry its content.
     {
       ...artifactBase,
@@ -428,6 +429,11 @@ function plans() {
     byWorkspace("signals", "by_workspace_created"),
     byWorkspace("secrets", "by_workspace", { children: secretRows }),
     byWorkspace("secret_events", "by_workspace_at"),
+    byWorkspace("mcp_broker_connections", "by_workspace_connector", {
+      children: [
+        under("mcp_broker_calls", "by_connection_state", "connection_id"),
+      ],
+    }),
     byWorkspace("signin_autofill", "by_workspace"),
     byWorkspace("event_sources", "by_workspace_name"),
     byWorkspace("event_groups", "by_workspace_last_seen"),

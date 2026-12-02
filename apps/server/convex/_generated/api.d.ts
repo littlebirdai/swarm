@@ -659,6 +659,8 @@ import type * as managedDevicesSchema from "../managedDevicesSchema.js";
 import type * as managedSessions from "../managedSessions.js";
 import type * as managedSessionsList from "../managedSessionsList.js";
 import type * as mcpAuth from "../mcpAuth.js";
+import type * as mcpBroker from "../mcpBroker.js";
+import type * as mcpBrokerSchema from "../mcpBrokerSchema.js";
 import type * as mcpConsent from "../mcpConsent.js";
 import type * as mcpHttp from "../mcpHttp.js";
 import type * as mcpSchema from "../mcpSchema.js";
@@ -1586,6 +1588,8 @@ declare const fullApi: ApiFromModules<{
   managedSessions: typeof managedSessions;
   managedSessionsList: typeof managedSessionsList;
   mcpAuth: typeof mcpAuth;
+  mcpBroker: typeof mcpBroker;
+  mcpBrokerSchema: typeof mcpBrokerSchema;
   mcpConsent: typeof mcpConsent;
   mcpHttp: typeof mcpHttp;
   mcpSchema: typeof mcpSchema;

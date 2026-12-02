@@ -739,7 +739,9 @@
       "name": "@codecast/connectors",
       "version": "0.0.1",
       "dependencies": {
+        "@codecast/edge-contract": "workspace:*",
         "@codecast/ingest": "workspace:*",
+        "@codecast/network": "workspace:*",
         "@codecast/time": "workspace:*",
       },
       "devDependencies": {

@@ -22,7 +22,7 @@ export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 export type Resolver = (host: string) => Promise<string[] | null>;
 
 /** The deployment's own hosts, from the env Convex sets. */
-function ownHosts(): string[] {
+export function ownHosts(): string[] {
   const out = ["convex.codecast.sh"];
   for (const name of [
     "CONVEX_SITE_URL",
