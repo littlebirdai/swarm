@@ -437,6 +437,7 @@ function plans() {
         under("mcp_broker_calls", "by_connection_state", "connection_id"),
       ],
     }),
+    byWorkspace("mcp_broker_capabilities", "by_workspace"),
     byWorkspace("signin_autofill", "by_workspace"),
     byWorkspace("event_sources", "by_workspace_name"),
     byWorkspace("event_groups", "by_workspace_last_seen"),

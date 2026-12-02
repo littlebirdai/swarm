@@ -28,6 +28,7 @@ import {
 const FIRST: ReadonlyArray<readonly [string, string, string]> = [
   ["authSessions", "userId", "userId"],
   ["api_tokens", "by_user_id", "user_id"],
+  ["mcp_broker_capabilities", "by_user_session", "user_id"],
 ];
 const AFTER_CONVERSATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["session_participants", "by_user", "user_id"],

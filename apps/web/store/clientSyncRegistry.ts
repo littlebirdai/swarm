@@ -1984,6 +1984,17 @@ export const CLIENT_SYNC_REGISTRY = {
     unprotectedFields: ["last_used_at"],
     feeds: ["mcpAuth.listConnections"],
   },
+  mcpBrokerConnections: {
+    sync: { altKey: "client_key" },
+    localFirst: true,
+    unprotectedFields: ["updated_at", "has_credential"],
+    feeds: ["mcpBrokerViews.listViewerConnections"],
+  },
+  mcpBrokerApprovals: {
+    sync: {},
+    localFirst: true,
+    feeds: ["mcpBrokerViews.listViewerApprovals"],
+  },
   // The viewer's upcoming meetings with links from their connected Google
   // Calendar (meetingCalendar.listUpcoming, soonest first). Snapshot: the
   // answer is the whole upcoming window. localFirst: a meeting's switch
@@ -2698,6 +2709,8 @@ export const REPLICATION_CLASSIFICATION: Record<
   meetingBots: "shared",
   // Per-view: fed by the Settings page that shows it.
   mcpConnections: "local",
+  mcpBrokerConnections: "local",
+  mcpBrokerApprovals: "local",
   meetingCalendarEvents: "shared",
   meetingBotSettings: "shared",
   callDetails: "shared",

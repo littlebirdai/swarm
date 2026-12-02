@@ -1,4 +1,11 @@
-import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import { computeBrokerCallDigest } from "@codecast/connectors/mcp-broker-policy";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -9,8 +16,24 @@ setDefaultTimeout(60_000);
 
 const ENDPOINT = "https://mcp.linear.example.com/mcp";
 
+const realFetch = globalThis.fetch;
+const instances: ReturnType<typeof serverTest>[] = [];
+beforeEach(() => {
+  globalThis.fetch = (async () => {
+    throw new Error("network is off in broker tests");
+  }) as unknown as typeof fetch;
+});
+afterEach(async () => {
+  for (const t of instances.splice(0)) {
+    await new Promise((done) => setTimeout(done, 20));
+    await t.finishInProgressScheduledFunctions();
+  }
+  globalThis.fetch = realFetch;
+});
+
 async function setup() {
   const t = serverTest();
+  instances.push(t);
   const ids = await t.run(async (ctx) => {
     const rows = fixtureRows(ctx.db, "mcp-broker");
     const owner = await rows.user({ name: "Owner" });
@@ -515,7 +538,7 @@ describe("brokered MCP calls on the server", () => {
       owner.mutation(api.mcpBroker.configureConnection, {
         team_id: ids.team,
         connector_id: "linear",
-        endpoint_url: ENDPOINT,
+        endpoint_url: "https://mcp.linear.app/mcp",
         read_allowlist: [],
         credential_installation_id: id,
       });

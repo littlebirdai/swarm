@@ -718,6 +718,19 @@ export async function handleStartSessionCommand(
             "warn",
           );
       }
+      try {
+        const { brokerMcpLaunchFragment } =
+          await import("../mcp/broker-launch.js");
+        cmdText += brokerMcpLaunchFragment(agentType, {
+          dir: CONFIG_DIR,
+          escape: shellEscapeForSh,
+        });
+      } catch (err) {
+        log(
+          `brokered MCP skipped: ${err instanceof Error ? err.message : String(err)}`,
+          "warn",
+        );
+      }
 
       await launchSession(
         daemon,

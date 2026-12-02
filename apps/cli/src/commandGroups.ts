@@ -676,6 +676,16 @@ host and token: cast integrations connect <provider>`,
       import("./connectorCommand.js").then((m) => m.registerConnectorCommand),
   },
   {
+    token: "mcp",
+    description: `External MCP servers through the codecast broker. Workers never hold their tokens; write calls wait for a person to approve
+
+  cast mcp broker tools [--team <name>] [--json]   each active connection's tools (* needs approval)
+  cast mcp broker serve [--team <name>]            the stdio MCP server agents launch
+  cast mcp broker config                           the worker MCP config: the broker, no credentials`,
+    load: () =>
+      import("./mcp/broker-command.js").then((m) => m.registerMcpCommand),
+  },
+  {
     token: "vault",
     aliases: ["secrets"],
     args: ["[args...]"],

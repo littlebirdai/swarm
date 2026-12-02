@@ -10,4 +10,4 @@
 //
 // This file is excluded from its own hash, and it imports nothing on purpose:
 // the CLI fast path reads it, so it must never pull in a module graph.
-export const DAEMON_BUILD_ID = "9c2e3a8eeeb0";
+export const DAEMON_BUILD_ID = "761662b825b5";

@@ -97,6 +97,7 @@ import {
 } from "./accountPool";
 import { cancelBot, requestBot } from "./meetingBots";
 import { disconnectCore } from "./mcpAuth";
+import { MCP_BROKER_SIDE_EFFECTS } from "./lib/mcpBrokerDispatch";
 import { setJoinAllFor, setMeetingChoiceFor } from "./lib/meetingCalendarCore";
 import type { DeviceSnippetChange } from "@codecast/agent-clients/harnessHooks";
 import type { ProviderKeyCommand } from "@codecast/provider-keys/providerKeyCrypto";
@@ -5994,6 +5995,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     userId,
     [kind, id]: ["grant" | "cast_token", string],
   ) => disconnectCore(ctx, userId, kind, id),
+  ...MCP_BROKER_SIDE_EFFECTS,
   // The calls page's calendar meetings (meetingCalendar.ts): one meeting's
   // switch, and join-all. Both bring the person's bots in line at once.
   setCalendarMeetingChoice: async (

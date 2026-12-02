@@ -132,6 +132,19 @@ const ESCAPED_SECRET_FIELD = new RegExp(
   "giu",
 );
 
+function base64Forms(secret: string): string[] {
+  const forms: string[] = [];
+  for (const plain of [secret, `Bearer ${secret}`, `:${secret}`]) {
+    try {
+      const encoded = btoa(plain);
+      forms.push(encoded, encoded.replace(/=+$/u, ""));
+    } catch {
+      continue;
+    }
+  }
+  return forms;
+}
+
 function secretForms(secret: string): string[] {
   const escaped = JSON.stringify(secret).slice(1, -1);
   return [
@@ -139,6 +152,7 @@ function secretForms(secret: string): string[] {
       JSON.stringify(escaped).slice(1, -1),
       escaped,
       encodeURIComponent(secret),
+      ...base64Forms(secret),
       secret,
     ]),
   ];

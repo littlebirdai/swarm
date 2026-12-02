@@ -96,7 +96,32 @@ export type CreatedOpsSource = {
   ingest_key: string | null;
 };
 
+export type McpBrokerConnectionEvent =
+  | "activate"
+  | "suspend"
+  | "resume"
+  | "revoke";
+
+export type ConfigureMcpBrokerConnectionInput = {
+  team_id?: string;
+  connector_id: string;
+  endpoint_url: string;
+  read_allowlist: string[];
+};
+
 export type OpsSliceActions = {
+  decideMcpBrokerCall: (
+    callId: string,
+    decision: "approve" | "deny",
+    callDigest: string,
+  ) => void;
+  setMcpBrokerConnectionState: (
+    connectionId: string,
+    event: McpBrokerConnectionEvent,
+  ) => void;
+  configureMcpBrokerConnection: (
+    input: ConfigureMcpBrokerConnectionInput,
+  ) => void;
   /** `restore` is an undo: the resolve stamps the group held before the gesture it takes back (ingest.setGroupStatus). */
   setOpsGroupStatus: (
     groupId: string,
@@ -166,11 +191,76 @@ type OpsDraft = {
   opsApps: Record<string, any>;
   opsWatches: Record<string, any>;
   opsReplays?: Record<string, any>;
+  mcpBrokerConnections: Record<string, any>;
+  mcpBrokerApprovals: Record<string, any>;
   currentUser?: { _id: string } | null;
+};
+
+const BROKER_STATE_AFTER: Record<McpBrokerConnectionEvent, string> = {
+  activate: "active",
+  suspend: "suspended",
+  resume: "active",
+  revoke: "revoked",
 };
 
 export function createOpsSlice(): OpsSliceActions {
   const impl: OpsSliceImpl = {
+    decideMcpBrokerCall: action(function (
+      this: OpsDraft,
+      callId: string,
+      _decision: "approve" | "deny",
+      _callDigest: string,
+    ) {
+      delete this.mcpBrokerApprovals[callId];
+    }),
+
+    setMcpBrokerConnectionState: action(function (
+      this: OpsDraft,
+      connectionId: string,
+      event: McpBrokerConnectionEvent,
+    ) {
+      const row = this.mcpBrokerConnections[connectionId];
+      if (!row) return;
+      if (event === "revoke") {
+        delete this.mcpBrokerConnections[connectionId];
+        for (const [id, call] of Object.entries(this.mcpBrokerApprovals))
+          if (call?.connection_id === connectionId)
+            delete this.mcpBrokerApprovals[id];
+        return;
+      }
+      row.state = BROKER_STATE_AFTER[event];
+    }),
+
+    configureMcpBrokerConnection: action(function (
+      this: OpsDraft,
+      input: ConfigureMcpBrokerConnectionInput,
+    ) {
+      const workspace = input.team_id
+        ? `team:${input.team_id}`
+        : `user:${String(this.currentUser?._id ?? "")}`;
+      const clientKey = `${workspace}|${input.connector_id}`;
+      const stubId = `pending:${clientKey}`;
+      this.mcpBrokerConnections[stubId] = {
+        _id: stubId,
+        client_key: clientKey,
+        workspace,
+        workspace_label: "",
+        team_id: input.team_id,
+        connector_id: input.connector_id,
+        endpoint_host: (() => {
+          try {
+            return new URL(input.endpoint_url).host;
+          } catch {
+            return "";
+          }
+        })(),
+        state: "connected",
+        read_allowlist: input.read_allowlist,
+        has_credential: false,
+        updated_at: Date.now(),
+      };
+    }),
+
     // Only `status` is written: it reconciles by value. The resolve stamps are
     // the server's, and a locked number that never matches would freeze.
     // An undo's restored stamps are the exact values the server writes back,

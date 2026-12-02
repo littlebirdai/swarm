@@ -20,21 +20,21 @@ import {
   transitionBrokerConnection,
   type BrokerCallEvent,
 } from "@codecast/connectors/mcp-broker-state";
+import { MAX_BROKER_RESULT_BYTES } from "@codecast/connectors/mcp-broker-upstream";
+import { brokerCredentialPinRefusal } from "@codecast/connectors/mcp-broker-credential-pin";
 import { internalMutation, mutation, query } from "./functions";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTeamMembership } from "./lib/access";
 import { computeWorkspaceKey, heldKeysFor } from "./lib/accessKeys";
-import { ownHosts } from "./lib/guardedFetch";
+import { brokerOwnHosts } from "./lib/mcpBrokerUpstream";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 
 const MAX_ARGS_JSON_BYTES = 64 * 1024;
 const MAX_NOTE_LENGTH = 2_000;
 const EXPIRE_BATCH = 200;
-const OWN_HOSTS = ["codecast.sh", "convex.cloud", "convex.site"];
-
-function brokerOwnHosts(): string[] {
-  return [...OWN_HOSTS, ...ownHosts()];
-}
+const SETTLE_BATCH = 500;
+export const BROKER_FORWARD_LEASE_MS = 2 * 60 * 1000;
 const OPEN_CALL_STATES = [
   "received",
   "policy_checked",
@@ -103,7 +103,7 @@ async function settleOpenCalls(
       .withIndex("by_connection_state", (q: any) =>
         q.eq("connection_id", connectionId).eq("state", state),
       )
-      .collect();
+      .take(SETTLE_BATCH);
     for (const call of calls) {
       if (await applyCallEvent(ctx, call, { type: "connection_revoked" }, now))
         settled += 1;
@@ -135,7 +135,7 @@ async function requireInstallationInWorkspace(
   ctx: any,
   installationId: Id<"app_installations">,
   workspace: string,
-): Promise<void> {
+): Promise<Doc<"app_installations">> {
   const install = await ctx.db.get(installationId);
   if (!install) refuse("not_found", "Credential not found");
   if (install.pending_confirm_hash)
@@ -150,6 +150,7 @@ async function requireInstallationInWorkspace(
       : refuse("credential_unscoped", "Credential has no workspace");
   if (installWorkspace !== workspace)
     refuse("forbidden", "Credential belongs to another workspace");
+  return install;
 }
 
 export const configureConnection = mutation({
@@ -160,123 +161,163 @@ export const configureConnection = mutation({
     read_allowlist: v.array(v.string()),
     credential_installation_id: v.optional(v.id("app_installations")),
   },
-  handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
-    if (!isBrokerToolName(args.connector_id))
-      refuse("invalid_connector", "Invalid connector id");
-    const endpointRefusal = brokerEndpointRefusal(
-      args.endpoint_url,
-      brokerOwnHosts(),
-    );
-    if (endpointRefusal) refuse("endpoint_refused", endpointRefusal);
-    const workspace = await workspaceFor(ctx, userId, args.team_id);
-    if (args.credential_installation_id)
-      await requireInstallationInWorkspace(
-        ctx,
-        args.credential_installation_id,
-        workspace,
-      );
-    const readAllowlist = normalizeReadAllowlist(args.read_allowlist);
-    const now = Date.now();
-    const existing: Doc<"mcp_broker_connections"> | null =
-      (
-        await ctx.db
-          .query("mcp_broker_connections")
-          .withIndex("by_workspace_connector", (q: any) =>
-            q.eq("workspace", workspace).eq("connector_id", args.connector_id),
-          )
-          .collect()
-      ).find((row: Doc<"mcp_broker_connections">) => row.state !== "revoked") ??
-      null;
-    const from = existing?.state ?? INITIAL_BROKER_CONNECTION_STATE;
-    const next = transitionBrokerConnection(from, "configure");
-    if (!next.ok) refuse(next.reason, `Cannot configure: ${next.reason}`);
-    const fields = {
-      endpoint_url: args.endpoint_url,
-      read_allowlist: readAllowlist,
-      state: next.state,
-      updated_at: now,
-      ...(args.credential_installation_id
-        ? { credential_installation_id: args.credential_installation_id }
-        : {}),
-    };
-    let connectionId: Id<"mcp_broker_connections">;
-    if (existing) {
-      connectionId = existing._id;
-      await ctx.db.patch(existing._id, fields);
-    } else {
-      connectionId = await ctx.db.insert("mcp_broker_connections", {
-        ...fields,
-        workspace,
-        ...(args.team_id ? { team_id: args.team_id } : {}),
-        user_id: userId,
-        connector_id: args.connector_id,
-        connected_by: userId,
-        created_at: now,
-      });
-    }
-    await recordAuthorityEvent(ctx, {
-      kind: "mcp_broker_connection_configured",
-      actor_user_id: userId,
-      team_id: args.team_id,
-      role_id: args.connector_id,
-      detail: {
-        before: existing
-          ? {
-              state: existing.state,
-              endpoint_url: existing.endpoint_url,
-              read_allowlist: existing.read_allowlist,
-            }
-          : null,
-        after: {
-          connection_id: connectionId,
-          state: next.state,
-          endpoint_url: args.endpoint_url,
-          read_allowlist: readAllowlist,
-        },
-      },
-    });
-    return { connection_id: connectionId, state: next.state };
-  },
+  handler: async (ctx, args) =>
+    configureConnectionFor(ctx, await requireUser(ctx), args),
 });
+
+export async function configureConnectionFor(
+  ctx: any,
+  userId: Id<"users">,
+  args: {
+    team_id?: Id<"teams">;
+    connector_id: string;
+    endpoint_url: string;
+    read_allowlist: string[];
+    credential_installation_id?: Id<"app_installations">;
+  },
+) {
+  if (!isBrokerToolName(args.connector_id))
+    refuse("invalid_connector", "Invalid connector id");
+  const endpointRefusal = brokerEndpointRefusal(
+    args.endpoint_url,
+    brokerOwnHosts(),
+  );
+  if (endpointRefusal) refuse("endpoint_refused", endpointRefusal);
+  const workspace = await workspaceFor(ctx, userId, args.team_id);
+  if (args.credential_installation_id) {
+    const install = await requireInstallationInWorkspace(
+      ctx,
+      args.credential_installation_id,
+      workspace,
+    );
+    const pinRefusal = brokerCredentialPinRefusal({
+      provider: install.provider,
+      config: (install.config ?? {}) as Record<string, string>,
+      endpointUrl: args.endpoint_url,
+    });
+    if (pinRefusal) refuse("endpoint_not_pinned", pinRefusal);
+  }
+  const readAllowlist = normalizeReadAllowlist(args.read_allowlist);
+  const now = Date.now();
+  const existing: Doc<"mcp_broker_connections"> | null =
+    (
+      await ctx.db
+        .query("mcp_broker_connections")
+        .withIndex("by_workspace_connector", (q: any) =>
+          q.eq("workspace", workspace).eq("connector_id", args.connector_id),
+        )
+        .take(SETTLE_BATCH)
+    ).find((row: Doc<"mcp_broker_connections">) => row.state !== "revoked") ??
+    null;
+  const from = existing?.state ?? INITIAL_BROKER_CONNECTION_STATE;
+  const next = transitionBrokerConnection(from, "configure");
+  if (!next.ok) refuse(next.reason, `Cannot configure: ${next.reason}`);
+  const fields = {
+    endpoint_url: args.endpoint_url,
+    read_allowlist: readAllowlist,
+    state: next.state,
+    updated_at: now,
+  };
+  const credential = args.credential_installation_id
+    ? { credential_installation_id: args.credential_installation_id }
+    : {};
+  let connectionId: Id<"mcp_broker_connections">;
+  if (existing) {
+    connectionId = existing._id;
+    await ctx.db.patch(existing._id, {
+      ...fields,
+      credential_installation_id: args.credential_installation_id,
+    });
+  } else {
+    connectionId = await ctx.db.insert("mcp_broker_connections", {
+      ...fields,
+      ...credential,
+      workspace,
+      ...(args.team_id ? { team_id: args.team_id } : {}),
+      user_id: userId,
+      connector_id: args.connector_id,
+      connected_by: userId,
+      created_at: now,
+    });
+  }
+  await recordAuthorityEvent(ctx, {
+    kind: "mcp_broker_connection_configured",
+    actor_user_id: userId,
+    team_id: args.team_id,
+    role_id: args.connector_id,
+    detail: {
+      before: existing
+        ? {
+            state: existing.state,
+            endpoint_url: existing.endpoint_url,
+            read_allowlist: existing.read_allowlist,
+          }
+        : null,
+      after: {
+        connection_id: connectionId,
+        state: next.state,
+        endpoint_url: args.endpoint_url,
+        read_allowlist: readAllowlist,
+      },
+    },
+  });
+  return { connection_id: connectionId, state: next.state };
+}
+
+export type BrokerConnectionStateEvent =
+  | "activate"
+  | "suspend"
+  | "resume"
+  | "revoke"
+  | "token_refresh_failed"
+  | "token_refreshed";
 
 export const setConnectionState = mutation({
   args: {
     connection_id: v.id("mcp_broker_connections"),
     event: connectionEvent,
   },
-  handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
-    const connection = await requireConnection(ctx, userId, args.connection_id);
-    const next = transitionBrokerConnection(connection.state, args.event);
-    if (!next.ok) refuse(next.reason, `Cannot ${args.event}: ${next.reason}`);
-    const now = Date.now();
-    await ctx.db.patch(connection._id, {
-      state: next.state,
-      updated_at: now,
-      ...(next.state === "revoked" ? { revoked_at: now } : {}),
-    });
-    const settled = brokerConnectionServes(next.state)
-      ? 0
-      : await settleOpenCalls(ctx, connection._id, now);
-    await recordAuthorityEvent(ctx, {
-      kind: "mcp_broker_connection_state_changed",
-      actor_user_id: userId,
-      team_id: connection.team_id,
-      role_id: connection.connector_id,
-      detail: {
-        before: { connection_id: connection._id, state: connection.state },
-        after: {
-          connection_id: connection._id,
-          state: next.state,
-          event: args.event,
-          settled_calls: settled,
-        },
-      },
-    });
-    return { state: next.state, settled_calls: settled };
-  },
+  handler: async (ctx, args) =>
+    setConnectionStateFor(ctx, await requireUser(ctx), args),
 });
+
+export async function setConnectionStateFor(
+  ctx: any,
+  userId: Id<"users">,
+  args: {
+    connection_id: Id<"mcp_broker_connections">;
+    event: BrokerConnectionStateEvent;
+  },
+) {
+  const connection = await requireConnection(ctx, userId, args.connection_id);
+  const next = transitionBrokerConnection(connection.state, args.event);
+  if (!next.ok) refuse(next.reason, `Cannot ${args.event}: ${next.reason}`);
+  const now = Date.now();
+  await ctx.db.patch(connection._id, {
+    state: next.state,
+    updated_at: now,
+    ...(next.state === "revoked" ? { revoked_at: now } : {}),
+  });
+  const settled = brokerConnectionServes(next.state)
+    ? 0
+    : await settleOpenCalls(ctx, connection._id, now);
+  await recordAuthorityEvent(ctx, {
+    kind: "mcp_broker_connection_state_changed",
+    actor_user_id: userId,
+    team_id: connection.team_id,
+    role_id: connection.connector_id,
+    detail: {
+      before: { connection_id: connection._id, state: connection.state },
+      after: {
+        connection_id: connection._id,
+        state: next.state,
+        event: args.event,
+        settled_calls: settled,
+      },
+    },
+  });
+  return { state: next.state, settled_calls: settled };
+}
 
 export const updateReadAllowlist = mutation({
   args: {
@@ -310,6 +351,82 @@ export const updateReadAllowlist = mutation({
   },
 });
 
+export async function insertBrokerCall(
+  ctx: any,
+  input: {
+    userId: Id<"users">;
+    connection: Doc<"mcp_broker_connections">;
+    toolName: string;
+    argsJson: string;
+    conversationId?: Id<"conversations">;
+    capabilityId?: Id<"mcp_broker_capabilities">;
+    sessionKey?: string;
+    workerPermissionMode: string;
+  },
+) {
+  const { connection } = input;
+  if (!brokerConnectionServes(connection.state))
+    refuse("connection_unavailable", "Connection is not active");
+  if (!isBrokerToolName(input.toolName))
+    refuse("invalid_tool", "Invalid tool name");
+  if (new TextEncoder().encode(input.argsJson).length > MAX_ARGS_JSON_BYTES)
+    refuse("args_too_large", "Arguments are too large");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(input.argsJson);
+  } catch {
+    refuse("invalid_args", "Arguments are not JSON");
+  }
+  const argsJson = canonicalBrokerJson(parsed);
+  const admitted = admitBrokerCall({
+    toolName: input.toolName,
+    readAllowlist: connection.read_allowlist,
+    workerPermissionMode: input.workerPermissionMode,
+  });
+  const callDigest = computeBrokerCallDigest({
+    workspace: connection.workspace,
+    connectorId: connection.connector_id,
+    toolName: input.toolName,
+    args: JSON.parse(argsJson),
+  });
+  const now = Date.now();
+  const expiresAt = now + DEFAULT_BROKER_APPROVAL_TTL_MS;
+  const callId: Id<"mcp_broker_calls"> = await ctx.db.insert(
+    "mcp_broker_calls",
+    {
+      workspace: connection.workspace,
+      ...(connection.team_id ? { team_id: connection.team_id } : {}),
+      connection_id: connection._id,
+      ...(input.conversationId
+        ? { conversation_id: input.conversationId }
+        : {}),
+      ...(input.capabilityId ? { capability_id: input.capabilityId } : {}),
+      ...(input.sessionKey ? { session_key: input.sessionKey } : {}),
+      requested_by: input.userId,
+      tool_name: input.toolName,
+      classification: admitted.classification,
+      call_digest: callDigest,
+      args_json: argsJson,
+      state: admitted.state,
+      worker_permission_mode: input.workerPermissionMode,
+      expires_at: expiresAt,
+      created_at: now,
+      updated_at: now,
+    },
+  );
+  if (admitted.state === "read_allowed")
+    await ctx.scheduler.runAfter(0, internal.mcpBrokerForward.forwardCall, {
+      call_id: callId,
+    });
+  return {
+    call_id: callId,
+    state: admitted.state,
+    classification: admitted.classification,
+    call_digest: callDigest,
+    expires_at: expiresAt,
+  };
+}
+
 export const requestToolCall = mutation({
   args: {
     connection_id: v.id("mcp_broker_connections"),
@@ -321,60 +438,19 @@ export const requestToolCall = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx);
     const connection = await requireConnection(ctx, userId, args.connection_id);
-    if (!brokerConnectionServes(connection.state))
-      refuse("connection_unavailable", "Connection is not active");
-    if (new TextEncoder().encode(args.args_json).length > MAX_ARGS_JSON_BYTES)
-      refuse("args_too_large", "Arguments are too large");
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(args.args_json);
-    } catch {
-      refuse("invalid_args", "Arguments are not JSON");
-    }
     if (args.conversation_id) {
       const conversation = await ctx.db.get(args.conversation_id);
       if (!conversation || conversation.user_id !== userId)
         refuse("forbidden", "Forbidden");
     }
-    const argsJson = canonicalBrokerJson(parsed);
-    const admitted = admitBrokerCall({
+    return insertBrokerCall(ctx, {
+      userId,
+      connection,
       toolName: args.tool_name,
-      readAllowlist: connection.read_allowlist,
+      argsJson: args.args_json,
+      conversationId: args.conversation_id,
       workerPermissionMode: args.worker_permission_mode,
     });
-    const callDigest = computeBrokerCallDigest({
-      workspace: connection.workspace,
-      connectorId: connection.connector_id,
-      toolName: args.tool_name,
-      args: JSON.parse(argsJson),
-    });
-    const now = Date.now();
-    const expiresAt = now + DEFAULT_BROKER_APPROVAL_TTL_MS;
-    const callId = await ctx.db.insert("mcp_broker_calls", {
-      workspace: connection.workspace,
-      ...(connection.team_id ? { team_id: connection.team_id } : {}),
-      connection_id: connection._id,
-      ...(args.conversation_id
-        ? { conversation_id: args.conversation_id }
-        : {}),
-      requested_by: userId,
-      tool_name: args.tool_name,
-      classification: admitted.classification,
-      call_digest: callDigest,
-      args_json: argsJson,
-      state: admitted.state,
-      worker_permission_mode: args.worker_permission_mode,
-      expires_at: expiresAt,
-      created_at: now,
-      updated_at: now,
-    });
-    return {
-      call_id: callId,
-      state: admitted.state,
-      classification: admitted.classification,
-      call_digest: callDigest,
-      expires_at: expiresAt,
-    };
   },
 });
 
@@ -385,99 +461,130 @@ export const decideToolCall = mutation({
     call_digest: v.string(),
     note: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
-    const call = await ctx.db.get(args.call_id);
-    if (!call) refuse("not_found", "Call not found");
-    await requireWorkspaceAccess(ctx, userId, call);
-    if (call.state !== "pending_approval")
-      return {
-        state: call.state,
-        refused: isBrokerCallSettled(call.state)
-          ? "already_settled"
-          : "not_pending_approval",
-      };
-    const now = Date.now();
-    if (call.expires_at <= now) {
-      await applyCallEvent(ctx, call, { type: "expire" }, now);
-      return { state: "settled_expired" as const, refused: "approval_expired" };
-    }
-    const connection = await ctx.db.get(call.connection_id);
-    if (!connection || !brokerConnectionServes(connection.state)) {
-      await applyCallEvent(ctx, call, { type: "connection_revoked" }, now);
-      return {
-        state: "settled_denied" as const,
-        refused: "connection_revoked",
-      };
-    }
-    const storedDigestHolds = brokerCallDigestMatches(
-      {
-        workspace: call.workspace,
-        connectorId: connection.connector_id,
-        toolName: call.tool_name,
-        args: JSON.parse(call.args_json),
-      },
-      call.call_digest,
-    );
-    const event: BrokerCallEvent =
-      args.decision === "approve"
-        ? {
-            type: "approve",
-            presentedDigest: args.call_digest,
-            boundDigest: storedDigestHolds ? call.call_digest : "",
-          }
-        : { type: "deny" };
-    if (args.decision === "deny" && args.call_digest !== call.call_digest)
-      refuse("digest_mismatch", "The call digest does not match");
-    const next = transitionBrokerCall(call.state, event);
-    if (!next.ok)
-      refuse(next.reason, `Cannot ${args.decision}: ${next.reason}`);
-    const note = args.note?.slice(0, MAX_NOTE_LENGTH);
-    await applyCallEvent(ctx, call, event, now, {
-      decision_by: userId,
-      ...(note ? { decision_note: note } : {}),
-    });
-    await recordAuthorityEvent(ctx, {
-      kind: "mcp_broker_call_decided",
-      actor_user_id: userId,
-      team_id: call.team_id,
-      target_user_id: call.requested_by,
-      role_id: connection.connector_id,
-      detail: {
-        before: { call_id: call._id, state: call.state },
-        after: {
-          call_id: call._id,
-          state: next.state,
-          decision: args.decision,
-          tool_name: call.tool_name,
-          call_digest: call.call_digest,
-        },
-      },
-    });
-    return { state: next.state, refused: null };
-  },
+  handler: async (ctx, args) =>
+    decideToolCallFor(ctx, await requireUser(ctx), args),
 });
+
+export async function decideToolCallFor(
+  ctx: any,
+  userId: Id<"users">,
+  args: {
+    call_id: Id<"mcp_broker_calls">;
+    decision: "approve" | "deny";
+    call_digest: string;
+    note?: string;
+  },
+) {
+  const call: Doc<"mcp_broker_calls"> | null = await ctx.db.get(args.call_id);
+  if (!call) refuse("not_found", "Call not found");
+  await requireWorkspaceAccess(ctx, userId, call);
+  if (call.state !== "pending_approval")
+    return {
+      state: call.state,
+      refused: isBrokerCallSettled(call.state)
+        ? "already_settled"
+        : "not_pending_approval",
+    };
+  const now = Date.now();
+  if (call.expires_at <= now) {
+    await applyCallEvent(ctx, call, { type: "expire" }, now);
+    return { state: "settled_expired" as const, refused: "approval_expired" };
+  }
+  const connection = await ctx.db.get(call.connection_id);
+  if (!connection || !brokerConnectionServes(connection.state)) {
+    await applyCallEvent(ctx, call, { type: "connection_revoked" }, now);
+    return {
+      state: "settled_denied" as const,
+      refused: "connection_revoked",
+    };
+  }
+  const storedDigestHolds = brokerCallDigestMatches(
+    {
+      workspace: call.workspace,
+      connectorId: connection.connector_id,
+      toolName: call.tool_name,
+      args: JSON.parse(call.args_json),
+    },
+    call.call_digest,
+  );
+  const event: BrokerCallEvent =
+    args.decision === "approve"
+      ? {
+          type: "approve",
+          presentedDigest: args.call_digest,
+          boundDigest: storedDigestHolds ? call.call_digest : "",
+        }
+      : { type: "deny" };
+  if (args.decision === "deny" && args.call_digest !== call.call_digest)
+    refuse("digest_mismatch", "The call digest does not match");
+  const next = transitionBrokerCall(call.state, event);
+  if (!next.ok) refuse(next.reason, `Cannot ${args.decision}: ${next.reason}`);
+  const note = args.note?.slice(0, MAX_NOTE_LENGTH);
+  await applyCallEvent(ctx, call, event, now, {
+    decision_by: userId,
+    ...(note ? { decision_note: note } : {}),
+  });
+  if (next.state === "approved")
+    await ctx.scheduler.runAfter(0, internal.mcpBrokerForward.forwardCall, {
+      call_id: call._id,
+    });
+  await recordAuthorityEvent(ctx, {
+    kind: "mcp_broker_call_decided",
+    actor_user_id: userId,
+    team_id: call.team_id,
+    target_user_id: call.requested_by,
+    role_id: connection.connector_id,
+    detail: {
+      before: { call_id: call._id, state: call.state },
+      after: {
+        call_id: call._id,
+        state: next.state,
+        decision: args.decision,
+        tool_name: call.tool_name,
+        call_digest: call.call_digest,
+      },
+    },
+  });
+  return { state: next.state, refused: null };
+}
 
 export const expireStaleCalls = internalMutation({
   args: {},
-  handler: async (ctx) => {
-    const now = Date.now();
-    let expired = 0;
-    for (const state of ["pending_approval", "approved"] as const) {
-      const due: Doc<"mcp_broker_calls">[] = await ctx.db
-        .query("mcp_broker_calls")
-        .withIndex("by_state_expires", (q: any) =>
-          q.eq("state", state).lte("expires_at", now),
-        )
-        .take(EXPIRE_BATCH);
-      for (const call of due) {
-        if (await applyCallEvent(ctx, call, { type: "expire" }, now))
-          expired += 1;
-      }
-    }
-    return { expired };
-  },
+  handler: async (ctx) => expireStaleCallsIn(ctx),
 });
+
+export async function expireStaleCallsIn(ctx: any) {
+  const now = Date.now();
+  let expired = 0;
+  for (const state of ["pending_approval", "approved"] as const) {
+    const due: Doc<"mcp_broker_calls">[] = await ctx.db
+      .query("mcp_broker_calls")
+      .withIndex("by_state_expires", (q: any) =>
+        q.eq("state", state).lte("expires_at", now),
+      )
+      .take(EXPIRE_BATCH);
+    for (const call of due) {
+      if (await applyCallEvent(ctx, call, { type: "expire" }, now))
+        expired += 1;
+    }
+  }
+  const forwarding: Doc<"mcp_broker_calls">[] = await ctx.db
+    .query("mcp_broker_calls")
+    .withIndex("by_state_expires", (q: any) =>
+      q.eq("state", "forwarding").lte("expires_at", now),
+    )
+    .take(EXPIRE_BATCH);
+  for (const call of forwarding) {
+    if (call.updated_at > now - BROKER_FORWARD_LEASE_MS) continue;
+    if (
+      await applyCallEvent(ctx, call, { type: "forward_failed" }, now, {
+        error_message: "the forward did not finish in time",
+      })
+    )
+      expired += 1;
+  }
+  return { expired };
+}
 
 export const claimForward = internalMutation({
   args: { call_id: v.id("mcp_broker_calls") },
@@ -518,10 +625,15 @@ export const claimForward = internalMutation({
       await applyCallEvent(ctx, call, { type: "deny_policy" }, now);
       return { ok: false as const, reason: "digest_mismatch" };
     }
-    if (!(await applyCallEvent(ctx, call, { type: "forward_started" }, now)))
+    if (
+      !(await applyCallEvent(ctx, call, { type: "forward_started" }, now, {
+        expires_at: now + BROKER_FORWARD_LEASE_MS,
+      }))
+    )
       return { ok: false as const, reason: "not_forwardable" };
     return {
       ok: true as const,
+      workspace: connection.workspace,
       endpoint_url: connection.endpoint_url,
       credential_installation_id: connection.credential_installation_id,
       tool_name: call.tool_name,
@@ -535,6 +647,7 @@ export const settleForward = internalMutation({
     call_id: v.id("mcp_broker_calls"),
     outcome: v.union(v.literal("ok"), v.literal("error")),
     error_message: v.optional(v.string()),
+    result_json: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const call = await ctx.db.get(args.call_id);
@@ -542,12 +655,24 @@ export const settleForward = internalMutation({
     const message = args.error_message
       ? scrubBrokerText(args.error_message, []).slice(0, MAX_NOTE_LENGTH)
       : undefined;
+    const resultJson =
+      args.outcome === "ok"
+        ? scrubBrokerText(args.result_json ?? "null", [])
+        : undefined;
+    const tooLarge =
+      resultJson !== undefined &&
+      new TextEncoder().encode(resultJson).length > MAX_BROKER_RESULT_BYTES;
+    const succeeded = args.outcome === "ok" && !tooLarge;
+    const errorMessage = tooLarge ? "upstream result is too large" : message;
     const ok = await applyCallEvent(
       ctx,
       call,
-      { type: args.outcome === "ok" ? "forward_succeeded" : "forward_failed" },
+      { type: succeeded ? "forward_succeeded" : "forward_failed" },
       Date.now(),
-      message ? { error_message: message } : {},
+      {
+        ...(errorMessage ? { error_message: errorMessage } : {}),
+        ...(succeeded ? { result_json: resultJson } : {}),
+      },
     );
     return { ok };
   },
