@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import * as React from "react";
 import { act } from "react";
 import * as inbox from "../../store/inboxStore";
+import * as sessionSeed from "../../store/slices/session-seed-slice";
 import { webBuilders } from "../../test-helpers/builders";
 import { expectAbsent, expectPresent } from "../../test-helpers/domExpect";
 import { mountWeb } from "../../test-helpers/mountWeb";
@@ -236,7 +237,7 @@ async function verifyAuthorPill() {
   assert.match(remote.textContent!, /Review the billing flowbilling6/);
   const at = 1_790_000_000_000;
   const clock = spyOn(Date, "now").mockReturnValue(at);
-  const makeStub = spyOn(inbox, "sessionRowFromSummary");
+  const makeStub = spyOn(sessionSeed, "sessionRowFromSummary");
   try {
     const start = web.navigationLog.length;
     await act(async () => remote.click());

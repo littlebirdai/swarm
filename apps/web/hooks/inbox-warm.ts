@@ -4,9 +4,9 @@ import {
   useInboxStore,
   isConvexId,
   ensureHydrated,
-  sessionRowFromConversation,
   type InboxSession,
 } from "../store/inboxStore";
+import { sessionRowFromConversation } from "../store/slices/session-seed-slice";
 import {
   visualOrderViewSig,
   inboxMemberRows,

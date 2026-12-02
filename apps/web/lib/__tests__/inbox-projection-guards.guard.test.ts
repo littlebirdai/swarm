@@ -48,7 +48,10 @@ describe("sessionsProjection is read only by its owner and the compare", () => {
       // The owner: the overlay applier writes it; renderInboxEpoch (the render
       // clock) and the recompute scheduling read the envelope, never a stamp
       // as a render source.
-      ["store/inboxStore.ts", "buffer owner: applier + envelope clock"],
+      [
+        "store/slices/replication-slice.ts",
+        "buffer owner: the overlay applier",
+      ],
       [
         "store/inbox/view/inbox-membership.ts",
         "renderInboxEpoch, the envelope clock",
@@ -94,7 +97,7 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
     // Everything — the panel's toggle render included — goes through
     // resolveShowOld / computeInboxVisible, both in the store.
     const allowed = new Map<string, string>([
-      ["store/inboxStore.ts", "setShowOldSessions"],
+      ["store/slices/inbox-view-filters-slice.ts", "setShowOldSessions"],
       ["store/inbox/view/inbox-visible.ts", "computeInboxVisible"],
       ["store/inbox/view/placement-model.ts", "PlaceInboxState input type"],
       [

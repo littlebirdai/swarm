@@ -1,7 +1,8 @@
 import { useCallback, useContext } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocation } from "react-router";
-import { useInboxStore, sessionRowFromSummary } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { sessionRowFromSummary } from "../store/slices/session-seed-slice";
 import {
   isInboxSessionView,
   resolveSessionSelectKind,

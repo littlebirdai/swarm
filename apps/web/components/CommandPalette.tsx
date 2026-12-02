@@ -80,8 +80,8 @@ import {
   isConvexId,
   InboxSession,
   RecentVisit,
-  sessionRowFromSummary,
 } from "../store/inboxStore";
+import { sessionRowFromSummary } from "../store/slices/session-seed-slice";
 import {
   BucketItem,
   BucketAssignmentItem,

@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from "bun:test";
 import {
   newProjectHref,
-  newProjectKeyOf,
   newProjectStartedBy,
   useInboxStore,
 } from "../inboxStore";
+import { newProjectKeyOf } from "../slices/session-create-slice";
 
 const stub = "stub-np-1";
 const real = "jx70000000000000000000000000np01";

@@ -40,6 +40,7 @@ The utility layer holds pure functions. A function in this layer reads one row o
 - `session-rank.ts`: the sort rank and the comparators.
 - `row-adapters.ts`: the adapters from an inbox row to the shared working-set and projection rows.
 - `project-paths.ts`, `manual-ordering.ts`: project path rules and the arithmetic of manual order and filter terms.
+- `viewer-id.ts`: the signed-in user's id (`myUserId`) and the id that the gesture bridge stamps (`bridgeUserId`).
 
 ## Per-window caches
 

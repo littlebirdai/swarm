@@ -177,6 +177,91 @@ export function rejectCreateBucketInDraft(
   };
 }
 
+type BucketReceiptDraft = Pick<
+  BucketsAndReadsSliceState,
+  "buckets" | "bucketAssignments"
+> & {
+  pending: Record<string, PendingEntry>;
+};
+
+export function acknowledgeCreateBucketAssignDraft(
+  draft: BucketReceiptDraft,
+  conversationIds: readonly string[],
+  bucketId: string,
+): void {
+  for (const conversationId of conversationIds) {
+    if (!isConvexId(conversationId)) continue;
+    const existing = (
+      Object.values(draft.bucketAssignments) as BucketAssignmentItem[]
+    ).find((row) => row.conversation_id === conversationId);
+    if (existing) {
+      existing.bucket_id = bucketId;
+      existing.updated_at = Date.now();
+    } else {
+      const stubId = `bucketassign-${conversationId}`;
+      draft.bucketAssignments[stubId] = {
+        _id: stubId,
+        conversation_id: conversationId,
+        bucket_id: bucketId,
+        updated_at: Date.now(),
+      };
+    }
+  }
+}
+
+export function rejectUpdateBucketDraft(
+  draft: BucketReceiptDraft,
+  localResult: any,
+): string[] | false {
+  const bucketId = localResult.bucketId;
+  const fields = localResult.fields;
+  const previous = localResult.previous;
+  const bucket =
+    typeof bucketId === "string" ? (draft.buckets[bucketId] as any) : null;
+  if (!bucket || !fields || !previous) return false;
+  for (const [field, optimisticValue] of Object.entries(fields)) {
+    const normalizedOptimistic =
+      optimisticValue === null ? undefined : optimisticValue;
+    if (bucket[field] !== normalizedOptimistic) continue;
+    const prior = previous[field];
+    if (prior === undefined) delete bucket[field];
+    else bucket[field] = prior;
+    delete draft.pending[`buckets:${bucketId}:${field}`];
+  }
+  return ["buckets", "pending"];
+}
+
+export function rejectAssignSessionToBucketDraft(
+  draft: BucketReceiptDraft,
+  localResult: any,
+): string[] | false {
+  const conversationId = localResult.conversationId;
+  const requestedBucketId = localResult.bucketId ?? null;
+  const optimisticRowId = localResult.optimisticRowId;
+  if (typeof conversationId !== "string" || typeof optimisticRowId !== "string")
+    return false;
+  const found = Object.entries(draft.bucketAssignments).find(
+    ([, row]) => (row as any)?.conversation_id === conversationId,
+  );
+  const current = found?.[1] as any;
+  if ((current?.bucket_id ?? null) !== requestedBucketId)
+    return ["bucketAssignments", "pending"];
+  const previous = localResult.previous;
+  if (previous && typeof previous.rowId === "string") {
+    const rowId = found?.[0] ?? previous.rowId;
+    if (current) {
+      current.bucket_id = previous.bucketId ?? undefined;
+      current.updated_at = previous.updatedAt;
+    }
+    delete draft.pending[`bucketAssignments:${rowId}:bucket_id`];
+  } else if (found) {
+    delete draft.bucketAssignments[found[0]];
+    delete draft.pending[`bucketAssignments:${found[0]}`];
+  }
+  delete draft.pending[`bucketAssignments:${optimisticRowId}:bucket_id`];
+  return ["bucketAssignments", "pending"];
+}
+
 export function createBucketsAndReadsSlice(
   get: BucketsAndReadsGet,
 ): BucketsAndReadsSlice {
