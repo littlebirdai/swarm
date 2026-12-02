@@ -6,8 +6,8 @@ Status: in progress (2026-11-11). Builds on `apps/cli/src/cloud/tailnet.ts`
 ## Problem
 
 Every feature that moves data between two of a person's machines goes through
-Convex: a folder archive through storage, a transcript rebuilt from the export,
-pane frames through `terminal_frames`. That is slow for large data, capped (the
+Convex: a folder archive through storage, a transcript rebuilt from the export.
+That is slow for large data, capped (the
 folder relay refuses past 300 MB), costs storage and bandwidth, and loses what
 Convex never stored (tool results, the session folder). Cloud hosts already
 dial their tailnet IP; two laptops never talk to each other at all.
