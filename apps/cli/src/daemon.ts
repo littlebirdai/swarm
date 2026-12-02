@@ -1349,7 +1349,7 @@ const joinExecResults = (
 // Each tmux server learns once to copy the session id from the client that
 // creates a session, so work an agent starts in a pane is attributed to it.
 let tmuxEnvServerPid: number | undefined;
-/** The local halves of mods on this machine, once the runner has started (mods/localRunner.ts). */
+/** The local halves of mods on this machine, once the sandboxed runtime has started (mods/ext-host-runtime.ts). */
 let localMods: { wakeCalls: () => void } | null = null;
 async function ensureTmuxCarriesSessionIds(): Promise<void> {
   let pid: number;
@@ -37646,11 +37646,12 @@ async function main(): Promise<void> {
         ),
       );
   }
-  // The local halves of codecast mods (mods/localRunner.ts): each in its own
-  // Worker, and only at a version a person approved on this machine.
-  void import("./mods/localRunner.js")
+  // The local halves of codecast mods (mods/ext-host-runtime.ts): each in its
+  // own QuickJS sandbox, and only while its extension grant is active.
+  void import("./mods/ext-host-runtime.js")
     .then(({ startLocalMods }) => {
       localMods = startLocalMods({
+        machineId: deviceId(),
         endpoint: () => {
           const c = readConfig();
           return c?.auth_token && c?.convex_url

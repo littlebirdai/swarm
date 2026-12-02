@@ -153,7 +153,7 @@ decryptRefreshToken(enc: string, secret: string, info: string = REFRESH_TOKEN_HK
 
 - `webSet` action at :80, `cliSet` action at :89, `cliList` query at :104 (returns names and set times, never values).
 - `storeSecret` internalMutation at :47, writing the `mod_secrets` table plus a `secrets_set` summary on the mod row.
-- `decryptModSecret` at :29 is used server-side only, by `modServer.ts`.
+- `decryptModSecret` at :29 is used server-side only, by `extDispatch.ts`, after the extension grant allows `secret:<name>` and `net:<origin>`.
 
 **Device sealing (ECDH), web side**
 

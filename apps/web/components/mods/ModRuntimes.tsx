@@ -65,7 +65,7 @@ export function ModRuntimes() {
       },
       callServer: async (modId, method, args) => {
         const team = useInboxStore.getState().clientState.ui?.active_team_id;
-        const res = await convex.action(api.modServer.call, {
+        const res = await convex.action(api.extDispatch.call, {
           mod_id: modId,
           method,
           args_json: JSON.stringify(args),

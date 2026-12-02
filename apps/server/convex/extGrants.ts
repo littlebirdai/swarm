@@ -76,7 +76,7 @@ async function requireUser(ctx: any): Promise<Id<"users">> {
 
 type ApplyExtra = { collections?: unknown[] };
 
-async function applyGrantEvent(
+export async function applyGrantEvent(
   ctx: any,
   userId: Id<"users">,
   workspace: string,
@@ -186,7 +186,7 @@ export const requestInstall = mutation({
   },
 });
 
-async function machineFacts(
+export async function machineFacts(
   ctx: any,
   userId: Id<"users">,
   machineId: string | undefined,

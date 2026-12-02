@@ -28,14 +28,6 @@ afterEach(() => {
   fs.rmSync(stage, { recursive: true, force: true });
 });
 
-// Workers on a file written at runtime rather than one in src/: no build can
-// name them, so the entrypoint rule does not reach them. Each still may not
-// start a source module.
-const RUNTIME_WORKERS: Record<string, string> = {
-  // A mod's approved local code, written to disk on every start.
-  "mods/localRunner.ts": "new Worker(file)",
-};
-
 test("every new Worker in src names a built entrypoint by its .js name", () => {
   const found: string[] = [];
   for (const rel of fs.readdirSync(import.meta.dir, {
@@ -43,14 +35,6 @@ test("every new Worker in src names a built entrypoint by its .js name", () => {
   }) as string[]) {
     if (!/\.tsx?$/.test(rel) || /\.test\.tsx?$/.test(rel)) continue;
     const source = fs.readFileSync(path.join(import.meta.dir, rel), "utf8");
-    const runtimeWorker = RUNTIME_WORKERS[rel.replaceAll("\\", "/")];
-    if (runtimeWorker) {
-      expect(
-        source.match(/new Worker\([^;]*/g),
-        `${rel}: only its runtime worker`,
-      ).toEqual([runtimeWorker]);
-      continue;
-    }
     for (const match of source.matchAll(/new Worker\(([^;]*)/g)) {
       const spec = /new URL\("\.\/([^"]+)", import\.meta\.url\)/.exec(match[1]);
       expect(

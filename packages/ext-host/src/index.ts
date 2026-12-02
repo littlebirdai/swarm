@@ -20,6 +20,7 @@ export type { CrashLoopPolicy, HostExtensionPhase } from "./host-state";
 export {
   DEFAULT_HOST_LIMITS,
   type HostAdapters,
+  type HostCodecastCall,
   type HostExtensionSnapshot,
   type HostExtensionSpec,
   type HostFetch,

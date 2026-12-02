@@ -105,7 +105,7 @@ export const modTables = {
 
   // A mod's secrets (manifest `secrets`): encrypted values its author set,
   // attached on the server to requests bound for their declared origins
-  // (modServer.ts), never sent to a browser.
+  // (extDispatch.ts), never sent to a browser.
   mod_secrets: defineTable({
     mod_id: v.id("mods"),
     name: v.string(),

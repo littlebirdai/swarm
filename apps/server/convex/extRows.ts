@@ -22,6 +22,9 @@ import {
   type ExtCollectionDecl,
 } from "@codecast/mods/ext-collections";
 import type { Doc, Id } from "./_generated/dataModel";
+import { wireBytes } from "./lib/convex-wire.bytes";
+import { SNAPSHOT_MAX_BYTES } from "./lib/scope-snapshot.budget";
+import { headFor } from "./lib/sync-head.state";
 
 const LIST_LIMIT = 200;
 const TITLE_MAX = 500;
@@ -380,5 +383,112 @@ export const byIds = query({
       if (row && (await readable(ctx, userId, row, held))) out.push(row);
     }
     return out;
+  },
+});
+
+const SNAPSHOT_LIMIT = 100;
+
+function snapshotScopeKey(workspace: string): string | null {
+  const ws = parseWorkspaceKey(workspace);
+  if (!ws) return null;
+  return ws.type === "team" ? `dir:${ws.teamId}` : `user:${ws.userId}`;
+}
+
+function validSnapshotCursor(
+  value: unknown,
+): value is { c: number; s: string[] } {
+  if (!value || typeof value !== "object") return false;
+  const { c, s } = value as { c: unknown; s: unknown };
+  return (
+    typeof c === "number" &&
+    Number.isFinite(c) &&
+    Array.isArray(s) &&
+    s.length <= SNAPSHOT_LIMIT &&
+    s.every((id) => typeof id === "string" && id.length <= 64)
+  );
+}
+
+export const scopeSnapshot = query({
+  args: {
+    workspace: v.string(),
+    after: v.optional(v.any()),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    const scopeKey = snapshotScopeKey(args.workspace);
+    if (!userId || !scopeKey)
+      return { rows: [], next: null, done: true, denied: true };
+    const held = await heldKeysFor(ctx, userId);
+    if (!held.has(args.workspace))
+      return { rows: [], next: null, done: true, denied: true };
+    if (args.after != null && !validSnapshotCursor(args.after))
+      return { rows: [], next: null, done: true, denied: true };
+    const cursor = args.after ?? null;
+    const requested =
+      typeof args.limit === "number" && Number.isFinite(args.limit)
+        ? Math.floor(args.limit)
+        : SNAPSHOT_LIMIT;
+    const limit = Math.min(Math.max(requested, 1), SNAPSHOT_LIMIT);
+    const anchor =
+      cursor === null
+        ? ((await headFor(ctx.db, scopeKey))?.position ?? 0)
+        : undefined;
+    const rows: Doc<"ext_rows">[] = [];
+    let next: { c: number; s: string[] } | null = cursor;
+    let scanned = 0;
+    const source = ctx.db
+      .query("ext_rows")
+      .withIndex("by_workspace", (q) => {
+        const range = q.eq("workspace", args.workspace);
+        return cursor ? range.gte("_creationTime", cursor.c) : range;
+      })
+      .order("asc");
+    for await (const row of source) {
+      if (
+        cursor &&
+        row._creationTime === cursor.c &&
+        cursor.s.includes(row._id)
+      )
+        continue;
+      if (rows.length >= limit || scanned >= limit * 4)
+        return {
+          rows,
+          next,
+          done: false,
+          ...(anchor !== undefined ? { snapshotPosition: anchor } : {}),
+        };
+      scanned++;
+      const stepped = {
+        c: row._creationTime,
+        s:
+          next && next.c === row._creationTime
+            ? [...next.s, String(row._id)]
+            : [String(row._id)],
+      };
+      if (
+        row.workspace === args.workspace &&
+        (await readable(ctx, userId, row, held))
+      ) {
+        if (
+          rows.length &&
+          wireBytes({ rows: [...rows, row] }) > SNAPSHOT_MAX_BYTES
+        )
+          return {
+            rows,
+            next,
+            done: false,
+            ...(anchor !== undefined ? { snapshotPosition: anchor } : {}),
+          };
+        rows.push(row);
+      }
+      next = stepped;
+    }
+    return {
+      rows,
+      next: null,
+      done: true,
+      ...(anchor !== undefined ? { snapshotPosition: anchor } : {}),
+    };
   },
 });

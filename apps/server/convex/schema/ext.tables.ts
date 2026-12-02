@@ -87,6 +87,7 @@ export const extTables = {
     ])
     .index("by_workspace_prefix_number", ["workspace", "prefix", "number"])
     .index("by_workspace_updated", ["workspace", "updated_at"])
+    .index("by_workspace", ["workspace"])
     .index("by_conversation", ["conversation_id"])
     .index("by_short_id", ["short_id"]),
 };

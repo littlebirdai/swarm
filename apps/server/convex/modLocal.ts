@@ -4,6 +4,13 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { verifyApiToken } from "./apiTokens";
 import { isTeamMember } from "./privacy";
 import type { Id } from "./_generated/dataModel";
+import { applyGrantEvent, machineFacts } from "./extGrants";
+import { grantRowFor } from "./lib/extGrantRows";
+import {
+  localGrantOf,
+  localGrantRefusal,
+  localGrantWorkspace,
+} from "./lib/local-mod-grant";
 
 /**
  * The local tier of codecast mods (plan pl-839): the half of a mod that the
@@ -78,21 +85,24 @@ export const cliLocalMods = query({
       .query("mods")
       .withIndex("by_user_name", (q: any) => q.eq("user_id", userId))
       .collect();
+    const withCode = rows.filter((r: any) => r.local_code);
+    const grants = await Promise.all(
+      withCode.map((r: any) => localGrantOf(ctx, r)),
+    );
     return {
-      mods: rows
-        .filter((r: any) => r.local_code)
-        .map((r: any) => ({
-          id: r._id,
-          name: r.name,
-          title: r.title,
-          rev: r.rev,
-          enabled: r.enabled,
-          local_hash: r.local_hash,
-          local_code: r.local_code,
-          manifest: r.manifest,
-          local_off: r.local_off ?? [],
-          local_devices: r.local_devices ?? [],
-        })),
+      mods: withCode.map((r: any, i: number) => ({
+        id: r._id,
+        name: r.name,
+        title: r.title,
+        rev: r.rev,
+        enabled: r.enabled,
+        local_hash: r.local_hash,
+        local_code: r.local_code,
+        manifest: r.manifest,
+        local_off: r.local_off ?? [],
+        local_devices: r.local_devices ?? [],
+        grant: grants[i],
+      })),
     };
   },
 });
@@ -178,6 +188,8 @@ export const cliPublish = mutation({
     if (!userId) return { error: "Unauthorized" };
     const mod = await ownMod(ctx, userId, args.name);
     if (!mod) return { error: `no mod named "${args.name}"` };
+    const refusal = localGrantRefusal(await localGrantOf(ctx, mod));
+    if (refusal) return { error: refusal };
     return await writeModState(
       ctx,
       mod,
@@ -293,9 +305,13 @@ export const cliClaimCalls = mutation({
       .take(50);
     if (!pending.length) return { calls: [] };
     const names = new Map<string, string>();
+    const refused = new Map<string, string>();
     for (const name of args.names) {
       const mod = await ownMod(ctx, userId, name);
-      if (mod) names.set(String(mod._id), name);
+      if (!mod) continue;
+      const refusal = localGrantRefusal(await localGrantOf(ctx, mod));
+      if (refusal) refused.set(String(mod._id), refusal);
+      else names.set(String(mod._id), name);
     }
     const calls = [];
     const now = Date.now();
@@ -304,6 +320,15 @@ export const cliClaimCalls = mutation({
         await ctx.db.patch(c._id, {
           status: "failed",
           error: "expired: no machine claimed it within 2 minutes",
+          updated_at: now,
+        });
+        continue;
+      }
+      const refusal = refused.get(String(c.mod_id));
+      if (refusal) {
+        await ctx.db.patch(c._id, {
+          status: "failed",
+          error: refusal,
           updated_at: now,
         });
         continue;
@@ -381,5 +406,76 @@ export const webState = query({
       ),
     );
     return [...mine, ...theirs.flat()];
+  },
+});
+
+const GRANT_VERSION_RANGE = ">=0";
+
+export const cliSetLocalGrant = mutation({
+  args: {
+    api_token: v.string(),
+    name: v.string(),
+    action: v.union(
+      v.literal("grant"),
+      v.literal("suspend"),
+      v.literal("revoke"),
+    ),
+    capabilities: v.optional(v.array(v.string())),
+    machine_id: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await tokenUser(ctx, args.api_token);
+    if (!userId) return { error: "Unauthorized" };
+    const mod = await ownMod(ctx, userId, args.name);
+    if (!mod?.local_code)
+      return {
+        error: `${args.name} is not one of your mods with a local half`,
+      };
+    const workspace = localGrantWorkspace(mod);
+    const row = await grantRowFor(ctx, workspace, mod.name);
+    const state = row?.state ?? "uninstalled";
+    if (args.action !== "grant") {
+      const type = args.action;
+      return await applyGrantEvent(
+        ctx,
+        userId,
+        workspace,
+        mod.name,
+        (actor, now) => ({ type, actor, now }),
+      );
+    }
+    const capabilities = args.capabilities ?? [];
+    const machine = await machineFacts(ctx, userId, args.machine_id);
+    if (state === "uninstalled" || state === "revoked")
+      await applyGrantEvent(ctx, userId, workspace, mod.name, (actor, now) => ({
+        type: "request_install",
+        actor,
+        versionRange: GRANT_VERSION_RANGE,
+        capabilities,
+        now,
+      }));
+    if (state === "suspended")
+      await applyGrantEvent(ctx, userId, workspace, mod.name, (actor, now) => ({
+        type: "resume",
+        actor,
+        ...machine,
+        now,
+      }));
+    return await applyGrantEvent(
+      ctx,
+      userId,
+      workspace,
+      mod.name,
+      (actor, now) => ({
+        type:
+          state === "granted" || state === "suspended"
+            ? "update_capabilities"
+            : "approve_grant",
+        actor,
+        capabilities,
+        ...machine,
+        now,
+      }),
+    );
   },
 });

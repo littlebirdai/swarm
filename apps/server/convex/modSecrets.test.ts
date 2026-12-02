@@ -25,7 +25,7 @@ const modules = {
   "./_generated/server.ts": () => import("./_generated/server"),
   "./modLocal.ts": () => import("./modLocal"),
   "./modSecrets.ts": () => import("./modSecrets"),
-  "./modServer.ts": () => import("./modServer"),
+  "./extDispatch.ts": () => import("./extDispatch"),
 };
 
 const realFetch = globalThis.fetch;
@@ -80,7 +80,9 @@ const MANIFEST = {
   secrets: [{ name: "UNION_KEY", origins: ["https://api.union.test"] }],
 };
 
-async function seed() {
+async function seed(
+  grantState: "granted" | "suspended" | "revoked" | null = "granted",
+) {
   const t = convexTest(schema, modules);
   backends.push(t);
   const now = Date.now();
@@ -120,11 +122,25 @@ async function seed() {
       created_at: now,
       updated_at: now,
     } as any);
+    if (grantState)
+      await ctx.db.insert("ext_grants", {
+        extension_id: "union",
+        version_range: ">=0",
+        workspace: `team:${team}`,
+        team_id: team,
+        user_id: ana,
+        state: grantState,
+        capabilities: ["net:https://api.union.test", "secret:UNION_KEY"],
+        requested_capabilities: [],
+        collections: [],
+        created_at: now,
+        updated_at: now,
+      });
     return { team, ana, ben, cat, mod };
   });
   const as = (u: string) => t.withIdentity({ subject: `${u}|test` });
   const fetchAs = (u: string, url: string, init: Record<string, unknown>) =>
-    as(u).action(api.modServer.call, {
+    as(u).action(api.extDispatch.call, {
       mod_id: ids.mod,
       method: "http.fetch",
       args_json: JSON.stringify([url, init]),
@@ -204,7 +220,12 @@ test("a teammate's fetch carries the key to its origin and nowhere else", async 
 
   expect(
     await fetchAs(ben, "https://evil.test/x", { secret: "UNION_KEY" }),
-  ).toMatchObject({ ok: false, error: expect.stringMatching(/sent only to/) });
+  ).toMatchObject({
+    ok: false,
+    error: expect.stringMatching(
+      /Missing capability: net:https:\/\/evil\.test/,
+    ),
+  });
   expect(
     await fetchAs(cat, "https://api.union.test/refs", { secret: "UNION_KEY" }),
   ).toMatchObject({
@@ -232,13 +253,34 @@ test("a teammate's fetch carries the key to its origin and nowhere else", async 
 
 test("a connector read names only a granted source", async () => {
   const { mod, ben, as } = await seed();
-  const res = await as(ben).action(api.modServer.call, {
+  const res = await as(ben).action(api.extDispatch.call, {
     mod_id: mod,
     method: "connector.read",
     args_json: JSON.stringify(["sentry", "issues", {}]),
   });
   expect(res).toMatchObject({
     ok: false,
-    error: expect.stringMatching(/permissions.connectors/),
+    error: expect.stringMatching(/Missing capability: read:sentry/),
   });
 });
+
+for (const grantState of [null, "suspended", "revoked"] as const)
+  test(`a fetch is refused before the key is read when the extension grant is ${grantState ?? "missing"}`, async () => {
+    const { mod, ana, ben, as, fetchAs } = await seed(grantState);
+    await as(ana).action(api.modSecrets.webSet, {
+      mod_id: mod,
+      secret: "UNION_KEY",
+      value: "sk-live-1",
+    });
+    expect(
+      await fetchAs(ben, "https://api.union.test/refs", {
+        secret: "UNION_KEY",
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(
+        new RegExp(`extension grant is ${grantState ?? "uninstalled"}`),
+      ),
+    });
+    expect(sent.length).toBe(0);
+  });

@@ -10,12 +10,12 @@ import path from "node:path";
 // @ts-ignore: embedded as text; the SDK is bundled into every mod, not imported here.
 import SDK_SOURCE from "@codecast/mods/sdk" with { type: "text" };
 // @ts-ignore: embedded as text; bundled into every local half.
-import LOCAL_SDK_SOURCE from "@codecast/mods/localSdk" with { type: "text" };
+import LOCAL_SDK_SOURCE from "@codecast/mods/local-sdk" with { type: "text" };
 // @ts-ignore: embedded as text for `cast mod new` and `cast mod types`.
 import AUTHORING_TYPES from "@codecast/mods/authoring.d.ts" with { type: "text" };
 import { validateManifest, type ModManifest } from "@codecast/mods/mods";
 import { inspectModSource, type ModInspection } from "@codecast/mods/inspect";
-import { localHash } from "./localRunner.js";
+import { localHash } from "./local-identity.js";
 
 export const MANIFEST_FILE = "codecast-mod.json";
 export const TYPES_FILE = "codecast-mod.d.ts";
@@ -143,7 +143,7 @@ export async function buildMod(dirArg: string): Promise<ModBuild> {
         dir,
         errors: [`the local module ${manifest.local.main} does not exist`],
       };
-    const built = await bundle(localMain, "bun");
+    const built = await bundle(localMain, "sandbox");
     if (!built.ok)
       return {
         ok: false,
@@ -174,14 +174,14 @@ export async function buildMod(dirArg: string): Promise<ModBuild> {
 }
 
 /**
- * One half of a mod as one script. The sandboxed half is an IIFE for the
- * browser with `codecast-mod` resolved to the SDK; the local half an ES module
- * for Bun with `codecast-mod/local` resolved to the local SDK. Both start the
- * SDK with the module's `register`.
+ * One half of a mod as one script. Both halves are IIFEs with no host modules:
+ * the UI half runs in the browser with `codecast-mod` resolved to the SDK, and
+ * the local half runs in the daemon's QuickJS sandbox with `codecast-mod/local`
+ * resolved to the local SDK. Both start the SDK with the module's `register`.
  */
 async function bundle(
   main: string,
-  target: "browser" | "bun",
+  target: "browser" | "sandbox",
 ): Promise<
   | { ok: true; code: string; warnings: string[] }
   | { ok: false; errors: string[] }
@@ -196,8 +196,8 @@ async function bundle(
   try {
     const result = await Bun.build({
       entrypoints: [entry],
-      format: target === "browser" ? "iife" : "esm",
-      target,
+      format: "iife",
+      target: "browser",
       minify: { whitespace: true, syntax: true, identifiers: false },
       jsx: { factory: "h", fragment: "Fragment", runtime: "classic" } as any,
       plugins: [

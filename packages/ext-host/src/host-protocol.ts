@@ -5,6 +5,7 @@ export const HOST_METHODS = [
   "exec",
   "net.fetch",
   "provider.run",
+  "codecast.call",
 ] as const;
 
 export type HostMethod = (typeof HOST_METHODS)[number];
