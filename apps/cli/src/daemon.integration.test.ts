@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, mock } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
-import { RetryQueue, type RetryOperation } from "./retryQueue.js";
+import {
+  RetryQueue,
+  type RetryOperation,
+} from "@codecast/transcript-ingest/retry-queue";
 
 describe("Daemon retry integration", () => {
   const logs: string[] = [];

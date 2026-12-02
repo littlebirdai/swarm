@@ -325,3 +325,4 @@ export {
   TranscriptUplinkBridgeError,
   UPLINK_REQUEST_TIMEOUT_MS,
 } from "./uplink-bridge";
+export { TranscriptRetry, type TranscriptRetryOptions } from "./retry-service";

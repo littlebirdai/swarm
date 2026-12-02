@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { executeRetryOperation } from "./daemon.js";
 import { finishPreparationMessage } from "./messagePreparation.js";
-import type { RetryOperation, RetryQueue } from "./retryQueue.js";
+import type {
+  RetryOperation,
+  RetryQueue,
+} from "@codecast/transcript-ingest/retry-queue";
 import type { SyncService } from "./syncService.js";
 import { strictStub } from "./test-helpers/strictStub.js";
 

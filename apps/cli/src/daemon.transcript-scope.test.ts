@@ -23,7 +23,7 @@ import {
 import { opencodeDbPath } from "./opencodeStorage.js";
 import { setPosition } from "./positionTracker.js";
 import type { Config } from "./config/types.js";
-import type { RetryQueue } from "./retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import type { SyncService } from "./syncService.js";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 import { strictStub } from "./test-helpers/strictStub.js";

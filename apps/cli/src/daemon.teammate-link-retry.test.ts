@@ -14,7 +14,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { processSessionFile, TEST_SCRATCH_DIRNAME } from "./daemon.js";
 import type { SyncService } from "./syncService.js";
-import type { RetryQueue } from "./retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 
 const TEAM = "session-7406f3cf";

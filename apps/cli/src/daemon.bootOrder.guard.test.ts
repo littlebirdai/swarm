@@ -129,7 +129,7 @@ describe("daemon boot order", () => {
     const skills = sliceBetween(
       main,
       "const syncStartupSkills = async () => {",
-      "const retryQueue = new RetryQueue(",
+      "const transcriptRetry = await import(",
     );
     expect(skills.text).toContain("setImmediate(() => {");
     expect(skills.text).toContain("void syncStartupSkills().catch(");

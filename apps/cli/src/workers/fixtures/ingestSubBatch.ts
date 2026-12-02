@@ -181,7 +181,6 @@ export async function subBatchReview(f: any) {
           conversationId,
           cache,
           sync,
-          queue,
         ),
         false,
       );

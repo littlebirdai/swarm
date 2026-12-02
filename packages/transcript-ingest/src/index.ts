@@ -4,6 +4,8 @@ import {
 } from "@codecast/edge-supervisor/effect";
 import { makeFacade } from "@codecast/effect-kit/effect";
 import { TranscriptIngest } from "./effect";
+import type { RetryQueue } from "./retry-queue";
+import { TranscriptRetry, type TranscriptRetryOptions } from "./retry-service";
 import { transcriptIngestServiceLayer } from "./service-layer";
 import type { TranscriptIngestFacade, TranscriptIngestOptions } from "./types";
 
@@ -56,6 +58,26 @@ export {
   withoutDeliveryIds,
 } from "./write";
 export { openTranscriptUplinkRoute } from "./uplink-route";
+export type { TranscriptRetryOptions } from "./retry-service";
+
+export type TranscriptRetryFacade = {
+  readonly queue: RetryQueue;
+  dispose(): Promise<void>;
+};
+
+export async function startTranscriptRetry(
+  options: TranscriptRetryOptions,
+  signal?: AbortSignal,
+): Promise<TranscriptRetryFacade> {
+  const facade = makeFacade(TranscriptRetry.layer(options));
+  try {
+    const { queue } = await facade.run(TranscriptRetry, signal);
+    return { queue, dispose: () => facade.dispose() };
+  } catch (error) {
+    await facade.dispose();
+    throw error;
+  }
+}
 
 export async function createTranscriptIngestService(
   options: TranscriptIngestOptions & { readonly bus: SupervisorBusHandle },

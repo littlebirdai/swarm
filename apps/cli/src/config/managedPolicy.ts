@@ -212,7 +212,7 @@ export function isManagedExcludedPath(
 }
 
 /** What a create refuses with for a session under a policy-excluded folder; the
- *  sync paths treat it as a refusal for good (retryQueue isSessionRefusal). */
+ *  sync paths treat it as a refusal for good (isSessionRefusal). */
 export const POLICY_EXCLUDED_SESSION =
   "Session folder is kept on this device by your organization's policy";
 

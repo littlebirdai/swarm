@@ -8,7 +8,7 @@ import {
   type StartedDeliveryPermit,
 } from "@codecast/agent-clients/executionBinding";
 import { fake } from "../../../../tests/codex-driver-parity/peers.js";
-import type { RetryQueue } from "../retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { makeBatonConversion } from "./codex-owned-pilot-baton-conversion.js";

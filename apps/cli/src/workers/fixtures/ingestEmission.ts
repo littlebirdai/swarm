@@ -163,14 +163,7 @@ export async function emissionReview(f: any) {
       cache[id] = "conv-" + id;
       createFails = false;
       assert.equal(
-        await d.flushPendingTranscript(
-          pending,
-          id,
-          cache[id],
-          cache,
-          sync,
-          queue,
-        ),
+        await d.flushPendingTranscript(pending, id, cache[id], cache, sync),
         true,
       );
       assert.equal(sent.length, before + 1);
@@ -329,14 +322,7 @@ export async function emissionReview(f: any) {
       createFails = false;
       const before = sent.length;
       assert.equal(
-        await d.flushPendingTranscript(
-          pending,
-          id,
-          cache[id],
-          cache,
-          sync,
-          queue,
-        ),
+        await d.flushPendingTranscript(pending, id, cache[id], cache, sync),
         true,
       );
       assert.equal(
@@ -423,7 +409,7 @@ export async function emissionReview(f: any) {
     fs.statSync(file).size,
   );
   assert.equal(
-    await d.flushPendingTranscript(pending, id, cache[id], cache, sync, queue),
+    await d.flushPendingTranscript(pending, id, cache[id], cache, sync),
     true,
   );
   assert.equal(sent.at(-1).messages.length, 3);

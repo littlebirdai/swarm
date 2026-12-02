@@ -114,6 +114,7 @@ if (
   ].includes(process.argv[3])
 ) {
   let source = fs.readFileSync(daemonFile, "utf8");
+  const writerMutations: Array<[string, string]> = [];
   const originalDaemon = daemonFile,
     originalDaemonSha256 = createHash("sha256").update(source).digest("hex");
   const marker = "    let messages = ingest.messages;";
@@ -128,10 +129,10 @@ if (
     ].includes(process.argv[3])
   ) {
     source +=
-      "\nexport const fixtureCustody={acceptedPending,acceptedPendingOwners,geminiSyncedCounts,opencodeSyncedCounts,transcriptRetryOwners,reserveTranscriptReceipts,ingestStat,receiptAccounting:()=>({count:acceptedPendingCount,bytes:acceptedPendingBytes,reserved:acceptedPendingReserved,reservedBytes:acceptedPendingReservedBytes})};\n";
+      "\nexport const fixtureCustody={acceptedPending:transcriptWriter.custody.accepted,acceptedPendingOwners:transcriptWriter.custody.owners,geminiSyncedCounts,opencodeSyncedCounts,transcriptRetryOwners,reserveTranscriptReceipts:(s,c,e)=>transcriptWriter.custody.reserve(s,c,e),ingestStat,receiptAccounting:()=>({count:transcriptWriter.custody.count,bytes:transcriptWriter.custody.bytes,reserved:transcriptWriter.custody.reserved,reservedBytes:transcriptWriter.custody.reservedBytes})};\n";
     if (process.argv[3] === "core-review")
       source +=
-        "\nexport const fixtureCore={publishPendingTranscript,retainedPendingWeights,pruneAcceptedTranscript,saveDaemonState,handleAuthFailure,resetAuthFailureCount,piSyncedSigs};\n";
+        "\nexport const fixtureCore={publishPendingTranscript:transcriptWriter.publishPending,retainedPendingWeights:transcriptWriter.retainedWeights,pruneAcceptedTranscript:transcriptWriter.prune,saveDaemonState,handleAuthFailure,resetAuthFailureCount,piSyncedSigs};\n";
   } else if (process.argv[3] === "scheduled-review")
     source +=
       "\nexport const fixtureRetry={transcriptRetryOwners,saveDaemonState};\n";
@@ -143,22 +144,17 @@ if (
       "\nexport const fixtureThreads={appServerThreads,persistedAppServerThreads,pendingAppServerForkParents};\n";
   else if (process.argv[3] === "custody")
     source +=
-      "\nexport const fixtureReceipts={acceptedPending,pruneAcceptedTranscript};\n";
+      "\nexport const fixtureReceipts={acceptedPending:transcriptWriter.custody.accepted,pruneAcceptedTranscript:transcriptWriter.prune};\n";
   else if (process.argv[3] === "retry-mutant") {
     const retry =
       /if \(transcriptRetries\.has\(sessionId\)\)\s*throw new TranscriptIngestRetry\(\s*`Transcript \$\{sessionId\} retains unread data`,?\s*\);/;
     assert.equal(source.match(new RegExp(retry, "g"))?.length, 1);
     source = source.replace(retry, "");
   } else if (process.argv[3] === "custody-mutant") {
-    assert.ok(
-      source.includes(
-        'if (isStaleConversationError(errMsg)) return \"stale\";',
-      ),
-    );
-    source = source.replace(
-      'if (isStaleConversationError(errMsg)) return \"stale\";',
-      'if (isStaleConversationError(errMsg)) return \"accepted\";',
-    );
+    writerMutations.push([
+      'if (isStaleConversationError(message)) return "stale";',
+      'if (isStaleConversationError(message)) return "accepted";',
+    ]);
   } else
     source = source.replace(
       marker,
@@ -167,21 +163,22 @@ if (
     );
   if (process.argv[3] === "core-review" && process.env.F3_FIXTURE_CORE_MUTANT) {
     const name = process.env.F3_FIXTURE_CORE_MUTANT;
-    const mutations: Record<string, [string, string]> = {
-      c1: ["    retirePendingTranscript(pending, sessionId, accepted);", ""],
-      "c2-queue": ["    if (dispatchRefused) throw err;", ""],
-      c3: ["transcriptRetryOwners.defer(", "(() => false)("],
+    const writerMutationsByName: Record<string, [string, string]> = {
+      c1: ["      retire(pending, sessionId, accepted);", ""],
+      "c2-queue": ["      if (dispatchRefused) throw error;", ""],
       c5: [
-        '  if (pendingTranscriptVersions.get(pending) !== version) {\n    transcriptCapacityRefused(sessionId, "pending publication changed");\n    return;\n  }',
+        '    if (versions.get(pending) !== version) {\n      capacityRefused(sessionId, "pending publication changed");\n      return;\n    }',
         "",
       ],
     };
-    const mutation = mutations[name];
-    if (mutation) {
-      assert.ok(source.includes(mutation[0]));
-      if (name !== "c3") assert.equal(source.split(mutation[0]).length, 2);
-      source = source.replaceAll(mutation[0], mutation[1]);
-    }
+    if (name === "c3") {
+      assert.ok(source.includes("transcriptRetryOwners.defer("));
+      source = source.replaceAll(
+        "transcriptRetryOwners.defer(",
+        "(() => false)(",
+      );
+    } else if (writerMutationsByName[name])
+      writerMutations.push(writerMutationsByName[name]);
   }
   for (const imp of new Bun.Transpiler({ loader: "ts" }).scan(source).imports)
     if (!imp.path.startsWith("node:") && !imp.path.startsWith("bun:")) {
@@ -189,6 +186,27 @@ if (
       for (const q of ['\"', "'"])
         source = source.replaceAll(q + imp.path + q, q + absolute + q);
     }
+  if (writerMutations.length) {
+    const writerFile = Bun.resolveSync(
+      "@codecast/transcript-ingest/batch-writer",
+      path.dirname(daemonFile),
+    );
+    let writer = fs.readFileSync(writerFile, "utf8");
+    for (const [from, to] of writerMutations) {
+      assert.equal(writer.split(from).length, 2, from);
+      writer = writer.replace(from, to);
+    }
+    for (const imp of new Bun.Transpiler({ loader: "ts" }).scan(writer)
+      .imports) {
+      const absolute = Bun.resolveSync(imp.path, path.dirname(writerFile));
+      for (const q of ['"', "'"])
+        writer = writer.replaceAll(q + imp.path + q, q + absolute + q);
+    }
+    const mutantWriter = path.join(home, "batch-writer-mutant.ts");
+    fs.writeFileSync(mutantWriter, writer);
+    assert.equal(source.split(writerFile).length, 2);
+    source = source.replace(writerFile, mutantWriter);
+  }
   daemonFile = path.join(home, "daemon-mutant.ts");
   fs.writeFileSync(daemonFile, source);
   console.error(
@@ -586,14 +604,7 @@ try {
     ];
     recreateFailure = true;
     assert.equal(
-      await d.flushPendingTranscript(
-        pending,
-        "mutant",
-        "conv",
-        cache,
-        sync,
-        queue,
-      ),
+      await d.flushPendingTranscript(pending, "mutant", "conv", cache, sync),
       false,
       "old pending return contract dropped unresolved data",
     );

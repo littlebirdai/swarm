@@ -19,7 +19,7 @@ import {
   TEST_SCRATCH_DIRNAME,
 } from "./daemon.js";
 import type { SyncService, CreateConversationParams } from "./syncService.js";
-import type { RetryQueue } from "./retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 import { strictStub } from "./test-helpers/strictStub.js";
 import { extractSidechain } from "./parser.js";

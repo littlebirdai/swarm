@@ -12,7 +12,7 @@ import {
   type DeliverySettleRequest,
   type PermitsNextResponse,
 } from "@codecast/edge-contract";
-import type { RetryQueue } from "../retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { createCodexOwnedPilot } from "./codex-owned-pilot.js";

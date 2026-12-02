@@ -2,45 +2,7 @@ import { describe, it, expect, beforeEach } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { RetryQueue } from "./retryQueue.js";
-import {
-  withTranscriptDeadline,
-  IngestDeadlineExceeded,
-} from "./workers/ingestDeadline.js";
-import {
-  serializeTranscript,
-  IngestCapacityError,
-} from "./workers/ingest-client.js";
-
-it("durable retries get a fresh transaction after the enqueueing ingest expires", async () => {
-  const queue = new RetryQueue({
-    initialDelayMs: 30,
-    maxDelayMs: 30,
-    maxAttempts: 2,
-  });
-  let completed = 0;
-  queue.setExecutor(async () =>
-    serializeTranscript("retry-deadline-regression", async () => {
-      completed++;
-      return true;
-    }),
-  );
-  try {
-    await withTranscriptDeadline(
-      async () => {
-        queue.add("createConversation", {
-          sessionId: "retry-deadline-regression",
-        });
-      },
-      { timeoutMs: 5 },
-    );
-    expect(await queue.waitForCompletion(1000)).toBe(true);
-    expect(completed).toBe(1);
-    expect(queue.getDroppedOperationCount()).toBe(0);
-  } finally {
-    queue.stop();
-  }
-});
+import { RetryQueue } from "../src/retry-queue";
 
 // Poll until the queue reaches the expected STATE instead of asserting counts
 // after a fixed sleep — fixed windows flake under load (a parallel suite can
@@ -165,11 +127,8 @@ describe("RetryQueue", () => {
   // dropped 736 ops at maxAttempts (699 creates refused only for a local slot).
   // None of them says anything is wrong with the op.
   it.each([
-    ["local transcript pool full", new IngestCapacityError().message],
-    [
-      "transcript pass deadline",
-      new IngestDeadlineExceeded("ingest transaction deadline").message,
-    ],
+    ["local transcript pool full", "ingest reservation capacity"],
+    ["transcript pass deadline", "ingest transaction deadline"],
     [
       "Convex concurrency cap",
       '{"code":"TooManyConcurrentRequests","message":"Too many concurrent requests. Your backend is limited to 64 concurrent mutations."}',
@@ -631,6 +590,15 @@ describe("RetryQueue", () => {
   });
 
   it("drops a create the server refuses for good on first failure", async () => {
+    queue.stop();
+    queue = new RetryQueue({
+      initialDelayMs: 50,
+      maxDelayMs: 400,
+      maxAttempts: 3,
+      onLog: (msg) => logs.push(msg),
+      refusesSession: (error) =>
+        error.includes("Session moved to another account"),
+    });
     let attempts = 0;
     queue.setExecutor(async () => {
       attempts++;

@@ -84,7 +84,7 @@ apps/cli/src/daemon.loop-budget.guard.test.ts 1100
 apps/cli/src/daemon.session-teardown.test.ts 1300
 apps/cli/src/daemon.status-reconcile.test.ts 1150
 apps/cli/src/daemon.tmux-classify.test.ts 1550
-apps/cli/src/daemon.ts 35700
+apps/cli/src/daemon.ts 34650
 apps/cli/src/daemon.waiting-tasks.test.ts 1650
 apps/cli/src/decideCommand.test.ts 850
 apps/cli/src/decideCommand.ts 2050
@@ -132,7 +132,7 @@ apps/cli/src/remote/agentAuth.ts 1200
 apps/cli/src/remote/session-move.ts 2250
 apps/cli/src/replayCommand.ts 1400
 apps/cli/src/repoMirror.ts 1200
-apps/cli/src/retryQueue.test.ts 1250
+packages/transcript-ingest/test/retry-queue.test.ts 1250
 apps/cli/src/rewindTree.ts 1200
 apps/cli/src/run/cli.ts 950
 apps/cli/src/run/client.ts 1100

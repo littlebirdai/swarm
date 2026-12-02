@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { RetryQueue } from "./retryQueue.js";
+import { RetryQueue } from "../src/retry-queue";
 
 // A backlog that backed off while the backend was down drains fast once one op
 // succeeds, in order, and without pardoning an op that keeps failing. Split out

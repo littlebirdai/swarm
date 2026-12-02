@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { RetryQueue } from "./retryQueue.js";
+import { RetryQueue } from "../src/retry-queue";
 
 const RAW_SECRET = "trace-raw-secret-4Kd9Qw2Zp7Lm1Xv6";
 

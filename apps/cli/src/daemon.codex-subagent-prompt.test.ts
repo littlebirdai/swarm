@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { processCodexSession } from "./daemon.js";
 import { formatAgentPrompt } from "./agentPromptOrigin.js";
 import type { CreateConversationParams, SyncService } from "./syncService.js";
-import type { RetryQueue } from "./retryQueue.js";
+import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 
 const isolated = isolateCodecastDir("codex-subagent-prompt-");
