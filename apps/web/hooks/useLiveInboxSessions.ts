@@ -9,11 +9,11 @@ export { settleDisownClaims } from "./sync-feed-rows";
 import { coverInboxSnapshot } from "./inbox-replay-lane";
 import { useInboxRecovery } from "./use-inbox-recovery";
 import { useServerAuthenticated } from "./useServerAuthSettled";
-import { useConvexSync } from "./useConvexSync";
 import { useIsSyncHost } from "./use-sync-role";
-import { useSplitQueryNoThrow } from "./useSplitQuery";
-import { useFeederError } from "./useSyncCollection";
+import { useWatchEffect } from "./useWatchEffect";
 import { markInboxAuthoritative } from "../store/inbox-authority";
+import { liveInboxWindowIds } from "../store/inbox/view/inbox-membership";
+import { whenInputQuiet } from "../lib/inputQuiet";
 
 // Record the live (recent) id set, change-guarded so an identical payload doesn't
 // re-render every subscriber (or touch IDB). "Old" = cached top-level sessions
@@ -59,8 +59,8 @@ export function leftClaimingViewer(
 
 /**
  * One listInboxSessions payload into the store: the rows through syncTable,
- * then the live id set. The subscription, the recovery probe and the
- * simulator's host all apply through it. Returns the rows, or null for a
+ * then the live id set. The snapshot, the panel fetch and the simulator's
+ * host all apply through it. Returns the rows, or null for a
  * payload that holds none.
  */
 export function applyInboxListPayload(data: any, convex?: any): any[] | null {
@@ -75,35 +75,6 @@ export function applyInboxListPayload(data: any, convex?: any): any[] | null {
   return sessions;
 }
 
-/**
- * The ONE live source of truth for the inbox `sessions` cache: the
- * listInboxSessions subscription piped into syncTable + liveInboxIds.
- *
- * Both surfaces that need a current view of the session set mount this — the full
- * inbox hook (useSyncInboxSessions, which layers recovery polling / liveness /
- * the reconcile crawl on top) and the standalone palette window (which wants
- * nothing else). Sharing this is the whole point: a window that decides which
- * blank session to reuse (findReusableBlankSession) MUST see the same `sessions`
- * truth as the in-app New Session, or it routes the first message into a session
- * that only LOOKS blank in a stale IDB snapshot — the desktop "compose into an
- * existing session" bug. include_liveness:false matches useSyncInboxSessions so
- * the two callers share Convex's query cache instead of forking a second token.
- *
- * Returns the raw subscription result (undefined until the first server response)
- * for callers that need the live payload itself, and the subscription's terminal
- * error, if any.
- *
- * useQueryNoThrow, never useQuery: this is THE feeder for the sessions cache,
- * mounted with every other global feeder under one ErrorBoundary. A terminal
- * server error (the backend's 1s user-code cap once the host saturates, 2026-09-16)
- * thrown from render unmounted every feeder in the app until a reload; here it
- * degrades to the cached rows, the subscription re-runs on the next data change,
- * and the 15s recovery probe re-feeds the store meanwhile.
- */
-// The ONE argument shape for the live inbox window. The recovery probe in
-// useSyncInboxSessions spreads THIS constant (plus its cache-busting _probe),
-// so a stalled subscription can never flap the store between two payload
-// shapes — the probe and the subscription are byte-identical requests.
 export const LIST_INBOX_SESSIONS_ARGS = {
   show_all: false,
   include_liveness: false,
@@ -115,31 +86,59 @@ const SNAPSHOT_ARGS = {
   checkpoint: true,
 } as const;
 
-export function useLiveInboxSessions(logSnapshot = false) {
-  // Follower windows receive `sessions` over replication; only a host feeds it.
-  const isSyncHost = useIsSyncHost();
-  const { data: inboxSessions, error } = useSplitQueryNoThrow(
-    api.inboxLists.listInboxSessions,
-    isSyncHost && !logSnapshot ? LIST_INBOX_SESSIONS_ARGS : "skip",
-    "list",
-  );
-  useFeederError("inboxLists.listInboxSessions", error);
-  const convex = useConvex();
+const WINDOW_SETTLE_MS = 1_000;
 
-  useConvexSync(
-    inboxSessions,
+export function trackInboxWindow(convex: any): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let cancelQuiet: (() => void) | undefined;
+  const recompute = () => {
+    timer = null;
+    cancelQuiet = whenInputQuiet(() => {
+      cancelQuiet = undefined;
+      const state = useInboxStore.getState();
+      const meId = state.currentUser?._id;
+      if (!meId || state.syncRole === "follower") return;
+      const ids = liveInboxWindowIds(state, String(meId), Date.now());
+      applyLiveInboxIds(
+        ids.map((_id) => ({ _id })),
+        convex,
+      );
+    }, WINDOW_SETTLE_MS);
+  };
+  const stop = useInboxStore.subscribe((next, previous) => {
+    if (next.sessions === previous.sessions || timer !== null) return;
+    timer = setTimeout(recompute, WINDOW_SETTLE_MS);
+  });
+  return () => {
+    stop();
+    if (timer !== null) clearTimeout(timer);
+    cancelQuiet?.();
+  };
+}
+
+export function useLiveInboxSessions(positioned = false) {
+  const isSyncHost = useIsSyncHost();
+  const convex = useConvex();
+  const [fetched, setFetched] = useState(false);
+  useInboxRecovery(
+    api.inboxLists.listInboxSessions,
+    isSyncHost && !positioned ? LIST_INBOX_SESSIONS_ARGS : "skip",
+    "list",
+    undefined,
     useCallback(
-      (data: any) => {
-        applyInboxListPayload(data, convex);
+      (data: FunctionReturnType<typeof api.inboxLists.listInboxSessions>) => {
+        if (!applyInboxListPayload(data, convex)) return false;
+        setFetched(true);
+        return true;
       },
       [convex],
     ),
-    { coalesceMs: 300 },
+    0,
   );
 
   const scope = useInboxStore((state) => {
     const id = state.currentUser?._id;
-    return logSnapshot && id ? `user:${id}` : null;
+    return positioned && id ? `user:${id}` : null;
   });
   const cursorReady = useInboxStore(
     (state) =>
@@ -206,8 +205,12 @@ export function useLiveInboxSessions(logSnapshot = false) {
     reset,
     scope ?? undefined,
   );
-  const loading = logSnapshot
+  const windowTracked = isSyncHost && scope !== null && snapshotScope === scope;
+  useWatchEffect(() => {
+    if (windowTracked) return trackInboxWindow(convex);
+  }, [convex, windowTracked]);
+  const loading = positioned
     ? isSyncHost && (scope === null || snapshotScope !== scope)
-    : inboxSessions === undefined && !error;
-  return { data: inboxSessions, error, loading };
+    : isSyncHost && !fetched;
+  return { loading };
 }

@@ -18,14 +18,13 @@ import { useSyncInboxSessions } from "../useSyncInboxSessions";
 import { useSyncTeamInboxSessions } from "../useSyncTeamInboxSessions";
 
 function Feeders() {
-  const recovery = useSyncInboxSessions();
+  const recovery = useSyncInboxSessions(true);
   useSyncTeamInboxSessions();
   useInboxDigestCompare(recovery);
   return null;
 }
 
 const inbox = [
-  api.inboxLists.listInboxSessions,
   api.inboxLiveness.sessionsLiveness,
   api.inboxLists.listTeamInboxSessions,
   api.inboxLiveness.teamSessionsLiveness,
@@ -155,7 +154,7 @@ test("reconnect schedules one jittered read per inbox query", async () => {
       .sort(),
   ).toEqual(names);
   await clock.advance(30_000);
-  expect(probes()).toHaveLength(4);
+  expect(probes()).toHaveLength(3);
 });
 
 test("resume schedules one read per inbox query", async () => {
@@ -170,10 +169,10 @@ test("resume schedules one read per inbox query", async () => {
       .sort(),
   ).toEqual(names);
   await clock.advance(30_000);
-  expect(probes()).toHaveLength(4);
+  expect(probes()).toHaveLength(3);
 });
 
-test("a suspended clock wakes all four recovery readers", async () => {
+test("a suspended clock wakes all three recovery readers", async () => {
   const { clock, probes } = await mountInbox();
   jest.setSystemTime(Date.now() + 60_000);
   await clock.advance(15_000);
@@ -202,15 +201,15 @@ test("successive subscription errors allow one read per query every 15 seconds",
   await clock.advance(1_000);
   await reportErrors("inbox error 3");
   await clock.advance(13_999);
-  expect(probes()).toHaveLength(4);
+  expect(probes()).toHaveLength(3);
   await clock.advance(1);
   expect(
     probes()
-      .slice(4)
+      .slice(3)
       .map(({ name }) => name)
       .sort(),
   ).toEqual(names);
-  expect(probes()[4].at - probes()[0].at).toBe(15_000);
+  expect(probes()[3].at - probes()[0].at).toBe(15_000);
 });
 
 test("a persistent subscription error retries until a recovery applies", async () => {
@@ -316,7 +315,6 @@ test("identity loss cancels in-flight inbox reads and recovery resumes after sig
   await act(async () => {
     store.getState().setLiveInboxIds(["personal"]);
     store.getState().setTeamInboxIds(["team"], null);
-    backend.set(api.inboxLists.listInboxSessions, pending);
     backend.set(api.inboxLists.listTeamInboxSessions, pending);
     emitSyncWake();
   });
@@ -331,9 +329,6 @@ test("identity loss cancels in-flight inbox reads and recovery resumes after sig
 
   await rerender(<InboxIdentity authenticated={false} />);
   await act(async () => {
-    backend.set(api.inboxLists.listInboxSessions, ({ _probe }) =>
-      _probe === undefined ? pending : list,
-    );
     backend.set(api.inboxLists.listTeamInboxSessions, ({ _probe }) =>
       _probe === undefined ? pending : { ...list, team_id: null },
     );
@@ -342,17 +337,17 @@ test("identity loss cancels in-flight inbox reads and recovery resumes after sig
   await clock.advance(30_000);
   expect(store.getState().liveInboxIdList).toEqual(["personal"]);
   expect(store.getState().teamInboxIdSnapshot?.ids).toEqual(["team"]);
-  expect(probes()).toHaveLength(4);
+  expect(probes()).toHaveLength(3);
 
   await rerender(<InboxIdentity authenticated={true} />);
   await act(async () => emitSyncWake());
   await clock.advance(7_500);
   expect(
     probes()
-      .slice(4)
+      .slice(3)
       .map(({ name }) => name)
       .sort(),
   ).toEqual(names);
-  expect(store.getState().liveInboxIdList).toEqual([]);
+  expect(store.getState().liveInboxIdList).toEqual(["personal"]);
   expect(store.getState().teamInboxIdSnapshot?.ids).toEqual([]);
 });

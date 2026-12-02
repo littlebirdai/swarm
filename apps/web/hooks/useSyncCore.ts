@@ -91,13 +91,9 @@ function watchCachedConversationAccess(convex: ReturnType<typeof useConvex>) {
 }
 
 export function useSyncCore(profile: SyncCoreProfile): void {
-  const logSnapshot =
-    profile === "web" &&
-    process.env.NODE_ENV === "development" &&
-    process.env.VITE_INBOX_LOG_SNAPSHOT === "1";
   const convex = useConvex();
   useMountEffect(() => watchCachedConversationAccess(convex));
-  const inboxRecovery = useSyncInboxSessions(logSnapshot);
+  const inboxRecovery = useSyncInboxSessions(true);
   useSyncTeamInboxSessions();
   useSyncChangeFeed();
   useSyncSessionDecisions();

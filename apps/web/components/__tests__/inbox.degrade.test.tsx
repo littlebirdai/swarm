@@ -55,7 +55,7 @@ test("the inbox paints its cached session with every query missing", async () =>
     // The shell's own enrichment ran and was refused, so the page above was
     // rendered through those failures and not around them.
     for (const fn of [
-      "inboxLists:listInboxSessions",
+      "inboxLiveness:sessionsLiveness",
       "teams:getUserTeams",
       "notifications:list",
       "conversationFavorites:listFavorites",

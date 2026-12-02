@@ -290,4 +290,22 @@ describe("planCargoApply — sessions adapter", () => {
       planCargoApply("sessions", { patch: { title: "x" } }, {}).refetch,
     ).toBe(false);
   });
+  test("a new join stamp refetches the row once and a re-shipped stamp does not", () => {
+    const cargo = { patch: { joins_changed_at: 7 } };
+    expect(
+      planCargoApply("sessions", cargo, { joins_changed_at: 6 }).refetch,
+    ).toBe(true);
+    const plan = planCargoApply("sessions", cargo, { joins_changed_at: 7 });
+    expect(plan.refetch).toBe(false);
+    expect(plan.fields.joins_changed_at).toBe(7);
+  });
+  test("an owner or nesting change refetches the joined chip and the child shape", () => {
+    for (const patch of [
+      { owner_user_id: "u2" },
+      { parent_conversation_id: "p1" },
+      { is_subagent: true },
+      { handed_off_to_conversation_id: "c2" },
+    ])
+      expect(planCargoApply("sessions", { patch }, {}).refetch).toBe(true);
+  });
 });

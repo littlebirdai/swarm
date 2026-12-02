@@ -15,9 +15,8 @@ import { MOBILE_ROOT, WEB_ROOT, walkSources } from "./sourceWalk";
 // 1. useSyncCore mounts every core feeder.
 // 2. Both platforms mount useSyncCore (and mobile wires the AppState wake
 //    source into the syncWake bus — its resume catch-up pass).
-// 3. The recovery probe requests the live window with the SAME args as the
-//    subscription (LIST_INBOX_SESSIONS_ARGS), so a stalled subscription can
-//    never flap the store between two payload shapes.
+// 3. No window holds the personal list open: the positioned snapshot and
+//    the bounded panel fetch read it once per recovery, with one args shape.
 // 4. Mobile SCREENS host none of the core feeders — StoreSyncBridge is the
 //    only mount, so a screen re-render can never fork the feed set.
 // 5. DERIVED, not hand-listed: every hook under hooks/ that subscribes to a
@@ -49,7 +48,7 @@ describe("useSyncCore owns the full feeder mount set", () => {
 
   test("every core feeder is mounted inside useSyncCore", () => {
     for (const feeder of CORE_FEEDERS) {
-      const args = feeder === "useSyncInboxSessions" ? "logSnapshot" : "";
+      const args = feeder === "useSyncInboxSessions" ? "true" : "";
       expect(coreSrc.includes(`${feeder}(${args});`)).toBe(true);
     }
   });
@@ -80,41 +79,31 @@ describe("useSyncCore owns the full feeder mount set", () => {
     expect(src.includes("emitSyncWake()")).toBe(true);
   });
 
-  test("the recovery probe and the subscription share ONE args constant", () => {
+  test("the personal list is read only through bounded recovery fetches", () => {
     const live = read(join(WEB_ROOT, "hooks", "useLiveInboxSessions.ts"));
     expect(live.includes("export const LIST_INBOX_SESSIONS_ARGS")).toBe(true);
-    // The args shape, whichever reader wraps it (the split reader now): the
-    // constant when this window hosts its own feeds, "skip" as a follower
-    // (docs/architecture/sync-host.md).
-    expect(
-      /\(\s*api\.inboxLists\.listInboxSessions,\s*isSyncHost && !logSnapshot \? LIST_INBOX_SESSIONS_ARGS : "skip"/.test(
-        live,
-      ),
-    ).toBe(true);
-    const syncSrc = read(join(WEB_ROOT, "hooks", "useSyncInboxSessions.ts"));
-    expect(
-      /useInboxRecovery\(\s*api\.inboxLists\.listInboxSessions,\s*isSyncHost && !logSnapshot \? LIST_INBOX_SESSIONS_ARGS : "skip"/.test(
-        syncSrc,
-      ),
-    ).toBe(true);
+    expect(live).toMatch(
+      /useInboxRecovery\(\s*api\.inboxLists\.listInboxSessions,\s*isSyncHost && !positioned \? LIST_INBOX_SESSIONS_ARGS : "skip"/,
+    );
     expect(live).toMatch(
       /const SNAPSHOT_ARGS = \{\s*\.\.\.LIST_INBOX_SESSIONS_ARGS,\s*checkpoint: true,?\s*\}/,
     );
     expect(live).toMatch(
       /useInboxRecovery\(\s*api\.inboxLists\.listInboxSessions,\s*snapshotActive \? SNAPSHOT_ARGS : "skip"/,
     );
+    const syncSrc = read(join(WEB_ROOT, "hooks", "useSyncInboxSessions.ts"));
     for (const src of [live, syncSrc]) {
-      for (const line of codeLines(src)
-        .join("\n")
-        .match(/[^\n]*listInboxSessions,\s*[^\n]*/g) ?? []) {
+      const code = codeLines(src).join("\n");
+      expect(code).not.toMatch(
+        /use(Split)?Query(NoThrow)?\(\s*api\.inboxLists\.listInboxSessions/,
+      );
+      for (const line of code.match(/[^\n]*listInboxSessions,\s*[^\n]*/g) ?? [])
         expect(line).toMatch(/LIST_INBOX_SESSIONS_ARGS|SNAPSHOT_ARGS/);
-      }
     }
   });
 
   test("live inbox subscriptions use the split reader", () => {
     const feeds = {
-      "useLiveInboxSessions.ts": "inboxLists.listInboxSessions",
       "useSyncInboxSessions.ts": "inboxLiveness.sessionsLiveness",
       "useSyncTeamInboxSessions.ts": "inboxLiveness.teamSessionsLiveness",
     };

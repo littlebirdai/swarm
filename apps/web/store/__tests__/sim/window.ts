@@ -70,6 +70,7 @@ import {
 } from "../../../hooks/useLiveInboxSessions";
 import {
   applyMineLivenessPayload,
+  unheldLivenessFetcher,
   inboxFloorFlags,
   runInboxFloorStep,
 } from "../../../hooks/useSyncInboxSessions";
@@ -315,17 +316,16 @@ export class SimWindow implements RealmWindow {
       onError: (e) => this.report("catch-up", e),
       onSettled: () => this.afterCatchUp(),
     });
-    this.mount(
-      "inbox",
-      api.inboxLists.listInboxSessions,
-      () => LIST_INBOX_SESSIONS_ARGS,
-      (data) => void applyInboxListPayload(data, this.client),
-    );
+    this.readInboxSnapshot();
+    const fetchUnheld = unheldLivenessFetcher(this.client);
     this.mount(
       "liveness",
       api.inboxLiveness.sessionsLiveness,
       () => ({}),
-      (data) => void applyMineLivenessPayload(data),
+      (data) => {
+        const liveness = applyMineLivenessPayload(data);
+        if (liveness) void fetchUnheld(liveness);
+      },
     );
     // The decision queue: the questions bucket's input (useSyncSessionDecisions).
     this.mount(
@@ -557,6 +557,21 @@ export class SimWindow implements RealmWindow {
       throw new Error(
         `sim window ${this.name}: ${what} needs a host window; followers mount no feeders`,
       );
+  }
+
+  private readInboxSnapshot(): void {
+    this.world.net.enqueue(this.conn, {
+      label: "inbox snapshot",
+      producer: `${this.name} inbox snapshot`,
+      run: async () => {
+        if (this.closed || this.role !== "host") return;
+        const data = await this.server.query(
+          api.inboxLists.listInboxSessions,
+          LIST_INBOX_SESSIONS_ARGS,
+        );
+        await this.run(() => void applyInboxListPayload(data, this.client));
+      },
+    });
   }
 
   private afterCatchUp(): void {

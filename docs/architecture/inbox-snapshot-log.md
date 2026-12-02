@@ -18,13 +18,27 @@ Personal replay uses the authorized conversation entries for creation, status, r
 
 The log carries the stream fields of the inbox row: the preview of the last user message, the model, the effort, and the image preview. A writer patches these only when the value changes, so a streaming flush still makes no log action. The counters and timestamps that change on every flush stay off the log. The liveness overlay carries the ones that the row shows.
 
-The log does not yet carry these inputs:
+## Joined fields, capped windows, and children
 
-- Joined fields. The row reads `implementation_session` from the handoff child, `active_plan` from the plan, `active_task` from the task, the `workflow_run_*` fields from the run, the `handed_off_*_details` from the other conversation, and the author and owner names from the users. A change to one of these documents does not write the conversation, so the log does not tell the inbox.
-- Window replacement. The live list is a capped window. When a new session enters, an older one leaves, and the log has no action for the row that left.
-- Children and owner changes. Subagent children group under their parent row, and the owner chip comes from the owner rows. Neither has a parity test against the live list yet.
+The personal inbox no longer holds `listInboxSessions` open. The three inputs that the log did not carry before the cutover are closed as follows.
 
-Before foreground rollout, publish or derive those inputs and prove parity for capped windows, plan handoffs, children, and owner changes. Team rows need a separate access and redaction contract. The ordinary inbox feeds cover these cases today.
+### Joined fields
+
+The row reads `implementation_session` from the handoff child, `active_plan` from the plan, `active_task` from the task, the `workflow_run_*` fields from the run, the `handed_off_*_details` from the partner conversation, `role` from the org role, and the author and owner names from the users. A change to one of these documents does not change the conversation itself.
+
+The change-tracked writer (`changeLog.ts`) closes this gap with [`lib/inbox-join.writes.ts`](../../apps/server/convex/lib/inbox-join.writes.ts). When a write changes the projection that a row reads from a plan, task, workflow run, org role, user, or related conversation, the writer finds the dependent conversations through an index and patches `joins_changed_at` on each. A write that leaves the projection unchanged stamps nothing. The patch goes through the same writer, so the log gets an ordinary conversation upsert with the new stamp as cargo.
+
+`joins_changed_at` is an inbox row field. The web cargo planner (`lib/syncLogCargo.ts`) treats a changed stamp as a refetch trigger, so the replica reads the row again through the authorized by-ID path. That path uses the same enrichment as the list, so the refetched row matches the list row. A coalesced cargo that ships the same stamp again does not refetch, because the row already holds that value. A change to `owner_user_id`, the role IDs, the handoff IDs, or the nesting fields also triggers a refetch.
+
+### Capped windows
+
+The view selects the working set from the cache with the shared `selectWorkingSet`, so a new session that enters a capped window displaces the oldest row on screen without a log action for the row that left. The sync host also keeps the live window ID set current: after the snapshot applies, `trackInboxWindow` recomputes the set from the cache with the same selection (`inboxWindowIds` in `store/inbox/view/inbox-membership.ts`) when the sessions change, and settles the claims of rows that leave it as before.
+
+A session can also enter a window through activity alone. The message flush writes only churn fields, so it makes no log action, and a replica that does not hold the row cannot learn of it from the log. The liveness overlay does name the row with its placement stamp. After the first authoritative rows, the host reads by ID each stamped overlay row that its cache does not hold (`unheldLivenessFetcher` in `useSyncInboxSessions.ts`). It skips rows that a pending write excludes, and it does not read again a row that the by-ID query refused. The multiplayer simulator (`inboxMultiWindowSim.test.ts`) converges every seed without the digest heal on this path.
+
+### Children and owner chips
+
+The by-ID path builds a nested subagent row with `buildSubagentChildRow`, the same builder that the list uses for children, and it reads the handoff child for a dismissed or stashed parent as the list does. The owner chip comes from `owner_user_id` and the owner user, which the refetch triggers above keep current. The server parity test (`apps/server/convex/inbox-join.writes.test.ts`) compares list rows and by-ID rows for a parent with a plan, a task, a run, a handoff child, a subagent child, a handoff partner, and an owner, before and after each source changes.
 
 The handoff offer ("This session was handed off to an implementation session") reads the row of the session on screen from the store, so it does not depend on the live list. It still needs `implementation_session` on the row, which is a joined field. The offer starts to watch only after the window gets its first authoritative inbox rows: the first server list or snapshot in the sync host, or the replication snapshot in a follower. Thus a cached row that boot restores cannot make an offer. One window shows each offer: the focused window, else the sync host. Each pair of session and implementation session gets the offer one time only.
 
@@ -36,11 +50,9 @@ Keep the current overlay and digest during the first slice. The final feed carri
 
 On reconnect, continue from the last cursor. If retention passed it, use the existing scope reset and completeness crawl. Cancel any in-flight snapshot and start a replacement for the new cursor generation. It retries failed reads, adds jitter to reconnect reads, and drops results after identity loss. Followers get the existing replicated session rows and view state. Only the host opens feeds. A new host checks its cursor and takes a snapshot if it has no valid checkpoint.
 
-## First slice
+## Steady state
 
-Set `VITE_INBOX_LOG_SNAPSHOT=1` in a local web development build to replace the personal base list with one positioned snapshot and existing replay. Keep the liveness overlay, digest, and team feeds. Keep the list feeder in production and in windows that do not mount the full sync core. This slice measures transport and server work. It does not establish parity for fields that the log omits.
-
-Run the same saves against both paths. Count Convex query payload bytes and server execution time after bootstrap. Include the shared log work in both totals. Report local fixture measurements separately from deployed socket and server measurements. Retain the cutover only if both costs fall.
+Every window that runs the full sync core (`useSyncCore`, on web and on the phone) reads one positioned snapshot and then follows the sync log. The snapshot is a bounded recovery read: at boot, after a scope reset, on reconnect, and on wake. No window holds the personal list subscription open. A desktop panel that runs without the sync core (the palette, the people window, the call panel, the agent dock) reads the list through the same bounded recovery reads when it acts as its own host, and replicates from the host otherwise. The liveness overlay, the digest, and the team feeds stay as they are.
 
 ### Local result
 

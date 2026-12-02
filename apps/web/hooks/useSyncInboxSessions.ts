@@ -1,4 +1,4 @@
-import { useRef, useCallback, useState } from "react";
+import { useRef, useCallback, useMemo, useState } from "react";
 import { useMutation, useConvex, type ConvexReactClient } from "convex/react";
 import { captureError } from "../lib/analytics";
 import { api } from "@codecast/convex/convex/_generated/api";
@@ -18,11 +18,10 @@ import { useInboxRecovery } from "./use-inbox-recovery";
 import { useIsSyncHost } from "./use-sync-role";
 import { queryWithSignal } from "../lib/queryWithSignal";
 import { useEnsureDispatch } from "./useEnsureDispatch";
+import { inboxAuthoritativeFor } from "../store/inbox-authority";
 import {
   useLiveInboxSessions,
-  applyInboxListPayload,
   settleDisownClaims,
-  LIST_INBOX_SESSIONS_ARGS,
 } from "./useLiveInboxSessions";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useSplitQueryNoThrow } from "./useSplitQuery";
@@ -42,14 +41,6 @@ import { collectGhostSweepCandidates } from "./ghostSweep";
 import { applyEntityIds, emptyIdsByCollection } from "./use-sync-change-feed";
 
 import { useMountEffect } from "./useMountEffect";
-// The completeness floor for the inbox session list. The live listInboxSessions
-// subscription returns only the ~200 most-recently-updated sessions, so idle ones
-// sink below that window and are absent from a cold cache. The floor pages EVERY
-// inbox session in the shared recency horizon once into the never-prune sessions
-// cache (older sessions stay reachable via search/open). Per-session enrichment
-// (message read + children + plan/task gets) is heavy, so pages stay small — a
-// big page times out the UDF. Cut once per cold or resynced cache; from then on
-// the sync log is the only healer (see the floor effect below).
 const SESSIONS_FLOOR_WINDOW_MS = WORKING_SET_RECENCY_MS;
 const SESSIONS_FLOOR_PAGE_SIZE = 75;
 const SESSIONS_FLOOR_PAGE_DELAY_MS = 60;
@@ -230,6 +221,56 @@ export function applyMineLivenessPayload(
   return liveness;
 }
 
+function placedEntry(entry: unknown): boolean {
+  return (
+    !!entry &&
+    typeof entry === "object" &&
+    typeof (entry as { bucket?: unknown }).bucket === "string"
+  );
+}
+
+export function unheldLivenessFetcher(
+  convex: Pick<ConvexReactClient, "query">,
+): (liveness: Record<string, unknown>) => Promise<void> {
+  const inFlight = new Set<string>();
+  const refused = new Set<string>();
+  return async (liveness) => {
+    const state = useInboxStore.getState();
+    const { sessions, pending } = state;
+    const viewer = state.currentUser?._id?.toString();
+    if (
+      !viewer ||
+      inboxAuthoritativeFor() !== viewer ||
+      !inboxFloorStamped(state, viewer)
+    )
+      return;
+    const ids = Object.keys(liveness).filter(
+      (id) =>
+        isConvexId(id) &&
+        placedEntry(liveness[id]) &&
+        !sessions[id] &&
+        !pending[`sessions:${id}`] &&
+        !pending[`conversations:${id}`] &&
+        !inFlight.has(id) &&
+        !refused.has(id),
+    );
+    if (ids.length === 0) return;
+    for (const id of ids) inFlight.add(id);
+    try {
+      await applyEntityIds(convex, {
+        ...emptyIdsByCollection(),
+        sessions: ids,
+      });
+      const held = useInboxStore.getState().sessions;
+      for (const id of ids) if (!held[id]) refused.add(id);
+    } catch (error) {
+      console.warn("[inbox] unheld overlay rows failed to load", error);
+    } finally {
+      for (const id of ids) inFlight.delete(id);
+    }
+  };
+}
+
 // The floor's gate inputs, read off one store state for one principal. The
 // hook subscribes to each field; the simulator reads them all at once.
 export type InboxFloorFlags = {
@@ -345,7 +386,7 @@ export function runInboxFloorStep(
 
 const PERSONAL_LIVENESS_ARGS = {};
 
-export function useSyncInboxSessions(logSnapshot = false) {
+export function useSyncInboxSessions(positioned = false) {
   // Wire the store's server dispatch (split out so a screen can ensure dispatch
   // without these inbox subscriptions — see useEnsureDispatch).
   useEnsureDispatch();
@@ -403,25 +444,10 @@ export function useSyncInboxSessions(logSnapshot = false) {
   // (startWarmLoop in inbox-warm.ts). It runs in followers too, which hold their
   // own message cache and have no feeders to drive it.
   useWatchEffect(() => startWarmLoop(convex), [convex]);
+  const fetchUnheld = useMemo(() => unheldLivenessFetcher(convex), [convex]);
 
-  // The base live session list — syncTable + liveInboxIds — is shared with the
-  // standalone palette window via useLiveInboxSessions so both windows feed
-  // findReusableBlankSession the SAME truth. Here we layer on the message
-  // prefetch (instant clicks). The shared payload
-  // carries null liveness (include_liveness:false), so the idle/needs-input sound
-  // stays on the sessionsLiveness overlay below where liveness actually changes.
-  const { error: inboxError, loading } = useLiveInboxSessions(logSnapshot);
+  const { loading } = useLiveInboxSessions(positioned);
 
-  useInboxRecovery(
-    api.inboxLists.listInboxSessions,
-    isSyncHost && !logSnapshot ? LIST_INBOX_SESSIONS_ARGS : "skip",
-    "list",
-    inboxError,
-    useCallback(
-      (data) => applyInboxListPayload(data, convex) !== null,
-      [convex],
-    ),
-  );
   const {
     request: recoverLiveness,
     acceptLive,
@@ -464,6 +490,7 @@ export function useSyncInboxSessions(logSnapshot = false) {
       (data: any) => {
         const liveness = applyMineLivenessPayload(data);
         if (!liveness) return;
+        void fetchUnheld(liveness);
         acceptLive();
         const store = useInboxStore.getState();
         const merged = Object.keys(liveness)
@@ -479,7 +506,7 @@ export function useSyncInboxSessions(logSnapshot = false) {
           soundIdle(key, () => stillWaiting(key));
         prevWaitingMapRef.current = soundState.nextWaiting;
       },
-      [acceptLive],
+      [acceptLive, fetchUnheld],
     ),
     { coalesceMs: 300 },
   );
@@ -584,26 +611,10 @@ export function useSyncInboxSessions(logSnapshot = false) {
     45_000,
   );
 
-  // Publish the inbox's first-load state so the header SyncStatusChip spins
-  // during the cold-open "data syncing in" phase. The live subscription returns
-  // undefined until the first server response lands; after that it updates in
-  // place, so this only lights up on a genuine cold open, not on warm in-app
-  // navigation. Kept in `liveLoading` (not `syncProgress`) so the chip tracks
-  // this fast first payload, never the minutes-long background reconcile crawl.
-  // A failed subscription is not a cold open still loading: the chip must not
-  // spin on a server error the cache already covers.
   useWatchEffect(() => {
     useInboxStore.getState().setLiveLoading("sessions", loading);
   }, [loading]);
 
-  // BACKGROUND RECONCILE — backfill every inbox session beyond the live window.
-  // CRAWL ONLY: we never seed the live listInboxSessions subscription from the
-  // watermark. The live channel is the completeness FLOOR; turning it into a
-  // since-delta would drop the very floor-only idle sessions this is meant to
-  // recover (the regression we hit on tasks). First pass = full backfill; later
-  // passes page only sessions changed since the persisted watermark. Gated on
-  // hydration so it resumes from the restored watermark, durably throttled so a
-  // relaunch within the window serves the hydrated cache. Reuses runReconcileCrawl.
   const hydrated = useInboxStore((s) => s.clientStateInitialized);
   const redroveHydratedPendingRef = useRef(false);
   useWatchEffect(() => {
