@@ -287,10 +287,8 @@ function createShellWindow(options) {
     quiet: !!options.transparent,
     onGone: (details, url) => {
       reportProcessGone(details, windowLabel(win, url), win.isVisible());
-      // A dead spare is not worth reviving: a fresh one is built in its place.
       if (win !== spareTabWindow) return false;
       dropSpareTabWindow();
-      warmSpareTabWindow();
       return true;
     },
   });
@@ -587,9 +585,6 @@ function createWindow() {
     mainWindow.webContents.executeJavaScript(
       "document.documentElement.classList.add('electron-desktop')",
     );
-    // The first breakout window boots in the background once the main window
-    // is up, so "open in new window" is a navigation rather than a cold load.
-    warmSpareTabWindow();
     // Sticky env can boot us into local mode — mark the title the same way
     // toggleEnvironment does so it's never mistaken for prod.
     if (currentBaseUrl === LOCAL_URL) {
@@ -714,21 +709,13 @@ function buildTabWindow(extraArgs = []) {
   return win;
 }
 
-// ---------------------------------------------------------------------------
-// The warm spare. A detached window used to boot the whole web app from a cold
-// loadURL — bundle, store hydration, Convex reconnect — so "open in new window"
-// took seconds. Now one hidden tab window sits booted at /inbox, and a detach
-// hands it the route through the same in-app navigation the tray and
-// notifications use (a pushState, not a load), then shows it. A fresh spare
-// warms up behind it. The spare is NOT in `tabWindows` until it is claimed, so
-// it never counts as an app window for focus, leadership or banner routing.
-// ---------------------------------------------------------------------------
-
-const SPARE_WARM_DELAY_MS = 6000;
+const SPARE_WARM_DELAY_MS = 1500;
+const SPARE_IDLE_MS = 90_000;
 const SPARE_REVEAL_TIMEOUT_MS = 400;
 let spareTabWindow = null;
 let spareTabReady = false;
 let spareTabTimer = null;
+let spareIdleTimer = null;
 
 // Reply even when the sender is rejected so a synchronous preload call can return.
 ipcMain.on("is-warm-spare", (e) => {
@@ -737,7 +724,16 @@ ipcMain.on("is-warm-spare", (e) => {
     shellAuthority.admits(e) && e.sender === spareTabWindow?.webContents;
 });
 
+function armSpareIdleEviction() {
+  clearTimeout(spareIdleTimer);
+  spareIdleTimer = setTimeout(() => {
+    spareIdleTimer = null;
+    dropSpareTabWindow();
+  }, SPARE_IDLE_MS);
+}
+
 function warmSpareTabWindow(delayMs = SPARE_WARM_DELAY_MS) {
+  if (spareTabWindow && !spareTabWindow.isDestroyed()) armSpareIdleEviction();
   if (spareTabTimer) return;
   spareTabTimer = setTimeout(() => {
     spareTabTimer = null;
@@ -746,6 +742,7 @@ function warmSpareTabWindow(delayMs = SPARE_WARM_DELAY_MS) {
     const win = buildTabWindow(["--warm-spare"]);
     spareTabWindow = win;
     spareTabReady = false;
+    armSpareIdleEviction();
     win.webContents.once("did-finish-load", () => {
       if (spareTabWindow === win) spareTabReady = true;
     });
@@ -753,8 +750,9 @@ function warmSpareTabWindow(delayMs = SPARE_WARM_DELAY_MS) {
   }, delayMs);
 }
 
-// Throw the spare away (environment switch: it is booted on the wrong origin).
 function dropSpareTabWindow() {
+  clearTimeout(spareIdleTimer);
+  spareIdleTimer = null;
   if (spareTabTimer) {
     clearTimeout(spareTabTimer);
     spareTabTimer = null;
@@ -843,7 +841,6 @@ function openWarmWindow(navPath, place, coldArgs = []) {
     win.once("ready-to-show", () => win.show());
   }
   broadcastWindowRole();
-  // The next breakout should be instant too.
   warmSpareTabWindow();
   return win;
 }
@@ -2401,7 +2398,7 @@ function flushWindowRole() {
       // rare. Observed in a from-source run.
       if (win.webContents.isDestroyed()) continue;
       win.webContents.send("window-role", {
-        leader: !!leader && leader.id === win.id,
+        leader: win !== spareTabWindow && !!leader && leader.id === win.id,
         appFocused,
         anyInCall,
         peopleWindow: hasPeople,
@@ -3262,7 +3259,6 @@ function toggleEnvironment() {
   }
   createPaletteWindow();
   dropSpareTabWindow();
-  warmSpareTabWindow();
   // The people window shows the same environment's roster; leaving it on the
   // old origin would have it watching a different world than the main window.
   if (peopleWindow && !peopleWindow.isDestroyed()) {

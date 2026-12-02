@@ -7,16 +7,73 @@ const { harness } = require("./mainTestRig");
 beforeEach(harness.setup);
 afterEach(harness.teardown);
 
-function warmSpare(t) {
+function bootShell(t) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const rig = harness.loadShell();
   rig.mainWindow.webContents.emit("did-finish-load");
-  t.mock.timers.tick(6000);
+  return rig;
+}
+
+function isSpare(win) {
+  return win.options.webPreferences.additionalArguments.includes(
+    "--warm-spare",
+  );
+}
+
+function warmSpare(t) {
+  const rig = bootShell(t);
+  rig.handlers.get("detach-tab")(rig.event(), "/first");
+  t.mock.timers.tick(1500);
   const spare = rig.windows.at(-1);
   assert.notEqual(spare, rig.mainWindow);
+  assert.ok(isSpare(spare));
   spare.webContents.emit("did-finish-load");
   return { rig, spare };
 }
+
+test("boot and rest build no spare window", (t) => {
+  const rig = bootShell(t);
+  t.mock.timers.tick(10 * 60_000);
+  assert.equal(rig.windows.filter(isSpare).length, 0);
+});
+
+test("the first detach loads a cold window on demand", (t) => {
+  const rig = bootShell(t);
+  rig.handlers.get("detach-tab")(rig.event(), "/inbox");
+  const detached = rig.windows.at(-1);
+  assert.equal(isSpare(detached), false);
+  assert.deepEqual(detached.last("loadURL"), ["https://codecast.sh/inbox"]);
+});
+
+test("an unclaimed spare closes after the idle window", (t) => {
+  const { rig, spare } = warmSpare(t);
+  t.mock.timers.tick(89_999);
+  assert.equal(spare.isDestroyed(), false);
+  t.mock.timers.tick(1);
+  assert.equal(spare.isDestroyed(), true);
+  t.mock.timers.tick(10 * 60_000);
+  assert.equal(
+    rig.windows.filter((w) => isSpare(w) && !w.isDestroyed()).length,
+    0,
+  );
+});
+
+test("a spare is never told it leads", (t) => {
+  const { rig, spare } = warmSpare(t);
+  const roles = [];
+  spare.webContents.send = (channel, role) => {
+    if (channel === "window-role") roles.push(role);
+  };
+  rig.listeners.get("browser-window-created")(null, spare);
+  spare.webContents.emit("did-finish-load");
+  t.mock.timers.tick(30);
+  assert.ok(roles.length > 0);
+  for (const role of roles) {
+    assert.equal(role.spare, true);
+    assert.equal(role.leader, false);
+    assert.equal(role.shown, false);
+  }
+});
 
 test("detaching a tab discards a crashed spare and loads a fresh window", (t) => {
   const { rig, spare } = warmSpare(t);
