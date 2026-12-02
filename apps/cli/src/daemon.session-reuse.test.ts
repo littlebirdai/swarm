@@ -17,11 +17,18 @@ const daemonSource = fs.readFileSync(
 
 describe("double-start fix invariants", () => {
   test("normal resumes retain the conversation stamp across daemon restarts", () => {
-    const start = daemonSource.indexOf("async function autoResumeSessionInner");
-    const end = daemonSource.indexOf("`Auto-resumed", start);
+    const innerSource = fs.readFileSync(
+      path.join(
+        path.dirname(fileURLToPath(import.meta.url)),
+        "auto-resume-inner.ts",
+      ),
+      "utf8",
+    );
+    const start = innerSource.indexOf("async function autoResumeSessionInner");
+    const end = innerSource.indexOf("`Auto-resumed", start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
-    expect(daemonSource.slice(start, end)).toMatch(
+    expect(innerSource.slice(start, end)).toMatch(
       /setTmuxSessionOption\(\s*tmuxSession,\s*"@codecast_conversation_id",\s*conversationId,?\s*\)/,
     );
   });
@@ -78,16 +85,29 @@ describe("startedSessionGuard", () => {
 // younger than the index; the resume path treats null as absent.
 describe("autoResumeSession transcript lookup", () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const source = fs.readFileSync(path.join(here, "daemon.ts"), "utf-8");
-  const end = source.indexOf("Reconstituted file not found at expected path");
-  const start = source.lastIndexOf(
+  const inner = fs.readFileSync(
+    path.join(here, "auto-resume-inner.ts"),
+    "utf-8",
+  );
+  const launch = fs.readFileSync(path.join(here, "resume-launch.ts"), "utf-8");
+  const start = inner.indexOf(
     "const forkFromSessionId = opts?.forkFromSessionId;",
-    end,
+  );
+  const rebuildAt = inner.indexOf("await reconstituteResumeTranscript(", start);
+  const reconStart = launch.indexOf(
+    "async function reconstituteResumeTranscript(",
+  );
+  const reconEnd = launch.indexOf(
+    "Reconstituted file not found at expected path",
+    reconStart,
   );
 
   test("awaits ground truth before it decides the transcript is missing", () => {
     expect(start).toBeGreaterThan(-1);
-    const body = source.slice(start, end);
+    expect(rebuildAt).toBeGreaterThan(start);
+    expect(reconEnd).toBeGreaterThan(reconStart);
+    const body =
+      inner.slice(start, rebuildAt) + launch.slice(reconStart, reconEnd);
     expect(body).toContain(
       "await awaitRecentSessionFile(\n    forkFromSessionId ?? sessionId,\n  )",
     );

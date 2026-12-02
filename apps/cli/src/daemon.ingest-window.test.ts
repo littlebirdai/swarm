@@ -3,13 +3,15 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import {
-  MAX_SYNC_CONTINUATIONS,
-  continueSyncPass,
   cursorPassBoundary,
   readCompleteLines,
   readCompleteLinesSync,
   type PassBoundary,
 } from "./daemon.js";
+import {
+  MAX_SYNC_CONTINUATIONS,
+  continueSyncPass,
+} from "./transcript-pass-support.js";
 import { parseCursorTranscriptFile, parseTranscriptFor } from "./parser.js";
 import { loopHoldBoundMs, measureLoopHold } from "./test-helpers/loopHold.js";
 

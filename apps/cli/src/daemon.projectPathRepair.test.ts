@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { managedWorktreeName } from "./daemon.js";
 import {
-  managedWorktreeName,
   projectPathRepairKey,
   projectPathRepairNeeded,
-} from "./daemon.js";
+} from "./project-path-repair.js";
 
 // The boot sweep sends conversations:updateProjectPath only for transcripts
 // whose (path, git root) the server has not already confirmed for that session.

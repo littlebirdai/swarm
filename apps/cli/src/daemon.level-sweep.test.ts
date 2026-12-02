@@ -10,6 +10,10 @@ import { functionBlock, intervalBlocks } from "./test-helpers/sourceRegion.js";
 // while its holds read their scripts from that checkout.
 
 const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const sweeps = readFileSync(
+  new URL("./git-plane-sweeps.ts", import.meta.url),
+  "utf8",
+);
 
 function runLevelSweepWith(deps: {
   sweep: (ids: string[]) => Promise<void>;
@@ -17,34 +21,40 @@ function runLevelSweepWith(deps: {
   log: (m: string) => void;
 }) {
   const code = new Bun.Transpiler({ loader: "ts" }).transformSync(
-    functionBlock(source, "runLevelSweep").text,
+    functionBlock(sweeps, "runLevelSweep").text.replace(/^export /, ""),
   );
   return new Function(
     "levelSweepInProgress",
     "sweepLevelCheckouts",
-    "currentHeartbeatSessions",
+    "gitSweepHost",
     "log",
     `${code}; return runLevelSweep;`,
-  )(false, deps.sweep, deps.sessions, deps.log) as () => Promise<void>;
+  )(
+    false,
+    deps.sweep,
+    () => ({ currentHeartbeatSessions: deps.sessions }),
+    deps.log,
+  ) as () => Promise<void>;
 }
 
 describe("the level sweep's clock", () => {
   test("only runLevelSweep calls the sweep, so no session gate sits in front of it", () => {
-    const callers = codeLines(source)
+    expect(source).not.toContain("sweepLevelCheckouts(");
+    const callers = codeLines(sweeps)
       .filter(
         ({ line }) =>
           line.includes("sweepLevelCheckouts(") &&
           !/function\s+sweepLevelCheckouts\(/.test(line),
       )
       .map(({ n }) => n);
-    const own = functionBlock(source, "runLevelSweep");
+    const own = functionBlock(sweeps, "runLevelSweep");
     expect(callers.length).toBe(1);
     expect(callers[0]).toBeGreaterThan(own.startLine);
     expect(callers[0]).toBeLessThan(own.endLine);
   });
 
   test("a level conflict brief goes out as a machine wake with a client id, never as a person's message", () => {
-    const sweep = functionBlock(source, "sweepLevelCheckouts").text;
+    const sweep = functionBlock(sweeps, "sweepLevelCheckouts").text;
     expect(sweep).toMatch(
       /sendMessageToSession\(to, body, "scheduler", clientId\)/,
     );
@@ -53,7 +63,7 @@ describe("the level sweep's clock", () => {
     expect(sweep).toMatch(
       /reportCheckoutsAfterSweep\(\s*outcomes,\s*send \?\?/,
     );
-    const report = functionBlock(source, "reportCheckoutsAfterSweep").text;
+    const report = functionBlock(sweeps, "reportCheckoutsAfterSweep").text;
     expect(report).toMatch(
       /reportCheckouts\(outcomes, \{\s*post,\s*sendBrief,/,
     );

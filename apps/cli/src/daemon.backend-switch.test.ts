@@ -6,16 +6,21 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-const src = fs.readFileSync(path.join(import.meta.dir, "daemon.ts"), "utf8");
-const block = (start: string) => {
-  const i = src.indexOf(start);
+const read = (file: string) =>
+  fs.readFileSync(path.join(import.meta.dir, file), "utf8");
+const src = read("daemon.ts");
+const block = (start: string, source = src) => {
+  const i = source.indexOf(start);
   expect(i).toBeGreaterThan(-1);
-  return src.slice(i, src.indexOf("\n}\n", i));
+  return source.slice(i, source.indexOf("\n}\n", i));
 };
 
 describe("backend switch hold in the daemon", () => {
   test("autoResumeSession refuses a held session before either backend's resume, except the switch's own", () => {
-    const fn = block("async function autoResumeSession(");
+    const fn = block(
+      "async function autoResumeSession(",
+      read("auto-resume.ts"),
+    );
     const hold = fn.indexOf("backendSwitchHeld(sessionId, conversationId)");
     expect(hold).toBeGreaterThan(-1);
     expect(fn.slice(hold - 60, hold)).toContain("!opts?.duringBackendSwitch");
@@ -41,7 +46,10 @@ describe("backend switch hold in the daemon", () => {
   });
 
   test("repair stands down while a switch holds the conversation", () => {
-    const repair = block("async function repairAndResumeSession(");
+    const repair = block(
+      "async function repairAndResumeSession(",
+      read("session-repair.ts"),
+    );
     expect(
       repair.indexOf("backendSwitchHeld(sessionId, conversationId)"),
     ).toBeLessThan(repair.indexOf("repairInFlight.get(sessionId)"));

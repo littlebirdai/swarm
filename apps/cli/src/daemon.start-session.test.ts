@@ -1,10 +1,10 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import {
-  classifyClaudeResumeFatalReason,
   executeCommandBatch,
   setSyncServiceForTests,
   getInitialManagedSessionId,
 } from "./daemon.js";
+import { classifyClaudeResumeFatalReason } from "./resume-transcript-rules.js";
 import { CloudAgentSessions } from "./cloudAgents/sessions.js";
 import { SyncService } from "./syncService.js";
 

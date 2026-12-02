@@ -13,9 +13,7 @@ import {
   hibernateSessionNow,
   hibernationConcurrencyForTests as internals,
   inspectHibernationTarget,
-  noteSubagentActivity,
   publishHookStatus,
-  resetSubagentActivityForTests,
   runHibernationPass,
   sessionParkStateForTests,
   acquireSessionProcessOwnership,
@@ -23,6 +21,10 @@ import {
   trackSessionPaneForTests,
   type HibernationPassIo,
 } from "./daemon.js";
+import {
+  noteSubagentActivity,
+  resetSubagentActivityForTests,
+} from "./subagent-links.js";
 import { buildShimScript } from "./test-helpers/fakeClaudeShim.js";
 import {
   spawnHarness,

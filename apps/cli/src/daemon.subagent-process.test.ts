@@ -3,7 +3,8 @@ import {
   cwdMatchCandidates,
   isDaemonGuessForSubagent,
   isSubagentTranscriptPath,
-} from "./daemon.js";
+} from "./subagent-links.js";
+import "./daemon.js";
 
 // A Claude subagent runs inside its parent's process, in the parent's cwd.
 // Strategy C (cwd match) found exactly one unclaimed claude there, the parent,

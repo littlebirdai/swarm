@@ -131,14 +131,22 @@ describe("a reboot does not make every transcript look replaced", () => {
   // must go through samePersistedFile. A raw dev comparison there replays the
   // transcript from its first byte after every reboot.
   test("the daemon compares ledger identities only through samePersistedFile", () => {
-    const daemon = fs.readFileSync(
-      path.join(
-        path.dirname(new URL(import.meta.url).pathname),
-        "..",
-        "daemon.ts",
-      ),
-      "utf8",
-    );
+    const daemon = [
+      "daemon.ts",
+      "transcript-pass-support.ts",
+      "delta-transcript-pass.ts",
+    ]
+      .map((file) =>
+        fs.readFileSync(
+          path.join(
+            path.dirname(new URL(import.meta.url).pathname),
+            "..",
+            file,
+          ),
+          "utf8",
+        ),
+      )
+      .join("\n");
     expect(daemon).not.toMatch(/(previous|saved|g)\.dev\s*[!=]==/);
     expect(daemon.match(/samePersistedFile\(/g)?.length).toBeGreaterThanOrEqual(
       4,
@@ -152,14 +160,14 @@ describe("a reboot does not make every transcript look replaced", () => {
 // 2026-09-30). And a restart's re-announced mirror has an empty delta, so the
 // pass keeps the session (hosted, titled) before it returns on one.
 describe("a cloud agent mirror across a restart", () => {
-  const daemon = fs.readFileSync(
-    path.join(
-      path.dirname(new URL(import.meta.url).pathname),
-      "..",
-      "daemon.ts",
-    ),
-    "utf8",
-  );
+  const daemon = ["transcript-pass-support.ts", "delta-transcript-pass.ts"]
+    .map((file) =>
+      fs.readFileSync(
+        path.join(path.dirname(new URL(import.meta.url).pathname), "..", file),
+        "utf8",
+      ),
+    )
+    .join("\n");
   test("a delta pass commits its ledger in signatures, whatever its client", () => {
     expect(daemon).toMatch(/const unit = signatureState\s*\? "signatures"/);
   });

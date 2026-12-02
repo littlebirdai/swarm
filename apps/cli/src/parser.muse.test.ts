@@ -10,7 +10,7 @@ import {
   extractMuseCwd,
 } from "./parser.js";
 import { classifyMuseTranscriptTail } from "./workers/ingestMetadata.js";
-import { computePiSyncDelta } from "./daemon.js";
+import { computePiSyncDelta } from "./delta-transcript-pass.js";
 import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 
 const RUN = "0a5a259f-41ac-43a0-88a8-aaca8a4b4f79";

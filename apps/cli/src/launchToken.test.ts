@@ -310,9 +310,19 @@ describe("the daemon fences hook posts where both transports land", () => {
     expect(
       src.indexOf("launchTokenLedger().retirePane(tmuxSession)", killAt),
     ).toBeGreaterThan(killAt);
-    const relocateAt = src.indexOf("async function relocateForeignOccupant(");
+    const launch = fs.readFileSync(
+      path.join(
+        path.dirname(fileURLToPath(import.meta.url)),
+        "resume-launch.ts",
+      ),
+      "utf8",
+    );
+    const relocateAt = launch.indexOf(
+      "async function relocateForeignOccupant(",
+    );
+    expect(relocateAt).toBeGreaterThan(-1);
     expect(
-      src.indexOf(
+      launch.indexOf(
         "launchTokenLedger().relocatePane(tmuxSession, home)",
         relocateAt,
       ),

@@ -5,10 +5,14 @@ import { blockAt, functionBlock } from "./test-helpers/sourceRegion.js";
 import { waitFor } from "./test-helpers/messagingHarness.js";
 
 const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const readSource = (file: string) =>
+  readFileSync(new URL(file, import.meta.url), "utf8");
 const resumeSource = [
-  functionBlock(source, "resumeAllowed").text,
-  functionBlock(source, "autoResumeSession").text,
-].join("\n");
+  functionBlock(readSource("./resume-live-target.ts"), "resumeAllowed").text,
+  functionBlock(readSource("./auto-resume.ts"), "autoResumeSession").text,
+]
+  .map((text) => text.replace(/^export /, ""))
+  .join("\n");
 const ownedSource = functionBlock(source, "ownedByOtherDevice").text.replace(
   "export ",
   "",
@@ -166,11 +170,18 @@ function harness() {
       return { result: commandOutcome.result, error: commandOutcome.error };
     }
   `);
+  const host = {
+    ...deps,
+    syncServiceRef: () => deps.syncServiceRef,
+    claudeSdkBackend: () => deps.claudeSdkBackend,
+    resumeInnerForTests: () => deps.resumeInnerForTests,
+  };
   const runtime = new Function(
     ...Object.keys(deps),
     "daemonDeps",
-    `${code}; return { resume: autoResumeSession, switchAccount: runSwitchAccount };`,
-  )(...Object.values(deps), deps) as {
+    "hostDeps",
+    `${code}; function resumeHost() { return { ...hostDeps, resumeOwnerVerdict }; } return { resume: autoResumeSession, switchAccount: runSwitchAccount };`,
+  )(...Object.values(deps), deps, host) as {
     resume: Resume;
     switchAccount: (
       args: Record<string, unknown>,
@@ -570,8 +581,11 @@ test("profile maintenance bypasses the switch hold and paced continues do not ho
 
 test("daemon wires one shared account gate without wrapping the Codex app-server", () => {
   expect(
-    source.match(/const accountLifecycleGate = new AccountLifecycleGate\(\);/g),
+    readSource("./resume-state.ts").match(
+      /const accountLifecycleGate = new AccountLifecycleGate\(\);/g,
+    ),
   ).toHaveLength(1);
+  expect(source).not.toContain("new AccountLifecycleGate(");
   expect(switchPhase).toContain("accountLifecycleGate.acquireSwitch()");
   expect(resumeSource).toContain(
     "accountLifecycleGate.acquireResume(agentTypeHint)",
@@ -584,14 +598,19 @@ test("daemon wires one shared account gate without wrapping the Codex app-server
 });
 
 test("production resume releases the account gate at spawn, before the readiness poll", () => {
-  const inner = functionBlock(source, "autoResumeSessionInner").text;
+  const inner = functionBlock(
+    readSource("./auto-resume-inner.ts"),
+    "autoResumeSessionInner",
+  ).text;
   const spawned = inner.indexOf("onProcessSpawned");
   const grace = inner.indexOf("CLAUDE_SPAWN_CREDENTIAL_GRACE_MS");
-  const poll = inner.indexOf("Poll for agent readiness");
+  const poll = inner.indexOf("awaitResumedAgentReady(");
   expect(spawned).toBeGreaterThan(0);
   expect(grace).toBeGreaterThan(spawned);
   expect(poll).toBeGreaterThan(grace);
-  expect(source).toContain("export const CLAUDE_SPAWN_CREDENTIAL_GRACE_MS");
+  expect(readSource("./resume-state.ts")).toContain(
+    "export const CLAUDE_SPAWN_CREDENTIAL_GRACE_MS",
+  );
   expect(resumeSource).toContain("onProcessSpawned:");
 });
 

@@ -11,8 +11,6 @@ import {
   flushHibernationStamps,
   hibernateSessionNow,
   inspectHibernationTarget,
-  noteSubagentActivity,
-  resetSubagentActivityForTests,
   runHibernationPass,
   takeTargetRefusal,
   sessionParkStateForTests,
@@ -22,6 +20,10 @@ import {
   trackSessionPaneForTests,
   type HibernationPassIo,
 } from "./daemon.js";
+import {
+  noteSubagentActivity,
+  resetSubagentActivityForTests,
+} from "./subagent-links.js";
 import { awaitRecentSessionFile } from "./session-file-index.js";
 import { buildShimScript } from "./test-helpers/fakeClaudeShim.js";
 import {

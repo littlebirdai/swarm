@@ -5,13 +5,15 @@ import {
   codexForkParentIdFromHead,
   isAppServerOwnedCodexTranscript,
   isImportBornCodexRolloutFirstSight,
-  isMissingAppServerThreadError,
   isTmuxSessionMetadataMatch,
-  conversationUsesCodexAppServer,
   removeAppServerThreadRegistration,
-  sessionFileStaleForAgent,
   upsertAppServerThreadRegistration,
 } from "./daemon.js";
+import {
+  isMissingAppServerThreadError,
+  conversationUsesCodexAppServer,
+  sessionFileStaleForAgent,
+} from "./resume-transcript-rules.js";
 
 describe("Codex app-server transcript ownership", () => {
   const forkHead = (sessionId: string, parentId: string) =>
@@ -228,9 +230,13 @@ describe("one conversation, one agent", () => {
     );
     expect(rehydrate).toContain("not Codex after switch");
 
-    const resumeInner = source.slice(
-      source.indexOf("async function autoResumeSessionInner("),
-      source.indexOf("const storeOwnedResumeType = agentTypeHint"),
+    const innerSource = fs.readFileSync(
+      new URL("./auto-resume-inner.ts", import.meta.url),
+      "utf8",
+    );
+    const resumeInner = innerSource.slice(
+      innerSource.indexOf("async function autoResumeSessionInner("),
+      innerSource.indexOf("const storeOwnedResumeType = agentTypeHint"),
     );
     expect(resumeInner).toContain(
       "sessionFileStaleForAgent(sessionFile?.agentType, agentTypeHint)",

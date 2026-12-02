@@ -40,7 +40,7 @@ const HANDROLLED = [
 const STATE_WRITERS = {
   "positionTracker.ts": ["setPosition", "clearPosition"],
   "syncLedger.ts": ["markSynced", "markExamined", "updateSyncRecord"],
-  "daemon.ts": ["processSessionFile"],
+  "claude-transcript-pass.ts": ["processSessionFile"],
 };
 const writerNames = Object.values(STATE_WRITERS).flat();
 

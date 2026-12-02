@@ -19,17 +19,19 @@ import {
   registerManagedStartedSession,
   clearSessionTrackingForKill,
   hibernateSessionNow,
-  noteSubagentActivity,
-  resetSubagentActivityForTests,
   runHibernationPass,
-  subagentActiveAgoMs,
   sessionParkStateForTests,
   setSyncServiceForTests,
-  subagentParentSessionFromPath,
   trackSessionPaneForTests,
   wakeStatusAfterPark,
   type HibernationPassIo,
 } from "./daemon.js";
+import {
+  noteSubagentActivity,
+  resetSubagentActivityForTests,
+  subagentActiveAgoMs,
+  subagentParentSessionFromPath,
+} from "./subagent-links.js";
 import {
   HIBERNATE_SUBAGENT_QUIET_MS,
   HIBERNATE_RESUME_GRACE_MS,
@@ -508,7 +510,11 @@ describe("the wiring that has no other witness", () => {
     // heartbeat re-asserts lastSentAgentStatus, and nothing else corrects a
     // session that has no pane. A full delivery driven wake needs Convex and a
     // real conversation, so this is what stands in for it.
-    expect(functionBlock(src, "autoResumeSession").text).toContain(
+    const resume = fs.readFileSync(
+      path.join(SRC_DIR, "auto-resume.ts"),
+      "utf8",
+    );
+    expect(functionBlock(resume, "autoResumeSession").text).toContain(
       "clearHibernationPark(",
     );
   });
@@ -522,16 +528,24 @@ describe("the wiring that has no other witness", () => {
   });
 
   test("the ingest path records subagent appends", () => {
-    const wrapper = functionBlock(src, "processSessionFile").text;
+    const pass = fs.readFileSync(
+      path.join(SRC_DIR, "claude-transcript-pass.ts"),
+      "utf8",
+    );
+    const support = fs.readFileSync(
+      path.join(SRC_DIR, "transcript-pass-support.ts"),
+      "utf8",
+    );
+    const wrapper = functionBlock(pass, "processSessionFile").text;
     expect(wrapper).toContain(
       "runTranscriptPass(args[1], path.resolve(args[0]), () =>\n    processSessionFilePass(...args),\n  )",
     );
-    const serialized = functionBlock(src, "runTranscriptPass").text;
+    const serialized = functionBlock(support, "runTranscriptPass").text;
     expect(serialized).toContain(
       "serializeTranscript(`ingest-session:${sessionId}`",
     );
     expect(serialized).toContain("serializeTranscript(file,");
-    const body = functionBlock(src, "processSessionFilePass").text;
+    const body = functionBlock(pass, "processSessionFilePass").text;
     expect(body).toContain("noteSubagentActivity(filePath)");
     expect(body).toContain("isSubagent && stats.size > lastPosition");
   });

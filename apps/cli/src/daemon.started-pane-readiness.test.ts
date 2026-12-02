@@ -3,11 +3,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { classifyStartedPane } from "./daemon.js";
 import {
-  classifyStartedPane,
   heldFatal,
   STARTED_FATAL_CONFIRM_MS,
-} from "./daemon.js";
+} from "./resume-transcript-rules.js";
 import {
   CODEX_TRUST_ACCEPTED_PANE,
   CODEX_TRUST_PANE,

@@ -12,6 +12,7 @@ import {
   ingestWorkerHost,
 } from "../bridge.js";
 import { loadScaledMs } from "../../test-helpers/machineLoad.js";
+import { DAEMON_SOURCE_FILES, loadDaemonExports } from "./daemonSources.js";
 const enabled = process.argv[2] === "true",
   home = process.env.HOME!;
 console.error(
@@ -96,7 +97,8 @@ if (!enabled) {
     return fd;
   }) as typeof fs.promises.open;
 }
-let daemonFile = path.resolve(import.meta.dir, "../../daemon.ts");
+const srcDir = path.resolve(import.meta.dir, "../..");
+let loadDir = srcDir;
 if (
   [
     "mutant",
@@ -113,53 +115,63 @@ if (
     "core-review",
   ].includes(process.argv[3])
 ) {
-  let source = fs.readFileSync(daemonFile, "utf8");
+  const sources = new Map(
+    DAEMON_SOURCE_FILES.map((file) => [
+      file,
+      fs.readFileSync(path.join(srcDir, file), "utf8"),
+    ]),
+  );
   const writerMutations: Array<[string, string]> = [];
-  const originalDaemon = daemonFile,
-    originalDaemonSha256 = createHash("sha256").update(source).digest("hex");
+  const originalDaemon = path.join(srcDir, "daemon.ts"),
+    originalDaemonSha256 = createHash("sha256")
+      .update(sources.get("daemon.ts")!)
+      .digest("hex");
+  const holding = (find: string | RegExp) => {
+    const files = [...sources].filter(([, text]) =>
+      typeof find === "string" ? text.includes(find) : find.test(text),
+    );
+    assert.equal(files.length, 1, String(find));
+    return files[0][0];
+  };
+  const edit = (file: string, change: (text: string) => string) =>
+    sources.set(file, change(sources.get(file)!));
   const marker = "    let messages = ingest.messages;";
-  assert.equal(source.split(marker).length, 2);
-  if (
-    [
-      "custody-review",
-      "disappearance-review",
-      "emission-review",
-      "sub-batch-review",
-      "core-review",
-    ].includes(process.argv[3])
-  ) {
-    source +=
-      "\nexport const fixtureCustody={acceptedPending:transcriptWriter.custody.accepted,acceptedPendingOwners:transcriptWriter.custody.owners,geminiSyncedCounts,opencodeSyncedCounts,transcriptRetryOwners,reserveTranscriptReceipts:(s,c,e)=>transcriptWriter.custody.reserve(s,c,e),ingestStat,receiptAccounting:()=>({count:transcriptWriter.custody.count,bytes:transcriptWriter.custody.bytes,reserved:transcriptWriter.custody.reserved,reservedBytes:transcriptWriter.custody.reservedBytes})};\n";
-    if (process.argv[3] === "core-review")
-      source +=
-        "\nexport const fixtureCore={publishPendingTranscript:transcriptWriter.publishPending,retainedPendingWeights:transcriptWriter.retainedWeights,pruneAcceptedTranscript:transcriptWriter.prune,saveDaemonState,handleAuthFailure,resetAuthFailureCount,piSyncedSigs};\n";
-  } else if (process.argv[3] === "scheduled-review")
-    source +=
-      "\nexport const fixtureRetry={transcriptRetryOwners,saveDaemonState};\n";
-  else if (process.argv[3] === "task-review")
-    source +=
-      "\nexport const fixtureReview={planModeTaskMap,permissionJustResolved,bakImageRecoveryDone};\n";
-  else if (process.argv[3] === "registration")
-    source +=
-      "\nexport const fixtureThreads={appServerThreads,persistedAppServerThreads,pendingAppServerForkParents};\n";
-  else if (process.argv[3] === "custody")
-    source +=
-      "\nexport const fixtureReceipts={acceptedPending:transcriptWriter.custody.accepted,pruneAcceptedTranscript:transcriptWriter.prune};\n";
-  else if (process.argv[3] === "retry-mutant") {
+  const markerFile = holding(marker);
+  assert.equal(sources.get(markerFile)!.split(marker).length, 2);
+  const expose = (file: string, names: string[]) =>
+    edit(
+      file,
+      (text) =>
+        `${text}\nexport const fixtureScope = { ${names.join(", ")} };\n`,
+    );
+  expose("daemon.ts", [
+    "saveDaemonState",
+    "handleAuthFailure",
+    "resetAuthFailureCount",
+  ]);
+  expose("claude-transcript-pass.ts", ["permissionJustResolved"]);
+  expose("codex-transcript-pass.ts", ["pendingAppServerForkParents"]);
+  if (process.argv[3] === "retry-mutant") {
     const retry =
       /if \(transcriptRetries\.has\(sessionId\)\)\s*throw new TranscriptIngestRetry\(\s*`Transcript \$\{sessionId\} retains unread data`,?\s*\);/;
-    assert.equal(source.match(new RegExp(retry, "g"))?.length, 1);
-    source = source.replace(retry, "");
+    const retryFile = holding(retry);
+    assert.equal(
+      sources.get(retryFile)!.match(new RegExp(retry, "g"))?.length,
+      1,
+    );
+    edit(retryFile, (text) => text.replace(retry, ""));
   } else if (process.argv[3] === "custody-mutant") {
     writerMutations.push([
       'if (isStaleConversationError(message)) return "stale";',
       'if (isStaleConversationError(message)) return "accepted";',
     ]);
-  } else
-    source = source.replace(
-      marker,
-      marker +
-        "\n    if (metadata.warnings.some(w => w.startsWith('title:'))) { setPosition(filePath,lastPosition+bytesConsumed); return; }",
+  } else if (process.argv[3] === "mutant")
+    edit(markerFile, (text) =>
+      text.replace(
+        marker,
+        marker +
+          "\n    if (metadata.warnings.some(w => w.startsWith('title:'))) { setPosition(filePath,lastPosition+bytesConsumed); return; }",
+      ),
     );
   if (process.argv[3] === "core-review" && process.env.F3_FIXTURE_CORE_MUTANT) {
     const name = process.env.F3_FIXTURE_CORE_MUTANT;
@@ -172,24 +184,38 @@ if (
       ],
     };
     if (name === "c3") {
-      assert.ok(source.includes("transcriptRetryOwners.defer("));
-      source = source.replaceAll(
-        "transcriptRetryOwners.defer(",
-        "(() => false)(",
+      assert.ok(
+        [...sources.values()].some((text) =>
+          text.includes("transcriptRetryOwners.defer("),
+        ),
       );
+      for (const file of sources.keys())
+        edit(file, (text) =>
+          text.replaceAll("transcriptRetryOwners.defer(", "(() => false)("),
+        );
     } else if (writerMutationsByName[name])
       writerMutations.push(writerMutationsByName[name]);
   }
-  for (const imp of new Bun.Transpiler({ loader: "ts" }).scan(source).imports)
-    if (!imp.path.startsWith("node:") && !imp.path.startsWith("bun:")) {
-      const absolute = Bun.resolveSync(imp.path, path.dirname(daemonFile));
-      for (const q of ['\"', "'"])
-        source = source.replaceAll(q + imp.path + q, q + absolute + q);
-    }
+  const copyDir = path.join(home, "daemon-mutant");
+  fs.mkdirSync(copyDir, { recursive: true });
+  const copied = new Set(DAEMON_SOURCE_FILES.map((f) => path.join(srcDir, f)));
+  for (const file of DAEMON_SOURCE_FILES)
+    edit(file, (text) => {
+      for (const imp of new Bun.Transpiler({ loader: "ts" }).scan(text).imports)
+        if (!imp.path.startsWith("node:") && !imp.path.startsWith("bun:")) {
+          const absolute = Bun.resolveSync(imp.path, srcDir);
+          const target = copied.has(absolute)
+            ? path.join(copyDir, path.basename(absolute))
+            : absolute;
+          for (const q of ['"', "'"])
+            text = text.replaceAll(q + imp.path + q, q + target + q);
+        }
+      return text;
+    });
   if (writerMutations.length) {
     const writerFile = Bun.resolveSync(
       "@codecast/transcript-ingest/batch-writer",
-      path.dirname(daemonFile),
+      srcDir,
     );
     let writer = fs.readFileSync(writerFile, "utf8");
     for (const [from, to] of writerMutations) {
@@ -204,19 +230,24 @@ if (
     }
     const mutantWriter = path.join(home, "batch-writer-mutant.ts");
     fs.writeFileSync(mutantWriter, writer);
-    assert.equal(source.split(writerFile).length, 2);
-    source = source.replace(writerFile, mutantWriter);
+    const writerUser = holding(writerFile);
+    assert.equal(sources.get(writerUser)!.split(writerFile).length, 2);
+    edit(writerUser, (text) => text.replace(writerFile, mutantWriter));
   }
-  daemonFile = path.join(home, "daemon-mutant.ts");
-  fs.writeFileSync(daemonFile, source);
+  for (const [file, text] of sources)
+    fs.writeFileSync(path.join(copyDir, file), text);
+  loadDir = copyDir;
+  const copiedDaemon = path.join(copyDir, "daemon.ts");
   console.error(
     "F3_DAEMON_SOURCE " +
       JSON.stringify({
         pid: process.pid,
         originalDaemon,
         originalDaemonSha256,
-        copiedDaemon: daemonFile,
-        copiedDaemonSha256: createHash("sha256").update(source).digest("hex"),
+        copiedDaemon,
+        copiedDaemonSha256: createHash("sha256")
+          .update(sources.get("daemon.ts")!)
+          .digest("hex"),
       }),
   );
 }
@@ -224,7 +255,7 @@ if (process.env.F3_FIXTURE_PHYSICAL_TASKKEY === "1")
   await import("./ingestTaskKeyControl.js");
 if (process.env.F3_FIXTURE_CORE_VALIDATOR)
   await import("./ingestCoreValidationControl.js");
-const d = await import(daemonFile);
+const d = await loadDaemonExports(loadDir);
 const { getPosition, setPosition } = await import("../../positionTracker.js");
 const { readTranscriptIngest } = await import("../ingest-client.js");
 if (enabled) await configureDaemonWorkers();

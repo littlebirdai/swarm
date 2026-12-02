@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { rebuiltSessionFile } from "./daemon";
+import { rebuiltSessionFile } from "./resume-transcript-rules.js";
 
 describe("rebuiltSessionFile", () => {
   const written = "/home/u/.claude/projects/-home-u/3800b3f5.jsonl";

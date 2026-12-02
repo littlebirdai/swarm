@@ -2,10 +2,11 @@ import { afterAll, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { resolveSpawnerConversation } from "./daemon.js";
+import { resolveSpawnerConversation } from "./spawn-links.js";
 import { declareSpawnParent } from "./spawnParents.js";
 import { TmuxSpawnRegistry } from "./tmuxSpawns.js";
 import { pollUntil } from "./test-helpers/pollUntil.js";
+import "./daemon.js";
 
 // A detached headless run has no process path back to its spawner (the walk
 // finds nothing for a transcript no live process holds), so the inherited
