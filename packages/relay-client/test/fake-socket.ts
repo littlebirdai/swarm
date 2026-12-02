@@ -121,7 +121,7 @@ export function harness(
 
 export function subscribed(
   socket: FakeSocket,
-  hub = session as { kind: "session"; id: string },
+  hub: { kind: "session" | "terminal"; id: string } = session,
 ) {
   socket.message({ v: 1, type: "subscription", status: "subscribed", hub });
 }

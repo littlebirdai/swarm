@@ -10,8 +10,11 @@ type Receive = (publication: Publication) => Effect.Effect<void>;
 
 export interface HubSubscription {
   publish: (publication: Publication) => Effect.Effect<void>;
+  latest: () => Publication | undefined;
   close: Effect.Effect<void>;
 }
+
+type Hub = { subscribers: Map<Receive, string>; latest?: Publication };
 
 export function hubKey(hub: RelayHub): string {
   return `${hub.kind}:${hub.id}`;
@@ -32,7 +35,7 @@ export class HubRegistry extends Service<
     return Layer.effect(
       HubRegistry,
       Effect.sync(() => {
-        const hubs = new Map<string, Map<Receive, string>>();
+        const hubs = new Map<string, Hub>();
         const maxPerSubject = Math.max(1, Math.floor(maxSubscribers / 2));
 
         const subscribe = Effect.fn("HubRegistry.subscribe")(function* (
@@ -42,12 +45,14 @@ export class HubRegistry extends Service<
           connectionScope: Scope.Scope,
         ) {
           const key = hubKey(hub);
-          let subscribers = hubs.get(key);
-          if (!subscribers) {
+          let entry = hubs.get(key);
+          if (!entry) {
             if (hubs.size >= maxHubs) return null;
-            subscribers = new Map();
-            hubs.set(key, subscribers);
+            entry = { subscribers: new Map() };
+            hubs.set(key, entry);
           }
+          const current = entry;
+          const { subscribers } = current;
           if (subscribers.size >= maxSubscribers) return null;
           let subjectCount = 0;
           for (const subject of subscribers.values()) {
@@ -68,11 +73,14 @@ export class HubRegistry extends Service<
           const publish = Effect.fn("HubSubscription.publish")(function* (
             publication: Publication,
           ) {
+            if (publication.frame.type === "terminal_frame")
+              current.latest = publication;
             for (const deliver of subscribers.keys())
               yield* deliver(publication);
           });
           return {
             publish,
+            latest: () => current.latest,
             close: Scope.close(scope, Exit.succeed(undefined)),
           };
         });

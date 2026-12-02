@@ -1,6 +1,9 @@
 import { expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
-import { RELAY_MAX_FRAME_BYTES } from "@codecast/relay-contract";
+import {
+  RELAY_MAX_FRAME_BYTES,
+  RELAY_MAX_TERMINAL_FRAME_BYTES,
+} from "@codecast/relay-contract";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { Relay } from "../src/index";
@@ -461,7 +464,10 @@ it.effect(
             input: JSON.stringify(active) + " ".repeat(RELAY_MAX_FRAME_BYTES),
             code: 1009,
           },
-          { input: "é".repeat(RELAY_MAX_FRAME_BYTES / 2 + 1), code: 1009 },
+          {
+            input: "é".repeat(RELAY_MAX_TERMINAL_FRAME_BYTES / 2 + 1),
+            code: 1009,
+          },
           { input: Buffer.from(JSON.stringify(active)), code: 1003 },
         ];
         for (const { input, code } of cases) {

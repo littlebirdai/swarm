@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { RelayEvent } from "../src";
+import { TERMINAL_CAPABILITIES, type RelayEvent } from "../src";
 import { apply, harness, latestUpdate, subscribed } from "./fake-socket";
 import { cursor, fakeGrant, presence, second, session } from "./fixtures";
 
@@ -236,7 +236,7 @@ test("caps queued signals and prevents WebSocket send buffer growth", async () =
     { ...cursor, hub: hubs[255] },
   ]);
   const length = socket.frames.length;
-  socket.bufferedAmount = 32_768;
+  socket.bufferedAmount = 1_000_000;
   client.publish({ ...presence, hub: hubs[255] }, 1000);
   expect(socket.frames).toHaveLength(length);
   expect(socket.closed).toBe(true);
@@ -264,7 +264,7 @@ test("drops token_delta on full send buffer without closing shared connection, b
     text: "dropped-when-full",
   };
   const baseline = socket.frames.length;
-  socket.bufferedAmount = 32_768;
+  socket.bufferedAmount = 1_000_000;
   expect(client.publish(delta)).toBe(false);
   expect(socket.frames).toHaveLength(baseline);
   expect(socket.closed).toBe(false);
@@ -705,5 +705,54 @@ test("offers token_delta capability and delivers ordered token deltas", async ()
     { delta_seq: 1, text: "Hel" },
     { delta_seq: 2, text: "lo" },
   ]);
+  client.close();
+});
+
+test("sends terminal signals once and never queues them while the hub is not ready", async () => {
+  const pane = { kind: "terminal", id: "pane-1" } as const;
+  const { client, open } = harness(undefined, 0, undefined, {
+    capabilities: [...TERMINAL_CAPABILITIES],
+  });
+  const frames: number[] = [];
+  client.subscribe(pane, (event) => {
+    if (event.type === "signal" && event.signal.type === "terminal_frame")
+      frames.push(event.signal.frame_seq);
+  });
+  const keystroke = {
+    v: 1 as const,
+    type: "terminal_input" as const,
+    hub: pane,
+    stream_id: "stream-1",
+    input_seq: 1,
+    data: "61",
+  };
+  expect(client.publish(keystroke)).toBe(false);
+  const socket = await open(60_000, ["terminal_frame", "terminal_input"]);
+  expect(socket.frames.filter(({ type }) => type === "terminal_input")).toEqual(
+    [],
+  );
+  subscribed(socket, pane);
+  expect(client.publish({ ...keystroke, input_seq: 2 })).toBe(true);
+  socket.bufferedAmount = 1_000_000;
+  expect(client.publish({ ...keystroke, input_seq: 3 })).toBe(false);
+  expect(socket.closed).toBe(false);
+  expect(
+    socket.frames
+      .filter(({ type }) => type === "terminal_input")
+      .map((frame) => (frame as typeof keystroke).input_seq),
+  ).toEqual([2]);
+  socket.message({
+    v: 1,
+    type: "terminal_frame",
+    hub: pane,
+    connection_id: "m1",
+    machine_id: "device-1",
+    seq: 1,
+    ttl_ms: 15_000,
+    frame_seq: 4,
+    screen: { text: "$", cols: 80, rows: 24, cursor_x: 1, cursor_y: 0 },
+    error: null,
+  });
+  expect(frames).toEqual([4]);
   client.close();
 });

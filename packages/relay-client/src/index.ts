@@ -4,6 +4,7 @@ import {
   RELAY_MAX_FRAME_BYTES,
   RELAY_MAX_GRANTS_PER_TOKEN,
   RELAY_MAX_HUBS_PER_CONNECTION,
+  RELAY_MAX_TERMINAL_FRAME_BYTES,
   RELAY_PROTOCOL_VERSION as v,
   type RelayClientFrame,
   type RelayHub,
@@ -82,9 +83,22 @@ const CAPABILITIES = [
   "machine_liveness",
   "token_delta",
 ];
+export const TERMINAL_CAPABILITIES = [
+  "terminal_frame",
+  "terminal_clipboard",
+  "terminal_watch",
+  "terminal_input",
+] as const;
+const LOSSY: ReadonlySet<string> = new Set([
+  "token_delta",
+  ...TERMINAL_CAPABILITIES,
+]);
 const REQUEST_MS = 5000;
 const MAX_HANDLERS = 1024;
-const MAX_BUFFERED_BYTES = RELAY_MAX_FRAME_BYTES * 4;
+const MAX_BUFFERED_BYTES = Math.max(
+  RELAY_MAX_FRAME_BYTES * 4,
+  RELAY_MAX_TERMINAL_FRAME_BYTES * 2,
+);
 
 type Subscription = {
   hub: RelayHub;
@@ -644,7 +658,7 @@ export function createRelayClient(options: RelayClientOptions) {
       if (canSend && !capabilities?.has(frame.type)) return;
       const outcome = canSend ? writeStatus(wire) : undefined;
       if (outcome === "sent") return true;
-      if (outcome === "full" && frame.type === "token_delta") return false;
+      if (LOSSY.has(frame.type) && outcome !== "broken") return false;
       const coalesces =
         (frame.type === "presence" && frame.state === "active") ||
         ((frame.type === "draft_cursor" || frame.type === "reading_cursor") &&

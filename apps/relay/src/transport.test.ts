@@ -4,6 +4,7 @@ import { it } from "@codecast/effect-kit/effect/testing";
 import {
   parseRelayServerFrame,
   RELAY_MAX_FRAME_BYTES,
+  RELAY_MAX_TERMINAL_FRAME_BYTES,
   type RelayHubGrant,
   type RelayServerFrame,
 } from "@codecast/relay-contract";
@@ -167,7 +168,9 @@ it.effect(
       );
       const client = yield* open(relay.url);
       const closed = once(client, "close");
-      client.send(" ".repeat(RELAY_MAX_FRAME_BYTES + 1), { fin: false });
+      client.send(" ".repeat(RELAY_MAX_TERMINAL_FRAME_BYTES + 1), {
+        fin: false,
+      });
       const [code] = yield* Effect.promise(() => closed);
       expect([1006, 1009]).toContain(code);
     }),
