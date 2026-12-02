@@ -3,21 +3,14 @@
 // queue and its answer reaches the member alone; a member reads what the half
 // published; someone outside the team does neither.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
-import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
-import schema from "./schema";
 import { hashToken } from "./apiTokens";
+import { serverTest } from "../test-helpers/database.testkit";
 
 setDefaultTimeout(60_000);
 
 const api = anyApi as any;
 const TOKEN = "d".repeat(64);
-
-const modules = {
-  "./_generated/server.ts": () => import("./_generated/server"),
-  "./modLocal.ts": () => import("./modLocal"),
-  "./modCalls.ts": () => import("./modCalls"),
-};
 
 const backends: any[] = [];
 afterEach(async () => {
@@ -26,7 +19,7 @@ afterEach(async () => {
 });
 
 async function seed(shared: boolean) {
-  const t = convexTest(schema, modules);
+  const t = serverTest();
   backends.push(t);
   const now = Date.now();
   const ids = await t.run(async (ctx) => {

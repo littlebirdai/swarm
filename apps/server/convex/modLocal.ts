@@ -6,6 +6,8 @@ import { isTeamMember } from "./privacy";
 import type { Id } from "./_generated/dataModel";
 import { applyGrantEvent, machineFacts } from "./extGrants";
 import { grantRowFor } from "./lib/extGrantRows";
+import { heldKeysFor } from "./lib/accessKeys";
+import { readModState, writeModState } from "./lib/mod-state-rows";
 import {
   failOpenLocalCalls,
   localGrantOf,
@@ -24,7 +26,6 @@ import {
  */
 
 const MAX_VALUE = 200_000;
-const MAX_KEYS = 100;
 /** A call nobody claimed in this long has been given up on by its caller; it never runs late. */
 const CALL_EXPIRY_MS = 120_000;
 
@@ -202,53 +203,6 @@ export const cliPublish = mutation({
   },
 });
 
-/** One published value from a local half, latest wins. An unchanged value is not a write: every tab re-receives the state set on each one. */
-async function writeModState(
-  ctx: any,
-  mod: any,
-  userId: Id<"users">,
-  key: string,
-  value: unknown,
-  deviceName?: string,
-) {
-  const text = JSON.stringify(value ?? null);
-  if (text.length > MAX_VALUE)
-    return { error: `a published value holds at most ${MAX_VALUE / 1000} KB` };
-  const existing = await ctx.db
-    .query("mod_state")
-    .withIndex("by_mod_key", (q: any) => q.eq("mod_id", mod._id).eq("key", key))
-    .first();
-  if (
-    existing &&
-    JSON.stringify(existing.value ?? null) === text &&
-    existing.device_name === deviceName
-  )
-    return { ok: true, unchanged: true };
-  const row = {
-    value: value ?? null,
-    device_name: deviceName,
-    updated_at: Date.now(),
-  };
-  if (existing) await ctx.db.patch(existing._id, row);
-  else {
-    const count = (
-      await ctx.db
-        .query("mod_state")
-        .withIndex("by_mod_key", (q: any) => q.eq("mod_id", mod._id))
-        .take(MAX_KEYS + 1)
-    ).length;
-    if (count >= MAX_KEYS)
-      return { error: `a mod publishes at most ${MAX_KEYS} keys` };
-    await ctx.db.insert("mod_state", {
-      mod_id: mod._id,
-      user_id: userId,
-      key,
-      ...row,
-    });
-  }
-  return { ok: true };
-}
-
 /** Hand the pending UI calls for these mods to the daemon that runs them. */
 /**
  * The daemon's wake for its call queue: the id of a call still waiting, or
@@ -391,22 +345,20 @@ export const webState = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return [];
-    const mine = await ctx.db
-      .query("mod_state")
-      .withIndex("by_user", (q: any) => q.eq("user_id", userId))
-      .collect();
+    const held = await heldKeysFor(ctx, userId);
+    const own = (
+      await ctx.db
+        .query("mods")
+        .withIndex("by_user_name", (q: any) => q.eq("user_id", userId))
+        .collect()
+    ).filter((m: any) => m.local_code);
     const shared = (await teamSharedMods(ctx, userId, args.team_id)).filter(
       (m: any) => m.local_code,
     );
-    const theirs = await Promise.all(
-      shared.map((m: any) =>
-        ctx.db
-          .query("mod_state")
-          .withIndex("by_mod_key", (q: any) => q.eq("mod_id", m._id))
-          .collect(),
-      ),
+    const rows = await Promise.all(
+      [...own, ...shared].map((m: any) => readModState(ctx, m, held)),
     );
-    return [...mine, ...theirs.flat()];
+    return rows.flat();
   },
 });
 
