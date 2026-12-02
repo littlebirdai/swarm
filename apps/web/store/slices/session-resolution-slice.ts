@@ -1,8 +1,4 @@
-import type {
-  InboxStoreState,
-  InboxSession,
-  redrivePendingMessagesFor,
-} from "../inboxStore";
+import type { InboxStoreState, InboxSession } from "../inboxStore";
 import {
   sync,
   isParkedDispatchError,
@@ -26,7 +22,7 @@ export type SessionResolutionSliceDeps = {
     launchReconfigure: Record<string, any> | null,
   ) => void;
   awaitResolvedSessionPreparation: (convexId: string) => Promise<void>;
-  redrivePendingMessagesFor: typeof redrivePendingMessagesFor;
+  redrivePendingMessagesFor: (convexId: string, messages?: Message[]) => void;
   resumePostCreateBucketIntentFor: (
     convexId: string,
     explicitBucketId?: string,

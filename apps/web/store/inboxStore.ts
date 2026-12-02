@@ -23,10 +23,12 @@ import {
 } from "./slices/session-commands-slice";
 import {
   createDraftsAndQueueSlice,
+  dropDraft,
   type DraftsAndQueueSlice,
 } from "./slices/drafts-and-queue-slice";
 import {
   createSessionCreateSlice,
+  newProjectKeyOf,
   type SessionCreateSlice,
 } from "./slices/session-create-slice";
 import {
@@ -39,10 +41,14 @@ import {
 } from "./slices/session-seed-slice";
 import {
   createNavigationSlice,
+  recordSessionView,
+  recordCurrentConversationPointer,
   type NavigationSlice,
 } from "./slices/navigation-slice";
 import {
   createInboxViewFiltersSlice,
+  snapshotInboxViewFromDraft,
+  evictFocusOutsideOrderInDraft,
   type InboxViewFiltersSlice,
 } from "./slices/inbox-view-filters-slice";
 import {
@@ -73,19 +79,9 @@ import {
 } from "./slices/sync-intake-slice";
 import {
   createSyncCleanupSlice,
+  dropRowFieldLocks,
   type SyncCleanupSlice,
 } from "./slices/sync-cleanup-slice";
-import { newProjectKeyOf } from "./slices/session-create-slice";
-import { dropRowFieldLocks } from "./slices/sync-cleanup-slice";
-import { dropDraft } from "./slices/drafts-and-queue-slice";
-import {
-  snapshotInboxViewFromDraft,
-  evictFocusOutsideOrderInDraft,
-} from "./slices/inbox-view-filters-slice";
-import {
-  recordSessionView,
-  recordCurrentConversationPointer,
-} from "./slices/navigation-slice";
 import type {
   CacheError,
   JournalError,
@@ -149,7 +145,6 @@ import { create } from "zustand";
 import { useSyncExternalStore, useRef } from "react";
 import {
   mutativeMiddleware,
-  action,
   isParkedDispatchError,
   sync,
   bindUndoStore,
@@ -174,13 +169,9 @@ import { type AgentStatus } from "@codecast/sessions/agentStatus";
 // The declared overlays — the ONLY sanctioned local deviations from the shared
 // projection (sync-convergence C5). Bounds live with the enumeration.
 import {
-  BLOCKED_REVIVE_TTL_MS,
-  HIDDEN_OVERRIDE_SETTLE_MS,
-  convHasPendingSend,
   pendingRowsUnsettled,
   isInterruptControlMessage,
 } from "./inboxOverlays";
-import { monotonicNow } from "./syncActivity";
 export {
   BLOCKED_REVIVE_TTL_MS,
   HIDDEN_OVERRIDE_SETTLE_MS,
@@ -1030,9 +1021,6 @@ import type { SavedViewRow, InboxViewMode } from "./clientPrefsTypes";
 
 type Draft = InboxStoreState;
 
-export { convBucketMap } from "./inbox/state/bucket-lookup";
-export type { BucketItem } from "./slices/buckets-and-reads-slice";
-export { viewerCommandsSession } from "./inbox/utils/session-classify";
 export {
   ORG_LENS_MODES,
   groupSessionsForOrgLens,
@@ -1534,14 +1522,6 @@ export type RecentVisit = {
   path?: string;
 };
 
-// Index of the timeline row the Slack-style "New" divider sits above, or -1 for
-// none. The unread band is the half-open interval (seenUpToAt, enteredAt]:
-//   - lower bound `seenUpToAt`  — when you last LEFT this session (frozen for
-//     the visit), so the line holds its place while you read.
-//   - upper bound `enteredAt`   — when you last FOCUSED this session (re-stamped
-//     on every entry, incl. window-focus). Anything newer than this arrived
-//     while you were here watching — your own sends, live agent replies — and
-//     must NOT get a "New" line. Without this bound the first live message after
 // -- Sync infrastructure --
 
 export type MergePolicy = "replace" | "local_wins" | "set_union" | "deep_merge";
@@ -2131,7 +2111,9 @@ const inboxStoreConfig = (set: any, get: any) => ({
   liveInboxIdList: [],
   teamInboxIdSnapshot: null,
   ...createReplicationSlice(set, get, { retiredAckTs }),
-  mintRelayGrant: relayGrantAction(() => get().currentUser?._id),
+  mintRelayGrant: relayGrantAction(
+    () => useInboxStore.getState().currentUser?._id,
+  ),
   ...createRelayInboxSlice(),
   ...createRelayViewerPresenceSlice(),
   relayTokenDeltas: {},

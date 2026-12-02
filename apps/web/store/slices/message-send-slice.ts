@@ -1,5 +1,10 @@
 import { REGISTRY_SYNC_OPTS } from "../clientSyncRegistry";
-import { carryReleasedQueueRows } from "../../lib/sharedQueue";
+import {
+  carryReleasedQueueRows,
+  rehold,
+  reorderQueueRows,
+  mergeQueueRows,
+} from "../../lib/sharedQueue";
 import type { SyncOpts, InboxStoreState } from "../inboxStore";
 import {
   asyncAction,
@@ -7,11 +12,6 @@ import {
   sync,
   isRefusedDispatchError,
 } from "../mutativeMiddleware";
-import {
-  rehold,
-  reorderQueueRows,
-  mergeQueueRows,
-} from "../../lib/sharedQueue";
 import { clearSessionSnoozeInDraft } from "./session-triage-slice";
 import {
   hasThreadState,

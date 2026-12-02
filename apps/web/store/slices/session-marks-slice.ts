@@ -1,14 +1,14 @@
-import { reconcileFavoritesWithLocks } from "../inbox/view/inbox-favorites";
+import {
+  isFavoriteInStore,
+  reconcileFavoritesWithLocks,
+  withFavoriteMembership,
+} from "../inbox/view/inbox-favorites";
 import type { SyncOpts, InboxStoreState, PublicShareKind } from "../inboxStore";
 import { action } from "../mutativeMiddleware";
 import { clearSessionSnoozeInDraft } from "./session-triage-slice";
 import { broadcastGesture } from "../gestureBridge";
 import { bridgeUserId } from "../inbox/utils/viewer-id";
 import { isNestedIdentity } from "@codecast/inbox/inboxMembership";
-import {
-  isFavoriteInStore,
-  withFavoriteMembership,
-} from "../inbox/view/inbox-favorites";
 import { patchConversationRows } from "../inbox/state/conversation-row-writes";
 
 export type SessionMarksDraft = Pick<

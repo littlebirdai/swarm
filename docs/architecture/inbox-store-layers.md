@@ -2,13 +2,14 @@
 
 `apps/web/store/inboxStore.ts` holds the inbox store: its state shape, its actions and the code that boots and persists it. The inbox code that reads and derives from that state is in `apps/web/store/inbox/`. That code is in three layers. Each layer imports only from the layers below it.
 
-| Layer   | Folder                                   | What it holds                                                                                                                 | It can import    |
-| ------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| View    | `store/inbox/view/`                      | The projections that the inbox panel draws: membership, placement, sections, visual order, grouping, chips and favorites.     | State, utility   |
-| State   | `store/inbox/state/` and `store/slices/` | Draft writes, read marks, held overlay facts, pending sends, id rekeys and the wake signatures that gate store subscriptions. | Utility          |
-| Utility | `store/inbox/utils/`                     | Pure functions of one row or one value: classification, ranking, row adapters, project paths and manual order arithmetic.     | Nothing above it |
+| Layer   | Folder               | What it holds                                                                                                                 | It can import        |
+| ------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Store   | `store/slices/`      | Domain action slices composed into `inboxStore.ts`.                                                                           | View, state, utility |
+| View    | `store/inbox/view/`  | The projections that the inbox panel draws: membership, placement, sections, visual order, grouping, chips and favorites.     | State, utility       |
+| State   | `store/inbox/state/` | Draft writes, read marks, held overlay facts, pending sends, id rekeys and the wake signatures that gate store subscriptions. | Utility              |
+| Utility | `store/inbox/utils/` | Pure functions of one row or one value: classification, ranking, row adapters, project paths and manual order arithmetic.     | Nothing above it     |
 
-A module in a lower layer never imports a module in a higher layer. A type that a lower layer needs from `inboxStore.ts` (for example `InboxSession`) comes in as `import type`. No module in `store/inbox/` imports a value from `inboxStore.ts`.
+A module in a lower layer never imports a module in a higher layer. View modules do not import `store/slices/` action slices, so action slices can read view selectors without cycles. A type that a lower layer or slice needs from `inboxStore.ts` (for example `InboxSession`) comes in as `import type`. No module in `store/inbox/` or `store/slices/` imports a value from `inboxStore.ts`.
 
 ## View layer
 
@@ -52,5 +53,5 @@ The multiplayer sim runs several windows in one process. So each module that kee
 
 1. Put a new inbox function in the lowest layer that can hold it. A function that reads one row is a utility. A function that writes the draft or gates a subscription is state. A function that builds what the panel draws is view.
 2. Use relative imports. Do not use `@/` or `import.meta`. The mobile app bundles these modules with Metro.
-3. Import each function from the module that declares it. `inboxStore.ts` does not re-export these modules. It keeps three re-exports (`convBucketMap`, `viewerCommandsSession` and the `BucketItem` type) only for `apps/web/components/conversation-view.tsx`. Move that file to the direct imports and then remove the three re-exports.
+3. Import each function from the module that declares it. `inboxStore.ts` does not re-export these modules.
 4. Keep each module under 800 lines.

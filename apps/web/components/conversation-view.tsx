@@ -161,9 +161,9 @@ import {
   isIdleLandingStub,
   newProjectStartedBy,
   newProjectHref,
-  viewerCommandsSession,
   type ForkChild,
 } from "../store/inboxStore";
+import { viewerCommandsSession } from "../store/inbox/utils/session-classify";
 import {
   resolveSimpleView,
   resolveVisualStyle,

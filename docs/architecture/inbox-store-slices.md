@@ -21,7 +21,7 @@ Each slice module owns one domain's state keys, types, helpers, and mutators:
 5. Wrap every store mutation with `action()`, `asyncAction()`, `receiptAsyncAction()`, or `sync()` from `apps/web/store/mutativeMiddleware.ts`. Use raw `set()` only for ephemeral UI or media state that never persists or dispatches.
 6. When the domain owns store-level `SyncOpts` entries, export `<DOMAIN>_SYNC_OPTS` and spread it into `STORE_SYNC_OPTS` in `apps/web/store/inboxStore.ts`. All incoming data still flows through `syncTable`, `syncRecord`, and `syncOverlay`.
 7. When a `receiptAsyncAction()` needs a rejection rollback in `_handleReceiptRejection`, export a pure draft helper from the slice and call it from `_handleReceiptRejection`.
-8. Never import `apps/web/store/inboxStore.ts` from a slice. Define a narrow `<Domain>Draft` type for the draft fields the slice reads or writes.
+8. Never import a value from `apps/web/store/inboxStore.ts` from a slice (`import type` only). Define a narrow `<Domain>Draft` type for the draft fields the slice reads or writes.
 
 ## Composing into inboxStore
 
