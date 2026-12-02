@@ -308,79 +308,93 @@ test("maintenance drains a large expiry backlog within its read budget", async (
 test.each([false, true])(
   "the fixed cron makes four calls per minute with bounded writes (busy: %s)",
   async (busy) => {
-    const flag = "SEARCH_MIRROR_CRON_BACKOFF";
-    const previous = process.env[flag];
     const cron = makeFunctionReference<"mutation">(mirrorCron.name);
     const args = Array.isArray(mirrorCron.args)
       ? mirrorCron.args[0]
       : undefined;
     expect(mirrorCron.schedule).toEqual({ type: "interval", seconds: 15 });
     try {
-      const results = [];
-      for (const enabled of [false, true]) {
-        if (enabled) process.env[flag] = "1";
-        else delete process.env[flag];
-        const t = serverTest(true);
-        jest.setSystemTime(NOW - TICK_MS);
-        const conversation = await t.run(async ({ db }) => {
-          const rows = fixtureRows(db, "mirror-minute");
-          const id = await rows.conversation(await rows.user());
-          if (busy) await rows.message(id);
-          return id;
+      const t = serverTest(true);
+      jest.setSystemTime(NOW - TICK_MS);
+      const conversation = await t.run(async ({ db }) => {
+        const rows = fixtureRows(db, "mirror-minute");
+        const id = await rows.conversation(await rows.user());
+        if (busy) await rows.message(id);
+        return id;
+      });
+      jest.setSystemTime(NOW);
+      await t.mutation(cron, args);
+      const writes = [];
+      const queries = [];
+      for (let tick = 1; tick <= 4; tick++) {
+        if (busy)
+          await t.run(({ db }) =>
+            fixtureRows(db, `mirror-minute-${tick}`).message(conversation),
+          );
+        jest.setSystemTime(NOW + tick * TICK_MS);
+        const metrics = await t.mutation(async (ctx) => {
+          await ctx.runMutation(cron, args);
+          return ctx.meta.getTransactionMetrics();
         });
-        jest.setSystemTime(NOW);
-        await t.mutation(cron, args);
-        const writes = [];
-        const queries = [];
-        for (let tick = 1; tick <= 4; tick++) {
-          if (busy)
-            await t.run(({ db }) =>
-              fixtureRows(db, `mirror-minute-${tick}`).message(conversation),
-            );
-          jest.setSystemTime(NOW + tick * TICK_MS);
-          const metrics = await t.mutation(async (ctx) => {
-            await ctx.runMutation(cron, args);
-            return ctx.meta.getTransactionMetrics();
-          });
-          writes.push(metrics.documentsWritten.used);
-          queries.push(metrics.databaseQueries.used);
-        }
-        const jobs = await scheduledJobs(t, internal.searchMirror.advanceCron);
-        results.push({ calls: writes.length + jobs.length, writes, queries });
+        writes.push(metrics.documentsWritten.used);
+        queries.push(metrics.databaseQueries.used);
       }
-      const [off, on] = results;
-      expect(off.calls).toBe(4);
-      expect(on.calls).toBe(4);
-      expect(on.writes).toEqual(off.writes);
+      const jobs = await scheduledJobs(t, internal.searchMirror.advanceCron);
+      expect(writes.length + jobs.length).toBe(4);
       if (busy) {
-        expect(on.writes).toEqual([2, 2, 2, 2]);
+        expect(writes).toEqual([2, 2, 2, 2]);
       } else {
-        expect(on.writes).toEqual([0, 0, 0, 1]);
-        expect(on.queries[0]).toBe(1);
-        expect(on.queries[2]).toBe(1);
-        expect(on.queries.reduce((sum, n) => sum + n, 0)).toBeLessThan(
-          off.queries.reduce((sum, n) => sum + n, 0),
-        );
+        expect(writes).toEqual([0, 0, 0, 1]);
+        expect(queries[0]).toBe(1);
+        expect(queries[2]).toBe(1);
       }
     } finally {
       jest.clearAllTimers();
-      if (previous === undefined) delete process.env[flag];
-      else process.env[flag] = previous;
     }
   },
 );
 
 test("a due tick that finds work restores the 15-second cadence", async () => {
-  const flag = "SEARCH_MIRROR_CRON_BACKOFF";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
   const t = serverTest(true);
   const tick = internal.searchMirror.advanceCron;
-  try {
-    await t.mutation(tick, {});
-    const conversation = await t.run(async ({ db }) => {
-      const rows = fixtureRows(db, "mirror-recovery");
-      return rows.conversation(await rows.user());
+  await t.mutation(tick, {});
+  const conversation = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "mirror-recovery");
+    return rows.conversation(await rows.user());
+  });
+  const seed = (name: string) =>
+    t.run(({ db }) => fixtureRows(db, name).message(conversation));
+  const mirrored = () =>
+    t.run(async ({ db }) =>
+      (await db.query("message_search_recent").collect()).map(
+        ({ message_id }) => message_id,
+      ),
+    );
+  const first = await seed("mirror-recovery-first");
+  jest.setSystemTime(NOW + TICK_MS);
+  await t.mutation(tick, {});
+  expect(await mirrored()).toEqual([]);
+  jest.setSystemTime(NOW + 2 * TICK_MS);
+  await t.mutation(tick, {});
+  expect(await mirrored()).toEqual([first]);
+  const second = await seed("mirror-recovery-second");
+  jest.setSystemTime(NOW + 3 * TICK_MS);
+  await t.mutation(tick, {});
+  expect(await mirrored()).toEqual([first, second]);
+});
+
+test.each(["busy", "idle"] as const)(
+  "15-second tick jitter preserves the %s mirror cadence",
+  async (cadence) => {
+    const t = serverTest(true);
+    const tick = internal.searchMirror.advanceCron;
+    jest.setSystemTime(NOW - TICK_MS);
+    const { conversation, warm } = await t.run(async ({ db }) => {
+      const rows = fixtureRows(db, "mirror-jitter");
+      const conversation = await rows.conversation(await rows.user());
+      const warm =
+        cadence === "busy" ? await rows.message(conversation) : undefined;
+      return { conversation, warm };
     });
     const seed = (name: string) =>
       t.run(({ db }) => fixtureRows(db, name).message(conversation));
@@ -390,90 +404,43 @@ test("a due tick that finds work restores the 15-second cadence", async () => {
           ({ message_id }) => message_id,
         ),
       );
-    const first = await seed("mirror-recovery-first");
-    jest.setSystemTime(NOW + TICK_MS);
-    await t.mutation(tick, {});
-    expect(await mirrored()).toEqual([]);
-    jest.setSystemTime(NOW + 2 * TICK_MS);
-    await t.mutation(tick, {});
-    expect(await mirrored()).toEqual([first]);
-    const second = await seed("mirror-recovery-second");
-    jest.setSystemTime(NOW + 3 * TICK_MS);
-    await t.mutation(tick, {});
-    expect(await mirrored()).toEqual([first, second]);
-  } finally {
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
-  }
-});
-
-test.each(["busy", "idle"] as const)(
-  "15-second tick jitter preserves the %s mirror cadence",
-  async (cadence) => {
-    const flag = "SEARCH_MIRROR_CRON_BACKOFF";
-    const previous = process.env[flag];
-    process.env[flag] = "1";
-    const t = serverTest(true);
-    const tick = internal.searchMirror.advanceCron;
-    try {
-      jest.setSystemTime(NOW - TICK_MS);
-      const { conversation, warm } = await t.run(async ({ db }) => {
-        const rows = fixtureRows(db, "mirror-jitter");
-        const conversation = await rows.conversation(await rows.user());
-        const warm =
-          cadence === "busy" ? await rows.message(conversation) : undefined;
-        return { conversation, warm };
+    const fire = async (number: number, jitter: number) => {
+      jest.setSystemTime(NOW + number * TICK_MS + jitter);
+      return t.mutation(async (ctx) => {
+        await ctx.runMutation(tick, {});
+        return (await ctx.meta.getTransactionMetrics()).databaseQueries.used;
       });
-      const seed = (name: string) =>
-        t.run(({ db }) => fixtureRows(db, name).message(conversation));
-      const mirrored = () =>
-        t.run(async ({ db }) =>
-          (await db.query("message_search_recent").collect()).map(
-            ({ message_id }) => message_id,
-          ),
-        );
-      const fire = async (number: number, jitter: number) => {
-        jest.setSystemTime(NOW + number * TICK_MS + jitter);
-        return t.mutation(async (ctx) => {
-          await ctx.runMutation(tick, {});
-          return (await ctx.meta.getTransactionMetrics()).databaseQueries.used;
-        });
-      };
-      await fire(0, 0);
-      if (cadence === "busy") {
-        const early = await seed("mirror-jitter-early");
-        await fire(1, -10);
-        expect(await mirrored()).toEqual([
-          requireFixture(warm, "the warm message"),
-          early,
-        ]);
-        const late = await seed("mirror-jitter-late");
-        await fire(2, 10);
-        expect(await mirrored()).toEqual([
-          requireFixture(warm, "the warm message"),
-          early,
-          late,
-        ]);
-      } else {
-        expect(await fire(1, 10)).toBe(1);
-        expect(await fire(2, -10)).toBeGreaterThan(1);
-        const message = await seed("mirror-jitter-idle-message");
-        expect(await fire(3, -10)).toBe(1);
-        expect(await mirrored()).toEqual([]);
-        await fire(4, -10);
-        expect(await mirrored()).toEqual([message]);
-      }
-    } finally {
-      if (previous === undefined) delete process.env[flag];
-      else process.env[flag] = previous;
+    };
+    await fire(0, 0);
+    if (cadence === "busy") {
+      const early = await seed("mirror-jitter-early");
+      await fire(1, -10);
+      expect(await mirrored()).toEqual([
+        requireFixture(warm, "the warm message"),
+        early,
+      ]);
+      const late = await seed("mirror-jitter-late");
+      await fire(2, 10);
+      expect(await mirrored()).toEqual([
+        requireFixture(warm, "the warm message"),
+        early,
+        late,
+      ]);
+    } else {
+      expect(await fire(1, 10)).toBe(1);
+      expect(await fire(2, -10)).toBeGreaterThan(1);
+      const message = await seed("mirror-jitter-idle-message");
+      expect(await fire(3, -10)).toBe(1);
+      expect(await mirrored()).toEqual([]);
+      await fire(4, -10);
+      expect(await mirrored()).toEqual([message]);
     }
   },
 );
 
-test("the backoff cron leaves room in its transaction and finishes the tail on its next tick", async () => {
-  const flag = "SEARCH_MIRROR_CRON_BACKOFF";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
+test("the registered cron copies at most 400 rows a tick and finishes the tail on its next tick", async () => {
+  const cron = makeFunctionReference<"mutation">(mirrorCron.name);
+  const args = Array.isArray(mirrorCron.args) ? mirrorCron.args[0] : undefined;
   const t = serverTest(true);
   const last = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "scheduled-mirror-batch");
@@ -482,84 +449,45 @@ test("the backoff cron leaves room in its transaction and finishes the tail on i
     return rows.message(conversation);
   });
   jest.setSystemTime(NOW + SETTLE_MS + TICK_MS);
-  const tick = internal.searchMirror.advanceCron;
   try {
-    await t.mutation(tick, {});
+    await t.mutation(cron, args);
     const read = () =>
       t.run(({ db }) => db.query("message_search_recent").collect());
     expect(await read()).toHaveLength(400);
     jest.setSystemTime(Date.now() + TICK_MS);
-    await t.mutation(tick, {});
+    await t.mutation(cron, args);
     const mirrored = await read();
     expect(mirrored).toHaveLength(401);
     expect(mirrored.some(({ message_id }) => message_id === last)).toBe(true);
   } finally {
     jest.clearAllTimers();
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
   }
 });
 
-test("the registered cron switches to backoff and back to the original batch at runtime", async () => {
-  const flag = "SEARCH_MIRROR_CRON_BACKOFF";
-  const prior = process.env[flag];
-  delete process.env[flag];
+test("an idle registered tick selects the 30-second cadence and a scheduled call changes nothing", async () => {
   const cron = makeFunctionReference<"mutation">(mirrorCron.name);
+  const args = Array.isArray(mirrorCron.args) ? mirrorCron.args[0] : undefined;
   const scheduled = internal.searchMirror.advanceCron;
   const t = serverTest(true);
   try {
-    expect(mirrorCron.schedule).toEqual({ type: "interval", seconds: 15 });
-    const args = Array.isArray(mirrorCron.args)
-      ? mirrorCron.args[0]
-      : undefined;
-    expect(args).toBeDefined();
-    const seedMessages = (seed: string, count: number) =>
-      t.run(async ({ db }) => {
-        const rows = fixtureRows(db, seed);
-        const conversation = await rows.conversation(await rows.user());
-        for (let i = 0; i < count; i++) await rows.message(conversation);
-      });
-    const pending = async () =>
-      (await scheduledJobs(t, scheduled)).filter(
-        ({ state }) => state.kind === "pending",
-      );
-    const mirrored = () =>
-      t.run(
-        async ({ db }) =>
-          (await db.query("message_search_recent").collect()).length,
-      );
-
-    await seedMessages("mirror-runtime-off", 401);
-    jest.setSystemTime(NOW + SETTLE_MS + TICK_MS);
     await t.mutation(cron, args);
-    expect(await mirrored()).toBe(401);
-    expect(await pending()).toEqual([]);
-
-    process.env[flag] = "1";
+    jest.setSystemTime(NOW + TICK_MS);
     await t.mutation(cron, args);
-    expect(await pending()).toEqual([]);
     const timing = await t.run(({ db }) =>
       db.query("search_mirror_state").first(),
     );
-    expect(timing?.next_tick_at).toBe(Date.now() + 30_000);
-
-    delete process.env[flag];
-    await seedMessages("mirror-runtime-off-again", 401);
-    jest.setSystemTime(Date.now() + SETTLE_MS + TICK_MS);
-    const before = await t.run(({ db }) =>
-      db.query("search_mirror_state").first(),
-    );
+    expect(timing?.tick_delay_ms).toBe(30_000);
+    expect(timing?.next_tick_at).toBe(NOW + 30_000);
     await t.mutation(scheduled, { scheduledAt: timing?.next_tick_at });
-    expect(await mirrored()).toBe(401);
     expect(
       await t.run(({ db }) => db.query("search_mirror_state").first()),
-    ).toEqual(before);
-    await t.mutation(cron, args);
-    expect(await mirrored()).toBe(802);
-    expect(await pending()).toEqual([]);
+    ).toEqual(timing);
+    expect(
+      (await scheduledJobs(t, scheduled)).filter(
+        ({ state }) => state.kind === "pending",
+      ),
+    ).toEqual([]);
   } finally {
     jest.clearAllTimers();
-    if (prior === undefined) delete process.env[flag];
-    else process.env[flag] = prior;
   }
 });
