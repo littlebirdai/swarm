@@ -35,6 +35,9 @@ export const AUTHORITY_EVENT_KINDS = [
   "mcp_broker_connection_state_changed",
   "mcp_broker_allowlist_changed",
   "mcp_broker_call_decided",
+  "ext_grant_requested",
+  "ext_grant_changed",
+  "ext_grant_revoked",
 ] as const;
 export type AuthorityEventKind = (typeof AUTHORITY_EVENT_KINDS)[number];
 

@@ -152,6 +152,7 @@ export const PAYLOAD_DENYLIST: Record<string, ReadonlySet<string>> = {
     "team_id",
   ]),
   projects: new Set([]),
+  ext_rows: new Set(["body"]),
   conversations: new Set([
     "title_embedding",
     "recent_files",
@@ -334,6 +335,12 @@ export function scopesForChange(
   if (CHANNEL_ENTITIES.has(entityType))
     return scope.home_scope ? [scope.home_scope] : [];
   if (!scope.owner_user_id) return [];
+  if (
+    entityType === "ext_rows" &&
+    typeof scope.workspace === "string" &&
+    scope.workspace.startsWith("team:")
+  )
+    return [scope.home_scope ?? dirScopeKey(scope.workspace.slice(5))];
   const scopes = [userScopeKey(scope.owner_user_id)];
   const addGrant = (g: string) => {
     if (g === scope.owner_user_id) return;

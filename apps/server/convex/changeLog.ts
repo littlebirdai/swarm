@@ -87,7 +87,13 @@ const SCOPE_FIELDS = new Set([
   "assignee",
   "home_scope",
 ]);
-const HOME_SCOPE_WORK_TABLES = new Set(["tasks", "plans", "docs", "projects"]);
+const HOME_SCOPE_WORK_TABLES = new Set([
+  "tasks",
+  "plans",
+  "docs",
+  "projects",
+  "ext_rows",
+]);
 const HOME_SCOPE_FIELDS = new Set([
   "user_id",
   "team_id",
@@ -107,6 +113,7 @@ export type ChangeEntity =
   | "docs"
   | "plans"
   | "projects"
+  | "ext_rows"
   | "chat_messages"
   | "chat_reactions";
 
@@ -116,6 +123,7 @@ export const TRACKED_TABLES: ReadonlySet<ChangeEntity> = new Set([
   "docs",
   "plans",
   "projects",
+  "ext_rows",
 ]);
 
 export type ChangeScope = {
