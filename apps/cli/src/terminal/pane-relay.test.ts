@@ -144,18 +144,19 @@ describe("connectPaneRelay", () => {
     expect(h.relay.takeInput()).toEqual([]);
   });
 
-  test("a pane that stops reading keeps at most the pending keystroke cap", async () => {
+  test("a pane that stops reading its keystrokes stops instead of skipping some", async () => {
     const h = setup();
     const socket = await open();
-    for (
-      let input_seq = 1;
-      input_seq <= TERMINAL_MAX_PENDING_INPUTS + 6;
-      input_seq++
-    )
+    const send = (input_seq: number) =>
       socket.message(
         signal("terminal_input", { stream_id: "s1", input_seq, data: "61" }),
       );
-    expect(h.relay.takeInput()).toHaveLength(TERMINAL_MAX_PENDING_INPUTS);
+    for (let seq = 1; seq <= TERMINAL_MAX_PENDING_INPUTS; seq++) send(seq);
+    expect(h.relay.watching(h.now())).toBe(true);
+    send(TERMINAL_MAX_PENDING_INPUTS + 1);
+    send(TERMINAL_MAX_PENDING_INPUTS + 2);
+    expect(h.relay.watching(h.now())).toBe(false);
+    expect(h.relay.takeInput()).toEqual([]);
   });
 
   test("frames go out on the granted hub with a rising frame sequence", async () => {

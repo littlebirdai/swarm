@@ -13,14 +13,16 @@ import {
   PANE_CLIPBOARD_POLL_MS,
   PANE_CLIPBOARD_WINDOW_MS,
   PANE_HEARTBEAT_MS,
-  PANE_MAX_CLIPBOARD_CHARS,
   PANE_INPUT_CHUNK_BYTES,
   PANE_LEASE_MS,
   PANE_TYPING_INTERVAL_MS,
   PANE_TYPING_WINDOW_MS,
   isValidPaneTarget,
 } from "@codecast/daemon/terminalStream";
-import { TERMINAL_MAX_SCREEN_BYTES } from "@codecast/relay-contract";
+import {
+  TERMINAL_MAX_CLIPBOARD_BYTES,
+  TERMINAL_MAX_SCREEN_BYTES,
+} from "@codecast/relay-contract";
 
 export interface PaneSnapshot {
   frame: string;
@@ -148,6 +150,25 @@ function wireBytes(text: string): number {
   return Buffer.byteLength(JSON.stringify(text));
 }
 
+export function fitClipboard(text: string): string {
+  let out = text;
+  for (;;) {
+    const bytes = Buffer.byteLength(out);
+    const wire = wireBytes(out);
+    if (
+      bytes <= TERMINAL_MAX_CLIPBOARD_BYTES &&
+      wire <= TERMINAL_MAX_SCREEN_BYTES
+    )
+      return out;
+    const ratio = Math.min(
+      TERMINAL_MAX_CLIPBOARD_BYTES / bytes,
+      TERMINAL_MAX_SCREEN_BYTES / wire,
+    );
+    out = out.slice(0, Math.max(0, Math.floor(out.length * ratio) - 1));
+    if (/[\ud800-\udbff]$/.test(out)) out = out.slice(0, -1);
+  }
+}
+
 export function fitScreen(text: string): string {
   if (wireBytes(text) <= TERMINAL_MAX_SCREEN_BYTES) return text;
   let plain = text.replace(ESCAPE_RE, "");
@@ -249,11 +270,7 @@ export function clipboardWatch(
       if (!text) return;
       // Redact the whole text first: a cut made before it could split a
       // secret so the pattern no longer matches.
-      let offer = redactSecrets(text);
-      if (offer.length > PANE_MAX_CLIPBOARD_CHARS) {
-        offer = offer.slice(0, PANE_MAX_CLIPBOARD_CHARS);
-        if (/[\ud800-\udbff]$/.test(offer)) offer = offer.slice(0, -1);
-      }
+      const offer = fitClipboard(redactSecrets(text));
       log?.(`[PANE] offering a ${offer.length}-char tmux buffer to the viewer`);
       void deps.push(offer).catch(() => {});
     },
@@ -273,25 +290,32 @@ export function paneBufferReader(
 ): Pick<PaneClipboardDeps, "list" | "read" | "close"> | null {
   const session = targetSession(target);
   if (!session || !hasSessionServer(session)) return null;
-  const tmux = (args: string[]) =>
-    withTmuxSession(session, () => tmuxRun(args));
-  // tmux's default set-clipboard is "external", which ignores an app's OSC 52
-  // copy; "on" also keeps it as a buffer. Set on this session's own server
-  // only (it serves this one agent session), never on the shared one, and
-  // only while the stream runs and nobody has the session open in a terminal
-  // here: with a client attached, "on" would let any app in the pane write
-  // that person's system clipboard. Checked on every look (the capture loop
-  // looks every PANE_CLIPBOARD_MAINTAIN_MS), so an attach mid-stream turns it
-  // back within that, and a detach turns it on again.
-  // The value it replaced is kept on the server itself (CLIPBOARD_WAS), so a
-  // daemon that died mid-stream still restores it on the next stream's close.
-  let previous: string | null = null;
+  return clipboardBridge(session, (args) =>
+    withTmuxSession(session, () => tmuxRun(args)),
+  );
+}
+
+export type TmuxRunner = (args: string[]) => {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+};
+
+const bridges = new Map<string, { holders: number; previous: string | null }>();
+
+export function clipboardBridge(
+  session: string,
+  tmux: TmuxRunner,
+): Pick<PaneClipboardDeps, "list" | "read" | "close"> {
   let enabled = false;
   const disable = () => {
     if (!enabled) return;
     enabled = false;
-    if (previous && previous !== "on") {
-      tmux(["set-option", "-s", "set-clipboard", previous]);
+    const bridge = bridges.get(session);
+    if (!bridge || --bridge.holders > 0) return;
+    bridges.delete(session);
+    if (bridge.previous && bridge.previous !== "on") {
+      tmux(["set-option", "-s", "set-clipboard", bridge.previous]);
       tmux(["set-option", "-su", CLIPBOARD_WAS]);
     }
   };
@@ -308,18 +332,24 @@ export function paneBufferReader(
       return false;
     }
     if (enabled) return true;
-    const marker = tmux(["show-options", "-sv", CLIPBOARD_WAS]);
-    const current = tmux(["show-options", "-sv", "set-clipboard"]);
-    previous =
-      marker.status === 0 && marker.stdout.trim()
-        ? marker.stdout.trim()
-        : current.status === 0
-          ? current.stdout.trim()
-          : null;
-    if (previous && previous !== "on") {
-      tmux(["set-option", "-s", CLIPBOARD_WAS, previous]);
-      tmux(["set-option", "-s", "set-clipboard", "on"]);
+    let bridge = bridges.get(session);
+    if (!bridge) {
+      const marker = tmux(["show-options", "-sv", CLIPBOARD_WAS]);
+      const current = tmux(["show-options", "-sv", "set-clipboard"]);
+      const previous =
+        marker.status === 0 && marker.stdout.trim()
+          ? marker.stdout.trim()
+          : current.status === 0
+            ? current.stdout.trim()
+            : null;
+      if (previous && previous !== "on") {
+        tmux(["set-option", "-s", CLIPBOARD_WAS, previous]);
+        tmux(["set-option", "-s", "set-clipboard", "on"]);
+      }
+      bridge = { holders: 0, previous };
+      bridges.set(session, bridge);
     }
+    bridge.holders++;
     enabled = true;
     return true;
   };
@@ -342,18 +372,31 @@ export function paneBufferReader(
   };
 }
 
+function sessionInUse(session: string): boolean {
+  if (bridges.has(session)) return true;
+  for (const target of active.keys())
+    if (targetSession(target) === session) return true;
+  return false;
+}
+
 /**
  * Put back set-clipboard on every per-session server a stream left it on: a
  * daemon killed mid-stream never ran close(), and the server would keep
  * letting apps write the clipboard of whoever attaches later. Servers with a
  * live stream are left alone. Returns how many it restored.
  */
-export function restoreStrandedClipboardBridges(): number {
+export function restoreStrandedClipboardBridges(
+  servers: Array<{
+    session: string;
+    tmux: TmuxRunner;
+  }> = sessionServerSockets().map((socket) => ({
+    session: socket.slice(TMUX_SESSION_SOCKET_PREFIX.length),
+    tmux: (args: string[]) => tmuxRun(["-L", socket, ...args]),
+  })),
+): number {
   let restored = 0;
-  for (const socket of sessionServerSockets()) {
-    const session = socket.slice(TMUX_SESSION_SOCKET_PREFIX.length);
-    if (!session || isPaneStreaming(session)) continue;
-    const tmux = (args: string[]) => tmuxRun(["-L", socket, ...args]);
+  for (const { session, tmux } of servers) {
+    if (!session || sessionInUse(session)) continue;
     const marker = tmux(["show-options", "-sv", CLIPBOARD_WAS]);
     const was = marker.status === 0 ? marker.stdout.trim() : "";
     if (!was) continue;

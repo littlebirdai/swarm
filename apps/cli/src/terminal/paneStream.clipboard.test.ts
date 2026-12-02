@@ -2,8 +2,12 @@
 // buffer that was not there when the typing began is offered once, redacted.
 import { describe, expect, test } from "bun:test";
 import {
+  clipboardBridge,
   clipboardWatch,
+  fitClipboard,
   paneBufferReader,
+  restoreStrandedClipboardBridges,
+  startPaneStream,
   runPaneStream,
   splitLoneEscape,
 } from "./paneStream.js";
@@ -11,8 +15,8 @@ import {
   PANE_CLIPBOARD_MAINTAIN_MS,
   PANE_CLIPBOARD_POLL_MS,
   PANE_CLIPBOARD_WINDOW_MS,
-  PANE_MAX_CLIPBOARD_CHARS,
 } from "@codecast/daemon/terminalStream";
+import { TERMINAL_MAX_CLIPBOARD_BYTES } from "@codecast/relay-contract";
 
 function clock() {
   let t = 0;
@@ -185,7 +189,7 @@ describe("clipboardWatch", () => {
     const w = clipboardWatch(
       {
         list: () => names,
-        read: () => "x".repeat(PANE_MAX_CLIPBOARD_CHARS - 10) + secret,
+        read: () => "x".repeat(TERMINAL_MAX_CLIPBOARD_BYTES - 10) + secret,
         push: async (t) => {
           pushed.push(t);
         },
@@ -199,7 +203,9 @@ describe("clipboardWatch", () => {
     w.tick();
     expect(pushed).toHaveLength(1);
     expect(pushed[0]).not.toContain(secret.slice(0, 12));
-    expect(pushed[0].length).toBeLessThanOrEqual(PANE_MAX_CLIPBOARD_CHARS);
+    expect(Buffer.byteLength(pushed[0]!)).toBeLessThanOrEqual(
+      TERMINAL_MAX_CLIPBOARD_BYTES,
+    );
   });
 
   test("a baseline tmux could not list opens no window, so old buffers are never offered", () => {
@@ -257,6 +263,100 @@ describe("splitLoneEscape", () => {
       [0x1b],
       [0x1b],
     ]);
+  });
+});
+
+function fakeTmux(initial = "external") {
+  const options = new Map<string, string>([["set-clipboard", initial]]);
+  const run = (args: string[]) => {
+    const ok = (stdout = "") => ({ status: 0, stdout, stderr: "" });
+    if (args[0] === "list-clients") return ok("");
+    if (args[0] === "show-options") {
+      const value = options.get(args[2]!);
+      return value === undefined
+        ? { status: 1, stdout: "", stderr: "unknown" }
+        : ok(value);
+    }
+    if (args[0] === "set-option" && args[1] === "-su") {
+      options.delete(args[2]!);
+      return ok();
+    }
+    if (args[0] === "set-option") {
+      options.set(args[2]!, args[3]!);
+      return ok();
+    }
+    if (args[0] === "list-buffers") return ok("");
+    return ok();
+  };
+  return { run, options };
+}
+
+describe("clipboardBridge", () => {
+  test("two panes of one session share the bridge and the last one out restores it", () => {
+    const tmux = fakeTmux();
+    const first = clipboardBridge("cc-shared", tmux.run);
+    const second = clipboardBridge("cc-shared", tmux.run);
+    first.list();
+    second.list();
+    expect(tmux.options.get("set-clipboard")).toBe("on");
+    first.close?.();
+    expect(tmux.options.get("set-clipboard")).toBe("on");
+    second.close?.();
+    expect(tmux.options.get("set-clipboard")).toBe("external");
+    expect(tmux.options.has("@codecast-set-clipboard-was")).toBe(false);
+  });
+
+  test("boot cleanup leaves a session alone while one of its panes streams", async () => {
+    const tmux = fakeTmux("on");
+    tmux.options.set("@codecast-set-clipboard-was", "external");
+    let watching = true;
+    startPaneStream("cc-live:0.1", {
+      capture: () => ({
+        frame: "x",
+        cols: 80,
+        rows: 24,
+        cursorX: 0,
+        cursorY: 0,
+      }),
+      write: () => {},
+      now: () => 0,
+      sleep: () => new Promise((resolve) => setTimeout(resolve, 1)),
+      relay: {
+        publishFrame: () => true,
+        publishClipboard: () => {},
+        takeInput: () => [],
+        watching: () => watching,
+        interactive: () => false,
+        close: () => {},
+      },
+    });
+    expect(
+      restoreStrandedClipboardBridges([{ session: "cc-live", tmux: tmux.run }]),
+    ).toBe(0);
+    expect(tmux.options.get("set-clipboard")).toBe("on");
+    watching = false;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(
+      restoreStrandedClipboardBridges([{ session: "cc-live", tmux: tmux.run }]),
+    ).toBe(1);
+    expect(tmux.options.get("set-clipboard")).toBe("external");
+  });
+});
+
+describe("fitClipboard", () => {
+  test("a multibyte offer is cut to the byte cap without splitting a character", () => {
+    const wide = "界".repeat(40_000);
+    const fitted = fitClipboard(wide);
+    expect(Buffer.byteLength(fitted)).toBeLessThanOrEqual(
+      TERMINAL_MAX_CLIPBOARD_BYTES,
+    );
+    expect(fitted.length).toBeGreaterThan(
+      TERMINAL_MAX_CLIPBOARD_BYTES / 3 - 100,
+    );
+    expect([...fitted].every((ch) => ch === "界")).toBe(true);
+    const emoji = "😀".repeat(20_000);
+    expect(/[\ud800-\udbff]$/.test(fitClipboard(emoji))).toBe(false);
+    expect(fitClipboard("short")).toBe("short");
   });
 });
 

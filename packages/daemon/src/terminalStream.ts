@@ -131,6 +131,3 @@ export const PANE_CLIPBOARD_MAINTAIN_MS = 2_000;
 
 /** How often, inside that window, the loop asks tmux for its newest buffer. */
 export const PANE_CLIPBOARD_POLL_MS = 750;
-
-/** The most clipboard text one offer carries, in UTF-16 characters. */
-export const PANE_MAX_CLIPBOARD_CHARS = 32_000;

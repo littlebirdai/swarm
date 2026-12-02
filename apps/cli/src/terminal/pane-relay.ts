@@ -42,6 +42,7 @@ export function connectPaneRelay(options: PaneRelayOptions): PaneRelay {
   const ledger = new TerminalInputLedger();
   const pending: number[][] = [];
   let frameSeq = 0;
+  let overloaded = false;
 
   const client = createRelayClient({
     capabilities: [...TERMINAL_CAPABILITIES],
@@ -73,17 +74,20 @@ export function connectPaneRelay(options: PaneRelayOptions): PaneRelay {
       lease.renew(options.now(), signal.interactive);
       return;
     }
-    if (signal.type !== "terminal_input") return;
+    if (signal.type !== "terminal_input" || overloaded) return;
+    if (pending.length >= TERMINAL_MAX_PENDING_INPUTS) {
+      overloaded = true;
+      pending.length = 0;
+      options.log?.(
+        "[PANE] the pane fell too far behind its keystrokes, stopping",
+      );
+      return;
+    }
     if (!ledger.accept(signal.user_id, signal.stream_id, signal.input_seq))
       return;
     lease.renew(options.now(), true);
     const bytes = hexToBytes(signal.data);
-    if (!bytes?.length) return;
-    if (pending.length >= TERMINAL_MAX_PENDING_INPUTS) {
-      options.log?.("[PANE] dropped keystrokes: the pane is not keeping up");
-      return;
-    }
-    pending.push(bytes);
+    if (bytes?.length) pending.push(bytes);
   });
 
   return {
@@ -104,7 +108,7 @@ export function connectPaneRelay(options: PaneRelayOptions): PaneRelay {
     takeInput() {
       return pending.splice(0);
     },
-    watching: (now) => lease.live(now),
+    watching: (now) => !overloaded && lease.live(now),
     interactive: (now) => lease.interactive(now),
     close() {
       unsubscribe();

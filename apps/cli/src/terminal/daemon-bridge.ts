@@ -90,8 +90,12 @@ export async function streamTerminalPane(
     );
     return;
   }
-  const alreadyRunning = isPaneStreaming(target);
-  if (!alreadyRunning) await refreshKnownVault();
+  if (isPaneStreaming(target)) {
+    recordOutcome(JSON.stringify({ target, streaming: true, already: true }));
+    log(`[PANE] ${target} is already streaming for a remote viewer`);
+    return;
+  }
+  await refreshKnownVault();
   const relay = connectPaneRelay({
     hub,
     requestGrant: paneGrantRequest(siteUrl, config.auth_token, target),
@@ -118,16 +122,8 @@ export async function streamTerminalPane(
         }
       : undefined,
   });
-  recordOutcome(
-    JSON.stringify({
-      target,
-      streaming: true,
-      already: alreadyRunning,
-    }),
-  );
-  log(
-    `[PANE] Streaming ${target} for a remote viewer${alreadyRunning ? " (already running)" : ""}`,
-  );
+  recordOutcome(JSON.stringify({ target, streaming: true, already: false }));
+  log(`[PANE] Streaming ${target} for a remote viewer`);
 }
 
 export function paneGrantRequest(
