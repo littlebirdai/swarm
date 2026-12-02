@@ -234,10 +234,15 @@ export function unheldLivenessFetcher(
 ): (liveness: Record<string, unknown>) => Promise<void> {
   const inFlight = new Set<string>();
   const refused = new Set<string>();
+  let refusedViewer: string | undefined;
   return async (liveness) => {
     const state = useInboxStore.getState();
     const { sessions, pending } = state;
     const viewer = state.currentUser?._id?.toString();
+    if (viewer !== refusedViewer) {
+      refused.clear();
+      refusedViewer = viewer;
+    }
     if (
       !viewer ||
       inboxAuthoritativeFor() !== viewer ||
@@ -261,8 +266,10 @@ export function unheldLivenessFetcher(
         ...emptyIdsByCollection(),
         sessions: ids,
       });
-      const held = useInboxStore.getState().sessions;
-      for (const id of ids) if (!held[id]) refused.add(id);
+      const current = useInboxStore.getState();
+      if (current.currentUser?._id?.toString() === viewer) {
+        for (const id of ids) if (!current.sessions[id]) refused.add(id);
+      }
     } catch (error) {
       console.warn("[inbox] unheld overlay rows failed to load", error);
     } finally {

@@ -14,11 +14,11 @@ const authority = __inboxAuthoritySimSlots();
 
 afterEach(() => authority.set(authority.fresh()));
 
-function stampFloor() {
+function stampFloor(viewer = ME) {
   useInboxStore.setState({
     syncMeta: {
       ...useInboxStore.getState().syncMeta,
-      [syncMetaKey("sessions", inboxCrawlWsKey(ME))]: { backfilledAt: 1 },
+      [syncMetaKey("sessions", inboxCrawlWsKey(viewer))]: { backfilledAt: 1 },
     },
   });
 }
@@ -80,4 +80,63 @@ test("an overlay row that the server refuses by ID is not read again", async () 
   await fetchUnheld(liveness);
   await fetchUnheld(liveness);
   expect(requested).toEqual([[refused._id]]);
+});
+
+test("switching viewers clears refused IDs and ignores stale in-flight refusals", async () => {
+  const OTHER = "viewer-b";
+  const refusedForA = session.build({ user_id: OTHER, title: "Visible to B" });
+  const inFlightForA = session.build({ user_id: OTHER, title: "Late for B" });
+  let releaseInFlight: (() => void) | undefined;
+  const requested: string[][] = [];
+  let visibleToCurrent = false;
+  const convex = {
+    query: async (_query: unknown, args: { ids: string[] }) => {
+      const allowed = visibleToCurrent;
+      requested.push(args.ids);
+      if (args.ids.includes(inFlightForA._id) && !allowed) {
+        await new Promise<void>((resolve) => {
+          releaseInFlight = resolve;
+        });
+      }
+      return {
+        status: "ok",
+        sessions: allowed
+          ? [refusedForA, inFlightForA].filter((row) =>
+              args.ids.includes(String(row._id)),
+            )
+          : [],
+      };
+    },
+  };
+  const fetchUnheld = unheldLivenessFetcher(convex);
+
+  useInboxStore.getState().syncTable("currentUser", { _id: ME });
+  markInboxAuthoritative(ME);
+  stampFloor(ME);
+  await fetchUnheld({ [refusedForA._id]: { bucket: "working" } });
+  const staleFetch = fetchUnheld({ [inFlightForA._id]: { bucket: "working" } });
+  await Promise.resolve();
+
+  useInboxStore.getState().syncTable("currentUser", { _id: OTHER });
+  markInboxAuthoritative(OTHER);
+  stampFloor(OTHER);
+  visibleToCurrent = true;
+  releaseInFlight?.();
+  await staleFetch;
+
+  await fetchUnheld({
+    [refusedForA._id]: { bucket: "working" },
+    [inFlightForA._id]: { bucket: "working" },
+  });
+  expect(requested).toEqual([
+    [refusedForA._id],
+    [inFlightForA._id],
+    [refusedForA._id, inFlightForA._id],
+  ]);
+  expect(useInboxStore.getState().sessions[refusedForA._id]?.title).toBe(
+    "Visible to B",
+  );
+  expect(useInboxStore.getState().sessions[inFlightForA._id]?.title).toBe(
+    "Late for B",
+  );
 });

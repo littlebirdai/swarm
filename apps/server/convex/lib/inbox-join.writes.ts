@@ -82,6 +82,7 @@ async function idsBy(
   const rows = await db
     .query("conversations")
     .withIndex(index, (q: any) => q.eq(field, value))
+    .order("desc")
     .take(cap);
   return rows.map((row: any) => String(row._id));
 }

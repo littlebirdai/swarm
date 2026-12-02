@@ -703,7 +703,12 @@ function buildTabWindow(extraArgs = []) {
   });
   win.on("closed", () => {
     tabWindows.delete(win);
-    if (spareTabWindow === win) spareTabWindow = null;
+    if (spareTabWindow === win) {
+      spareTabWindow = null;
+      spareTabReady = false;
+      clearTimeout(spareIdleTimer);
+      spareIdleTimer = null;
+    }
     broadcastWindowRole();
   });
   return win;
@@ -730,6 +735,7 @@ function armSpareIdleEviction() {
     spareIdleTimer = null;
     dropSpareTabWindow();
   }, SPARE_IDLE_MS);
+  spareIdleTimer.unref?.();
 }
 
 function warmSpareTabWindow(delayMs = SPARE_WARM_DELAY_MS) {
@@ -748,6 +754,7 @@ function warmSpareTabWindow(delayMs = SPARE_WARM_DELAY_MS) {
     });
     win.loadURL(`${currentBaseUrl}/inbox`);
   }, delayMs);
+  spareTabTimer.unref?.();
 }
 
 function dropSpareTabWindow() {
@@ -773,6 +780,8 @@ function claimSpareTabWindow() {
     return null;
   }
   if (!win || win.isDestroyed() || !spareTabReady) return null;
+  clearTimeout(spareIdleTimer);
+  spareIdleTimer = null;
   spareTabWindow = null;
   spareTabReady = false;
   return win;
@@ -1391,6 +1400,7 @@ let lastVoiceMirror = null;
 let appIsQuitting = false;
 app.on("before-quit", () => {
   appIsQuitting = true;
+  dropSpareTabWindow();
   // Sign-in lives in the web origin's storage, which Chromium writes lazily;
   // a token refreshed just before a quit or an update restart would be lost.
   session.defaultSession.flushStorageData();

@@ -93,6 +93,7 @@ export function trackInboxWindow(convex: any): () => void {
   let cancelQuiet: (() => void) | undefined;
   const recompute = () => {
     timer = null;
+    cancelQuiet?.();
     cancelQuiet = whenInputQuiet(() => {
       cancelQuiet = undefined;
       const state = useInboxStore.getState();

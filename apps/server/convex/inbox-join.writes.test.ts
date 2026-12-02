@@ -139,4 +139,26 @@ describe("joined inbox fields stay fresh through the sync log", () => {
       expect((await db.get(conversation))?.joins_changed_at).toBeUndefined();
     });
   });
+
+  test("when a joined owner has more than 100 conversations, the newest ones are stamped", async () => {
+    await withSyncStore(async ({ db, users, rowsFor }) => {
+      const tdb = makeChangeTrackedDb(db, makeSyncAckCollector());
+      const rows = rowsFor(tdb);
+      const ids: Id<"conversations">[] = [];
+      for (let i = 0; i < 105; i++) {
+        ids.push(
+          await rows.conversation(users.two, {
+            owner_user_id: users.one,
+            updated_at: 1000 + i,
+            started_at: 1000 + i,
+          }),
+        );
+      }
+      await makeChangeTrackedDb(db, makeSyncAckCollector()).patch(users.one, {
+        name: "Renamed Owner",
+      });
+      expect((await db.get(ids[104]!))?.joins_changed_at).toBeDefined();
+      expect((await db.get(ids[0]!))?.joins_changed_at).toBeUndefined();
+    });
+  });
 });

@@ -230,3 +230,38 @@ for (const hydrates of [true, false]) {
     },
   );
 }
+
+test("claiming a spare near the idle boundary does not cancel its replacement", (t) => {
+  const { rig, spare } = warmSpare(t);
+  t.mock.timers.tick(89_500);
+  rig.handlers.get("detach-tab")(rig.event(), "/inbox");
+  assert.equal(spare.isDestroyed(), false);
+  t.mock.timers.tick(500);
+  t.mock.timers.tick(1000);
+  const replacement = rig.windows.at(-1);
+  assert.notEqual(replacement, spare);
+  assert.ok(isSpare(replacement));
+  assert.equal(replacement.isDestroyed(), false);
+});
+
+test("a crashed spare is dropped and not rebuilt at rest", (t) => {
+  const { rig, spare } = warmSpare(t);
+  spare.webContents.emit("render-process-gone", null, { reason: "crashed" });
+  assert.equal(spare.isDestroyed(), true);
+  t.mock.timers.tick(10 * 60_000);
+  assert.equal(
+    rig.windows.filter((w) => isSpare(w) && !w.isDestroyed()).length,
+    0,
+  );
+});
+
+test("before-quit drops any warm spare window", (t) => {
+  const { rig, spare } = warmSpare(t);
+  rig.listeners.get("before-quit")();
+  assert.equal(spare.isDestroyed(), true);
+  t.mock.timers.tick(10 * 60_000);
+  assert.equal(
+    rig.windows.filter((w) => isSpare(w) && !w.isDestroyed()).length,
+    0,
+  );
+});
