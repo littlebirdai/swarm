@@ -1276,6 +1276,12 @@
   "apps/cli/src/childProcessImports.ratchet.test.ts": {
     "swarm/no-comments": 19
   },
+  "apps/cli/src/claude-sign-in.ts": {
+    "swarm/no-comments": 94
+  },
+  "apps/cli/src/claude-token-upkeep.ts": {
+    "swarm/no-comments": 69
+  },
   "apps/cli/src/claudeCloud.test.ts": {
     "swarm/no-comments": 2
   },
@@ -2112,6 +2118,9 @@
   "apps/cli/src/daemon-commands/workflows.ts": {
     "swarm/no-comments": 27
   },
+  "apps/cli/src/daemon-log.ts": {
+    "swarm/no-comments": 23
+  },
   "apps/cli/src/daemon-restart-gating.test.ts": {
     "swarm/no-comments": 72
   },
@@ -2402,7 +2411,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 4795
+    "swarm/no-comments": 3886
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -3526,6 +3535,9 @@
   "apps/cli/src/objCommand.ts": {
     "swarm/no-comments": 7
   },
+  "apps/cli/src/open-task-verification.ts": {
+    "swarm/no-comments": 88
+  },
   "apps/cli/src/opencodeServer.test.ts": {
     "swarm/no-comments": 47
   },
@@ -3622,6 +3634,12 @@
   },
   "apps/cli/src/ownTarget.ts": {
     "swarm/no-comments": 22
+  },
+  "apps/cli/src/pane-input-guard.ts": {
+    "swarm/no-comments": 47
+  },
+  "apps/cli/src/pane-transcript-probes.ts": {
+    "swarm/no-comments": 152
   },
   "apps/cli/src/parser.cursorJsonl.test.ts": {
     "swarm/no-comments": 3
@@ -3875,6 +3893,12 @@
   },
   "apps/cli/src/releaseTrust.ts": {
     "swarm/no-comments": 10
+  },
+  "apps/cli/src/remote-credential-push.ts": {
+    "swarm/no-comments": 48
+  },
+  "apps/cli/src/remote-host-links.ts": {
+    "swarm/no-comments": 32
   },
   "apps/cli/src/remote/agentAuth.ghToken.test.ts": {
     "swarm/no-comments": 2
@@ -4134,6 +4158,9 @@
   },
   "apps/cli/src/serverError.ts": {
     "swarm/no-comments": 1
+  },
+  "apps/cli/src/session-file-index.ts": {
+    "swarm/no-comments": 145
   },
   "apps/cli/src/session-transfer.test.ts": {
     "swarm/no-comments": 2
@@ -4785,6 +4812,9 @@
   },
   "apps/cli/src/transcript-batches.ts": {
     "swarm/no-comments": 3
+  },
+  "apps/cli/src/transcript-turn-status.ts": {
+    "swarm/no-comments": 203
   },
   "apps/cli/src/transcriptDirWatcher.test.ts": {
     "swarm/no-comments": 55

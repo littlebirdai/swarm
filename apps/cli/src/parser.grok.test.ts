@@ -19,10 +19,8 @@ import {
   extractGrokCwd,
   isGrokInternalSession,
 } from "./parser.js";
-import {
-  classifyGrokTranscriptTail,
-  classifyTranscriptTailFor,
-} from "./daemon.js";
+import { classifyGrokTranscriptTail } from "./daemon.js";
+import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 
 const fixture = (name: string) =>
   fs.readFileSync(

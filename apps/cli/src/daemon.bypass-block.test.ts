@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   classifyBypassBlock,
   isPhantomBypassPermissionBlock,
-} from "./daemon.js";
+} from "./transcript-turn-status.js";
 
 describe("isPhantomBypassPermissionBlock", () => {
   test("suppresses auto-approved tool permission_blocked in bypass mode", () => {

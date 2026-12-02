@@ -6,37 +6,41 @@ import path from "path";
 import { loopHoldBoundMs, measureLoopHold } from "./test-helpers/loopHold.js";
 import { blockAt, functionBlock } from "./test-helpers/sourceRegion.js";
 import {
-  SCAN_CHUNK_BYTES,
-  declaredSettleVerdict,
   extractPendingToolUseFromTail,
   extractPendingToolUseFromTranscriptAsync,
   latestTurnStartTs,
   markTurnCompleted,
   markTurnStarted,
+  parseProcessTable,
+  readCompleteLinesSync,
+  reconcileStatusFromTranscript,
+  registerManagedStartedSession,
+  resetSessionFileIndexForTests,
+  scanOpenBackgroundTasks,
+  statusFlipStartsTurn,
+  trackSessionPaneForTests,
+  turnCompletedAtFor,
+  type OpenTaskInfo,
+} from "./daemon.js";
+import {
+  SCAN_CHUNK_BYTES,
   openBackgroundTaskIds,
   openBackgroundTasks,
   openTaskScanOffset,
-  paneReconcileTarget,
-  parseProcessTable,
   primeOpenTaskScan,
-  readCompleteLinesSync,
-  readFileTailAsync,
-  readFileTailSync,
-  reconcileStatusFromTranscript,
-  reconciledStatusWithTasks,
-  registerManagedStartedSession,
-  resetSessionFileIndexForTests,
-  resolveTurnEndStatus,
-  scanOpenBackgroundTasks,
-  statusFlipStartsTurn,
   taskProcessNeedle,
   toOpenTaskReports,
-  trackSessionPaneForTests,
-  transcriptTailTurnStartTs,
-  turnCompletedAtFor,
-  type OpenTaskInfo,
   verifyOpenTasks,
-} from "./daemon.js";
+} from "./open-task-verification.js";
+import {
+  declaredSettleVerdict,
+  readFileTailAsync,
+  readFileTailSync,
+  reconciledStatusWithTasks,
+  resolveTurnEndStatus,
+  transcriptTailTurnStartTs,
+} from "./transcript-turn-status.js";
+import { paneReconcileTarget } from "./pane-transcript-probes.js";
 
 // Regression tests for the "settled turn with live background work reads as
 // needs_input" bug (session jx7e6ex, 2026-08-03). A turn that ends while a

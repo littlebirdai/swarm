@@ -3,13 +3,13 @@ import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { resetSessionFileIndexForTests } from "./daemon.js";
 import {
   ageSessionFileIndexForTests,
   findSessionFile,
   refreshSessionFileIndex,
-  resetSessionFileIndexForTests,
   workflowAgentTranscriptPathFor,
-} from "./daemon.js";
+} from "./session-file-index.js";
 
 let home: string;
 let restoreEnv: (() => void) | undefined;

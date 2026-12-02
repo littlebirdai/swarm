@@ -2,17 +2,21 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import {
   buildLoginFlowCommand,
-  buildMintFlowCommand,
   loginPaneSucceeded,
   summarizeLoginPaneTail,
-} from "./daemon.js";
+} from "./claude-sign-in.js";
+import { buildMintFlowCommand } from "./claude-token-upkeep.js";
 
 const readSource = (file: string) =>
   readFileSync(new URL(file, import.meta.url), "utf8");
 const commandFiles = readdirSync(
   new URL("./daemon-commands/", import.meta.url),
 ).filter((file) => file.endsWith(".ts"));
-const daemonSource = ["./daemon.ts"]
+const daemonSource = [
+  "./daemon.ts",
+  "./claude-sign-in.ts",
+  "./claude-token-upkeep.ts",
+]
   .concat(commandFiles.map((file) => `./daemon-commands/${file}`))
   .map(readSource)
   .join("\n");

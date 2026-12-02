@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { extractTmuxLiveRegion } from "./daemon.js";
+import { extractTmuxLiveRegion } from "./pane-transcript-probes.js";
 import { classifyTmuxLiveState } from "./tmuxPaneState.js";
 import { codexQueuedPane } from "./test-helpers/codexQueuedPane.js";
 

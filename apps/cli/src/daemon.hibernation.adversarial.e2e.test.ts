@@ -7,7 +7,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-  awaitRecentSessionFile,
   clearHibernationPark,
   flushHibernationStamps,
   hibernateSessionNow,
@@ -23,6 +22,7 @@ import {
   trackSessionPaneForTests,
   type HibernationPassIo,
 } from "./daemon.js";
+import { awaitRecentSessionFile } from "./session-file-index.js";
 import { buildShimScript } from "./test-helpers/fakeClaudeShim.js";
 import {
   spawnHarness,

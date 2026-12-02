@@ -20,7 +20,7 @@ import {
   parseMuseSessionFile,
 } from "./parser.js";
 import { sessionProcessGrepToken } from "@codecast/session-process";
-import { classifyTranscriptTailFor } from "./daemon.js";
+import { classifyTranscriptTailFor } from "./transcript-turn-status.js";
 import { classifyGlyphlessClientPaneState } from "./tmuxPaneState.js";
 
 // ── Cluster 3: fresh-launch prompt-readiness pattern ────────────────────────

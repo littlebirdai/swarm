@@ -73,7 +73,7 @@ describe("parseLiveClaudeSessions", () => {
 
 describe("maintainActiveCcToken", () => {
   const body = functionBlock(
-    readFileSync(new URL("./daemon.ts", import.meta.url), "utf8"),
+    readFileSync(new URL("./claude-token-upkeep.ts", import.meta.url), "utf8"),
     "maintainActiveCcToken",
   ).text;
 
@@ -81,7 +81,9 @@ describe("maintainActiveCcToken", () => {
   // beside the check would rotate the single-use refresh token out from under a
   // running claude exactly as before.
   it("reconciles the gate, then refreshes only when nothing holds the credential", () => {
-    const reconcileAt = body.indexOf("await reconcileLiveClaudeGate()");
+    const reconcileAt = body.indexOf(
+      "await accountFlowHost().reconcileLiveClaudeGate()",
+    );
     const gateAt = body.indexOf("hasLiveClaudeOnActiveCredential()");
     const refreshAt = body.indexOf("await refreshActiveCredential()");
     expect(reconcileAt).toBeGreaterThanOrEqual(0);

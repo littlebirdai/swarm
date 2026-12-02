@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { agentAtLoginScreen, classifyLivePaneFor } from "./tmuxPaneState.js";
-import { inputGuard } from "./daemon.js";
+import { inputGuard } from "./pane-input-guard.js";
 
 // grok 1.0.88 after xAI revoked its refresh token: it empties ~/.grok/auth.json
 // and draws a device-code sign-in. Captured from jx71x5f (2026-11-18), where the

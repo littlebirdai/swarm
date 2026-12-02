@@ -3,11 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { configureDaemonWorkers, closeDaemonWorkers } from "../bridge.js";
 import {
-  ensureSessionFileIndex,
   resetSessionFileIndexForTests,
   inspectHibernationTarget,
-  findSessionFile,
 } from "../../daemon.js";
+import {
+  ensureSessionFileIndex,
+  findSessionFile,
+} from "../../session-file-index.js";
 import { tmuxRun } from "../../tmux.js";
 const [enabled, name, id] = process.argv.slice(2);
 const root = process.env.HOME!;

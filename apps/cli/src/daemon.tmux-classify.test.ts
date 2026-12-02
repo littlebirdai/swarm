@@ -1,18 +1,22 @@
 import { describe, expect, test } from "bun:test";
 import { isTitledRule } from "./interactivePrompt.js";
 import {
-  inputGuard,
   classifyStartedPane,
   parsePermissionModeFooter,
   stepPermissionMode,
-  extractTmuxLiveRegion,
   limitDialogOnPane,
-  paneContentAfterLaunchEcho,
   parseInteractivePrompt,
+} from "./daemon.js";
+import {
+  inputGuard,
   planHighlightStep,
   planTrustPromptStep,
   selectRowHasLabel,
-} from "./daemon.js";
+} from "./pane-input-guard.js";
+import {
+  extractTmuxLiveRegion,
+  paneContentAfterLaunchEcho,
+} from "./pane-transcript-probes.js";
 import {
   classifyGlyphlessClientPaneState,
   classifyLivePaneFor,

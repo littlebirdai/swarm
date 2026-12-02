@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   parseInteractivePrompt,
-  jsonlHasPendingAskUserQuestion,
   spendLimitDialogBanner,
   usageLimitMenuBanner,
-  jsonlTailEndsWithLimitBanner,
 } from "./daemon.js";
+import {
+  jsonlHasPendingAskUserQuestion,
+  jsonlTailEndsWithLimitBanner,
+} from "./pane-transcript-probes.js";
 import { classifyApiErrorBanner } from "@codecast/agent-clients/apiErrorBanner";
 
 // Regression coverage for dropped Q&A descriptions: Claude Code's AskUserQuestion

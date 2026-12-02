@@ -4,35 +4,41 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
-  classifyCodexTranscriptTail,
-  classifyTranscriptTail,
-  extractTmuxLiveRegion,
   findCachedSessionIdForConversation,
-  findSessionFile,
-  workflowAgentTranscriptPathFor,
-  isInterruptControlMessage,
-  paneReconcileTarget,
   preferLiveSessionId,
-  reconciledStatus,
   resetSessionFileIndexForTests,
-  refreshSessionFileIndex,
-  primeSessionFileIndexAtBoot,
-  awaitRecentSessionFile,
-  ageSessionFileIndexForTests,
   resumeShortId,
-  transcriptTailLastRealRole,
-  permissionBlockedRecoveryTarget,
   registerManagedStartedSession,
   isSessionPaneTracked,
   trackSessionPaneForTests,
 } from "./daemon.js";
+import {
+  classifyCodexTranscriptTail,
+  classifyTranscriptTail,
+  isInterruptControlMessage,
+  reconciledStatus,
+  transcriptTailLastRealRole,
+  permissionBlockedRecoveryTarget,
+} from "./transcript-turn-status.js";
+import {
+  extractTmuxLiveRegion,
+  paneReconcileTarget,
+} from "./pane-transcript-probes.js";
+import {
+  findSessionFile,
+  workflowAgentTranscriptPathFor,
+  refreshSessionFileIndex,
+  primeSessionFileIndexAtBoot,
+  awaitRecentSessionFile,
+  ageSessionFileIndexForTests,
+} from "./session-file-index.js";
 import {
   classifyLivePaneFor,
   classifyTmuxLiveState,
   glyphlessPromptPattern,
 } from "./tmuxPaneState.js";
 import { AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
-import type { TranscriptTurnState } from "./daemon.js";
+import type { TranscriptTurnState } from "./transcript-turn-status.js";
 import { setSlowSyncFsThresholdForTests, setSlowSyncSink } from "./slowSync.js";
 
 // Regression test for the "session stuck in 'working' (or 'stopped') forever" bug,
@@ -1093,7 +1099,7 @@ describe("session file index: no cold sync walk on the loop while a refresh is i
       // the race itself is pinned by order: the wait for a real index comes
       // before the first read of it.
       const source = fs.readFileSync(
-        path.join(import.meta.dir, "daemon.ts"),
+        path.join(import.meta.dir, "session-file-index.ts"),
         "utf-8",
       );
       const body = source.slice(
