@@ -115,7 +115,7 @@ export async function oidcSigner() {
 export type FakeRoute = (
   url: URL,
   init: RequestInit | undefined,
-) => Response | Promise<Response> | null;
+) => Response | null | Promise<Response | null>;
 
 export function fakeNetwork(
   routes: FakeRoute,

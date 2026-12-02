@@ -163,7 +163,9 @@ test("a password sign-in refused by enforced SSO says to use SSO", async () => {
       .requestSubmit(),
   );
   await act(async () => {});
-  expect(web.backend.actions.map((a) => a.args.provider)).toEqual(["password"]);
+  expect(web.backend.actions).toMatchObject([
+    { name: "auth:signIn", args: { provider: "password" } },
+  ]);
   expect(web.container.querySelector("#auth-error")?.textContent).toBe(
     "Your team requires single sign-on for this email. Use Sign in with SSO.",
   );

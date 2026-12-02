@@ -46,7 +46,7 @@ describe("SAML sign-in", () => {
         signature,
       ),
     ).toBe(true);
-    const [row] = await s.t.run((ctx: any) =>
+    const [row] = await s.t.run((ctx) =>
       ctx.db.query("sso_auth_requests").collect(),
     );
     expect(row).toMatchObject({ protocol: "saml", saml_request_id: requestId });
@@ -125,7 +125,9 @@ describe("SAML sign-in", () => {
     test(`${label} is refused`, async () => {
       const s = await enforcedSamlTeam();
       const { requestId, relayState } = await samlStart(s);
-      const xml = samlResponseXml({ inResponseTo: requestId, ...input });
+      const xml = samlResponseXml(
+        Object.assign({ inResponseTo: requestId }, input),
+      );
       const res = await postSaml(
         s.t,
         b64(signXml(xml, samlIdp.privatePem, "Assertion")),
