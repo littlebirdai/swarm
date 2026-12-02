@@ -119,12 +119,11 @@ The append case is the re-render memoization exists for: one row is new and noth
 
 Run `bun perf/budgets.ts sync` from `apps/web`. The CI budget job runs this check in a fresh process.
 
-The save-to-screen fixture edits a short title on a cached personal document. Every measured edit must use one `syncLog:getHeads` query and one `syncLog:getRange` query. The fixture allows zero refetch queries and verifies that the client applies the edit.
+The save-to-screen fixture edits a short title on a cached personal document. Every measured edit must use one `syncLog:getHeads` query and no other query. The client sends its cursor, and `getHeads` returns the new log entry with its cargo, so the edit needs no `syncLog:getRange` query. The fixture allows zero refetch queries and verifies that the client applies the edit.
 
 | Response           | Measured bytes | Limit in bytes |
 | ------------------ | -------------: | -------------: |
-| `syncLog:getHeads` |             88 |             96 |
-| `syncLog:getRange` |            446 |            480 |
+| `syncLog:getHeads` |            471 |            512 |
 
 The test measures Convex JSON response bytes. The count excludes socket framing. The Convex outbox test limits the scheduled delay to 25 ms. The probe reports elapsed time separately because the machine load changes the latency.
 

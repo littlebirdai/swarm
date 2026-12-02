@@ -1,10 +1,4 @@
-const steps = [
-  "save",
-  "drainAndHeadBump",
-  "getHeads",
-  "getRange",
-  "apply",
-] as const;
+const steps = ["save", "drainAndHeadBump", "getHeads", "apply"] as const;
 
 type Step = (typeof steps)[number];
 type Sample = Record<Step | "total", number>;
@@ -53,8 +47,7 @@ export async function timeSyncProbe(
       save: marks[1] - marks[0],
       drainAndHeadBump: marks[2] - marks[1],
       getHeads: marks[3] - marks[2],
-      getRange: marks[4] - marks[3],
-      apply: end - marks[4],
+      apply: end - marks[3],
       total: end - marks[0],
     };
   } finally {

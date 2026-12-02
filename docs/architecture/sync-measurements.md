@@ -16,9 +16,8 @@ The output gives p50 and p95 in milliseconds. Each sample starts before the save
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `save`             | The edit mutation commits the document and outbox slot together.                                                                                         |
 | `drainAndHeadBump` | The scheduler waits 25 ms to coalesce writes, then runs the drain. The log entry and head commit together. The probe observes delivery with a 1 ms poll. |
-| `getHeads`         | The owner reads the new head.                                                                                                                            |
-| `getRange`         | The client requests the authorized log page with cargo.                                                                                                  |
-| `apply`            | The sync client applies the log and flushes the store update. This step includes any range requests after the first page.                                |
+| `getHeads`         | The owner reads the new head and the new log entries with cargo, from the client cursor.                                                                 |
+| `apply`            | The sync client applies the log and flushes the store update. This step includes any range requests when `getHeads` does not carry the entries.          |
 
 The timeout applies to each measured step and the warm-up. A stall reports the step name and cancels the delivery poll. Cleanup deletes the document without a second delivery wait. The command accepts local probe options.
 
@@ -74,7 +73,12 @@ Make `read-sets.json` from the query handlers and the functions they call at the
 
 ```json
 {
-  "syncLog:getHeads": ["sync_heads", "team_memberships"],
+  "syncLog:getHeads": [
+    "sync_actions",
+    "sync_heads",
+    "sync_outbox",
+    "team_memberships"
+  ],
   "syncLog:getRange": [
     "sync_actions",
     "sync_heads",

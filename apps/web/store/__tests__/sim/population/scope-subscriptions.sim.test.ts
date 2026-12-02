@@ -125,6 +125,14 @@ async function runWithScopeManager(config: {
               totals.teamEvents += actions.length;
             }
           }
+          if (fn === "syncLog:getHeads" && Array.isArray(result?.e)) {
+            const scopes = args.scopes as string[];
+            result.e.forEach((range: any, i: number) => {
+              const count = range?.actions.length ?? 0;
+              totals.events += count;
+              if (scopes[i].startsWith("team:")) totals.teamEvents += count;
+            });
+          }
           return result;
         },
       };

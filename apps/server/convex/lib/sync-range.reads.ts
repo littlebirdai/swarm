@@ -142,3 +142,39 @@ export async function readRangePage(
     hasMore,
   };
 }
+
+export const INLINE_RANGE_SPAN = 8;
+export const INLINE_RANGE_MAX_BYTES = 4096;
+
+export type InlineRange = {
+  from: number;
+  nextFrom: number;
+  actions: RangeAction[];
+};
+
+export async function readInlineRange(
+  db: any,
+  scopeKey: SyncScopeKey,
+  from: number,
+  head: { position: number; floor: number },
+  viewer: { userId: string; heldKeys: ReadonlySet<string> },
+): Promise<InlineRange | null> {
+  if (
+    !Number.isSafeInteger(from) ||
+    from < head.floor ||
+    head.position <= from ||
+    head.position - from > INLINE_RANGE_SPAN
+  )
+    return null;
+  const page = await readRangePage(
+    db,
+    scopeKey,
+    from,
+    INLINE_RANGE_SPAN,
+    viewer,
+    { cargo: true },
+  );
+  if (page.resync || page.hasMore || page.actions.length === 0) return null;
+  if (wireBytes(page.actions) > INLINE_RANGE_MAX_BYTES) return null;
+  return { from, nextFrom: page.nextFrom, actions: page.actions };
+}

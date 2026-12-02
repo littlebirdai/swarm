@@ -15,6 +15,7 @@ function harness(
   initialCursor: number | null,
   read: (name: string, args: Record<string, unknown>) => unknown,
   disowned?: (ids: string[]) => void,
+  heldRows: Record<string, Record<string, unknown>> = {},
 ) {
   let entry = initialScope;
   let cursor = initialCursor;
@@ -45,7 +46,7 @@ function harness(
       cursor: () => cursor,
       transition,
       nextAttempt,
-      held: () => ({}),
+      held: () => heldRows,
       subscribed: () => new Set([scope]),
       viewer: () => "viewer",
       authReady: () => authReady,
@@ -81,6 +82,7 @@ function harness(
     requests,
     commits,
     replay,
+    freshness,
     entry: () => entry,
     cursor: () => cursor,
     setAuth: (value: boolean) => {
@@ -255,3 +257,61 @@ test.each([false, true])(
     }
   },
 );
+
+test("an inline range whose row was updated by another scope while getHeads was in flight refetches by ID", async () => {
+  const heldTask = {
+    _id: "task",
+    user_id: "viewer",
+    title: "Newer from other scope",
+  };
+  const h = harness(
+    1,
+    (name, args) => {
+      expect(name).toBe("taskWebList:webGetByIds");
+      expect(args.ids).toEqual(["task"]);
+      return {
+        status: "ok",
+        items: [{ _id: "task", user_id: "viewer", title: "Authoritative" }],
+      };
+    },
+    undefined,
+    { tasks: { task: heldTask } },
+  );
+  try {
+    const startSeq = h.freshness.sequence();
+    h.freshness.record(["tasks:task"], "other-scope-attempt");
+    h.replay.offer(
+      scope,
+      {
+        from: 1,
+        nextFrom: 2,
+        actions: [
+          {
+            position: 2,
+            entity_type: "tasks",
+            entity_id: "task",
+            op: "upsert",
+            patch: { title: "Stale inline title" },
+          },
+        ],
+      },
+      startSeq,
+    );
+    await h.replay.drain(scope);
+    expect(h.requests.map(([name]) => name)).toEqual([
+      "taskWebList:webGetByIds",
+    ]);
+    expect(h.commits).toEqual([
+      [
+        {
+          collection: "tasks",
+          id: "task",
+          row: { _id: "task", user_id: "viewer", title: "Authoritative" },
+        },
+      ],
+    ]);
+    expect(h.cursor()).toBe(2);
+  } finally {
+    h.stop();
+  }
+});

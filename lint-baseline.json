@@ -7957,7 +7957,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/accessMatrix.access.test.ts": {
-    "swarm/no-comments": 65
+    "swarm/no-comments": 58
   },
   "apps/server/convex/accountDelete.test.ts": {
     "swarm/no-comments": 1
@@ -12830,6 +12830,9 @@
   },
   "apps/server/scripts/security-inventory.ts": {
     "swarm/no-comments": 39
+  },
+  "apps/server/test-helpers/access-matrix.testkit.ts": {
+    "swarm/no-comments": 7
   },
   "apps/vscode-extension/src/extension.ts": {
     "swarm/no-comments": 43,

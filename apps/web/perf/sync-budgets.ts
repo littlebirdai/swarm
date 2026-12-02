@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { runLocalProbe } from "../scripts/sync-probe";
 
 const responseLimits = {
-  "syncLog:getHeads": 96,
-  "syncLog:getRange": 480,
+  "syncLog:getHeads": 512,
 } as const;
 
 const sampleCount = 4;
