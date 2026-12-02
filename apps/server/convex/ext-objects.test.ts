@@ -232,7 +232,7 @@ describe("mod objects stored as extension rows", () => {
       prefix: "bug",
     });
     expect(
-      "objects" in listed ? listed.objects.map((o) => o.short_id) : [],
+      "objects" in listed ? (listed.objects ?? []).map((o) => o.short_id) : [],
     ).toEqual(["bug-1"]);
     expect(
       await t.query(api.extRows.cliKinds, { api_token: "member-token" }),

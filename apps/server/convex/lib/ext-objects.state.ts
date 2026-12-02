@@ -137,7 +137,10 @@ export async function createObject(
       )
       .first();
     if (existing && String(existing.user_id) === String(userId))
-      return { id: existing._id, short_id: existing.short_id };
+      return {
+        id: existing._id as Id<"ext_rows">,
+        short_id: existing.short_id as string,
+      };
   }
   const declared = await kindFor(ctx, userId, workspace, prefix);
   if (declared?.kind.external)
