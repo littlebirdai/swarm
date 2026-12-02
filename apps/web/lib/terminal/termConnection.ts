@@ -463,13 +463,10 @@ if (typeof window !== "undefined") {
 
 /**
  * Relay transport: repaint the pane from whole screens instead of a byte
- * stream, and send keystrokes back through the same row.
+ * stream, and send keystrokes back over the same relay hub.
  *
- * Frames only arrive when the far screen CHANGES, so "no frame for a while"
- * means either a quiet agent or a machine that went away. The daemon's
- * heartbeat is what tells those apart, and it lands as a `seq`-less update:
- * hence tracking lastFrameAt off the row's own timestamp rather than off our
- * own paint.
+ * The daemon resends an unchanged screen as a heartbeat, which arrives with
+ * `frame: null`: it moves lastFrameAt without a repaint.
  *
  * Input is deliberately NOT echoed locally. A relayed pane shows exactly what
  * tmux has, so the character appears when the far end has actually accepted it
@@ -493,7 +490,7 @@ function connectRemote(inst: TermInstance, src: RemotePaneSource): void {
   const conn = connectRemotePane(src, {
     onFrame: (f) => {
       clearTimeout(firstFrame);
-      inst.state.lastFrameAt = f.streamer_seen_at ?? f.updated_at;
+      inst.state.lastFrameAt = f.streamer_seen_at;
       if (f.seq === lastSeq || f.frame === null) {
         // Heartbeat with no new screen: still proof of life, so keep the
         // freshness stamp moving and leave the picture alone.
@@ -532,6 +529,12 @@ function connectRemote(inst: TermInstance, src: RemotePaneSource): void {
         inst.state.statusDetail = message;
       }
       bump();
+    },
+    onState: (_state, canType) => {
+      if (!canType && !inst.state.readOnly) {
+        inst.state.readOnly = true;
+        bump();
+      }
     },
   });
 

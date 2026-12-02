@@ -51,7 +51,6 @@ import { looksLikeTui, snapshotText } from "@/lib/terminal/snapshotRejoin";
 import { EscGate } from "@/lib/terminal/escGate";
 import { TERMINAL_BG, buildTerminalHtml } from "@/lib/terminal/terminalHtml";
 import {
-  PANE_STALE_AFTER_MS,
   utf8Binary,
   terminalStatus,
   type PaneStatus,
@@ -76,11 +75,11 @@ interface Machine {
   label?: string | null;
 }
 
-/** What sendPaneInput accepts queued at once (PANE_MAX_PENDING_INPUT_BYTES), less room for keys around a paste. */
+/** One paste stays under the relay's keystroke frame cap (TERMINAL_MAX_INPUT_BYTES), with room for keys around it. */
 const MAX_PASTE_BYTES = 3_500;
 /** A key press keeps the far loop at typing speed this long; past it the relay drops back to its idle cadence. */
 const INTERACTIVE_AFTER_KEY_MS = 15_000;
-/** An offer is gone from the relay after this long (PANE_CLIPBOARD_TTL_MS); the pill goes with it. */
+/** How long a clipboard offer stays on screen. */
 const OFFER_SHOWN_MS = 60_000;
 
 /** "macOS - MacBook-Pro-2" reads as "MacBook-Pro-2". */
@@ -115,9 +114,6 @@ export function PaneTerminal({
   const keyboard = useRef(new SentinelInput());
   const lastFrame = useRef<RemotePaneFrame | null>(null);
   const webReady = useRef(false);
-  // The first clipboard stamp this connection saw: only an offer made after it
-  // is new. Server time against server time, so a phone clock cannot skew it.
-  const clipBaseline = useRef<number | null>(null);
   const lastKeyAt = useRef(0);
   // The newest word from the far loop, frame or heartbeat.
   const newestSeen = useRef(0);
@@ -197,23 +193,18 @@ export function PaneTerminal({
     lastFrame.current = null;
     let lastSeq = -1;
     let gotFrame = false;
-    // The relay row outlives a watch: its first answer can be the screen an
-    // earlier viewer left, from a machine that has since gone to sleep. An
-    // answer the far loop pushed within the last few seconds is live (the
-    // window absorbs clock skew); an older one waits for the next push.
-    let initialSeen: number | null = null;
     const firstFrame = setTimeout(() => {
       if (!gotFrame) setError("That machine isn't answering");
     }, FIRST_FRAME_TIMEOUT_MS);
     const conn = connectRemotePane(
-      { convex: convex as any, deviceId, target, conversationId },
+      { convex, deviceId, target, conversationId },
       {
+        onClipboard: (text) => {
+          setOffer({ text, at: Date.now() });
+          setCopied(false);
+        },
         onFrame: (f) => {
-          const seenAt = f.streamer_seen_at ?? 0;
-          if (initialSeen === null) {
-            initialSeen = seenAt;
-            if (Date.now() - seenAt > PANE_STALE_AFTER_MS) return;
-          } else if (!gotFrame && seenAt <= initialSeen) return;
+          const seenAt = f.streamer_seen_at;
           gotFrame = true;
           clearTimeout(firstFrame);
           newestSeen.current = Math.max(newestSeen.current, seenAt);
@@ -270,46 +261,6 @@ export function PaneTerminal({
       connRef.current = null;
     };
   }, [convex, conversationId, target, deviceId, foreign, attempt, paint]);
-
-  // The clipboard offer has its own query, so its text crosses the wire once
-  // per offer. Server stamps against server stamps: only an offer newer than
-  // the first answer this screen saw is new.
-  const clipQuery = useQueryNoThrow(
-    api.terminalStream.getPaneClipboard,
-    target && deviceId && !foreign
-      ? ({
-          device_id: deviceId,
-          target,
-          conversation_id: conversationId,
-        } as any)
-      : "skip",
-  );
-  const clipValue = clipQuery.data as
-    | { clipboard: string; clipboard_at: number }
-    | null
-    | undefined;
-  // A reconnect (Retry) starts from whatever offer stands at that moment.
-  const clipNow = useRef(clipValue);
-  clipNow.current = clipValue;
-  useEffect(() => {
-    clipBaseline.current =
-      clipNow.current === undefined
-        ? null
-        : (clipNow.current?.clipboard_at ?? 0);
-  }, [attempt, deviceId, target]);
-  useEffect(() => {
-    if (clipValue === undefined) return;
-    const at = clipValue?.clipboard_at ?? 0;
-    if (clipBaseline.current === null) {
-      clipBaseline.current = at;
-      return;
-    }
-    if (clipValue && at > clipBaseline.current) {
-      clipBaseline.current = at;
-      setOffer({ text: clipValue.clipboard, at });
-      setCopied(false);
-    }
-  }, [clipValue]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 3000);

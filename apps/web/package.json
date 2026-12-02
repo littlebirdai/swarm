@@ -62,6 +62,7 @@
     "@codecast/pull-requests": "workspace:*",
     "@codecast/ratchet": "workspace:*",
     "@codecast/relay-client": "workspace:*",
+    "@codecast/relay-contract": "workspace:*",
     "@codecast/render": "workspace:*",
     "@codecast/replay": "workspace:*",
     "@codecast/search": "workspace:*",
