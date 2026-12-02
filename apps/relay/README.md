@@ -21,8 +21,8 @@ The Convex mutation `relayGrants.mint` issues session grants when its
 16 conversation hubs per call. Relay access requires ownership or full team
 access, even after a reader redeems a share link.
 
-The Convex mutations `relayGrants.mintTerminalViewer` and
-`relayGrants.mintTerminalMachine` issue grants for one terminal hub. They
+The Convex mutations `terminalStream.mintTerminalViewer` and
+`terminalStream.mintTerminalMachine` issue grants for one terminal hub. They
 need `RELAY_PUBLIC_URL` as well. The daemon calls the second through
 `POST /cli/terminal/relay-grant` with its device token.
 
@@ -61,7 +61,8 @@ half of a hub's subscriber slots, rounded down with a minimum of one.
 Each connection has a bounded send queue. The latest queued signal replaces
 the previous signal for the same source connection, hub, and signal type.
 A terminal frame replaces the previous queued frame for the same pane from
-any source. Keystrokes are never replaced; the queue holds at most 64 of them.
+any source. Keystrokes are never replaced. When 64 wait for one recipient, the relay
+closes that connection with code 1013 instead of skipping one.
 When the queue fills, an incoming frame can evict the oldest queued signal.
 A queue full of control frames drops new signals and closes the connection
 if another control frame arrives. At send, the relay drops expired signals

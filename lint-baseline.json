@@ -4714,7 +4714,7 @@
     "swarm/no-comments": 2
   },
   "apps/cli/src/terminal/paneStream.ts": {
-    "swarm/no-comments": 39
+    "swarm/no-comments": 29
   },
   "apps/cli/src/terminal/terminal-colors.e2e.test.ts": {
     "swarm/no-comments": 5
@@ -29065,7 +29065,7 @@
     "swarm/no-comments": 3
   },
   "packages/daemon/src/terminalStream.ts": {
-    "swarm/no-comments": 27
+    "swarm/no-comments": 26
   },
   "packages/decisions/src/approvalAnswers.ts": {
     "swarm/no-comments": 3

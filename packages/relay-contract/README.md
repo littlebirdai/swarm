@@ -184,7 +184,10 @@ directly while it retains access.
 
 A terminal hub is `{ kind: "terminal", id }`. It carries the screen of one
 tmux pane on one machine and the keystrokes for that pane. The kernel makes
-the hub ID from the device ID and the pane target, and signs a grant for it.
+the hub ID from the owning account, the device ID and the pane target, and
+signs a grant for it. Two accounts that register the same device ID get
+different hubs. A machine grant needs a device row for the token's account,
+and its subject is that row's ID, not the device ID.
 The kernel stores no screen text and no keystrokes. It writes one wake row
 and one `stream_pane` command when a viewer finds the pane cold, at most once
 in 5 seconds for each pane.
@@ -215,7 +218,8 @@ Memory and order rules:
   screen. A hub keeps its newest frame while it has subscribers and sends it
   to a viewer that subscribes later.
 - The relay never replaces a queued `terminal_input`. It keeps at most 64 for
-  each recipient and drops more.
+  each recipient. When a recipient has 64 waiting, the relay closes that
+  connection with code 1013 rather than skip a keystroke.
 - The relay drops a `terminal_input` whose `input_seq` is not above the last
   one from the same user and `stream_id` on that connection. The machine
   applies the same rule across reconnects (`TerminalInputLedger`), so a
