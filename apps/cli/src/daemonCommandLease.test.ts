@@ -210,6 +210,7 @@ describe("fencing tokens", () => {
     );
   });
   afterEach(() => {
+    for (const id of ["done", "open", "legacy", "stuck"]) dropClaim(id);
     if (savedDir === undefined) delete process.env.CODECAST_DIR;
     else process.env.CODECAST_DIR = savedDir;
   });

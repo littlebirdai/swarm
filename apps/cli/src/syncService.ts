@@ -3163,7 +3163,7 @@ export class SyncService {
         api_token: this.apiToken,
         task_id: taskId,
         daemon_id: daemonId,
-        token,
+        ...(token !== undefined ? { token } : {}),
       });
       return result as boolean;
     } catch {
