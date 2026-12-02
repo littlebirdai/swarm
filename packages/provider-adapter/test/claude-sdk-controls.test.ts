@@ -38,11 +38,51 @@ it.effect(
         CLAUDE_CODE_FORCE_SESSION_PERSISTENCE: "0",
       });
       requireOpened(await fake.client.start(fake.spec));
-      expect(fake.sessionEnv()).toEqual({
+      expect(fake.sessionEnv()).toMatchObject({
         entrypoint: "sdk-ts",
         persistence: "1",
         settingsSources: "",
       });
+      expect(fake.sessionEnv().argv).toContain("--permission-mode=default");
+    }),
+);
+
+it.effect(
+  "owned Claude passes tool lists and only lowers the permission mode",
+  () =>
+    Effect.promise(async () => {
+      const planned = fixture();
+      requireOpened(
+        await planned.client.start({
+          ...planned.spec,
+          options: {
+            permissionMode: "plan",
+            tools: ["Read", "Grep"],
+            allowedTools: ["Read", "Grep"],
+            disallowedTools: ["Edit", "Bash(git push:*)"],
+          },
+        }),
+      );
+      const argv: string[] = planned.sessionEnv().argv;
+      expect(argv).toContain("--permission-mode=plan");
+      expect(argv).toContain("--tools=Read,Grep");
+      expect(argv.slice(argv.indexOf("--allowedTools"))).toEqual([
+        "--allowedTools",
+        "Read",
+        "Grep",
+        "--disallowedTools",
+        "Edit",
+        "Bash(git push:*)",
+      ]);
+
+      const bypass = fixture();
+      requireOpened(
+        await bypass.client.start({
+          ...bypass.spec,
+          options: { permissionMode: "bypassPermissions" },
+        }),
+      );
+      expect(bypass.sessionEnv().argv).toContain("--permission-mode=default");
     }),
 );
 

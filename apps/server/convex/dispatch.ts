@@ -1,5 +1,6 @@
 import { hasOwnerStanding } from "./lib/participant-access.rules";
 import { buildModObjectCreateArgs } from "./lib/ext-objects.state";
+import { requireOwnedSessionControl } from "./lib/watch-adopt.state";
 import type { Doc } from "./_generated/dataModel";
 import {
   admitLiveOnDevice,
@@ -79,7 +80,6 @@ import {
 } from "./deviceAppearance";
 import { performSetDeviceReservation } from "./deviceReservation";
 import {
-  enqueueStartSession,
   performRemoveDevices,
   performSetDeviceShares,
   performSetDeviceSnippet,
@@ -1877,35 +1877,11 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
   switchProject: async (ctx, userId, [convId, path]: [string, string]) => {
     const conv = await ctx.db.get(convId as Id<"conversations">);
     if (!conv || conv.user_id !== userId) throw new Error("Not authorized");
-    if (conv.execution_protocol_state) {
-      await launchFencedSuccessor(ctx, userId, {
-        conversationId: conv._id,
-        agentType: fromConvexAgentType(conv.agent_type),
-        projectPath: path,
-      });
-      return;
-    }
-    await ctx.db.patch(convId as Id<"conversations">, {
-      project_path: path,
-      git_root: path,
-    });
-    const now = Date.now();
-    await ctx.db.insert("daemon_commands", {
-      user_id: userId,
-      command: "kill_session" as const,
-      args: JSON.stringify({
-        conversation_id: convId,
-        cause: "web:switchProject",
-      }),
-      created_at: now,
-    });
-    const daemonType = fromConvexAgentType(conv.agent_type);
-    await enqueueStartSession(ctx, userId, {
-      conversationId: convId as Id<"conversations">,
-      agentType: daemonType,
+    requireOwnedSessionControl(conv);
+    await launchFencedSuccessor(ctx, userId, {
+      conversationId: conv._id,
+      agentType: fromConvexAgentType(conv.agent_type),
       projectPath: path,
-      gitRoot: path,
-      createdAt: now + 1,
     });
   },
 

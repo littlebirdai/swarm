@@ -307,6 +307,43 @@ test("describeOwnedGateState covers every gate state with a user-visible message
   ).toContain("not installed");
 });
 
+test("an exact-pinned agent's gate messages name the verified version only", () => {
+  const messages = [
+    describeOwnedGateState(
+      "Grok",
+      "0.1.0",
+      { status: "supported", version: "0.1.0" },
+      true,
+    ),
+    describeOwnedGateState(
+      "Grok",
+      "0.1.0",
+      {
+        status: "unsupported",
+        reason: "version-too-old",
+        version: "0.0.9",
+        minVersion: "0.1.0",
+      },
+      true,
+    ),
+    describeOwnedGateState(
+      "Grok",
+      "0.1.0",
+      { status: "failed", reason: "missing" },
+      true,
+    ),
+  ];
+  expect(messages[0]).toContain("verified version 0.1.0");
+  expect(messages[1]).toContain("owned sessions run only on 0.1.0");
+  expect(messages[2]).toBe(
+    "Grok is not installed; install Grok 0.1.0 to run owned sessions",
+  );
+  for (const message of messages) {
+    expect(message).not.toContain("minimum");
+    expect(message).not.toContain("or newer");
+  }
+});
+
 test("a timed-out version check kills the whole process group of a wrapper", async () => {
   const directory = mkdtempSync(join(tmpdir(), "owned-version-group-"));
   const pidFile = join(directory, "child");

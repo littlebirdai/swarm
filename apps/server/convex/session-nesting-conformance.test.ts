@@ -50,10 +50,14 @@ test("resume refuses an unpinned root and an unpinned root with finished childre
     const rows = fixtureRows(raw.db, "unpinned revive");
     const runner = await rows.user();
     const ctx = { ...raw, db: makeLifecycleEventDb(raw.db, raw.db) };
-    const root = await rows.conversation(runner, { status: "completed" });
-    const rootWithChild = await rows.conversation(runner, {
+    const root = await rows.ownedConversation(runner, {
       status: "completed",
     });
+    const rootWithChild = await rows.ownedConversation(runner, {
+      status: "completed",
+    });
+    for (const id of [root, rootWithChild])
+      await raw.db.patch(id, { owner_device_id: undefined });
     await rows.conversation(runner, {
       parent_conversation_id: rootWithChild,
       status: "completed",
@@ -149,12 +153,16 @@ test("resume admits a closed root before clearing its stamps and retires its def
     await rows.device(owner, { device_id: "root-device" });
     return {
       owner,
-      id: await rows.conversation(owner, {
-        owner_device_id: "root-device",
-        inbox_dismissed_at: 10,
-        inbox_closed_at: 10,
-        fork_daemon_args: "{}",
-      }),
+      id: await rows.ownedConversation(
+        owner,
+        {
+          owner_device_id: "root-device",
+          inbox_dismissed_at: 10,
+          inbox_closed_at: 10,
+          fork_daemon_args: "{}",
+        },
+        { baton: true },
+      ),
     };
   });
   await asUser(t, owner).mutation(api.cliSessionActions.cliResumeSession, {

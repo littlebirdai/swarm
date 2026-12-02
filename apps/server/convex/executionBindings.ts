@@ -20,6 +20,7 @@ import { seedEventRun } from "./lib/edge/runEvents";
 import { hasNonterminalAtEpoch } from "./lib/execution-queue.reads";
 import {
   allocateLegacyQueuedRows,
+  fenceLegacyRows,
   batonEnabled,
   canStopAfterDrain,
 } from "./lib/execution-steer-admission.rules";
@@ -77,6 +78,7 @@ import {
   startOutcomeArgs,
   sequenceFromWire,
   permitFromWire,
+  sameDefinitionPolicy,
 } from "./lib/execution-binding.validators";
 import {
   type DbCtx,
@@ -271,7 +273,8 @@ export async function initializeFencedExecutionInDb(
     .collect();
   if (
     existingMessages.some(
-      (message: any) => !["delivered", "cancelled"].includes(message.status),
+      (message: any) =>
+        !["delivered", "cancelled", "pending", "held"].includes(message.status),
     )
   ) {
     fail(
@@ -289,6 +292,20 @@ export async function initializeFencedExecutionInDb(
     args.now,
   );
   await seedEventRun(ctx, binding, conversation, 1, args.now);
+  const queued = existingMessages.filter(
+    (message: any) =>
+      (message.status === "pending" || message.status === "held") &&
+      !isFencedPendingMessage(message),
+  );
+  if (queued.length > 0)
+    await fenceLegacyRows(
+      ctx,
+      await executionHead(ctx, args.conversationId),
+      { epoch: 1 },
+      args.now,
+      queued,
+    );
+
   await admitLiveOnDevice(
     ctx,
     { _id: args.conversationId },
@@ -317,6 +334,7 @@ function successorIntentMatchesTarget(
     intent.configuration_revision === target.configurationRevision &&
     intent.model === target.model &&
     intent.effort === target.effort &&
+    sameDefinitionPolicy(intent.definition_policy, target.definition) &&
     intent.owner_device_id === target.ownerDeviceId &&
     intent.protocol_version === target.protocolVersion &&
     capabilitiesEqual(
@@ -510,6 +528,7 @@ export async function recordExecutionSuccessorIntentInDb(
     configuration_revision: current.configuration_revision + 1,
     model,
     effort,
+    definition_policy: current.definition_policy,
     owner_device_id: current.owner_device_id,
     protocol_version: head.protocol_version,
     required_capabilities: normalizedCapabilities(

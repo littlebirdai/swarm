@@ -9,6 +9,7 @@ import {
   serverTest,
 } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 
 let limiterShard: ReturnType<typeof spyOn>;
 beforeEach(() => {
@@ -78,67 +79,32 @@ const legacy = {
     state: { ownerDeviceId: "restart-device", liveDeviceId: "restart-device" },
   },
   restart: {
-    counts: [12, 8, 31],
-    jobs: movedJobs,
+    counts: [14, 6, 25],
     state: {
-      commands: ["kill_session", "resume_session"],
       ownerDeviceId: "restart-device",
       liveDeviceId: "restart-device",
     },
   },
   "restart twin": {
-    counts: [12, 8, 32],
-    jobs: movedJobs,
+    counts: [14, 6, 26],
     state: {
-      commands: ["kill_session", "resume_session"],
-      ownerDeviceId: "restart-device",
-      liveDeviceId: "restart-device",
-    },
-  },
-  "restart ghost": {
-    counts: [22, 11, 42],
-    jobs: movedJobs,
-    state: {
-      commands: ["kill_session", "resume_session"],
       ownerDeviceId: "restart-device",
       liveDeviceId: "restart-device",
     },
   },
   "message fork": {
-    counts: [41, 16, 48],
+    counts: [46, 17, 58],
     state: {
-      commands: ["fork_session", "resume_session"],
+      commands: [],
       ownerDeviceId: "fork-device",
       liveDeviceId: "fork-device",
       originalStatus: "active",
     },
   },
   move: {
-    counts: [12, 7, 25],
-    jobs: movedJobs,
-    state: {
-      commands: ["resume_session"],
-      ownerDeviceId: "target",
-      liveDeviceId: "target",
-    },
-  },
-  reassign: {
-    counts: [13, 7, 25],
-    jobs: movedJobs,
-    state: {
-      commands: ["resume_session"],
-      ownerDeviceId: "target",
-      liveDeviceId: "target",
-    },
-  },
-  reparent: {
-    counts: [16, 9, 31],
-    jobs: movedJobs,
-    state: {
-      commands: ["resume_session"],
-      ownerDeviceId: "target",
-      liveDeviceId: "target",
-    },
+    counts: [11, 1, 14],
+    jobs: ["edgeRunLease:expireMoveProof"],
+    state: { ownerDeviceId: "restart-device", status: "completed" },
   },
   "quick start": {
     counts: [39, 17, 52],
@@ -188,9 +154,7 @@ async function observe(scenario: Scenario) {
   const { user, id, child, twin } = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "conversation status trace");
     const user = await rows.user();
-    const restart = ["restart", "restart twin", "restart ghost"].includes(
-      scenario,
-    );
+    const restart = ["restart", "restart twin", "move"].includes(scenario);
     if (restart || scenario === "blocked pin")
       await rows.device(user, {
         device_id: "restart-device",
@@ -247,7 +211,7 @@ async function observe(scenario: Scenario) {
           }
         : {}),
       ...(scenario === "stash" ? { inbox_stash_hidden: true } : {}),
-      ...(["move", "reassign", "reparent"].includes(scenario)
+      ...(scenario === "move"
         ? {
             status: "completed" as const,
             project_path: "/work/repo",
@@ -275,14 +239,26 @@ async function observe(scenario: Scenario) {
             inbox_dismissed_at: at,
           })
         : null;
-    if (scenario === "restart twin" || scenario === "restart ghost")
-      await db.delete(id);
+    if (scenario === "restart" || scenario === "move")
+      await fenceOwnedConversation(db, id, {
+        baton: true,
+        ownerDeviceId: "restart-device",
+      });
+    if (twin)
+      await fenceOwnedConversation(db, twin, {
+        baton: true,
+        ownerDeviceId: "restart-device",
+      });
+    if (scenario === "restart twin") await db.delete(id);
     if (scenario === "message fork") {
-      await rows.device(user, { device_id: "fork-device", last_seen: at });
+      await rows.ownedDevice(user, { device_id: "fork-device", last_seen: at });
+      await db.patch(id, {
+        project_path: "/work/repo",
+        git_root: "/work/repo",
+      });
     }
-    if (["move", "reassign", "reparent"].includes(scenario)) {
-      await rows.device(user, { device_id: "target", last_seen: at });
-    }
+    if (scenario === "move")
+      await rows.ownedDevice(user, { device_id: "target", last_seen: at });
     return { user, id, child, twin };
   });
   const operation = await asUser(t, user).mutation(async (ctx) => {
@@ -344,7 +320,6 @@ async function observe(scenario: Scenario) {
         break;
       case "restart":
       case "restart twin":
-      case "restart ghost":
         target = (
           await ctx.runMutation(api.sessionRestart.restartSession, {
             conversation_id: id,
@@ -388,22 +363,9 @@ async function observe(scenario: Scenario) {
         ).conversation_id;
         break;
       case "move":
-        await ctx.runMutation(api.devices.moveSessionToDevice, {
+        await ctx.runMutation(api.devices.moveToRemote, {
           conversation_id: id,
-          owner_device_id: "target",
-          project_path: "/work/repo",
-        });
-        break;
-      case "reassign":
-        await ctx.runMutation(api.devices.reassignToDevice, {
-          conversation_id: id,
-          device_id: "target",
-        });
-        break;
-      case "reparent":
-        await ctx.runMutation(api.devices.reparentSessionToDevice, {
-          session_id: session,
-          device_id: "target",
+          to_device_id: "target",
         });
         break;
     }
@@ -480,10 +442,7 @@ test("conversation replay reports only the known lifecycle gaps", async () => {
     ["activate", ended.status],
     ["restart", ended.status],
     ["restart twin", ended.status],
-    ["restart ghost", ended.status],
     ["move", ended.status],
-    ["reassign", ended.status],
-    ["reparent", ended.status],
     ["quick start", initial.status],
     ["web start", initial.status],
     ["spawn", initial.status],
@@ -508,17 +467,7 @@ test("conversation replay reports only the known lifecycle gaps", async () => {
       legacy: "completed" as const,
       contract: "active" as const,
     })),
-    ...(
-      [
-        "activate",
-        "restart",
-        "restart twin",
-        "restart ghost",
-        "move",
-        "reassign",
-        "reparent",
-      ] as const
-    ).map((step) => ({
+    ...(["activate", "restart", "restart twin"] as const).map((step) => ({
       step,
       legacy: "active" as const,
       contract: "completed" as const,

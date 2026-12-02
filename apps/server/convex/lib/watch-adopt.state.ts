@@ -83,3 +83,16 @@ export async function adoptionRefusesRemoteInput(
 ) {
   return !(await remoteInputAdmission(ctx, conversation)).allowed;
 }
+
+export const WATCH_ONLY_ADOPT_FIRST =
+  "WATCH_ONLY_ADOPT_FIRST: This session is watch-only. Adopt it first to restart, resume or change it.";
+
+export const OWNED_RESTART_UNAVAILABLE =
+  "OWNED_RESTART_UNAVAILABLE: This session's owned runtime cannot restart. Stop it and start a new session.";
+
+export function requireOwnedSessionControl(conversation: {
+  execution_protocol_state?: string;
+}) {
+  if (conversation.execution_protocol_state !== "fenced")
+    throw new Error(WATCH_ONLY_ADOPT_FIRST);
+}

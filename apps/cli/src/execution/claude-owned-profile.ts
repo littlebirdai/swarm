@@ -20,11 +20,12 @@ import {
   type ClaudeCheckpoint,
 } from "./claude-owned-checkpoints.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
+import { claudeDefinitionOptions } from "./owned-definition-policy.js";
 
 const sessionIdPattern =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
 
-export type ClaudePermissionMode = "default";
+export type ClaudePermissionMode = "default" | "plan";
 
 export type ClaudeOwnedOptions = {
   binary: () => string;
@@ -56,14 +57,14 @@ export const OWNED_CLAUDE_PROVIDER = {
 } as const;
 
 function isPermissionMode(mode: unknown): mode is ClaudePermissionMode {
-  return mode === "default";
+  return mode === "default" || mode === "plan";
 }
 
 export function ownedClaudePermissionMode(
   launchArgs: readonly string[],
 ): ClaudePermissionMode {
   const { permissionMode } = parseClaudeArgs([...launchArgs]);
-  return isPermissionMode(permissionMode) ? permissionMode : "default";
+  return permissionMode === "default" ? permissionMode : "default";
 }
 
 export function ownedClaudeCommand(
@@ -233,7 +234,10 @@ export function claudeOwnedProfile(
     },
     async start(request) {
       const sessionId = randomUUID();
-      const permissionMode = ownedClaudePermissionMode(options.launchArgs());
+      const permissionMode =
+        request.configuration.definition?.mode === "propose"
+          ? "plan"
+          : ownedClaudePermissionMode(options.launchArgs());
       return {
         result: {
           state: "started",
@@ -347,6 +351,7 @@ export function claudeOwnedProfile(
         permissionMode,
         settings: ownedClaudeSettings(env),
         ...(model ? { model } : {}),
+        ...claudeDefinitionOptions(request.configuration.definition),
       },
     };
   }

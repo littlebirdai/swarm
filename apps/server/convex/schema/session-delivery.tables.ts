@@ -1,6 +1,9 @@
 import { approvalLaunch } from "../lib/approval-run.validators";
 import { ownedAgentValidator } from "../lib/edge/execution.validators";
-import { transportValidator } from "../lib/execution-binding.validators";
+import {
+  definitionPolicyValidator,
+  transportValidator,
+} from "../lib/execution-binding.validators";
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
@@ -388,6 +391,7 @@ export const sessionDeliveryTables = {
         configuration_revision: v.number(),
         model: v.optional(v.string()),
         effort: v.optional(v.string()),
+        definition_policy: v.optional(definitionPolicyValidator),
         owner_device_id: v.string(),
         protocol_version: v.number(),
         required_capabilities: v.array(
@@ -550,6 +554,7 @@ export const sessionDeliveryTables = {
     configuration_revision: v.number(),
     model: v.optional(v.string()),
     effort: v.optional(v.string()),
+    definition_policy: v.optional(definitionPolicyValidator),
     protocol_version: v.number(),
     required_capabilities: v.array(
       v.union(

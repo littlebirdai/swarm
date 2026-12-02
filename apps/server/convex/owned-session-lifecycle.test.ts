@@ -343,15 +343,17 @@ test("repairSession restarts fenced owned sessions through requestOwnedResume", 
   expect(await listWork(f)).toHaveLength(1);
 });
 
-test("fenced sessions without STEER_BATON_CAPABILITY keep legacy Escape and restart routing", async () => {
+test("fenced sessions without STEER_BATON_CAPABILITY keep legacy Escape routing and refuse a restart", async () => {
   const f = await setupRunLease();
   await asUser(f.t, f.owner).mutation(api.sessionRestart.sendEscapeToSession, {
     conversation_id: f.conversation,
     pressed_at: Date.now(),
   });
-  await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
-    conversation_id: f.conversation,
-  });
+  await expect(
+    asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+      conversation_id: f.conversation,
+    }),
+  ).rejects.toThrow("OWNED_RESTART_UNAVAILABLE");
 
   const commands = await f.t.run(({ db }) =>
     db.query("daemon_commands").collect(),
@@ -364,7 +366,7 @@ test("fenced sessions without STEER_BATON_CAPABILITY keep legacy Escape and rest
   expect(parsedEscape.run).toBeUndefined();
   expect(parsedEscape.fencing_token).toBeUndefined();
   expect(parsedEscape.turn).toBeUndefined();
-  expect(commands.some((cmd) => cmd.command === "resume_session")).toBe(true);
+  expect(commands.map((cmd) => cmd.command)).toEqual(["escape"]);
 });
 
 test("claimExecutionStart and publishReadyBinding refuse stopped conversations", async () => {

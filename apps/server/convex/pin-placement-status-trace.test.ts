@@ -84,7 +84,7 @@ async function seed(
       message_count: 1,
       ...fields,
     });
-    if (fenced) await fenceOwnedConversation(db, id);
+    if (fenced) await fenceOwnedConversation(db, id, { baton: true });
     return { user, id, parent };
   });
   return { t, viewer: asUser(t, ids.user), ...ids };
@@ -247,11 +247,14 @@ test("restore clears placement without writes for a killed row", async () => {
 });
 
 test("resume removes dismissal and leaves the close stamp", async () => {
-  const { t, id, user } = await seed({
-    owner_device_id: "resume-device",
-    inbox_closed_at: old,
-    inbox_dismissed_at: old,
-  });
+  const { t, id, user } = await seed(
+    {
+      owner_device_id: "resume-device",
+      inbox_closed_at: old,
+      inbox_dismissed_at: old,
+    },
+    true,
+  );
   const { patches } = await conversationPatches(() =>
     t.run((ctx) => resumeConversationSession(ctx, user, id)),
   );

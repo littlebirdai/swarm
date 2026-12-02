@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
 import { hibernate, results, rewindFiles } from "./sessionCommands";
-import {
-  enqueueHibernateSession,
-  enqueueResumeSession,
-} from "./daemonCommandUtils";
+import { enqueueHibernateSession } from "./daemonCommandUtils";
 import { makeFakeDb } from "./testDb";
 import { normalizeWorkStateFilter } from "./inboxFilters";
 import { tallyInboxRows } from "./cliInbox";
@@ -145,34 +142,6 @@ test("a stop is routed to the owning device and its outcome reaches the result f
       request_id: "bad id!",
     }),
   ).rejects.toThrow("Invalid request ID");
-});
-
-test("wake uses exact runner session and owner device; dedup returns completion ID", async () => {
-  const f = fixture();
-  const first = await enqueueResumeSession(
-    f.ctx,
-    f.db._tables.conversations[0],
-  );
-  const next = await enqueueResumeSession(f.ctx, f.db._tables.conversations[0]);
-  expect(next.command_id).toBe(first.command_id);
-  expect(next.deduplicated).toBe(true);
-  const command = f.db._tables.daemon_commands[0];
-  expect(command.target_device_id).toBe("device");
-  expect(JSON.parse(command.args)).toMatchObject({
-    session_id: "session",
-    conversation_id: "conv",
-  });
-  for (const changed of [
-    { session_id: "new-session" },
-    { owner_device_id: "new-device" },
-  ]) {
-    const fresh = await enqueueResumeSession(f.ctx, {
-      ...f.db._tables.conversations[0],
-      ...changed,
-    });
-    expect(fresh.deduplicated).toBe(false);
-    expect(fresh.command_id).not.toBe(first.command_id);
-  }
 });
 
 test("CLI hibernated filter uses actual status, retains dormant alphabet and excludes stale stamps on active rows", () => {

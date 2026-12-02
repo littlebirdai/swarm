@@ -298,17 +298,18 @@ export async function performRoleFailover(
       };
   const anchor = role.anchor_id ? await ctx.db.get(role.anchor_id) : null;
 
-  const stuck = !host;
-  // Said once per stuck host; a host appearing later still moves it.
-  if (stuck && last && !last.to && last.from.device_id === from.device_id)
-    return null;
   const moved = host
     ? await performMoveRole(ctx, ownerId, {
         role_id: String(role._id),
         device_id: host.device_id,
-      })
+        forced: true,
+      }).catch(() => null)
     : null;
-  const to = host ? hostOf(host) : undefined;
+  const stuck = !moved;
+  // Said once per stuck host; a host appearing later still moves it.
+  if (stuck && last && !last.to && last.from.device_id === from.device_id)
+    return null;
+  const to = moved && host ? hostOf(host) : undefined;
   const stored = {
     at: now,
     reason,

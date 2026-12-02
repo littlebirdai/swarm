@@ -10,8 +10,6 @@
 //     `timestamp > cursor`, so a retried batch can never double-insert.
 //   - `message_count` and `fork_copied` are patched in the same transaction
 //     as the inserts they describe.
-//   - The daemon command is emitted at most once per fork: emit clears
-//     `fork_daemon_args`, and subsequent runs find it undefined.
 //   - A batch never exceeds `FORK_BATCH_DOCS` documents OR
 //     `FORK_BATCH_MAX_BYTES` of message body bytes (whichever hits first),
 //     so it stays under Convex's per-transaction limits.
@@ -46,7 +44,6 @@ export type ForkConvRow = {
   fork_copy_cursor?: number;
   fork_copied?: number;
   fork_cutoff_timestamp?: number;
-  fork_daemon_args?: string;
   message_count?: number;
 };
 
@@ -67,7 +64,6 @@ export type ForkCopyCtx = {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     patchConv(id: string, patch: Record<string, any>): Promise<void>;
   };
-  startFork(fork: ForkConvRow): Promise<void>;
   scheduleContinue(forkId: string): Promise<void>;
 };
 
@@ -118,7 +114,6 @@ export async function advanceForkCopy(
     // mid-copy — live messages landed their own increments that an absolute
     // set would erase.
     await ctx.db.patchConv(forkId, { fork_status: "complete" });
-    await ctx.startFork(fork);
     return { done: true, copied: 0 };
   }
 
@@ -172,6 +167,5 @@ export async function advanceForkCopy(
   }
 
   await ctx.db.patchConv(forkId, { fork_status: "complete" });
-  await ctx.startFork({ ...fork, fork_copied: newCopied });
   return { done: true, copied };
 }

@@ -276,8 +276,7 @@ apps/server/convex/decisionThread.ts 1100
 apps/server/convex/deployTargets.test.ts 1200
 apps/server/convex/deployTargets.ts 1300
 apps/server/convex/deploys.ts 1300
-apps/server/convex/devices.reparent.test.ts 850
-apps/server/convex/devices.ts 2450
+apps/server/convex/devices.ts 1950
 apps/server/convex/dispatch.close.test.ts 1250
 apps/server/convex/dispatch.test.ts 1600
 apps/server/convex/dispatch.ts 6150
@@ -391,7 +390,6 @@ apps/server/convex/session-goals.test.ts 900
 apps/server/convex/sessionDecisions.test.ts 2650
 apps/server/convex/sessionDecisions.ts 4350
 apps/server/convex/sessionInsights.ts 1100
-apps/server/convex/sessionMigrations.test.ts 1350
 apps/server/convex/sessionMigrations.ts 1650
 apps/server/convex/sessionOwnership.ts 1400
 apps/server/convex/signals.test.ts 3350

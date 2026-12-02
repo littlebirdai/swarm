@@ -19,7 +19,6 @@ type Harness = {
   // Keyed by fork conversation_id — captures everything advanceForkCopy
   // inserts so we can assert order and content.
   insertedMessagesByFork: Map<string, ForkMessage[]>;
-  daemonCommands: Array<Record<string, unknown>>;
   pendingContinuations: string[];
   // Run all pending continuations until the chain settles. Bounded so a
   // pathological infinite loop test-fails instead of hanging.
@@ -47,7 +46,6 @@ function makeHarness(
   const messagesBySource = new Map<string, ForkMessage[]>();
   messagesBySource.set(source._id, source.messages);
   const insertedMessagesByFork = new Map<string, ForkMessage[]>();
-  const daemonCommands: Array<Record<string, unknown>> = [];
   const pendingContinuations: string[] = [];
 
   const ctx: ForkCopyCtx = {
@@ -83,11 +81,6 @@ function makeHarness(
         conversations.set(id, next as ForkConvRow & Record<string, unknown>);
       },
     },
-    startFork: async (row) => {
-      if (!row.fork_daemon_args) return;
-      daemonCommands.push({ args: row.fork_daemon_args });
-      await ctx.db.patchConv(row._id, { fork_daemon_args: undefined });
-    },
     scheduleContinue: async (forkId: string) => {
       pendingContinuations.push(forkId);
     },
@@ -98,7 +91,6 @@ function makeHarness(
     conversations,
     messagesBySource,
     insertedMessagesByFork,
-    daemonCommands,
     pendingContinuations,
     async drain(maxIters = 200): Promise<{ iters: number }> {
       let iters = 0;
@@ -141,19 +133,12 @@ describe("advanceForkCopy", () => {
       user_id: "u1",
       forked_from: "src1",
       fork_cutoff_timestamp: 9_999_999,
-      fork_daemon_args: JSON.stringify({ session_id: "sess1" }),
     });
 
     await advanceForkCopy(h.ctx, "fork1");
     expect(h.pendingContinuations).toEqual([]);
     expect(h.insertedMessagesByFork.get("fork1")?.length).toBe(100);
     expect(h.conversations.get("fork1")!.fork_status).toBe("complete");
-    expect(h.daemonCommands.length).toBe(1);
-    // Daemon args should have been cleared after emit (no double-fire under retry).
-    expect(
-      (h.conversations.get("fork1") as Record<string, unknown>)
-        .fork_daemon_args,
-    ).toBeUndefined();
   });
 
   test("per-message sender attribution (from_user_id) survives the copy", async () => {
@@ -167,7 +152,6 @@ describe("advanceForkCopy", () => {
       user_id: "u1",
       forked_from: "srcAttr",
       fork_cutoff_timestamp: 9_999_999,
-      fork_daemon_args: JSON.stringify({}),
     });
 
     await advanceForkCopy(h.ctx, "forkAttr");
@@ -183,7 +167,6 @@ describe("advanceForkCopy", () => {
       user_id: "u1",
       forked_from: "src2",
       fork_cutoff_timestamp: 9_999_999,
-      fork_daemon_args: JSON.stringify({}),
     });
 
     await advanceForkCopy(h.ctx, "fork2");
@@ -192,7 +175,6 @@ describe("advanceForkCopy", () => {
     expect(iters).toBe(1);
     expect(h.insertedMessagesByFork.get("fork2")?.length).toBe(FORK_BATCH_DOCS);
     expect(h.conversations.get("fork2")!.fork_status).toBe("complete");
-    expect(h.daemonCommands.length).toBe(1);
   });
 
   test("large fork (10,000 messages) copies all rows in order, finalizes once", async () => {
@@ -203,7 +185,6 @@ describe("advanceForkCopy", () => {
       user_id: "u1",
       forked_from: "src3",
       fork_cutoff_timestamp: 9_999_999,
-      fork_daemon_args: JSON.stringify({}),
     });
 
     await advanceForkCopy(h.ctx, "fork3");
@@ -225,7 +206,6 @@ describe("advanceForkCopy", () => {
         .message_count,
     ).toBe(N);
     // Daemon emitted exactly once, even after many chained batches.
-    expect(h.daemonCommands.length).toBe(1);
   });
 
   test("very large fork (50,000 messages) — stress test that chain settles", async () => {
@@ -304,19 +284,16 @@ describe("advanceForkCopy", () => {
       user_id: "u1",
       forked_from: "src6",
       fork_cutoff_timestamp: 9_999_999,
-      fork_daemon_args: JSON.stringify({}),
     });
 
     await advanceForkCopy(h.ctx, "fork6");
     expect(h.conversations.get("fork6")!.fork_status).toBe("complete");
-    expect(h.daemonCommands.length).toBe(1);
     const insertedBefore = h.insertedMessagesByFork.get("fork6")!.length;
 
     // Second invocation (simulating a duplicated scheduler delivery): does
     // nothing because fork_status !== "copying".
     await advanceForkCopy(h.ctx, "fork6");
     expect(h.insertedMessagesByFork.get("fork6")!.length).toBe(insertedBefore);
-    expect(h.daemonCommands.length).toBe(1);
   });
 
   test("fork with no source pointer flips status to failed", async () => {
@@ -330,7 +307,6 @@ describe("advanceForkCopy", () => {
     await advanceForkCopy(h.ctx, "fork7");
     expect(h.conversations.get("fork7")!.fork_status).toBe("failed");
     expect(h.insertedMessagesByFork.get("fork7")).toBeUndefined();
-    expect(h.daemonCommands.length).toBe(0);
   });
 
   test("cursor is strictly monotonic across batches — no duplicate inserts on retry", async () => {

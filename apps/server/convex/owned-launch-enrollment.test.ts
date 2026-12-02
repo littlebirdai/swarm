@@ -7,9 +7,11 @@ import {
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import type { Id } from "./_generated/dataModel";
+import { executionRequestWire } from "./lib/execution-binding.state";
 import {
   enrollLocalOwnedLaunch,
   launchDispatchedSession,
+  launchFencedSuccessor,
   type FreshLaunch,
 } from "./lib/fenced-session-launch.state";
 
@@ -111,6 +113,55 @@ test("an agent definition launch enrolls on the owned rail with its model, effor
     isolation: { isolated: true },
   });
   expect(state.binding?.model).toBeTruthy();
+});
+
+test("an agent definition's tools, prompt and read-only mode reach the fenced target and survive a restart", async () => {
+  const f = await launchFixture();
+  const definition = {
+    name: "auditor",
+    description: "Reads and reports",
+    tools: ["Read", "Grep"],
+    disallowed_tools: ["WebFetch"],
+    system_prompt: "Report only.",
+    prompt_mode: "replace" as const,
+    mode: "propose" as const,
+  };
+  expect(await f.enroll({ projectPath: "/fixture/app", definition })).toEqual({
+    outcome: "enrolled",
+  });
+  const stored = {
+    tools: ["Read", "Grep"],
+    disallowed_tools: ["WebFetch"],
+    system_prompt: "Report only.",
+    prompt_mode: "replace" as const,
+    mode: "propose" as const,
+  };
+  const state = await f.inspect();
+  expect(state.binding?.definition_policy).toEqual(stored);
+  expect(executionRequestWire(state.binding).configuration).toEqual({
+    revision: 1,
+    model: state.binding?.model,
+    effort: undefined,
+    definition: {
+      tools: ["Read", "Grep"],
+      disallowedTools: ["WebFetch"],
+      systemPrompt: "Report only.",
+      promptMode: "replace",
+      mode: "propose",
+    },
+  });
+  expect(
+    await f.t.run((ctx) =>
+      launchFencedSuccessor(ctx, f.owner, {
+        conversationId: f.conversation,
+        agentType: "claude",
+        targetDeviceId: machine,
+      }),
+    ),
+  ).toBe("enrolled");
+  expect((await f.inspect()).head?.successor_intent?.definition_policy).toEqual(
+    stored,
+  );
 });
 
 test("a team runner launch for another caller enrolls under the runner's machine and boot", async () => {

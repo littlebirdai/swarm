@@ -16,6 +16,7 @@ import {
 } from "../execution-binding.state";
 import {
   capabilitiesEqual,
+  wireDefinitionPolicy,
   wireIsolation,
 } from "../execution-binding.validators";
 import {
@@ -287,6 +288,7 @@ export async function prepareRecordedDeviceMove(
       configurationRevision: source.configuration_revision + 1,
       model: source.model,
       effort: source.effort,
+      definition: wireDefinitionPolicy(source.definition_policy),
       protocolVersion: source.protocol_version,
       requiredCapabilities: source.required_capabilities,
     },

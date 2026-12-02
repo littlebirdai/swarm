@@ -1,13 +1,14 @@
 import { rearmResurfacedSession } from "./lib/resurfaced-session.state";
 import {
+  OWNED_RESTART_UNAVAILABLE,
+  requireOwnedSessionControl,
+} from "./lib/watch-adopt.state";
+import {
   hasOwnerStanding,
   mayActInSession,
 } from "./lib/participant-access.rules";
 import { releaseHeldSessionMessages } from "./lib/pending-session-admission.state";
-import {
-  admitLiveOnDevice,
-  insertAdmittedStartCommand,
-} from "./lib/session-admission.state";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import {
   currentOwnedBinding,
   ownedLiveTurn,
@@ -16,7 +17,6 @@ import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import type { Doc, Id } from "./_generated/dataModel";
 import { commandsSession } from "@codecast/inbox/inboxProjection";
 import { isClosedSession } from "@codecast/inbox/closedSession";
-import { localAgentTypeOf } from "@codecast/agent-clients/agentClients";
 import {
   ACTIVE_AGENT_STATUSES,
   MID_TURN_AGENT_STATUSES,
@@ -206,9 +206,10 @@ export async function enqueueResumeSession(
   fenced?: true;
   rearmed?: number;
 }> {
+  requireOwnedSessionControl(conv);
   const fresh = await ctx.db.get(conv._id);
   if (!fresh) throw new Error("Session not found");
-  const grant = await admitLiveOnDevice(ctx, fresh, {
+  await admitLiveOnDevice(ctx, fresh, {
     kind: "revive",
     patch: {
       ...(fresh.status === "completed" ? { status: "active" } : {}),
@@ -226,41 +227,9 @@ export async function enqueueResumeSession(
     ? await rearmResurfacedSession(ctx, fresh, resurfacedBy)
     : undefined;
   await releaseHeldSessionMessages(ctx, fresh);
-  if (await requestOwnedResume(ctx, conv))
-    return { deduplicated: true, fenced: true, rearmed };
-  // Throws for a hosted conversation: no daemon resumes it.
-  const agentType = localAgentTypeOf(conv.agent_type);
-  const pendingCommands = await ctx.db
-    .query("daemon_commands")
-    .withIndex("by_user_pending", (q: any) =>
-      q.eq("user_id", conv.user_id).eq("executed_at", undefined),
-    )
-    .collect();
-
-  const existing = pendingCommands.find(
-    (entry: any) =>
-      matchesSessionTarget(entry, conv) &&
-      hasRecentPendingDaemonCommand([entry], {
-        conversationId: conv._id.toString(),
-        command: "resume_session",
-      }),
-  );
-  if (existing)
-    return { deduplicated: true, command_id: existing._id, rearmed };
-
-  const command_id = await insertAdmittedStartCommand(ctx, grant, {
-    conversation_id: conv._id,
-    user_id: conv.user_id,
-    command: "resume_session" as const,
-    args: JSON.stringify({
-      session_id: conv.session_id,
-      agent_type: agentType,
-      conversation_id: conv._id,
-      project_path: conv.project_path || conv.git_root,
-    }),
-    created_at: Date.now(),
-  });
-  return { deduplicated: false, command_id, rearmed };
+  if (!(await requestOwnedResume(ctx, conv)))
+    throw new Error(OWNED_RESTART_UNAVAILABLE);
+  return { deduplicated: true, fenced: true, rearmed };
 }
 
 /**

@@ -32,7 +32,11 @@ import { requestRemoteWake } from "../cloudWake";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./execution-binding.validators";
 import { registeredDaemonBoot } from "./execution-daemon.state";
 import { executionBinding, executionHead } from "./execution-binding.state";
-import { storedIsolation } from "./execution-binding.validators";
+import {
+  definitionPolicyFromSpec,
+  storedDefinitionPolicy,
+  storedIsolation,
+} from "./execution-binding.validators";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 
 export type OwnedEnrollmentOutcome = "enrolled" | "skipped" | "failed";
@@ -322,6 +326,7 @@ async function enrollFreshOwnedRuntime(
       ...(isolation ? { isolation } : {}),
       model,
       effort: start.effort ?? start.definition?.effort,
+      definition: definitionPolicyFromSpec(start.definition),
       configurationRevision: 1,
       ownerDeviceId: target,
       daemonBootId: decision.daemonBootId,
@@ -522,6 +527,9 @@ export async function launchFencedSuccessor(
           : undefined,
       effort:
         effort && (sameAgent || efforts?.includes(effort)) ? effort : undefined,
+      definition_policy:
+        storedDefinitionPolicy(definitionPolicyFromSpec(start.definition)) ??
+        current.definition_policy,
       owner_device_id: target,
       protocol_version: head.protocol_version,
       required_capabilities: current.required_capabilities,

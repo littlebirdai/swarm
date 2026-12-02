@@ -670,31 +670,6 @@ describe("moving a session onto a team machine", () => {
     return db;
   };
 
-  test("the session runs under the box's account and the mover stays its owner", async () => {
-    const db = withLaptopSession();
-    await performReassignToDevice({ db }, ME as any, {
-      conversation_id: "conv_move" as any,
-      device_id: DEVICE,
-    });
-    expect(await db.get("conv_move" as any)).toMatchObject({
-      user_id: BOT,
-      author_user_id: ME,
-      owner_user_id: ME,
-      owner_device_id: DEVICE,
-    });
-    expect(db._tables.session_owners).toMatchObject([
-      { conversation_id: "conv_move", user_id: ME },
-    ]);
-    const resume = db._tables.daemon_commands.find(
-      (c: any) => c.command === "resume_session",
-    );
-    expect(resume).toMatchObject({ user_id: BOT, target_device_id: DEVICE });
-    expect(JSON.parse(resume.args)).toMatchObject({
-      reparented: true,
-      cross_user: true,
-    });
-  });
-
   test("a machine the viewer's teams were never given stays out of reach", async () => {
     for (const device_id of ["person", "other-bot"]) {
       const db = withLaptopSession();

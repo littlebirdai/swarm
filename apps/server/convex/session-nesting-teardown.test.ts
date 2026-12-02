@@ -3,6 +3,7 @@ import { api, internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import { participantStanding } from "./lib/participant-access.rules";
 import { flushAccessChanges } from "./lib/nesting-access-flush.state";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { writeShareLink } from "./conversationSharing";
 import { makeLifecycleEventDb } from "./lifecycleEvents";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
@@ -335,11 +336,14 @@ test("moving a root ends Type on its finished descendants before they are repinn
     });
     return { owner, root, child, grant };
   });
-  await asUser(t, owner).mutation(api.devices.moveSessionToDevice, {
-    conversation_id: root,
-    owner_device_id: "new-machine",
-    project_path: "/fixture",
-    resume: false,
+  await t.run(async ({ db }) => {
+    const writer: MutationCtx["db"] = makeLifecycleEventDb(db, db);
+    const ctx = { db: writer } as MutationCtx;
+    await admitLiveOnDevice(ctx, (await writer.get(root))!, {
+      kind: "move",
+      target: "new-machine",
+    });
+    await flushAccessChanges(ctx);
   });
   await t.run(async ({ db }) => {
     expect((await db.get(root))?.owner_device_id).toBe("new-machine");

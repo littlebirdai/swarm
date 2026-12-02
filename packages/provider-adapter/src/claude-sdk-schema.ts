@@ -25,6 +25,9 @@ export const OpenOptions = Schema.Struct({
   ),
   systemPrompt: Schema.optional(Schema.String),
   appendSystemPrompt: Schema.optional(Schema.String),
+  tools: Schema.optional(Schema.Array(text)),
+  allowedTools: Schema.optional(Schema.Array(text)),
+  disallowedTools: Schema.optional(Schema.Array(text)),
 });
 
 const input = Schema.Record(Schema.String, json);

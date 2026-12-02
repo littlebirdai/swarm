@@ -1,12 +1,8 @@
-import {
-  admitLiveOnDevice,
-  insertAdmittedStartCommand,
-  isAdmissionRefusal,
-} from "./lib/session-admission.state";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { nestingOwnerOf } from "./lib/session-nesting.rules";
 import { mutation, query, internalMutation } from "./functions";
 import { v } from "convex/values";
-import { resolveOwnerDevice } from "./devices";
+import { enqueueStartSession, resolveOwnerDevice } from "./devices";
 import { cloudSeedArg } from "./cloudPlacement";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { forkSeedClientId } from "@codecast/sessions/forkSeed";
@@ -30,12 +26,7 @@ import {
   resolveConversationRef,
   setConvGitDiff,
 } from "./lib/conversationHelpers";
-import {
-  UUID_SESSION_ID_RE,
-  nativeForkEligible,
-  opencodeApiForkEligible,
-  recordFork,
-} from "./lib/forkHelpers";
+import { recordFork } from "./lib/forkHelpers";
 
 // Wraps the Convex MutationCtx in the minimal interface advanceForkCopy needs.
 // Keeping this adapter local means forkCopy.ts has no Convex imports and can
@@ -64,57 +55,6 @@ function makeForkCtx(ctx: any): ForkCopyCtx {
       insertMessage: (row) => ctx.db.insert("messages", row),
 
       patchConv: (id, patch) => ctx.db.patch(id as Id<"conversations">, patch),
-    },
-    async startFork(fork) {
-      const id = fork._id as Id<"conversations">;
-      if (!fork.fork_daemon_args) return;
-      let args: Record<string, unknown>;
-      try {
-        args = JSON.parse(fork.fork_daemon_args);
-      } catch {
-        return;
-      }
-      let grant;
-      try {
-        grant = await admitLiveOnDevice(
-          ctx,
-          { _id: id },
-          {
-            kind: "revive",
-            patch: {
-              status: "active",
-              inbox_killed_at: undefined,
-              inbox_dismissed_at: undefined,
-            },
-          },
-        );
-      } catch (error) {
-        if (!isAdmissionRefusal(error)) throw error;
-        await ctx.db.patch(id, { session_error: String(error) });
-        return;
-      }
-      const now = Date.now();
-      if (args.switch_agent === true) {
-        await ctx.db.insert("daemon_commands", {
-          user_id: fork.user_id,
-          command: "kill_session",
-          args: JSON.stringify({
-            conversation_id: id,
-            session_id: args.session_id,
-            cause: "switch_agent",
-          }),
-          created_at: now,
-          target_device_id: grant.device,
-        });
-      }
-      await insertAdmittedStartCommand(ctx, grant, {
-        user_id: fork.user_id as Id<"users">,
-        conversation_id: id,
-        command: "resume_session",
-        args: JSON.stringify(args),
-        created_at: now + Number(args.switch_agent === true),
-      });
-      await ctx.db.patch(id, { fork_daemon_args: undefined });
     },
     scheduleContinue: async (forkId) => {
       await ctx.scheduler.runAfter(
@@ -330,13 +270,6 @@ export const forkFromMessage = mutation({
     let cutoffTimestamp: number;
     let isPartial = false;
     let atTip = true; // no fork point = snapshot at "now" = the tip
-    // opencode's serve fork truncates to the state STRICTLY BEFORE a messageID
-    // (verified live), while our copy is INCLUSIVE of the fork point
-    // (timestamp <= cutoff). So to make the live opencode session hold exactly the
-    // copied messages, it must fork at the message immediately AFTER the fork point.
-    // Resolved only for opencode partial forks; undefined at tip (a full fork, no
-    // messageID, already matches).
-    let opencodeForkMessageId: string | undefined;
     if (args.message_uuid) {
       // Scope the lookup to THIS conversation. Forks copy messages verbatim,
       // preserving message_uuid (forkCopy.ts), so a given uuid exists in the
@@ -372,21 +305,6 @@ export const forkFromMessage = mutation({
         !!newestMsg &&
         (newestMsg._id === forkPointMsg._id ||
           forkPointMsg.timestamp >= newestMsg.timestamp);
-      // The messageID opencode forks at = the first message strictly after the fork
-      // point (same timestamp boundary the copy uses, so ties are handled the same
-      // way on both sides). For an opencode source only; other agents don't use it.
-      if (!atTip && original.agent_type === "opencode") {
-        const nextMsg = await ctx.db
-          .query("messages")
-          .withIndex("by_conversation_timestamp", (q) =>
-            q
-              .eq("conversation_id", original._id)
-              .gt("timestamp", forkPointMsg.timestamp),
-          )
-          .order("asc")
-          .first();
-        opencodeForkMessageId = nextMsg?.message_uuid;
-      }
     } else {
       cutoffTimestamp = now;
     }
@@ -429,21 +347,8 @@ export const forkFromMessage = mutation({
     if (!atTip && !agentForksFromAnyMessage(agentType)) {
       throw new Error(`${targetLabel} can only fork from the latest message`);
     }
-    const isPlainFork =
-      !args.target_agent_type || args.target_agent_type === original.agent_type;
-    const isNativeFork = nativeForkEligible({
-      isPlainFork,
-      daemonAgentType,
-      sourceSessionId: original.session_id,
-      atTip,
-      cloud: !!args.cloud_device_id,
-    });
-    const forkSessionId = isNativeFork
-      ? args.session_id && UUID_SESSION_ID_RE.test(args.session_id)
-        ? args.session_id
-        : crypto.randomUUID()
-      : args.session_id ||
-        `forked-${original.session_id}-${crypto.randomUUID()}`;
+    const forkSessionId =
+      args.session_id || `forked-${original.session_id}-${crypto.randomUUID()}`;
 
     // A fork defaults to the same visibility a fresh session in this directory
     // would get: re-resolve from the forker's directory mappings rather than
@@ -479,34 +384,10 @@ export const forkFromMessage = mutation({
         ownerDeviceId: original.owner_device_id ?? null,
       }));
     const forkProjectPath = args.cloud_project_path ?? original.project_path;
-    // Fast path applies when the fork's history is the parent's transcript
-    // verbatim AND the same claude binary will resume it — the daemon copies
-    // the parent's JSONL instead of waiting for the server copy + rebuild.
-    const fastPathEligible =
-      atTip &&
-      isPlainFork &&
-      daemonAgentType === "claude" &&
-      (original.agent_type === "claude_code" || !original.agent_type) &&
-      !args.cloud_device_id;
-    // opencode forks through its serve sidecar: POST /session/:id/fork mints a
-    // REAL, resumable ses_ id from the parent session (a synthetic forked-<id>
-    // never resolves in opencode.db — that's the bug this fixes). The daemon needs
-    // the parent's real opencode session id to call fork(), so pass it through.
-    const isOpencodeApiFork = opencodeApiForkEligible({
-      isPlainFork,
-      daemonAgentType,
-      sourceAgentType: original.agent_type,
-      sourceSessionId: original.session_id,
-      atTip,
-      forkMessageId: opencodeForkMessageId,
-    });
-
     const nestedReply =
       args.comment_reply && nestingOwnerOf(original) === userId;
-    const startsImmediately =
-      (fastPathEligible || isNativeFork) && !!ownerTarget;
     const grant = await admitLiveOnDevice(ctx, null, {
-      kind: nestedReply || startsImmediately ? "spawn" : "place",
+      kind: nestedReply || ownerTarget ? "spawn" : "place",
       target: nestedReply ? args.cloud_device_id : (ownerTarget ?? undefined),
       fields: {
         user_id: userId,
@@ -573,72 +454,9 @@ export const forkFromMessage = mutation({
     });
     const newConversationId = grant.conversationId;
 
-    const forkDaemonArgs = {
-      fork: true,
-      session_id: forkSessionId,
-      agent_type: daemonAgentType,
-      conversation_id: newConversationId,
-      project_path: forkProjectPath || original.git_root,
-      // Copy-the-JSONL hints. The deferred (post-copy) command may also use
-      // them: copy-first is cache-stable even when the rebuild would be safe.
-      ...(fastPathEligible
-        ? { fork_fast_path: true, parent_session_id: original.session_id }
-        : {}),
-      // Native fork (registry forkCmd): the daemon launches the client's own
-      // fork of the parent; it needs the parent's session id.
-      ...(isNativeFork ? { parent_session_id: original.session_id } : {}),
-      // opencode API fork: carry the parent's real ses_ id so the daemon can call
-      // OpencodeServer.fork(parent) and resume the minted id (see daemon resume_session).
-      // fork_message_id (partial forks only) truncates the fork to match the copy.
-      ...(isOpencodeApiFork
-        ? {
-            fork_api: true,
-            parent_session_id: original.session_id,
-            ...(opencodeForkMessageId
-              ? { fork_message_id: opencodeForkMessageId }
-              : {}),
-          }
-        : {}),
-    };
     await ctx.db.patch(newConversationId, {
       short_id: newConversationId.toString().slice(0, 7),
-      // A native fork gets no deferred resume at copy completion: the immediate
-      // fork_session below is the only command that can launch it (the daemon
-      // cannot rebuild the client's transcript), and a second resume while the
-      // branch's seed is mid-delivery re-clears delivery state and injects the
-      // seed twice.
-      ...(isNativeFork
-        ? {}
-        : { fork_daemon_args: JSON.stringify(forkDaemonArgs) }),
     });
-
-    // At-tip forks don't need the server-side message copy to start the
-    // session — the daemon copies the parent's local JSONL. Emit immediately
-    // (strict: no export fallback while the copy is mid-flight) so the tmux
-    // session spins up in parallel with the copy. A dedicated command name:
-    // pre-fast-path daemons report "Unknown command" and stay inert instead of
-    // reconstituting a truncated fork from the half-copied export. The
-    // deferred resume_session emitted at copy completion is the safety net
-    // (resuming an already-attached session reuses the live tmux pane).
-    // A native fork needs no server copy either — the client copies its own
-    // state — so it launches immediately the same way, and it is the fork's
-    // only daemon command (see fork_daemon_args above).
-    if (
-      (startsImmediately || nestedReply) &&
-      grant.device &&
-      (fastPathEligible || isNativeFork)
-    ) {
-      await insertAdmittedStartCommand(ctx, grant, {
-        conversation_id: newConversationId,
-        user_id: userId,
-        command: "fork_session",
-        args: JSON.stringify({
-          ...forkDaemonArgs,
-          fork_fast_path_strict: true,
-        }),
-        created_at: now,
-      });
-    }
 
     // Agent-switch continuations inherit the label too (they're the same
     // thread of work under a different agent, exactly like the visibility
@@ -660,6 +478,15 @@ export const forkFromMessage = mutation({
     // Copy first batch synchronously so small forks finish in one round-trip;
     // larger ones chain via _continueFork.
     await advanceForkCopy(makeForkCtx(ctx), newConversationId);
+    const launch = await enqueueStartSession(ctx, userId, {
+      conversationId: newConversationId,
+      agentType: daemonAgentType,
+      projectPath: forkProjectPath ?? original.git_root,
+      gitRoot: original.git_root,
+      targetDeviceId: grant.device ?? ownerTarget,
+      freshPlacement: grant,
+      createdAt: now,
+    });
 
     // Seed the branch. The direction lands as the person's next instruction —
     // the same rail the web composer uses, marked human so the wake rules for
@@ -669,7 +496,7 @@ export const forkFromMessage = mutation({
     // not do. Delivery waits for the branch's session to come up.
     let seedMessageId: Id<"pending_messages"> | undefined;
     const seed = args.direction?.trim();
-    if (seed) {
+    if (seed && launch !== "failed") {
       const branch = await ctx.db.get(newConversationId);
       if (branch) {
         seedMessageId = await enqueuePendingMessage(ctx, branch, userId, {

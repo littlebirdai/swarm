@@ -144,6 +144,10 @@ function checkVersionRange(
   return compared === 0 ? "supported" : compared < 0 ? "too-old" : "too-new";
 }
 
+export function ownedVersionIsExact(agent: SupportedProviderAgent): boolean {
+  return isAcpProviderAgent(agent);
+}
+
 function maxExclusiveVersion(agent: SupportedProviderAgent) {
   return isAcpProviderAgent(agent)
     ? undefined
@@ -225,6 +229,7 @@ export function describeOwnedGateState(
   agent: string,
   minVersion: string,
   state: OwnedGateState,
+  exactVersion = false,
 ): string {
   switch (state.status) {
     case "unknown":
@@ -232,10 +237,14 @@ export function describeOwnedGateState(
     case "probing":
       return `Checking ${agent} version for owned sessions`;
     case "supported":
-      return `${agent} ${state.version} runs owned sessions (minimum ${minVersion})`;
+      return exactVersion
+        ? `${agent} ${state.version} runs owned sessions (verified version ${minVersion})`
+        : `${agent} ${state.version} runs owned sessions (minimum ${minVersion})`;
     case "unsupported":
       if (state.reason === "unparseable")
         return `${agent} reported an unparseable version`;
+      if (exactVersion)
+        return `${agent} ${state.version} is not the verified version ${state.minVersion}; owned sessions run only on ${state.minVersion}`;
       if (state.reason === "version-too-new" && !state.maxExclusiveVersion)
         return `${agent} ${state.version} is newer than the verified version ${state.minVersion}; owned sessions run only on ${state.minVersion}`;
       return state.reason === "version-too-new"
@@ -244,7 +253,9 @@ export function describeOwnedGateState(
     case "failed":
       switch (state.reason) {
         case "missing":
-          return `${agent} is not installed; install ${agent} ${minVersion} or newer to run owned sessions`;
+          return exactVersion
+            ? `${agent} is not installed; install ${agent} ${minVersion} to run owned sessions`
+            : `${agent} is not installed; install ${agent} ${minVersion} or newer to run owned sessions`;
         case "timeout":
           return `${agent} did not report its version in time`;
         case "unreadable":

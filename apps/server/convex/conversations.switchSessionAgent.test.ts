@@ -1,12 +1,13 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { _continueFork } from "./conversationForks";
 import { setSessionError } from "./conversationStatus";
 import { switchSessionAgent } from "./sessionControl";
 import { makeFakeDb } from "./testDb";
-import { AGENT_SWITCH_NOTICE_PREFIX } from "@codecast/agent-clients/agentSwitch";
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 
 const USER = "users_owner";
 const CONV = "conversations_switch";
+const DEVICE = "switch-device";
 
 function ctxFor(db: ReturnType<typeof makeFakeDb>) {
   return {
@@ -18,202 +19,104 @@ function ctxFor(db: ReturnType<typeof makeFakeDb>) {
 }
 
 function seedConv(extra: Record<string, unknown> = {}) {
-  return makeFakeDb({
-    conversations: [
+  return makeFakeDb(
+    fencedSeed(
       {
-        _id: CONV,
-        user_id: USER,
-        session_id: "sess-claude-1",
-        owner_device_id: "switch-device",
-        agent_type: "claude_code",
-        project_path: "/repo",
-        git_root: "/repo",
-        message_count: 4,
-        status: "active",
-        updated_at: 1,
-        model: "claude-sonnet-4-6",
+        conversations: [
+          {
+            _id: CONV,
+            user_id: USER,
+            session_id: "sess-claude-1",
+            owner_device_id: DEVICE,
+            agent_type: "claude_code",
+            project_path: "/repo",
+            git_root: "/repo",
+            message_count: 4,
+            status: "active",
+            updated_at: 1,
+            model: "claude-sonnet-4-6",
+          },
+        ],
+        messages: [],
+        pending_messages: [],
+        daemon_commands: [],
+        devices: [
+          {
+            _id: "devices_switch",
+            device_id: DEVICE,
+            user_id: USER,
+            last_seen: Date.now(),
+          },
+        ],
+        execution_daemon_boots: [
+          ownedBootRow(USER, DEVICE, ["claude", "codex", "grok"]),
+        ],
+        ...extra,
       },
-    ],
-    messages: [],
-    pending_messages: [],
-    daemon_commands: [],
-    devices: [
-      { device_id: "switch-device", user_id: USER, last_seen: Date.now() },
-    ],
-    ...extra,
+      { baton: true, daemonBootId: `${DEVICE}-boot` },
+    ),
+  );
+}
+
+function successorOf(db: ReturnType<typeof makeFakeDb>) {
+  return db._tables.conversation_execution_heads.find(
+    (head: any) => head.conversation_id === CONV,
+  ).successor_intent;
+}
+
+function switchTo(
+  db: ReturnType<typeof makeFakeDb>,
+  args: Record<string, unknown>,
+) {
+  return (switchSessionAgent as any)._handler(ctxFor(db), {
+    conversation_id: CONV,
+    ...args,
   });
 }
 
 describe("switchSessionAgent", () => {
-  test("stays on the same conversation, inserts a divider, and reconstitutes", async () => {
+  test("records a successor run for the new agent on the same conversation and writes no daemon command", async () => {
     const db = seedConv();
-    const result = await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
-      agent_type: "codex",
-    });
-
-    expect(result.conversation_id).toBe(CONV);
-    expect(result.switched).toBe(true);
-    expect(result.reconstituted).toBe(true);
-
-    const conv = db._tables.conversations.find((r: any) => r._id === CONV);
-    expect(conv.agent_type).toBe("codex");
-
-    const notice = db._tables.messages.find(
-      (m: any) => m.subtype === "agent_switch",
-    );
-    expect(notice).toBeDefined();
-    expect(notice.conversation_id).toBe(CONV);
-    expect(notice.content.startsWith(AGENT_SWITCH_NOTICE_PREFIX)).toBe(true);
-    expect(notice.content).toContain("Codex");
-    expect(notice.content).toContain("Claude");
-
-    const resume = db._tables.daemon_commands.find(
-      (r: any) => r.command === "resume_session",
-    );
-    expect(resume).toBeDefined();
-    const args = JSON.parse(resume.args);
-    expect(args.switch_agent).toBe(true);
-    expect(args.force_reconstitute).toBe(true);
-    expect(args.agent_type).toBe("codex");
-    expect(args.conversation_id).toBe(CONV);
-    const kill = db._tables.daemon_commands.find(
-      (r: any) => r.command === "kill_session",
-    );
-    expect(JSON.parse(kill.args).switch_agent).toBe(true);
-  });
-
-  test("does not insert a second conversation", async () => {
-    const db = seedConv();
-    await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
-      agent_type: "codex",
+    const result = await switchTo(db, { agent_type: "codex" });
+    expect(result).toMatchObject({ conversation_id: CONV, switched: true });
+    expect(successorOf(db)).toMatchObject({
+      kind: "restart",
+      requested_agent: "codex",
+      owner_device_id: DEVICE,
+      expected_current_epoch: 1,
+      status: "pending",
     });
     expect(db._tables.conversations).toHaveLength(1);
+    expect(db._tables.daemon_commands).toEqual([]);
   });
-
-  test.each([false, true])(
-    "does not lose a switch behind an earlier fork resume (claimed: %s)",
-    async (claimed) => {
-      const db = seedConv();
-      await db.insert("daemon_commands", {
-        user_id: USER,
-        command: "resume_session",
-        args: JSON.stringify({
-          conversation_id: CONV,
-          agent_type: "claude",
-          fork: true,
-        }),
-        created_at: Date.now(),
-        ...(claimed ? { claimed_by: "daemon-boot" } : {}),
-      });
-      await (switchSessionAgent as any)._handler(ctxFor(db), {
-        conversation_id: CONV,
-        agent_type: "codex",
-      });
-      const commands = db._tables.daemon_commands;
-      expect(commands.map((row: any) => row.command)).toEqual([
-        "resume_session",
-        "kill_session",
-        "resume_session",
-      ]);
-      expect(JSON.parse(commands.at(-1).args)).toMatchObject({
-        agent_type: "codex",
-        switch_agent: true,
-      });
-    },
-  );
-
-  test.each([0, 500])(
-    "switching during fork copy waits for all history (%s messages copied)",
-    async (messageCount) => {
-      const db = seedConv();
-      Object.assign(db._tables.conversations[0], {
-        owner_device_id: "mac",
-        message_count: messageCount,
-        fork_status: "copying",
-        forked_from: "conversations_parent",
-        fork_copy_cursor: messageCount,
-        fork_daemon_args: JSON.stringify({
-          conversation_id: CONV,
-          agent_type: "claude",
-          fork: true,
-        }),
-      });
-      await db.insert("messages", {
-        conversation_id: "conversations_parent",
-        role: "assistant",
-        content: "Last inherited message",
-        timestamp: messageCount + 1,
-      });
-      const ctx = ctxFor(db);
-      await (switchSessionAgent as any)._handler(ctx, {
-        conversation_id: CONV,
-        agent_type: "codex",
-      });
-      expect(db._tables.daemon_commands).toHaveLength(0);
-      expect(db._tables.conversations[0].agent_type).toBe("codex");
-      await (_continueFork as any)._handler(ctx, { forkId: CONV });
-      const commands = db._tables.daemon_commands;
-      expect(commands.map((row: any) => row.command)).toEqual([
-        "kill_session",
-        "resume_session",
-      ]);
-      expect(JSON.parse(commands[1].args)).toMatchObject({
-        conversation_id: CONV,
-        agent_type: "codex",
-        switch_agent: true,
-        force_reconstitute: true,
-      });
-      expect(commands.every((row: any) => row.target_device_id === "mac")).toBe(
-        true,
-      );
-      expect(commands[0].created_at).toBeLessThan(commands[1].created_at);
-      expect(db._tables.conversations[0].fork_status).toBe("complete");
-      expect(db._tables.conversations[0].fork_daemon_args).toBeUndefined();
-      expect(
-        db._tables.messages
-          .filter((row: any) => row.conversation_id === CONV)
-          .map((row: any) => row.content),
-      ).toContain("Last inherited message");
-      await (_continueFork as any)._handler(ctx, { forkId: CONV });
-      expect(commands).toHaveLength(2);
-    },
-  );
 
   test("rejects a no-op", async () => {
     const db = seedConv();
-    await expect(
-      (switchSessionAgent as any)._handler(ctxFor(db), {
-        conversation_id: CONV,
-      }),
-    ).rejects.toThrow("Nothing to switch");
+    await expect(switchTo(db, {})).rejects.toThrow("Nothing to switch");
+    expect(successorOf(db)).toBeUndefined();
   });
 
-  test("retries a failed Codex switch without adding another divider", async () => {
+  test("retries a failed Codex switch without adding a divider", async () => {
     const db = seedConv();
     Object.assign(db._tables.conversations[0], {
       agent_type: "codex",
       session_error: "Codex history import failed",
     });
-    const beforeCount = db._tables.conversations[0].message_count;
-
-    const result = await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
-      agent_type: "codex",
-    });
-
-    expect(result.reconstituted).toBe(true);
+    const result = await switchTo(db, { agent_type: "codex" });
+    expect(result.switched).toBe(true);
+    expect(successorOf(db)).toMatchObject({ requested_agent: "codex" });
     expect(db._tables.messages).toHaveLength(0);
-    expect(db._tables.conversations[0].message_count).toBe(beforeCount);
-    const resume = db._tables.daemon_commands.find(
-      (row: any) => row.command === "resume_session",
+  });
+
+  test("a second change while the first successor is pending fails with a session error", async () => {
+    const db = seedConv();
+    await switchTo(db, { agent_type: "codex" });
+    const second = await switchTo(db, { agent_type: "grok" });
+    expect(second.switched).toBe(false);
+    expect(successorOf(db)).toMatchObject({ requested_agent: "codex" });
+    expect(db._tables.conversations[0].session_error).toBe(
+      "A previous run change is still in progress",
     );
-    expect(JSON.parse(resume.args)).toMatchObject({
-      agent_type: "codex",
-      switch_agent: true,
-      force_reconstitute: true,
-    });
   });
 });
 
@@ -278,104 +181,19 @@ describe("agent switch failure reporting", () => {
 });
 
 describe("same-agent model changes", () => {
-  const seedAgent = (agent_type: string, model: string) => {
+  test("carries the Codex model and effort into the successor run", async () => {
     const db = seedConv();
-    Object.assign(db._tables.conversations[0], {
-      agent_type,
-      model,
-      effort: "high",
-    });
-    return db;
-  };
-
-  test("carries Codex model and effort through the restart command", async () => {
-    const db = seedAgent("codex", "gpt-5.6-sol");
-    await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
+    Object.assign(db._tables.conversations[0], { agent_type: "codex" });
+    const result = await switchTo(db, {
       model: "gpt-6-astra",
       effort: "ultra",
     });
-    const resume = db._tables.daemon_commands.find(
-      (row: any) => row.command === "resume_session",
-    );
-    expect(JSON.parse(resume.args)).toMatchObject({
-      agent_type: "codex",
-      model: "gpt-6-astra",
-      effort: "ultra",
-      switch_agent: true,
-    });
-    expect(db._tables.conversations).toHaveLength(1);
-  });
-
-  test.each(["opencode", "pi", "grok"])(
-    "uses native resume to retain %s history",
-    async (agent) => {
-      const db = seedAgent(agent, "old");
-      const model = agent === "grok" ? "grok-4.6" : "openai/gpt-5.4";
-      await (switchSessionAgent as any)._handler(ctxFor(db), {
-        conversation_id: CONV,
-        model,
-      });
-      const resume = db._tables.daemon_commands.find(
-        (row: any) => row.command === "resume_session",
-      );
-      const args = JSON.parse(resume.args);
-      expect(args).toMatchObject({
-        agent_type: agent,
-        model,
-        session_id: "sess-claude-1",
-      });
-      expect(args.switch_agent).toBeUndefined();
-      expect(args.force_reconstitute).toBeUndefined();
-    },
-  );
-
-  test("coalesces a second effort selection into the pending model switch", async () => {
-    const db = seedAgent("codex", "gpt-5.6-sol");
-    await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
-      model: "gpt-6-astra",
-    });
-    await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
+    expect(result.switched).toBe(true);
+    expect(successorOf(db)).toMatchObject({
+      requested_agent: "codex",
       effort: "ultra",
     });
-    const resumes = db._tables.daemon_commands.filter(
-      (row: any) => row.command === "resume_session",
-    );
-    expect(resumes).toHaveLength(1);
-    expect(JSON.parse(resumes[0].args)).toMatchObject({
-      model: "gpt-6-astra",
-      effort: "ultra",
-    });
-  });
-});
-
-test("queues a fresh switch after the daemon already claimed the earlier selection", async () => {
-  const db = seedConv();
-  Object.assign(db._tables.conversations[0], {
-    agent_type: "codex",
-    model: "gpt-5.6-sol",
-  });
-  await (switchSessionAgent as any)._handler(ctxFor(db), {
-    conversation_id: CONV,
-    model: "gpt-6-astra",
-  });
-  const first = db._tables.daemon_commands.find(
-    (row: any) => row.command === "resume_session",
-  );
-  first.claimed_by = "daemon-boot";
-  await (switchSessionAgent as any)._handler(ctxFor(db), {
-    conversation_id: CONV,
-    effort: "ultra",
-  });
-  const resumes = db._tables.daemon_commands.filter(
-    (row: any) => row.command === "resume_session",
-  );
-  expect(resumes).toHaveLength(2);
-  expect(JSON.parse(resumes[1].args)).toMatchObject({
-    model: "gpt-6-astra",
-    effort: "ultra",
+    expect(db._tables.daemon_commands).toEqual([]);
   });
 });
 
@@ -437,52 +255,23 @@ describe("switchSessionAgent refuses agents that cannot rebuild history", () => 
 
   test("grok on a session with messages is a rebuild and goes through", async () => {
     const db = seedConv();
-    const result = await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
-      agent_type: "grok",
-    });
+    const result = await switchTo(db, { agent_type: "grok" });
     expect(result.switched).toBe(true);
-    expect(result.reconstituted).toBe(true);
-    const conv = db._tables.conversations.find((r: any) => r._id === CONV);
-    expect(conv.agent_type).toBe("grok");
+    expect(successorOf(db)).toMatchObject({ requested_agent: "grok" });
   });
 
-  test("pi on a session with messages is a rebuild and goes through", async () => {
-    const db = seedConv();
-    const result = await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
-      agent_type: "pi",
-    });
-    expect(result.switched).toBe(true);
-    expect(result.reconstituted).toBe(true);
-    expect(
-      db._tables.conversations.find((r: any) => r._id === CONV).agent_type,
-    ).toBe("pi");
-  });
-
-  test("cursor on a blank session is a relaunch and goes through", async () => {
-    const db = seedConv({
-      conversations: [
-        {
-          _id: CONV,
-          user_id: USER,
-          session_id: "sess-blank",
-          agent_type: "claude_code",
-          project_path: "/repo",
-          git_root: "/repo",
-          message_count: 0,
-          status: "active",
-          updated_at: 1,
-        },
-      ],
-    });
-    const result = await (switchSessionAgent as any)._handler(ctxFor(db), {
-      conversation_id: CONV,
-      agent_type: "cursor",
-    });
-    expect(result.switched).toBe(true);
-    expect(result.blank).toBe(true);
-    const conv = db._tables.conversations.find((r: any) => r._id === CONV);
-    expect(conv.agent_type).toBe("cursor");
-  });
+  test.each(["pi", "cursor"])(
+    "%s passes the history gate on a blank session but the owned runtime cannot run it",
+    async (agent) => {
+      const db = seedConv();
+      db._tables.conversations[0].message_count = 0;
+      const result = await switchTo(db, { agent_type: agent });
+      expect(result).toMatchObject({ switched: false, blank: true });
+      expect(successorOf(db)).toBeUndefined();
+      expect(db._tables.conversations[0].session_error).toContain(
+        `${agent} cannot run as an owned session`,
+      );
+      expect(db._tables.daemon_commands).toEqual([]);
+    },
+  );
 });

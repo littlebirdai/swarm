@@ -79,6 +79,7 @@ writeFileSync(
     persistence: process.env.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE,
     settingsSources:
       process.argv[process.argv.indexOf("--setting-sources") + 1],
+    argv: process.argv.slice(3),
     nested: process.env.CLAUDECODE,
     child: process.env.CLAUDE_CODE_CHILD_SESSION,
     parent: process.env.CLAUDE_CODE_SESSION_ID,

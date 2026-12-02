@@ -54,7 +54,18 @@ rpc.on("line", (line) => {
         );
         writeFileSync(join(directory, "descendant"), String(descendant.pid));
       }
-      reply(id, { sessionId });
+      reply(id, {
+        sessionId,
+        ...(process.env.ACP_MODELS
+          ? {
+              models: {
+                availableModels: process.env.ACP_MODELS.split(",").map(
+                  (modelId) => ({ modelId }),
+                ),
+              },
+            }
+          : {}),
+      });
       if (process.env.ACP_PAUSE_STDIN) {
         rpc.pause();
         process.stdin.pause();
@@ -64,6 +75,10 @@ rpc.on("line", (line) => {
         closeSync(0);
         writeFileSync(join(directory, "stdin-closed"), "");
       }
+      break;
+    case "session/set_model":
+      writeFileSync(join(directory, "set-model"), JSON.stringify(params));
+      reply(id, {});
       break;
     case "session/load":
       sessionId = params.sessionId;

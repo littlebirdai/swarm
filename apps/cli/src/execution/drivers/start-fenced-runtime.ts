@@ -13,6 +13,7 @@ import type { ExecutionConvexTransport } from "../convexControlPlane.js";
 import { claudeProjectsDirs } from "../../claudeConfigDirs.js";
 import { deliveryEchoLedger } from "../../deliveryEchoLedger.js";
 import type { ClaudeOwnedOptions } from "../claude-owned-profile.js";
+import { trustOwnedAcpFolder } from "../acp-folder-trust.js";
 import { OWNED_VERSION_TIMEOUT_MS, RuntimeDriverRegistry } from "../driver.js";
 import {
   DaemonExecutionRuntime,
@@ -63,7 +64,10 @@ export async function startFencedExecutionRuntime(
       projectsDirs: () => claudeProjectsDirs(),
       expectEcho: (delivery) => deliveryEchoLedger().expect(delivery),
     },
-    acp: { bindTranscript: host.claude.bindTranscript },
+    acp: {
+      bindTranscript: host.claude.bindTranscript,
+      trustFolder: trustOwnedAcpFolder,
+    },
     display: host.display,
     log: host.log,
   });

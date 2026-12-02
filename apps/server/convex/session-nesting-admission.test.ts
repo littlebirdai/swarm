@@ -464,13 +464,17 @@ test("a blank agent switch on a full machine leaves the existing agent and creat
       owner_device_id: "switch-full",
       live_device_id: "switch-full",
     });
-    const child = await rows.conversation(user, {
-      agent_type: "claude_code",
-      message_count: 0,
-      parent_conversation_id: root,
-      owner_device_id: "switch-full",
-      status: "completed",
-    });
+    const child = await rows.ownedConversation(
+      user,
+      {
+        agent_type: "claude_code",
+        message_count: 0,
+        parent_conversation_id: root,
+        owner_device_id: "switch-full",
+        status: "completed",
+      },
+      { daemonBootId: "switch-full-boot" },
+    );
     await rows.conversation(other, {
       owner_device_id: "switch-full",
       live_device_id: "switch-full",
@@ -499,7 +503,7 @@ test.each([false, true])(
     const { user, parent } = await t.run(async ({ db }) => {
       const rows = fixtureRows(db, "comment ask");
       const user = await rows.user();
-      await rows.device(user, { device_id: "ask-machine" });
+      await rows.ownedDevice(user, { device_id: "ask-machine" });
       const parent = await rows.conversation(user, {
         owner_device_id: "ask-machine",
         live_device_id: "ask-machine",
@@ -546,11 +550,7 @@ test.each([false, true])(
           nesting_live_root_id: parent,
         },
       ]);
-      expect(state.commands).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ target_device_id: "ask-machine" }),
-        ]),
-      );
+      expect(state.children[0]?.execution_protocol_state).toBe("fenced");
     }
   },
 );

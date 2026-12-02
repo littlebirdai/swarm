@@ -450,7 +450,7 @@ export class OwnedProfileSet {
       clearTimeout(gate.timer);
     }
     gate.checking = (async () => {
-      const { transitionGate, describeOwnedGateState } =
+      const { transitionGate, describeOwnedGateState, ownedVersionIsExact } =
         await import("./owned-agent-version.js");
       if (this.stopped) return;
       if (changed)
@@ -500,6 +500,7 @@ export class OwnedProfileSet {
           ownedLabel(profile.agent),
           profile.provider.version,
           next,
+          ownedVersionIsExact(profile.agent),
         );
         this.log(`[owned-${profile.agent}] ${gate.message}`);
       }

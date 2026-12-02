@@ -101,11 +101,20 @@ export interface ExecutionTargetSpec {
   isolation?: IsolationSpec;
 }
 
+export interface DefinitionPolicy {
+  tools?: string[];
+  disallowedTools?: string[];
+  systemPrompt?: string;
+  promptMode?: "append" | "replace";
+  mode?: "apply" | "propose";
+}
+
 /** Immutable within an epoch in protocol v1. */
 export interface RuntimeConfiguration {
   revision: number;
   model?: string;
   effort?: string;
+  definition?: DefinitionPolicy;
 }
 
 export interface StructuredFailure {

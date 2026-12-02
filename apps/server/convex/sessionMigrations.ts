@@ -1,6 +1,9 @@
-import { restoreFailedMoveSession } from "./lib/legacy-move-restore.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { ownerMove } from "./lib/edge/device-move-entry.state";
+import {
+  WATCH_ONLY_ADOPT_FIRST,
+  requireOwnedSessionControl,
+} from "./lib/watch-adopt.state";
 import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
 /**
  * Bulk session migration: move MANY sessions between a local machine and a
@@ -262,7 +265,7 @@ export function heldReason(
   if (isStep) return "a workflow step stays with its run";
   if (c.is_subagent && !facts.live.has(id))
     return "a subagent moves with its parent";
-  return null;
+  return WATCH_ONLY_ADOPT_FIRST;
 }
 
 export async function annotateHeld<T extends { _id: string }>(
@@ -826,6 +829,8 @@ export async function performBeginSession(
   };
   const refusal = fencedMoveRefusal(conv);
   if (refusal) return fail(refusal);
+  if (conv.execution_protocol_state !== "fenced")
+    return fail(WATCH_ONLY_ADOPT_FIRST);
   if (
     conv.migration &&
     conv.migration.migration_id.toString() !== row._id.toString()
@@ -1024,6 +1029,7 @@ export async function performEnqueueQuiesce(
   const conv = await ctx.db.get(row.conversation_id);
   if (!conv) throw new Error("the session no longer exists");
   fencedMoveRefusal(conv, "throw");
+  requireOwnedSessionControl(conv);
   // An unowned row moving to the cloud can only be running on the executor
   // (it holds the transcript); a move back always has a remote owner.
   const target: string | undefined =
@@ -1338,8 +1344,6 @@ export async function performFailSession(
   if (TERMINAL_STATUSES.has(row.status))
     return { ok: false, status: row.status };
   await clearFence(ctx, row);
-  if (args.restore)
-    await restoreFailedMoveSession(ctx, userId, row.conversation_id);
   const status = args.cancelled ? ("cancelled" as const) : ("failed" as const);
   await ctx.db.patch(row._id, {
     status,

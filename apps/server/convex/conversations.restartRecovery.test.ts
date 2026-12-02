@@ -4,9 +4,9 @@ import {
   enqueueKillAndResume,
 } from "./lib/sessionRestartHelpers";
 import { restartSession } from "./sessionRestart";
-import { forConversation, results } from "./sessionCommands";
 import { deleteConversationBySessionIdCore } from "./cleanup";
 import { makeFakeDb } from "./testDb";
+import { fencedSeed } from "../test-helpers/fenced-conversation.testkit";
 
 // Kill & restart must work even when the conversation row was deleted
 // server-side while clients keep a cached ghost (ct-36973): the restart
@@ -30,6 +30,21 @@ function ctxWith(tables: Record<string, any[]>) {
       ...tables,
     }),
   } as any;
+}
+
+function fencedCtxWith(tables: Record<string, any[]>) {
+  return ctxWith(
+    fencedSeed(
+      { daemon_commands: [], pending_messages: [], ...tables },
+      { baton: true, ownerDeviceId: "restart-mac" },
+    ),
+  );
+}
+
+function headOf(ctx: any, conversationId: string) {
+  return ctx.db._tables.conversation_execution_heads.find(
+    (head: any) => head.conversation_id === conversationId,
+  );
 }
 
 describe("resolveRestartTarget", () => {
@@ -92,7 +107,7 @@ describe("resolveRestartTarget", () => {
   // so Restart must too — otherwise the more common gesture silently leaves the
   // session's standing loops dead forever.
   test("restarting a killed session re-arms the triggers its kill canceled", async () => {
-    const ctx = ctxWith({
+    const ctx = fencedCtxWith({
       conversations: [
         {
           _id: "conversations_1",
@@ -442,134 +457,41 @@ describe("enqueueKillAndResume", () => {
     _id: "conversations_1" as any,
     user_id: USER,
     session_id: "sess-uuid",
-    project_path: undefined as string | undefined,
-    git_root: "/Users/me/src/proj",
+    project_path: "/Users/me/src/proj",
     agent_type: "codex",
   };
 
-  test("enqueues kill (with session_id) then resume (with agent_type + git_root fallback)", async () => {
-    const ctx = ctxWith({
-      conversations: [{ ...conv }],
-      daemon_commands: [],
-      pending_messages: [],
+  test("a fenced restart reopens the owned run and writes no daemon command", async () => {
+    const ctx = fencedCtxWith({ conversations: [{ ...conv }] });
+    const fenced = await ctx.db.get(conv._id);
+    const result = await enqueueKillAndResume(ctx, USER, fenced);
+    expect(result).toMatchObject({
+      fenced: true,
+      owned: { outcome: "resumed", epoch: 1 },
     });
-    const res = await enqueueKillAndResume(ctx, USER, conv);
-    expect(res.deduplicated).toBe(false);
-    const cmds = ctx.db._inserted
-      .filter((i: any) => i.table === "daemon_commands")
-      .map((i: any) => i.doc);
-    expect(cmds.map((c: any) => c.command)).toEqual([
-      "kill_session",
-      "resume_session",
-    ]);
-    const kill = JSON.parse(cmds[0].args);
-    expect(kill.session_id).toBe("sess-uuid");
-    const resume = JSON.parse(cmds[1].args);
-    expect(resume.session_id).toBe("sess-uuid");
-    expect(resume.conversation_id).toBe("conversations_1");
-    expect(resume.project_path).toBe("/Users/me/src/proj");
-    expect(resume.agent_type).toBe("codex");
-    expect(resume.force_reconstitute).toBeUndefined();
+    expect(headOf(ctx, conv._id)).toMatchObject({
+      restart_generation: 1,
+      resume_generation: 1,
+    });
+    expect(ctx.db._tables.daemon_commands).toEqual([]);
   });
 
-  test("resume carries the real client — opencode/pi/cursor no longer collapse to claude", async () => {
-    for (const agent of [
-      "opencode",
-      "pi",
-      "cursor",
-      "gemini",
-      "codex",
-    ] as const) {
-      const ctx = ctxWith({
-        conversations: [{ ...conv }],
-        daemon_commands: [],
-        pending_messages: [],
-      });
-      await enqueueKillAndResume(ctx, USER, { ...conv, agent_type: agent });
-      const cmds = ctx.db._inserted
-        .filter((i: any) => i.table === "daemon_commands")
-        .map((i: any) => i.doc);
-      expect(JSON.parse(cmds[1].args).agent_type).toBe(agent);
-    }
-    // claude_code / cowork / unknown resume as claude
-    for (const agent of ["claude_code", "cowork", undefined]) {
-      const ctx = ctxWith({
-        conversations: [{ ...conv }],
-        daemon_commands: [],
-        pending_messages: [],
-      });
-      await enqueueKillAndResume(ctx, USER, {
-        ...conv,
-        agent_type: agent as any,
-      });
-      const cmds = ctx.db._inserted
-        .filter((i: any) => i.table === "daemon_commands")
-        .map((i: any) => i.doc);
-      expect(JSON.parse(cmds[1].args).agent_type).toBe("claude");
-    }
-  });
-
-  test("repair variant stamps force_reconstitute", async () => {
-    const ctx = ctxWith({
-      conversations: [{ ...conv }],
-      daemon_commands: [],
-      pending_messages: [],
-    });
-    await enqueueKillAndResume(ctx, USER, conv, { forceReconstitute: true });
-    const cmds = ctx.db._inserted
-      .filter((i: any) => i.table === "daemon_commands")
-      .map((i: any) => i.doc);
-    expect(JSON.parse(cmds[1].args).force_reconstitute).toBe(true);
-  });
-
-  test("an agent switch stamps switch_agent on the kill as well as the resume", async () => {
-    const ctx = ctxWith({
-      conversations: [{ ...conv }],
-      daemon_commands: [],
-      pending_messages: [],
-    });
-    await enqueueKillAndResume(ctx, USER, conv, { switchAgent: true });
-    const cmds = ctx.db._inserted
-      .filter((i: any) => i.table === "daemon_commands")
-      .map((i: any) => i.doc);
-    expect(JSON.parse(cmds[0].args).switch_agent).toBe(true);
-    expect(JSON.parse(cmds[1].args).switch_agent).toBe(true);
-  });
-
-  test("an ordinary restart kill is not a switch", async () => {
-    const ctx = ctxWith({
-      conversations: [{ ...conv }],
-      daemon_commands: [],
-      pending_messages: [],
-    });
-    await enqueueKillAndResume(ctx, USER, conv);
-    const cmds = ctx.db._inserted
-      .filter((i: any) => i.table === "daemon_commands")
-      .map((i: any) => i.doc);
-    expect(JSON.parse(cmds[0].args).switch_agent).toBeUndefined();
-  });
-
-  test("dedupes against an already-pending resume for the same conversation", async () => {
-    const ctx = ctxWith({
-      conversations: [{ ...conv }],
-      daemon_commands: [
-        {
-          _id: "daemon_commands_0",
-          user_id: USER,
-          command: "resume_session",
-          args: JSON.stringify({ conversation_id: "conversations_1" }),
-          executed_at: undefined,
-          _creationTime: Date.now(),
-        },
-      ],
-      pending_messages: [],
-    });
-    const res = await enqueueKillAndResume(ctx, USER, conv);
-    expect(res.deduplicated).toBe(true);
-    expect(
-      ctx.db._inserted.filter((i: any) => i.table === "daemon_commands").length,
-    ).toBe(0);
-  });
+  test.each([
+    ["switchAgent", { switchAgent: true }],
+    ["model", { model: "gpt-5.1" }],
+    ["effort", { effort: "high" }],
+  ] as const)(
+    "a fenced restart refuses the legacy %s option",
+    async (_name, opts) => {
+      const ctx = fencedCtxWith({ conversations: [{ ...conv }] });
+      const fenced = await ctx.db.get(conv._id);
+      await expect(
+        enqueueKillAndResume(ctx, USER, fenced, opts),
+      ).rejects.toThrow("do not support legacy switchAgent, model, or effort");
+      expect(headOf(ctx, conv._id).restart_generation).toBeUndefined();
+      expect(ctx.db._tables.daemon_commands).toEqual([]);
+    },
+  );
 });
 
 describe("deleteConversationBySessionIdCore", () => {
@@ -638,18 +560,12 @@ describe("restart request ids", () => {
     _id: "conversations_1",
     user_id: USER,
     session_id: "s1",
+    agent_type: "codex",
     updated_at: 5,
   };
 
-  test("bind the resume once and reach both store feeds under the request id", async () => {
-    const ctx = {
-      ...ctxWith({
-        conversations: [conv],
-        daemon_commands: [],
-        pending_messages: [],
-      }),
-      auth,
-    };
+  test("a repeated click with the same request id restarts once and answers with the first receipt", async () => {
+    const ctx = { ...fencedCtxWith({ conversations: [conv] }), auth };
     const run = () =>
       (restartSession as any)._handler(ctx, {
         conversation_id: "conversations_1",
@@ -657,47 +573,14 @@ describe("restart request ids", () => {
       });
     expect(await run()).toMatchObject({ conversation_id: "conversations_1" });
     await run();
-    const cmds = ctx.db._tables.daemon_commands;
-    expect(cmds.map((c: any) => [c.command, c.request_id])).toEqual([
-      ["kill_session", undefined],
-      ["resume_session", "restart-1"],
+    const head = headOf(ctx, "conversations_1");
+    expect(head.restart_generation).toBe(1);
+    expect(head.restart_request_ids).toMatchObject([
+      {
+        request_id: "restart-1",
+        result: { conversation_id: "conversations_1", outcome: "resumed" },
+      },
     ]);
-    const [row] = await (results as any)._handler(ctx, {
-      request_ids: ["restart-1"],
-    });
-    expect(row).toMatchObject({
-      _id: "restart-1",
-      conversation_id: "conversations_1",
-      command: "resume_session",
-      executed_at: null,
-    });
-    const pipeline = await (forConversation as any)._handler(ctx, {
-      conversation_id: "conversations_1",
-    });
-    expect(pipeline.map((r: any) => r.command)).toEqual([
-      "kill_session",
-      "resume_session",
-    ]);
-    expect(pipeline[1]._id).toBe("restart-1");
-  });
-
-  test("a click folded into a queued resume binds its id to it", async () => {
-    const ctx = {
-      ...ctxWith({
-        conversations: [conv],
-        daemon_commands: [],
-        pending_messages: [],
-      }),
-      auth,
-    };
-    await enqueueKillAndResume(ctx, USER, conv as any);
-    await enqueueKillAndResume(ctx, USER, conv as any, {
-      requestId: "restart-2",
-    });
-    const resumes = ctx.db._tables.daemon_commands.filter(
-      (c: any) => c.command === "resume_session",
-    );
-    expect(resumes).toHaveLength(1);
-    expect(resumes[0].request_id).toBe("restart-2");
+    expect(ctx.db._tables.daemon_commands).toEqual([]);
   });
 });

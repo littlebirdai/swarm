@@ -59,6 +59,10 @@ The owned fenced rail is the only path that delivers a message to a local agent.
 
 The server refuses remote input to a session that is not fenced and not adopted (`WATCH_ONLY_NO_INJECT`). A session that Swarm did not start stays watch-only until a person adopts it.
 
+A session that is not fenced also refuses restart, resume, device moves, bulk migration, agent switch and project switch (`WATCH_ONLY_ADOPT_FIRST`). The server writes no `kill_session`, `resume_session`, `fork_session` or `quiesce_session` command for it. A fork, a cloud placement and a role seat all start on the owned rail. Messages queued while a session waits for its cloud host join the fenced queue when the session starts. Role failover and move-back use the fenced device move (`apps/server/convex/lib/role-seat-move.state.ts`).
+
+An agent definition carries its tools, disallowed tools, system prompt, prompt mode and mode (`propose` or `apply`) on the binding. Claude enforces all of them. Codex enforces mode and system prompt. A provider that cannot enforce a requested restriction refuses to start with `OWNED_<AGENT>_RESTRICTION_UNSUPPORTED` (`apps/cli/src/execution/owned-definition-policy.ts`).
+
 These parts are deleted:
 
 - `ManagedTmuxRuntimeDriver`, the fenced driver that pasted into tmux panes, and its tmux fields on `FencedRuntimeHost`.

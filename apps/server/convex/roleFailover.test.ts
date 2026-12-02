@@ -1,3 +1,5 @@
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
+import { ownedBootRow } from "../test-helpers/execution-boot.testkit";
 import { insertDevice } from "../test-helpers/device.testkit";
 import {
   requireFixtureId,
@@ -136,6 +138,19 @@ async function world(
       project_path: "/Users/jason/src/union",
       short_id: "jx73kh0",
     } as any);
+    await fenceOwnedConversation(ctx.db, conv, {
+      agent: "claude",
+      ownerDeviceId: "jason-mac",
+      daemonBootId: "jason-mac-boot",
+    });
+    for (const [user, device] of [
+      [seed.jason, "jason-mac"],
+      [seed.ashot, "cloud-1"],
+      [seed.ashot, "ashot-mac"],
+    ] as const) {
+      const { _id, ...boot } = ownedBootRow(user, device);
+      await ctx.db.insert("execution_daemon_boots", { ...boot, user_id: user });
+    }
     const anchor = await ctx.db.insert("anchors", {
       scope_type: "team",
       team_id: seed.team,
@@ -190,12 +205,41 @@ test("the CLI moves the role's standing session to the requested device", async 
     }),
   });
   expect(response.status, await response.text()).toBe(200);
-  expect(await t.run(({ db }) => db.get("conversations", conv))).toMatchObject({
-    owner_device_id: deviceId,
-    user_id: seed.ashot,
+  expect((await headOf(t, conv)).device_move).toMatchObject({
+    destination_device_id: deviceId,
+    destination_runner_id: seed.ashot,
   });
 });
 
+const headOf = (t: any, conv: any) =>
+  t.run((ctx: any) =>
+    ctx.db
+      .query("conversation_execution_heads")
+      .withIndex("by_conversation", (q: any) => q.eq("conversation_id", conv))
+      .unique(),
+  );
+const settleMove = (
+  w: Awaited<ReturnType<typeof world>>,
+  device: string,
+  user: any,
+) =>
+  w.t.run(async (ctx: any) => {
+    const head = await ctx.db
+      .query("conversation_execution_heads")
+      .withIndex("by_conversation", (q: any) => q.eq("conversation_id", w.conv))
+      .unique();
+    await ctx.db.patch(head._id, {
+      device_move: undefined,
+      owner_user_id: user,
+    });
+    await ctx.db.patch(w.conv, { owner_device_id: device, user_id: user });
+    for (const binding of await ctx.db.query("execution_bindings").collect())
+      await ctx.db.patch(binding._id, {
+        owner_device_id: device,
+        owner_user_id: user,
+        daemon_boot_id: `${device}-boot`,
+      });
+  });
 const sweep = (t: any, now: number) =>
   t.run((ctx: any) => performRoleFailoverSweep(ctx, now));
 const notices = (t: any, userId: any) =>
@@ -221,21 +265,18 @@ test("a host quiet past the threshold with a queued wake moves to the cloud host
   ]);
 
   const after = await w.t.run(async (ctx: any) => ({
-    conv: await ctx.db.get(w.conv),
     role: await ctx.db.get(w.roleId),
     wakes: await ctx.db.query("pending_messages").collect(),
-    resume: (await ctx.db.query("daemon_commands").collect()).find(
-      (c: any) => c.command === "resume_session",
-    ),
+    commands: await ctx.db.query("daemon_commands").collect(),
   }));
-  expect(after.conv.owner_device_id).toBe("cloud-1");
-  expect(String(after.conv.user_id)).toBe(String(w.seed.ashot));
-  // The wake is still waiting, now for the new runner's daemon on the new host.
+  expect((await headOf(w.t, w.conv)).device_move).toMatchObject({
+    destination_device_id: "cloud-1",
+    destination_runner_id: w.seed.ashot,
+    forced: expect.anything(),
+  });
   expect(after.wakes).toHaveLength(1);
   expect(after.wakes[0].status).toBe("pending");
-  expect(String(after.wakes[0].owner_user_id)).toBe(String(w.seed.ashot));
-  expect(after.resume).toMatchObject({ target_device_id: "cloud-1" });
-  expect(String(after.resume.user_id)).toBe(String(w.seed.ashot));
+  expect(after.commands).toEqual([]);
   expect(after.role.failover).toMatchObject({
     reason: "offline",
     from: { device_id: "jason-mac", label: "Jason's MacBook" },
@@ -319,6 +360,7 @@ test("a quiet host with nothing queued stays put", async () => {
 // never places a session on a teammate's machine that is not shared with them.
 const failedOver = async (w: Awaited<ReturnType<typeof world>>) => {
   await sweep(w.t, w.now);
+  await settleMove(w, "cloud-1", w.seed.ashot);
   return w.t.run(async (ctx: any) => ({
     conv: await ctx.db.get(w.conv),
     role: await ctx.db.get(w.roleId),
@@ -387,9 +429,10 @@ test("move back is one action once the host is back and the caller may use it", 
     conv: await ctx.db.get(w.conv),
     role: await ctx.db.get(w.roleId),
   }));
-  expect(after.conv.owner_device_id).toBe("jason-mac");
-  // Account follows device: on a shared machine it runs under the machine's account again.
-  expect(String(after.conv.user_id)).toBe(String(w.seed.jason));
+  expect((await headOf(w.t, w.conv)).device_move).toMatchObject({
+    destination_device_id: "jason-mac",
+    destination_runner_id: w.seed.jason,
+  });
   expect(after.role.failover).toBeUndefined();
   await expect(
     w.asAshot.mutation(api.roleFailover.moveBack, {
@@ -417,8 +460,10 @@ test("the prior runner, not an admin, moves it back onto their own Mac", async (
     conv: await ctx.db.get(w.conv),
     role: await ctx.db.get(w.roleId),
   }));
-  expect(after.conv.owner_device_id).toBe("jason-mac");
-  expect(String(after.conv.user_id)).toBe(String(w.seed.jason));
+  expect((await headOf(w.t, w.conv)).device_move).toMatchObject({
+    destination_device_id: "jason-mac",
+    destination_runner_id: w.seed.jason,
+  });
   expect(after.role.failover).toBeUndefined();
 });
 

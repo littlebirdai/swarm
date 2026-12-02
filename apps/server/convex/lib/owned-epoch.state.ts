@@ -82,6 +82,7 @@ export async function mintExecutionEpoch(
       configurationRevision: request.configuration.revision,
       model: request.configuration.model,
       effort: request.configuration.effort,
+      definition: request.configuration.definition,
       ownerDeviceId: request.ownerDeviceId,
       daemonBootId: request.daemonBootId,
       requiredCapabilities: request.requiredCapabilities,

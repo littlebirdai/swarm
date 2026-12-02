@@ -20,6 +20,12 @@ import {
   type OwnedWorktreeInfo,
 } from "./driver.js";
 import type { EnsureBindingRequest } from "./types.js";
+import {
+  ACP_SUPPORT,
+  assertDefinitionEnforceable,
+  refusedStart,
+} from "./owned-definition-policy.js";
+import type { AcpFolderTrust } from "./acp-folder-trust.js";
 
 export type AcpOwnedOptions = {
   agent: AcpProviderAgent;
@@ -31,6 +37,7 @@ export type AcpOwnedOptions = {
     sessionId: string,
     cwd: string,
   ) => Promise<void>;
+  trustFolder?: AcpFolderTrust;
   log?: (message: string) => void;
 };
 
@@ -81,6 +88,10 @@ export function acpOwnedProfile(options: AcpOwnedOptions): OwnedRuntimeProfile {
     ((): VersionCommand => [command()[0], "--version"]);
   const bind = async (conversationId: string, sessionId: string, cwd: string) =>
     options.bindTranscript?.(conversationId, sessionId, cwd);
+  const trust = async (cwd: string) => {
+    if (await options.trustFolder?.(agent, cwd))
+      options.log?.(`[owned-${agent}] folder trust granted for ${cwd}`);
+  };
   return {
     agent,
     provider: { agent, version: MIN_PROVIDER_VERSIONS[agent] },
@@ -100,13 +111,18 @@ export function acpOwnedProfile(options: AcpOwnedOptions): OwnedRuntimeProfile {
     beforeSteer: () => {},
     observe: async () => {},
     async start(request, open) {
+      const refused = refusedStart(agent, request, ACP_SUPPORT);
+      if (refused) return refused;
       const { cwd, worktree } = await ownedCwd(request, options.log);
+      await trust(cwd);
+      const { model } = request.configuration;
       const session = await open({
         session: request.target.conversationId,
         run: request.target.epoch,
         cwd,
         afterSeq: 1,
         fencing_token: request.operationId,
+        ...(model ? { options: { model } } : {}),
       });
       const sessionId = session.getCheckpoint();
       await bind(request.target.conversationId, sessionId, cwd);
@@ -127,12 +143,14 @@ export function acpOwnedProfile(options: AcpOwnedOptions): OwnedRuntimeProfile {
       };
     },
     async reopen(binding, request, provisionalWorktree) {
+      assertDefinitionEnforceable(agent, request, ACP_SUPPORT);
       const { sessionId } = acpCheckpointOf(binding);
       const { cwd, worktree } = await ownedCwd(
         request,
         options.log,
         provisionalWorktree,
       );
+      await trust(cwd);
       await bind(binding.conversationId, sessionId, cwd);
       return {
         checkpoint: sessionId,
@@ -144,7 +162,10 @@ export function acpOwnedProfile(options: AcpOwnedOptions): OwnedRuntimeProfile {
   };
 }
 
-export type AcpPilotOptions = Pick<AcpOwnedOptions, "bindTranscript"> & {
+export type AcpPilotOptions = Pick<
+  AcpOwnedOptions,
+  "bindTranscript" | "trustFolder"
+> & {
   command?: (agent: AcpProviderAgent) => VersionCommand;
   versionCommand?: (agent: AcpProviderAgent) => VersionCommand;
 };
@@ -154,11 +175,12 @@ export function acpOwnedProfiles(options: {
   log?: (message: string) => void;
 }): OwnedRuntimeProfile[] {
   if (!options.acp) return [];
-  const { bindTranscript, command, versionCommand } = options.acp;
+  const { bindTranscript, trustFolder, command, versionCommand } = options.acp;
   return ACP_PROVIDER_AGENTS.map((agent) =>
     acpOwnedProfile({
       agent,
       bindTranscript,
+      trustFolder,
       command: command && (() => command(agent)),
       versionCommand: versionCommand && (() => versionCommand(agent)),
       versionTimeoutMs: OWNED_VERSION_TIMEOUT_MS,

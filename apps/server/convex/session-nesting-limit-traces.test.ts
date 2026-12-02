@@ -15,6 +15,7 @@ import {
   enqueueResumeSession,
   extractDaemonCommandConversationId,
 } from "./daemonCommandUtils";
+import { fenceOwnedConversation } from "../test-helpers/fenced-conversation.testkit";
 
 function spawn(
   ctx: Pick<MutationCtx, "db">,
@@ -173,6 +174,7 @@ describe("tree and machine limits", () => {
         inbox_killed_at: killedAt,
         inbox_dismissed_at: killedAt,
       });
+      await fenceOwnedConversation(ctx.db, killed, { baton: true });
       const closedAt = Date.now();
       const closed = await rows.conversation(ids.alice, {
         team_id: ids.teamA,
@@ -416,13 +418,17 @@ describe("tree and machine limits", () => {
           }),
         );
       const sender = await rows.conversation(ids.alice, { team_id: ids.teamA });
-      const held = await rows.ownedConversation(ids.alice, {
-        team_id: ids.teamA,
-        parent_conversation_id: root,
-        is_subagent: true,
-        owner_device_id: "device-1",
-        status: "completed",
-      });
+      const held = await rows.ownedConversation(
+        ids.alice,
+        {
+          team_id: ids.teamA,
+          parent_conversation_id: root,
+          is_subagent: true,
+          owner_device_id: "device-1",
+          status: "completed",
+        },
+        { baton: true },
+      );
       return { held, sender, drain: children[0] };
     });
     const messageId = await t.run(async (ctx) => {

@@ -117,20 +117,29 @@ function canAllocateLegacy(
 async function allocateQueuedRows(
   ctx: Db,
   head: Doc<"conversation_execution_heads">,
-  binding: Doc<"execution_bindings">,
+  binding: Pick<Doc<"execution_bindings">, "epoch">,
   now: number,
 ): Promise<number> {
-  const first = head.next_conversation_sequence;
   const rows = (
     await Promise.all([
       queuedLegacyRows(ctx, head.conversation_id, "held"),
       queuedLegacyRows(ctx, head.conversation_id, "pending"),
     ])
-  )
-    .flat()
+  ).flat();
+  return fenceLegacyRows(ctx, head, binding, now, rows);
+}
+
+export async function fenceLegacyRows(
+  ctx: Db,
+  head: Doc<"conversation_execution_heads">,
+  binding: Pick<Doc<"execution_bindings">, "epoch">,
+  now: number,
+  candidates: Doc<"pending_messages">[],
+): Promise<number> {
+  const first = head.next_conversation_sequence;
+  const rows = candidates
     .filter((row) => row.conversation_sequence === undefined)
     .sort(byQueueOrder);
-
   let next = first;
   for (const row of rows) {
     const id = row.client_id ?? crypto.randomUUID();

@@ -213,21 +213,39 @@ async function fireAs(
   }
 }
 
-test("role failover leaves a fenced standing session and its role check with the runner they have", async () => {
+test("a standing session moved to another account takes its role check along, and the new runner's daemon injects it", async () => {
   const w = await world();
   const out = await w.t.run((ctx: any) => performRoleFailoverSweep(ctx, w.now));
-  expect(out.outcomes).toEqual([]);
-  expect(
-    String(
-      requireFixture(
-        await w.t.run(({ db }) => db.get(w.conv)),
-        "the persisted row",
-      ).user_id,
-    ),
-  ).toBe(String(w.seed.samvit));
+  expect(out.outcomes).toEqual([
+    expect.objectContaining({
+      handle: "agent-quality",
+      moved: true,
+      to: "ashot-cloud",
+    }),
+  ]);
+  await w.t.run(async (ctx: any) => {
+    const head = await ctx.db
+      .query("conversation_execution_heads")
+      .withIndex("by_conversation", (q: any) => q.eq("conversation_id", w.conv))
+      .unique();
+    expect(head.device_move).toMatchObject({
+      destination_device_id: "ashot-cloud",
+      destination_runner_id: w.seed.ashot,
+    });
+    await ctx.db.patch(head._id, {
+      device_move: undefined,
+      owner_user_id: w.seed.ashot,
+    });
+    await ctx.db.patch(w.conv, {
+      owner_device_id: "ashot-cloud",
+      user_id: w.seed.ashot,
+    });
+  });
   await makeDue(w.t, w.checkId);
-  expect(await due(w.t, "samvit-token")).toContain(String(w.checkId));
-  expect(await due(w.t, "ashot-token")).not.toContain(String(w.checkId));
+  expect(await fireAs(w.t, "samvit-token", w.checkId, w.conv)).toBe(
+    "claimed-none",
+  );
+  expect(await fireAs(w.t, "ashot-token", w.checkId, w.conv)).toBe("injected");
 }, 60_000);
 
 test("a role check whose owner drifted by any path is handed to the standing session's runner at the claim", async () => {

@@ -1,4 +1,6 @@
 import { internalMutation, mutation, query } from "./functions";
+import { moveFencedSeat } from "./lib/role-seat-move.state";
+import { requireOwnedSessionControl } from "./lib/watch-adopt.state";
 import { roleRunner } from "./lib/seatPlace";
 import { armedTriggerKindFor } from "./dormancy";
 import { writePendingStatus } from "./lib/sessionStatusWriter";
@@ -165,7 +167,6 @@ import {
   resolveRestartTarget,
 } from "./lib/sessionRestartHelpers";
 import { performSetThreadState } from "./sessionThreadState";
-import { performReparentSessionToDevice } from "./devices";
 import { isBootstrapPrompt } from "@codecast/messages/machineMessages";
 import {
   normalizeThreadState,
@@ -3662,13 +3663,14 @@ export async function performRestartRole(
 export async function performMoveRole(
   ctx: any,
   userId: Id<"users">,
-  args: { role_id: string; device_id: string },
+  args: { role_id: string; device_id: string; forced?: boolean },
 ): Promise<any> {
   return moveStandingSession(
     ctx,
     userId,
     await requireRole(ctx, userId, args.role_id, "admin"),
     args.device_id,
+    { forced: args.forced === true },
   );
 }
 
@@ -3680,16 +3682,15 @@ export async function moveStandingSession(
   userId: Id<"users">,
   role: any,
   deviceId: string,
+  opts: { forced: boolean } = { forced: false },
 ): Promise<any> {
   const standing = await standingConversationOf(ctx, role);
   if (!standing)
     throw new Error(
       "This role has no standing session yet (cast role provision seats one)",
     );
-  const moved = await performReparentSessionToDevice(ctx, userId, {
-    session_id: String(standing._id),
-    device_id: deviceId,
-  });
+  requireOwnedSessionControl(standing);
+  const moved = await moveFencedSeat(ctx, userId, standing, deviceId, opts);
   if (role.failover) await ctx.db.patch(role._id, { failover: undefined });
   return {
     role_id: role._id,

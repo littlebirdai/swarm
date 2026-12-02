@@ -3,6 +3,7 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   parseReadyBinding,
   parseStartedDeliveryPermit,
+  type DefinitionPolicy,
   type OwnedAgentStatus,
   type ReadyBinding,
   type StartedDeliveryPermit,
@@ -105,6 +106,19 @@ function parseFailure(value: unknown): StructuredFailure {
   };
 }
 
+function definitionPolicyWire(
+  definition: DefinitionPolicy | undefined,
+): Record<string, unknown> | undefined {
+  if (!definition) return undefined;
+  return {
+    tools: definition.tools,
+    disallowed_tools: definition.disallowedTools,
+    system_prompt: definition.systemPrompt,
+    prompt_mode: definition.promptMode,
+    mode: definition.mode,
+  };
+}
+
 function targetWire(request: EnsureBindingRequest): Record<string, unknown> {
   return {
     requested_agent: request.target.requestedAgent,
@@ -124,6 +138,7 @@ function targetWire(request: EnsureBindingRequest): Record<string, unknown> {
     configuration_revision: request.configuration.revision,
     model: request.configuration.model,
     effort: request.configuration.effort,
+    definition_policy: definitionPolicyWire(request.configuration.definition),
     owner_device_id: request.ownerDeviceId,
     daemon_boot_id: request.daemonBootId,
     required_capabilities: [...request.requiredCapabilities],

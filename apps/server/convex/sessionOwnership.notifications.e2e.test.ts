@@ -6,7 +6,6 @@ import {
   setSessionOwner,
   setSessionOwners,
 } from "./sessionOwnership";
-import { performReparentSessionToDevice } from "./devices";
 import { performPushFlush, summarizePushBatch } from "./pushRouter";
 
 const ASHOT = "u".repeat(31) + "a";
@@ -166,25 +165,5 @@ describe("ownership changes notify the people affected", () => {
     );
     expect(notifications()).toHaveLength(0);
     expect(db._tables.session_owners).toHaveLength(0);
-  });
-
-  test("taking over execution notifies session owners with needs_you", async () => {
-    const { ctx, db, notifications } = world([ASHOT, SAM, JASON]);
-    await performReparentSessionToDevice(ctx, ASHOT as any, {
-      session_id: CONV,
-      device_id: "ashot-mac",
-    });
-    const rows = notifications();
-    expect(rows).toHaveLength(2);
-    expect(rows.map((n: any) => n.recipient_user_id).sort()).toEqual(
-      [JASON, SAM].sort(),
-    );
-    for (const row of rows) {
-      expect(row.type).toBe("needs_you");
-      expect(row.actor_user_id).toBe(ASHOT);
-      expect(row.message).toContain("took over execution");
-    }
-    expect(db._tables.conversations[0].user_id).toBe(ASHOT);
-    expect(db._tables.session_owners).toHaveLength(3);
   });
 });

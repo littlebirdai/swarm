@@ -311,7 +311,6 @@ test("conversation db.patch calls never write status or unexpected dynamic paylo
     "messages.ts addMessage args.conversation_id: dynamic(convPatch)",
     "messages.ts writeMessageBatch args.conversation_id: dynamic(convPatch)",
     "sessionControl.ts reconfigureSessionDefinition args.conversation_id: dynamic(patch)",
-    "sessionControl.ts switchSessionAgent conv._id: dynamic(patch)",
     "titleGeneration.ts setTitleAndSubtitle args.conversation_id: dynamic(patch)",
   ]);
 });
@@ -359,7 +358,6 @@ test("moved inbox placement and thread pin patches go through the status writer"
     "lib/agentTaskRows.ts patchTask task._id: dynamic(patch)",
     "migrations.ts canonicalizeRepositoryNames row._id: dynamic([field])",
     "sessionControl.ts reconfigureSessionDefinition args.conversation_id: dynamic(patch)",
-    "sessionControl.ts switchSessionAgent conv._id: dynamic(patch)",
     "sessionGoals.ts performGoalControl goal._id: dynamic(GOAL_RESUME_RESET)",
   ]);
 });

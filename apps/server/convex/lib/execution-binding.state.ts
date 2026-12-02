@@ -19,6 +19,9 @@ import {
   normalizedCapabilities,
   wireIsolation,
   capabilitiesEqual,
+  sameDefinitionPolicy,
+  storedDefinitionPolicy,
+  wireDefinitionPolicy,
 } from "./execution-binding.validators";
 import { isTerminalDeliveryState } from "./executionQueue";
 import {
@@ -212,6 +215,7 @@ export async function insertRequestedBinding(
     configuration_revision: input.configurationRevision,
     model: input.model,
     effort: input.effort,
+    definition_policy: storedDefinitionPolicy(input.definition),
     protocol_version: input.protocolVersion,
     required_capabilities: normalizedCapabilities(input.requiredCapabilities),
     state: "requested" as const,
@@ -233,6 +237,7 @@ export function bindingTargetMatches(
     binding.configuration_revision === input.configurationRevision &&
     binding.model === input.model &&
     binding.effort === input.effort &&
+    sameDefinitionPolicy(binding.definition_policy, input.definition) &&
     binding.owner_device_id === input.ownerDeviceId &&
     binding.daemon_boot_id === input.daemonBootId &&
     binding.protocol_version === input.protocolVersion &&
@@ -451,6 +456,7 @@ export function executionRequestWire(binding: any): any {
       revision: binding.configuration_revision,
       model: binding.model,
       effort: binding.effort,
+      definition: wireDefinitionPolicy(binding.definition_policy),
     },
     ownerDeviceId: binding.owner_device_id,
     daemonBootId: binding.daemon_boot_id,
