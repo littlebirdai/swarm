@@ -555,6 +555,8 @@ export const sessionDecisionTables = {
       v.literal("sso_config_changed"),
       v.literal("sso_enforcement_changed"),
       v.literal("sso_recovery_bypass_changed"),
+      v.literal("sso_sign_in"),
+      v.literal("sso_recovery_bypass_sign_in"),
     ),
     actor_user_id: v.id("users"),
     actor_conversation_id: v.optional(v.id("conversations")),

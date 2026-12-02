@@ -56,9 +56,11 @@ const mount = (value: Config | Error, clock = false) =>
           phase: "draft" as const,
         }),
       );
-      backend.mutation(api.teamSso.recordVerification, () =>
+      backend.action(api.teamSso.verifyConnection, () =>
         later({
-          phase: "verified" as const,
+          phase: "draft" as const,
+          succeeded: false,
+          detail: "the IdP answered 404",
         }),
       );
       backend.mutation(api.teamSso.setEnforcementMode, ({ mode }) =>
@@ -157,6 +159,17 @@ describe("SsoSettingsPanel", () => {
     const enforce = button(container, "data-sso-enforce")!;
     expect(enforce.disabled).toBe(true);
     expect(enforce.textContent).toBe("Enforce: Add a recovery admin");
+  });
+
+  test("Test connection asks the server to probe the IdP and shows why it failed", async () => {
+    const { container, backend } = await mount(config("draft"));
+    const verify = button(container, "data-sso-verify")!;
+    expect(verify.textContent).toBe("Test connection");
+    await press(container, verify, "the IdP answered 404");
+    expect(backend.actions.map((a) => [a.name, a.args])).toEqual([
+      ["teamSso:verifyConnection", { team_id: TEAM }],
+    ]);
+    expect(backend.mutations).toEqual([]);
   });
 
   test("Enforce is enabled once verified and goes through a review", async () => {

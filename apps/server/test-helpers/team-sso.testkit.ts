@@ -104,13 +104,17 @@ export async function setupTeamSso() {
         )
         .collect(),
     );
+  const verify = async (user: Id<"users">, succeeded = true) =>
+    t.mutation(internal.teamSso.recordVerificationResult, {
+      team_id: ids.team,
+      user_id: user,
+      succeeded,
+      expected_updated_at: (await row())?.updated_at ?? 0,
+    });
   const enforce = async () => {
     await draft(ids.ada);
     const ada = as(ids.ada);
-    await ada.mutation(api.teamSso.recordVerification, {
-      team_id: ids.team,
-      succeeded: true,
-    });
+    await verify(ids.ada);
     await ada.mutation(api.teamSso.setEnforcementMode, {
       team_id: ids.team,
       mode: "enforced",
@@ -126,7 +130,7 @@ export async function setupTeamSso() {
       auth_method,
       ...(user ? { user_id: user } : {}),
     });
-  return { t, ...ids, as, draft, row, events, enforce, signIn };
+  return { t, ...ids, as, draft, row, events, verify, enforce, signIn };
 }
 
 export async function refusal(p: Promise<unknown>): Promise<string> {

@@ -41,6 +41,8 @@ export const AUTHORITY_EVENT_KINDS = [
   "sso_config_changed",
   "sso_enforcement_changed",
   "sso_recovery_bypass_changed",
+  "sso_sign_in",
+  "sso_recovery_bypass_sign_in",
 ] as const;
 export type AuthorityEventKind = (typeof AUTHORITY_EVENT_KINDS)[number];
 

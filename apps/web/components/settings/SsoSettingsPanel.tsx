@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
 import { toast } from "sonner";
@@ -315,7 +315,7 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
       ? { ...data, phase: "enforced" as const, bypass_until: null }
       : data;
   const saveDraft = useMutation(api.teamSso.saveDraft);
-  const recordVerification = useMutation(api.teamSso.recordVerification);
+  const verifyConnection = useAction(api.teamSso.verifyConnection);
   const setEnforcementMode = useMutation(api.teamSso.setEnforcementMode);
   const startRecoveryBypass = useMutation(api.teamSso.startRecoveryBypass);
   const endRecoveryBypass = useMutation(api.teamSso.endRecoveryBypass);
@@ -423,36 +423,23 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
                 phase === "optional" ||
                 phase === "enforced" ||
                 phase === "recovery_bypass") && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    data-sso-verify
-                    onClick={() =>
-                      void run(() =>
-                        recordVerification({ ...team, succeeded: true }),
-                      )
-                    }
-                  >
-                    Mark verified
-                  </Button>
-                  {phase !== "enforced" && phase !== "recovery_bypass" && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy}
-                      data-sso-verify-failed
-                      onClick={() =>
-                        void run(() =>
-                          recordVerification({ ...team, succeeded: false }),
-                        )
-                      }
-                    >
-                      Mark failed
-                    </Button>
-                  )}
-                </>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  data-sso-verify
+                  onClick={() =>
+                    void run(async () => {
+                      const result = await verifyConnection(team);
+                      if (result.succeeded)
+                        toast.success("IdP connection works");
+                      else
+                        toast.error(result.detail ?? "IdP connection failed");
+                    })
+                  }
+                >
+                  Test connection
+                </Button>
               )}
               {(phase === "verified" ||
                 phase === "enforced" ||

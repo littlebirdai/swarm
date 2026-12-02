@@ -18,12 +18,7 @@ describe("team SSO lifecycle", () => {
     const s = await setup();
     const ada = s.as(s.ada);
     expect(await s.draft(s.ada)).toEqual({ phase: "draft" });
-    expect(
-      await ada.mutation(api.teamSso.recordVerification, {
-        team_id: s.team,
-        succeeded: true,
-      }),
-    ).toEqual({ phase: "verified" });
+    expect(await s.verify(s.ada)).toEqual({ phase: "verified" });
     expect(
       await ada.mutation(api.teamSso.setEnforcementMode, {
         team_id: s.team,
@@ -101,10 +96,7 @@ describe("team SSO authority", () => {
     const mo = s.as(s.mo);
     expect(await refusal(s.draft(s.mo))).toContain("team admin required");
     for (const call of [
-      mo.mutation(api.teamSso.recordVerification, {
-        team_id: s.team,
-        succeeded: true,
-      }),
+      s.verify(s.mo),
       mo.mutation(api.teamSso.setEnforcementMode, {
         team_id: s.team,
         mode: "enforced",
@@ -153,17 +145,11 @@ describe("team SSO authority", () => {
     expect(await enforce()).toBe("verification_required");
     await s.draft(s.ada, { recovery_admin_ids: [] });
     expect(await enforce()).toBe("verification_required");
-    await ada.mutation(api.teamSso.recordVerification, {
-      team_id: s.team,
-      succeeded: true,
-    });
+    await s.verify(s.ada);
     expect(await enforce()).toBe("recovery_admin_required");
 
     await s.draft(s.ada, { recovery_admin_ids: [s.bo] });
-    await ada.mutation(api.teamSso.recordVerification, {
-      team_id: s.team,
-      succeeded: true,
-    });
+    await s.verify(s.ada);
     await s.t.run(async (ctx) => {
       const m = await ctx.db
         .query("team_memberships")
@@ -188,10 +174,7 @@ describe("team SSO authority", () => {
     const s = await setup();
     await s.draft(s.ada);
     const ada = s.as(s.ada);
-    await ada.mutation(api.teamSso.recordVerification, {
-      team_id: s.team,
-      succeeded: true,
-    });
+    await s.verify(s.ada);
     await ada.mutation(api.teamSso.setEnforcementMode, {
       team_id: s.team,
       mode: "enforced",

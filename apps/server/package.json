@@ -80,12 +80,14 @@
     "@platform/flags": "file:../../platform/packages/flags",
     "@platform/tidemark": "file:../../platform/packages/tidemark",
     "@simplewebauthn/server": "^14.0.3",
+    "@xmldom/xmldom": "0.8.15",
     "convex": "^1.31.6",
     "fflate": "^0.4.8",
     "highlight.js": "^11.11.1",
     "jose": "5.10.0",
     "marked": "^18.0.7",
-    "oslo": "^1.2.1"
+    "oslo": "^1.2.1",
+    "xml-crypto": "6.4.0"
   },
   "devDependencies": {
     "@codecast/session-contract": "workspace:*",

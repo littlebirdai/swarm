@@ -15,6 +15,7 @@
     "./free-mail": "./src/free-mail.ts",
     "./managedPolicy": "./src/managedPolicy.ts",
     "./permissionRules": "./src/permissionRules.ts",
+    "./sso-sign-in": "./src/sso-sign-in.ts",
     "./sso-state": "./src/sso-state.ts",
     "./teamFeatures": "./src/teamFeatures.ts",
     "./vendorCoverage": "./src/vendorCoverage.ts"
