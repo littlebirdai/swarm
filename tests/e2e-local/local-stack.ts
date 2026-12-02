@@ -2,11 +2,13 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import {
   chmodSync,
+  cpSync,
   createWriteStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -14,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
+import { buildIsolatedDaemonEnv } from "./isolated-daemon-env.ts";
 
 const REPO_ROOT = resolve(import.meta.dir, "../..");
 const SERVER_DIR = join(REPO_ROOT, "apps/server");
@@ -178,13 +181,39 @@ function killProcessGroup(
 }
 
 function killPidFile(pidFile: string, signal: NodeJS.Signals): void {
-  if (!existsSync(pidFile)) return;
-  const raw = readFileSync(pidFile, "utf8").trim();
-  const pid = Number(raw);
-  if (!Number.isInteger(pid) || pid <= 0) return;
   try {
-    process.kill(pid, signal);
+    const pid = Number(readFileSync(pidFile, "utf8").trim());
+    if (Number.isInteger(pid) && pid > 0) process.kill(pid, signal);
   } catch {}
+}
+
+export function runCleanupSteps(steps: Array<() => void>): unknown[] {
+  const errors: unknown[] = [];
+  for (const step of steps) {
+    try {
+      step();
+    } catch (err) {
+      errors.push(err);
+    }
+  }
+  return errors;
+}
+
+function moveDir(from: string, to: string): void {
+  try {
+    renameSync(from, to);
+  } catch {
+    cpSync(from, to, { recursive: true });
+    rmSync(from, { recursive: true, force: true });
+  }
+}
+
+function logTail(filePath: string): string {
+  try {
+    return readFileSync(filePath, "utf8").slice(-2000).trim();
+  } catch {
+    return "";
+  }
 }
 
 async function stopChild(child: ChildProcess | null): Promise<void> {
@@ -219,8 +248,14 @@ async function daemonOffersOwnedClaude(
     ],
     { cwd: serverDir, env, stdout: "pipe", stderr: "ignore" },
   );
-  const output = await new Response(proc.stdout).text();
-  if ((await proc.exited) !== 0) return false;
+  const timer = setTimeout(() => proc.kill("SIGKILL"), 10_000);
+  let output: string;
+  try {
+    output = await new Response(proc.stdout).text();
+    if ((await proc.exited) !== 0) return false;
+  } finally {
+    clearTimeout(timer);
+  }
   return output
     .split("\n")
     .filter((line) => line.trim().startsWith("{"))
@@ -332,13 +367,20 @@ function computeIsolatedDeviceId(daemonEnv: NodeJS.ProcessEnv): string {
 
 export async function waitUntil<T>(
   check: () => Promise<T | null | undefined | false>,
-  opts: { timeoutMs?: number; intervalMs?: number; label: string },
+  opts: {
+    timeoutMs?: number;
+    intervalMs?: number;
+    label: string;
+    failIf?: () => string | null;
+  },
 ): Promise<T> {
   const timeoutMs = opts.timeoutMs ?? 20_000;
   const intervalMs = opts.intervalMs ?? 250;
   const deadline = Date.now() + timeoutMs;
   let lastError: unknown;
   while (Date.now() < deadline) {
+    const fatal = opts.failIf?.();
+    if (fatal) throw new Error(`Stopped waiting for ${opts.label}: ${fatal}`);
     try {
       const value = await check();
       if (value) return value;
@@ -436,50 +478,61 @@ export async function startLocalE2eStack(
     ? readFileSync(serverEnvLocal, "utf8")
     : null;
 
-  const restoreServerFiles = (): void => {
-    rmSync(localStateDir, { recursive: true, force: true });
-    if (!hadDotConvexDir) {
-      rmSync(dotConvexDir, { recursive: true, force: true });
-    }
-    if (previousEnvLocal !== null) {
-      writeFileSync(serverEnvLocal, previousEnvLocal, "utf8");
-    } else {
-      rmSync(serverEnvLocal, { force: true });
-    }
+  let localStateBackup: string | null = null;
+
+  const restoreServerSteps = (): Array<() => void> => [
+    () => rmSync(localStateDir, { recursive: true, force: true }),
+    () => {
+      if (localStateBackup && existsSync(localStateBackup))
+        moveDir(localStateBackup, localStateDir);
+    },
+    () => {
+      if (!hadDotConvexDir)
+        rmSync(dotConvexDir, { recursive: true, force: true });
+    },
+    () => {
+      if (previousEnvLocal !== null)
+        writeFileSync(serverEnvLocal, previousEnvLocal, "utf8");
+      else rmSync(serverEnvLocal, { force: true });
+    },
+  ];
+  const removeTempDir = (): void => {
+    if (tempDir) rmSync(tempDir, { recursive: true, force: true });
+  };
+  const killFakeClaude = (signal: NodeJS.Signals) => (): void => {
+    if (fakeClaudeDir) killPidFile(join(fakeClaudeDir, "pid"), signal);
   };
 
   const cleanupSync = (): void => {
-    if (fakeClaudeDir) {
-      killPidFile(join(fakeClaudeDir, "pid"), "SIGKILL");
-    }
-    killProcessGroup(daemonChild, "SIGKILL");
-    killProcessGroup(convexChild, "SIGKILL");
-    restoreServerFiles();
-    if (tempDir) {
-      rmSync(tempDir, { recursive: true, force: true });
-    }
+    runCleanupSteps([
+      killFakeClaude("SIGKILL"),
+      () => killProcessGroup(daemonChild, "SIGKILL"),
+      () => killProcessGroup(convexChild, "SIGKILL"),
+      ...restoreServerSteps(),
+      removeTempDir,
+    ]);
   };
 
   const { stop } = createShutdownGuard({
     stopAsync: async () => {
-      if (fakeClaudeDir) {
-        killPidFile(join(fakeClaudeDir, "pid"), "SIGTERM");
-      }
-      await stopChild(daemonChild);
-      await stopChild(convexChild);
-      if (fakeClaudeDir) {
-        killPidFile(join(fakeClaudeDir, "pid"), "SIGKILL");
-      }
-      restoreServerFiles();
-      if (tempDir) {
-        rmSync(tempDir, { recursive: true, force: true });
-      }
+      runCleanupSteps([killFakeClaude("SIGTERM")]);
+      await stopChild(daemonChild).catch(() => {});
+      await stopChild(convexChild).catch(() => {});
+      runCleanupSteps([
+        killFakeClaude("SIGKILL"),
+        ...restoreServerSteps(),
+        removeTempDir,
+      ]);
     },
     cleanupSync,
   });
 
   try {
     tempDir = mkdtempSync(join(tmpdir(), "swarm-e2e-local-"));
+    if (existsSync(localStateDir)) {
+      localStateBackup = join(tempDir, "convex-local-backup");
+      moveDir(localStateDir, localStateBackup);
+    }
     const homeDir = join(tempDir, "home");
     const configDir = join(tempDir, "codecast");
     fakeClaudeDir = join(tempDir, "fake-claude");
@@ -503,7 +556,6 @@ export async function startLocalE2eStack(
       mkdirSync(dir, { recursive: true });
     }
 
-    rmSync(localStateDir, { recursive: true, force: true });
     const deploymentName = `anonymous:anonymous-e2e-${randomUUID().slice(0, 8)}`;
     writeFileSync(envFilePath, `CONVEX_DEPLOYMENT=${deploymentName}\n`);
 
@@ -629,22 +681,16 @@ export async function startLocalE2eStack(
 
     writeBinShims(binDir);
     writeFakeClaudeLogin(homeDir);
-    const daemonEnv: NodeJS.ProcessEnv = {
-      ...callerEnv,
-      HOME: homeDir,
-      CODECAST_DIR: configDir,
-      CLAUDE_CONFIG_DIR: fakeClaudeDir,
-      FAKE_CLAUDE_DIR: fakeClaudeDir,
-      FAKE_CODEX_DIR: fakeCodexDir,
-      TMUX_TMPDIR: tmuxTmpDir,
-      CC_ACCOUNTS_FORCE_FILE: "1",
-      CONVEX_SITE_URL: siteUrl,
-      PATH: `${binDir}:${callerEnv.PATH ?? ""}`,
-    };
-    for (const key of FORBIDDEN_DEPLOYMENT_VARS) {
-      delete daemonEnv[key];
-    }
-    delete daemonEnv.CONVEX_DEPLOYMENT;
+    const daemonEnv = buildIsolatedDaemonEnv(callerEnv, {
+      homeDir,
+      configDir,
+      fakeClaudeDir,
+      fakeCodexDir,
+      tmuxTmpDir,
+      binDir,
+      convexUrl,
+      siteUrl,
+    });
 
     const deviceId = computeIsolatedDeviceId(daemonEnv);
     const createToken = makeFunctionReference<
@@ -691,6 +737,20 @@ export async function startLocalE2eStack(
         timeoutMs: 45_000,
         intervalMs: 500,
         label: "isolated daemon to offer owned Claude sessions",
+        failIf: () => {
+          const daemonExit = daemonChild?.exitCode ?? null;
+          const convexExit = convexChild?.exitCode ?? null;
+          if (daemonExit === null && convexExit === null) return null;
+          return [
+            daemonExit !== null ? `daemon exited (${daemonExit})` : "",
+            convexExit !== null ? `local Convex exited (${convexExit})` : "",
+            `daemon log: ${logTail(daemonLogPath)}`,
+            `daemon file log: ${logTail(join(configDir, "daemon.log"))}`,
+            `Convex log: ${logTail(convexLogPath)}`,
+          ]
+            .filter(Boolean)
+            .join("\n");
+        },
       },
     );
 

@@ -301,17 +301,19 @@ describeE2e("local end-to-end core journeys", () => {
     });
 
     const responsesPath = join(stack.fakeClaudeDir, "responses");
-    const received = await waitUntil(
-      async () => {
-        const rows = readJsonLines(responsesPath);
-        return rows.length > 0 ? rows : null;
-      },
+    const answered = await waitUntil(
+      async () =>
+        readJsonLines(responsesPath).find(
+          (row) =>
+            (row.response as { request_id?: unknown } | undefined)
+              ?.request_id === "ask-1",
+        ) ?? null,
       {
         timeoutMs: 6_000,
         label: "fake Claude to receive control_response for prompt answer",
       },
     );
-    expect(received.length).toBeGreaterThan(0);
+    expect(JSON.stringify(answered)).toContain("Blue");
   });
 
   test("Escape interrupts a turn", async () => {

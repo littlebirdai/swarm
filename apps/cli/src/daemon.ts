@@ -274,6 +274,7 @@ import {
 } from "./processTable.js";
 import {
   filterSameConfigDirDaemons,
+  isLocalOnlyDaemon,
   ProcessLineage,
   shouldSkipStaleTmuxSweep,
 } from "./processLineage.js";
@@ -7784,15 +7785,19 @@ async function reconcileLiveClaudeGate(): Promise<void> {
     stampedPanePids.add(Number(pid));
     alive.push(...stamped);
   }
-  try {
-    alive.push(
-      ...unstampedClaudeHolders(
-        await snapshotProcessTableAsync({ timeout: 5000 }),
-        stampedPanePids,
-      ),
-    );
-  } catch {
-    alive.push(...liveClaudeSessions().filter((s) => s.id.startsWith("pid:")));
+  if (!isLocalOnlyDaemon()) {
+    try {
+      alive.push(
+        ...unstampedClaudeHolders(
+          await snapshotProcessTableAsync({ timeout: 5000 }),
+          stampedPanePids,
+        ),
+      );
+    } catch {
+      alive.push(
+        ...liveClaudeSessions().filter((s) => s.id.startsWith("pid:")),
+      );
+    }
   }
   reconcileLiveClaudeSessions(alive);
 }

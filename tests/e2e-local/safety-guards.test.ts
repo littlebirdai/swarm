@@ -13,8 +13,11 @@ import {
   assertSafeToStartLocalConvex,
   cleanConvexEnv,
   createShutdownGuard,
+  runCleanupSteps,
   startLocalE2eStack,
+  waitUntil,
 } from "./local-stack.ts";
+import { buildIsolatedDaemonEnv } from "./isolated-daemon-env.ts";
 
 describe("local E2E harness deployment safety guards", () => {
   test("refuses before spawning when CONVEX_SELF_HOSTED_URL or CONVEX_SELF_HOSTED_ADMIN_KEY is set", async () => {
@@ -184,5 +187,107 @@ describe("shutdown guard signal handling", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("isolated daemon environment", () => {
+  const paths = {
+    homeDir: "/tmp/e2e/home",
+    configDir: "/tmp/e2e/codecast",
+    fakeClaudeDir: "/tmp/e2e/fake-claude",
+    fakeCodexDir: "/tmp/e2e/fake-codex",
+    tmuxTmpDir: "/tmp/e2e/tmux",
+    binDir: "/tmp/e2e/bin",
+    convexUrl: "http://127.0.0.1:3210",
+    siteUrl: "http://127.0.0.1:3211",
+  };
+
+  test("drops host routing and points every location at the run directory", () => {
+    const env = buildIsolatedDaemonEnv(
+      {
+        PATH: "/usr/bin",
+        LANG: "en_US.UTF-8",
+        TMUX: "/private/tmp/tmux-501/default,123,0",
+        TMUX_PANE: "%4",
+        XDG_CONFIG_HOME: "/Users/alice/.config",
+        XDG_DATA_HOME: "/Users/alice/.local/share",
+        XDG_CACHE_HOME: "/Users/alice/.cache",
+        CODEX_HOME: "/Users/alice/.codex",
+        CODECAST_CONVERSATION_ID: "host-session",
+        CLAUDE_CODE_ENTRYPOINT: "cli",
+        ANTHROPIC_API_KEY: "host-key",
+        CONVEX_URL: "https://prod.example.com",
+        CONVEX_DEPLOYMENT: "prod:real",
+        CONVEX_DEPLOY_KEY: "deploy-secret",
+      },
+      paths,
+    );
+    for (const key of [
+      "TMUX",
+      "TMUX_PANE",
+      "XDG_CONFIG_HOME",
+      "XDG_DATA_HOME",
+      "XDG_CACHE_HOME",
+      "CODEX_HOME",
+      "CODECAST_CONVERSATION_ID",
+      "CLAUDE_CODE_ENTRYPOINT",
+      "ANTHROPIC_API_KEY",
+      "CONVEX_DEPLOYMENT",
+      "CONVEX_DEPLOY_KEY",
+    ]) {
+      expect(env[key], key).toBeUndefined();
+    }
+    expect(env).toMatchObject({
+      LANG: "en_US.UTF-8",
+      HOME: paths.homeDir,
+      CODECAST_DIR: paths.configDir,
+      CODECAST_LOCAL_ONLY: "1",
+      CLAUDE_CONFIG_DIR: paths.fakeClaudeDir,
+      TMUX_TMPDIR: paths.tmuxTmpDir,
+      CC_ACCOUNTS_FORCE_FILE: "1",
+      CONVEX_URL: paths.convexUrl,
+      CONVEX_SITE_URL: paths.siteUrl,
+      PATH: `${paths.binDir}:/usr/bin`,
+    });
+  });
+});
+
+describe("cleanup and readiness", () => {
+  test("runs every cleanup step when an earlier step throws", () => {
+    const ran: string[] = [];
+    const errors = runCleanupSteps([
+      () => {
+        throw new Error("missing pid file");
+      },
+      () => ran.push("stop daemon"),
+      () => ran.push("restore server files"),
+      () => ran.push("remove temp dir"),
+    ]);
+    expect(ran).toEqual([
+      "stop daemon",
+      "restore server files",
+      "remove temp dir",
+    ]);
+    expect(errors).toHaveLength(1);
+  });
+
+  test("stops waiting at once when a stack process exits", async () => {
+    let checks = 0;
+    const started = Date.now();
+    await expect(
+      waitUntil(
+        async () => {
+          checks++;
+          return null;
+        },
+        {
+          timeoutMs: 10_000,
+          intervalMs: 50,
+          label: "readiness",
+          failIf: () => (checks >= 2 ? "daemon exited (1)" : null),
+        },
+      ),
+    ).rejects.toThrow("Stopped waiting for readiness: daemon exited (1)");
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 });

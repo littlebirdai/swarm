@@ -197,26 +197,50 @@ export class ProcessLineage {
 }
 
 export function extractConfigDirFromCommand(command: string): string | null {
-  const tokens = command.trim().split(/\s+/u);
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-    if (token === "--config-dir" && tokens[i + 1]) {
-      return tokens[i + 1];
-    }
-    if (token.startsWith("--config-dir=")) {
-      const value = token.slice("--config-dir=".length).trim();
-      if (value) return value;
-    }
-  }
-  return null;
+  const match = command.match(
+    /(?:^|\s)--config-dir(?:=|\s+)(.+?)(?=\s+--?[A-Za-z]|\s*$)/u,
+  );
+  const value = match?.[1]?.trim();
+  return value ? value : null;
+}
+
+function psEnvValue(psLine: string, key: string): string | null {
+  const match = psLine.match(
+    new RegExp(
+      `(?:^|\\s)${key}=(.*?)(?=\\s+[A-Za-z_][A-Za-z0-9_]*=|\\s*$)`,
+      "u",
+    ),
+  );
+  const value = match?.[1]?.trim();
+  return value ? value : null;
 }
 
 export function parsePsEnvConfigDir(psLine: string): string | null {
-  const codecastMatch = psLine.match(/(?:^|\s)CODECAST_DIR=(\S+)/u);
-  if (codecastMatch?.[1]) return codecastMatch[1];
-  const homeMatch = psLine.match(/(?:^|\s)HOME=(\S+)/u);
-  if (homeMatch?.[1]) return path.join(homeMatch[1], ".codecast");
-  return null;
+  const configured = psEnvValue(psLine, "CODECAST_DIR");
+  if (configured) return configured;
+  const home = psEnvValue(psLine, "HOME");
+  return home ? path.join(home, ".codecast") : null;
+}
+
+export function canonicalConfigDir(dir: string): string {
+  const missing: string[] = [];
+  let existing = path.resolve(dir);
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(existing), ...missing.reverse());
+    } catch {
+      const parent = path.dirname(existing);
+      if (parent === existing) return path.resolve(dir);
+      missing.push(path.basename(existing));
+      existing = parent;
+    }
+  }
+}
+
+export function isLocalOnlyDaemon(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.CODECAST_LOCAL_ONLY === "1";
 }
 
 export async function readProcessConfigDir(
@@ -257,13 +281,13 @@ export async function filterSameConfigDirDaemons(
     pid: number,
   ) => Promise<string | null> | string | null = readProcessConfigDir,
 ): Promise<ProcRow[]> {
-  const own = path.resolve(ownConfigDir);
+  const own = canonicalConfigDir(ownConfigDir);
   const matched: ProcRow[] = [];
   for (const row of daemons) {
     const candidate =
       extractConfigDirFromCommand(row.command) ??
       (await readEnvConfigDir(row.pid));
-    if (candidate && path.resolve(candidate) === own) {
+    if (candidate && canonicalConfigDir(candidate) === own) {
       matched.push(row);
     }
   }
@@ -274,8 +298,11 @@ export function shouldSkipStaleTmuxSweep(
   env: Record<string, string | undefined> = process.env,
   defaultHome: string = os.homedir(),
 ): boolean {
-  if (env.TMUX_TMPDIR?.trim()) return true;
+  if (isLocalOnlyDaemon(env) || env.TMUX_TMPDIR?.trim()) return true;
   const configured = env.CODECAST_DIR?.trim();
   if (!configured) return false;
-  return path.resolve(configured) !== path.resolve(defaultHome, ".codecast");
+  return (
+    canonicalConfigDir(configured) !==
+    canonicalConfigDir(path.join(defaultHome, ".codecast"))
+  );
 }
