@@ -4,13 +4,15 @@ import {
   useInboxStore,
   isConvexId,
   ensureHydrated,
-  visualOrderViewSig,
-  inboxMemberRows,
-  placeInboxRows,
   sessionRowFromConversation,
-  sessionStructuralSig,
   type InboxSession,
 } from "../store/inboxStore";
+import {
+  visualOrderViewSig,
+  inboxMemberRows,
+} from "../store/inbox/view/inbox-visual-order";
+import { placeInboxRows } from "../store/inbox/view/place-inbox-rows";
+import { sessionStructuralSig } from "../store/inbox/state/wake-signatures";
 import {
   hasEvictableMessagesOverBudget,
   MESSAGE_CACHE_BUDGET_BYTES,

@@ -7,8 +7,9 @@ import {
 } from "react";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
-import type { InboxSession, PlacedInbox } from "../../store/inboxStore";
-import { getProjectName } from "../../store/inboxStore";
+import type { InboxSession } from "../../store/inboxStore";
+import type { PlacedInbox } from "../../store/inbox/view/placement-model";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import { splitStatusBands, type StatusBandOpts } from "../../lib/statusBands";
 import {
   SESSION_STATUS,

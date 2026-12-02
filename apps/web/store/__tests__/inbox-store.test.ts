@@ -8,28 +8,32 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
   awaitTrackedSessionCreateResult,
-  computeInboxVisible,
-  isFavoriteInStore,
   feedPagePersistence,
-  findReusableBlankSession,
-  getSessionRenderKey,
   isConvexId,
   isSessionDismissed,
   isSessionStashed,
-  orchestrationGroupLabelOf,
-  PENDING_SEND_PRUNE_GRACE_MS,
-  pendingSendConsumed,
-  reconcilePendingSendForSession,
   resolveAssigneeInfo,
   resolveSessionAuthor,
   SessionCreatePendingError,
   sessionsWithPendingSend,
   useInboxStore,
-  worktreeKeyOf,
   NEW_SESSION_HOLD_MS,
   releaseExpiredNewSessionHolds,
   type InboxSession,
 } from "../inboxStore";
+import { computeInboxVisible } from "../inbox/view/inbox-visible";
+import { isFavoriteInStore } from "../inbox/view/inbox-favorites";
+import { findReusableBlankSession } from "../inbox/view/inbox-visual-order";
+import {
+  getSessionRenderKey,
+  orchestrationGroupLabelOf,
+  worktreeKeyOf,
+} from "../inbox/utils/session-classify";
+import {
+  PENDING_SEND_PRUNE_GRACE_MS,
+  pendingSendConsumed,
+  reconcilePendingSendForSession,
+} from "../inbox/state/pending-send";
 import { resolveShowOld } from "../slices/client-state-slice";
 import { computeNewDividerIndex } from "../slices/messages-slice";
 import { convHasPendingSend, pendingRowsUnsettled } from "../inboxOverlays";
@@ -6695,7 +6699,7 @@ describe("clearDisownedClaims: the claims byIds confirmed are no longer mine", (
   });
 
   it("after the clear, the disowned row is dropped by the mine-scope filter even with show-old on", async () => {
-    const { filterInboxScope } = await import("../inboxStore");
+    const { filterInboxScope } = await import("../inbox/view/inbox-membership");
     useInboxStore.getState().clearDisownedClaims([DISOWNED]);
     const scoped = filterInboxScope(
       useInboxStore.getState().sessions,

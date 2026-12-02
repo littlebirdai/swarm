@@ -3,9 +3,9 @@ import {
   useInboxStore,
   useTrackedStore,
   sessionsWithPendingSend,
-  pendingSendWakeSig,
-  teamInboxIdsOf,
 } from "../../store/inboxStore";
+import { pendingSendWakeSig } from "../../store/inbox/state/wake-signatures";
+import { teamInboxIdsOf } from "../../store/inbox/view/inbox-membership";
 import { fleetCountedSessions, fleetSessionsWakeSig } from "../fleetBands";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useLiveRoomOfMember } from "../../hooks/useLiveRooms";

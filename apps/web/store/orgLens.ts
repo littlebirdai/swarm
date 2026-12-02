@@ -3,7 +3,10 @@
 import type { InboxSession, InboxViewMode } from "./inboxStore";
 import type { TaskItem } from "./slices/tasks-slice";
 import type { PlanItem, ProjectItem } from "./slices/plans-projects-slice";
-import { byPinThenActivity, groupSessionsBy } from "./inboxStore";
+import {
+  byPinThenActivity,
+  groupSessionsBy,
+} from "./inbox/view/inbox-grouping";
 import { resolveInboxViewMode } from "./slices/client-state-slice";
 import { makeCollectionSig } from "./wakeSig";
 import { windowOrgTree } from "./orgSlice";

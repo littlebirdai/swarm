@@ -7,11 +7,11 @@ import { useSyncUserSkills, useUserSkills } from "../hooks/useSyncUserSkills";
 import {
   useInboxStore,
   isConvexId,
-  resolveComposeProjectPath,
-  bucketProjectPath,
   newProjectStartedBy,
   newProjectHref,
 } from "../store/inboxStore";
+import { resolveComposeProjectPath } from "../store/inbox/utils/project-paths";
+import { bucketProjectPath } from "../store/inbox/view/inbox-chips";
 import { savedDefaultProject } from "../lib/machinePicker";
 import {
   NewSessionFoot,

@@ -4,11 +4,11 @@ import {
   useWindowManager,
   type WindowState,
 } from "../store/windowManagerStore";
+import { useTrackedStore } from "../store/inboxStore";
 import {
-  useTrackedStore,
   isSessionEffectivelyIdle,
   getSessionRenderKey,
-} from "../store/inboxStore";
+} from "../store/inbox/utils/session-classify";
 import { lazyNamed } from "../lib/lazyNamed";
 
 // What opening a session renders anywhere (initiatives-projects-role-page.md

@@ -4,9 +4,13 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { MentionItem } from "../lib/mentionItem";
 import { matchHandle, memberHandle } from "@codecast/chat";
 import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
-import { useInboxStore, convBucketMap, isConvexId } from "../store/inboxStore";
+import { useInboxStore, isConvexId } from "../store/inboxStore";
+import { convBucketMap } from "../store/inbox/state/bucket-lookup";
 import { agentStatusAt, sessionAwakeAt } from "../lib/liveness";
-import type { BucketItem, BucketAssignmentItem } from "../store/inboxStore";
+import type {
+  BucketItem,
+  BucketAssignmentItem,
+} from "../store/slices/buckets-and-reads-slice";
 import type { ChatChannelRow, ChatRailRow } from "../store/chatSlice";
 import { useDebounce } from "./useDebounce";
 import { inWorkspace } from "../lib/workspaceScope";

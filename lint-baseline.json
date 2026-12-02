@@ -27843,7 +27843,7 @@
     "swarm/no-comments": 6
   },
   "apps/web/store/__tests__/storeSeams.test.ts": {
-    "swarm/no-comments": 6
+    "swarm/no-comments": 5
   },
   "apps/web/store/__tests__/storeWriteBudget.mount.test.tsx": {
     "swarm/no-comments": 12
@@ -28129,7 +28129,7 @@
   },
   "apps/web/store/inboxStore.ts": {
     "react/immutability": 2,
-    "swarm/no-comments": 3478
+    "swarm/no-comments": 2282
   },
   "apps/web/store/inboxViewModes.ts": {
     "swarm/no-comments": 4

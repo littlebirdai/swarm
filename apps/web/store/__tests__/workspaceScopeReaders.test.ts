@@ -13,7 +13,7 @@ import { activeWorkspaceKeyOf } from "../../lib/workspaceScope";
 import { windowOrgTree } from "../orgSlice";
 import { windowOrgHealth } from "../../hooks/useSyncOrgHealth";
 import { teamMembersOf } from "../../lib/activeTeam";
-import { teamInboxIdsOf } from "../inboxStore";
+import { teamInboxIdsOf } from "../inbox/view/inbox-membership";
 
 // TWO WORKSPACES, ONE CACHE. The store holds rows of every workspace the
 // viewer has opened. Seed each workspace- or team-scoped key with rows of

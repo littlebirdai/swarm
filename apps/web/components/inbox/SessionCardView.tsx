@@ -27,12 +27,12 @@ import {
   THREAD_STATE_PIN_CLASS,
   THREAD_STATE_STATUS_META,
 } from "../../lib/threadState";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import {
-  getProjectName,
   isFork,
   isAgentActive,
   showsBlockedBadge,
-} from "../../store/inboxStore";
+} from "../../store/inbox/utils/session-classify";
 import { msgCountColor, formatModel } from "../../lib/conversationProcessor";
 import { ViewerFaces } from "../presence/ViewerFaces";
 import { DeviceIcon, deviceDisplayName } from "../DeviceBadge";

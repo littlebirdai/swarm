@@ -17,9 +17,9 @@ import {
 import { Places } from "@/components/nav/Places";
 import {
   useInboxStore,
-  sortLabels,
   type InboxViewMode,
 } from "@codecast/web/store/inboxStore";
+import { sortLabels } from "@codecast/web/store/inbox/utils/manual-ordering";
 import { resolveInboxViewMode } from "@codecast/web/store/slices/client-state-slice";
 
 /** The inbox lenses, the same names and availability rules as web's

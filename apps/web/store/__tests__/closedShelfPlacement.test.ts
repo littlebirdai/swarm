@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
   __resetInboxPlacementCacheForTests,
-  type InboxSession,
-  type PlaceInboxState,
-} from "../inboxStore";
+} from "../inbox/view/place-inbox-rows";
+import { type PlaceInboxState } from "../inbox/view/placement-model";
 
 // The Closed bucket lists a closed session the shelf paged in (an old close
 // outside the scan's window) the way it lists an old kill. A row whose close

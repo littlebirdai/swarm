@@ -4,13 +4,14 @@
 // stricter supervision bands (components/fleetBands.ts); this replaces them only
 // where the Modern board draws.
 
-import type { InboxSession, PlacedInbox } from "../store/inboxStore";
+import type { InboxSession } from "../store/inboxStore";
+import type { PlacedInbox } from "../store/inbox/view/placement-model";
+import { placedRailPlacement } from "../store/inbox/view/placement-model";
+import { railRowPlacement } from "../store/inbox/utils/row-adapters";
 import {
-  placedRailPlacement,
-  railRowPlacement,
   showsBlockedBadge,
   isAgentActive,
-} from "../store/inboxStore";
+} from "../store/inbox/utils/session-classify";
 import {
   bandOfStatus,
   sessionStatusOf,

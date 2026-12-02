@@ -12,15 +12,15 @@
 //   RUNNING    genuinely making progress right now (or a send in flight).
 //   FINISHED   ran to completion, nothing asked — idle with messages.
 
+import { type InboxSession } from "../store/inboxStore";
 import {
-  type InboxSession,
   type PlacedInbox,
   type PlaceInboxState,
-  placeInboxRows,
-  isAgentActive,
-  getProjectName,
-  teamInboxIdsOf,
-} from "../store/inboxStore";
+} from "../store/inbox/view/placement-model";
+import { placeInboxRows } from "../store/inbox/view/place-inbox-rows";
+import { isAgentActive } from "../store/inbox/utils/session-classify";
+import { getProjectName } from "../store/inbox/utils/project-paths";
+import { teamInboxIdsOf } from "../store/inbox/view/inbox-membership";
 import { THREAD_STATE_STALE_MSGS } from "@codecast/sessions/threadState";
 import { isLivenessStale } from "@codecast/sessions/agentStatus";
 import { makeCollectionSig } from "../store/wakeSig";

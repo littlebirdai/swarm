@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { railRowPlacement, type InboxSession } from "../../store/inboxStore";
+import { type InboxSession } from "../../store/inboxStore";
+import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
 import {
   sessionStatusOf,
   SESSION_STATUS,

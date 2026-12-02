@@ -17,11 +17,8 @@ import {
   Terminal,
   ListChecks,
 } from "lucide-react";
-import {
-  useInboxStore,
-  useTrackedStore,
-  getProjectName,
-} from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import type {
   SessionDecisionItem,
   HandledDecisionItem,

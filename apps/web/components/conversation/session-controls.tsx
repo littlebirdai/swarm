@@ -72,12 +72,9 @@ import {
 import { createProjectFolder, useDirListing } from "../../lib/fsBrowse";
 import { CollabComposer } from "../collab-composer";
 import { ComposerAttachButton } from "../chat/ComposerAttachButton";
-import {
-  useInboxStore,
-  isConvexId,
-  convBucketMap,
-  type BucketItem,
-} from "../../store/inboxStore";
+import { useInboxStore, isConvexId } from "../../store/inboxStore";
+import { type BucketItem } from "../../store/slices/buckets-and-reads-slice";
+import { convBucketMap } from "../../store/inbox/state/bucket-lookup";
 import { resolveCloudStartFrom } from "../../store/slices/client-state-slice";
 import { isParkedDispatchError } from "../../store/mutativeMiddleware";
 import { withoutUndo } from "../../store/undoStack";

@@ -6,13 +6,15 @@ import type { Conversation } from "../lib/conversationRow";
 import {
   useInboxStore,
   useTrackedStore,
-  sessionsWakeSig,
-  ownTeamRowsSig,
-  isAgentActive,
   feedPagePersistence,
   isConvexId,
   type InboxSession,
 } from "../store/inboxStore";
+import {
+  sessionsWakeSig,
+  ownTeamRowsSig,
+} from "../store/inbox/state/wake-signatures";
+import { isAgentActive } from "../store/inbox/utils/session-classify";
 import {
   feedCoverMetaKey,
   newestTs,

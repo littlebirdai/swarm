@@ -50,9 +50,9 @@ import {
 import {
   useInboxStore,
   isConvexId,
-  sortLabels,
   type InboxSession,
 } from "../store/inboxStore";
+import { sortLabels } from "../store/inbox/utils/manual-ordering";
 import { getLabelColor } from "../lib/labelColors";
 import { labelSessions } from "../lib/labelSessions";
 import { fileSessionsAsRest } from "../store/undoActions";

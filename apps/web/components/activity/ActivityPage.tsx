@@ -3,12 +3,9 @@ import Link from "next/link";
 import { Activity, EyeOff, SearchX } from "lucide-react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import {
-  useInboxStore,
-  useTrackedStore,
-  sessionsWakeSig,
-  isSessionHidden,
-} from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
+import { sessionsWakeSig } from "../../store/inbox/state/wake-signatures";
+import { isSessionHidden } from "../../store/inbox/utils/session-classify";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";

@@ -17,13 +17,12 @@ import {
   type InboxCompareState,
   type InboxDigestComparerIO,
 } from "../inboxDigestCompare";
+import { useInboxStore, type InboxSession } from "../inboxStore";
+import { projectReplicaInbox } from "../inbox/view/placement-model";
 import {
-  projectReplicaInbox,
-  useInboxStore,
   type InboxProjectionStamp,
-  type InboxSession,
   type SessionsProjectionSlot,
-} from "../inboxStore";
+} from "../inbox/state/held-overlay-facts";
 import { __resetSyncActivityForTests } from "../syncActivity";
 
 // The anti-entropy loop (sync-convergence C6/C7/C8): gates in contract order,

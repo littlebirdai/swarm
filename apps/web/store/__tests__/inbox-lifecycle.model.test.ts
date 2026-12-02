@@ -29,11 +29,11 @@ import {
   AGENT_IDLE_GRACE_MS,
   HEARTBEAT_ALIVE_MS,
 } from "@codecast/sessions/agentStatus";
+import { useInboxStore } from "../inboxStore";
 import {
-  useInboxStore,
   placeInboxRows,
   __resetInboxPlacementCacheForTests,
-} from "../inboxStore";
+} from "../inbox/view/place-inbox-rows";
 import { PENDING_SEND_WORKING_TTL_MS } from "../inboxOverlays";
 import {
   startLivenessHold,

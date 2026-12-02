@@ -30,12 +30,9 @@ import {
   derivePeople,
   type FeedPerson,
 } from "../lib/liveEntities";
-import {
-  useInboxStore,
-  useTrackedStore,
-  sessionsWakeSig,
-  sortSessions,
-} from "../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../store/inboxStore";
+import { sessionsWakeSig } from "../store/inbox/state/wake-signatures";
+import { sortSessions } from "../store/inbox/utils/session-rank";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { ExternalEventGroupRow } from "./feed/ExternalEventGroupRow";

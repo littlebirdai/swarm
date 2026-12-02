@@ -11,7 +11,8 @@ import { useOpenSession } from "../hooks/useOpenSession";
 import { goBackInTrail } from "../hooks/useNavTrail";
 import { isModernStyle } from "../lib/visualStyle";
 import { usePathname, useRouter } from "next/navigation";
-import { useInboxStore, type InboxWalk } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { type InboxWalk } from "../store/inbox/view/inbox-chips";
 import {
   selectCommentRailOpen,
   selectNavCollapsed,

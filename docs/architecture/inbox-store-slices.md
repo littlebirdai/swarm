@@ -34,3 +34,5 @@ In `apps/web/store/inboxStore.ts`:
 5. Lower the line pin for `apps/web/store/inboxStore.ts` in `packages/ratchet/max-lines-baseline.txt` to the new line count, rounded up to the next multiple of 50. The max-lines guard pins in steps of 50 lines.
 
 `apps/web/store/slices/calls-slice.ts` is the reference implementation of this pattern.
+
+The derived inbox code (membership, placement, visual order, wake signatures and row helpers) is not a slice. It is in `apps/web/store/inbox/`, in the layers that `docs/architecture/inbox-store-layers.md` describes.

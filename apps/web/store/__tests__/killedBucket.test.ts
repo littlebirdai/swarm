@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
   __resetInboxPlacementCacheForTests,
+} from "../inbox/view/place-inbox-rows";
+import {
   KILLED_RECENT_MS,
-  type InboxSession,
   type PlaceInboxState,
-} from "../inboxStore";
+} from "../inbox/view/placement-model";
 
 // The Killed bucket lists kills from the replica's own cached stamps — a kill
 // is a working-set nonmember on every replica (inWorkingSet mirrors the

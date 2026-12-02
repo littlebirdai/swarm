@@ -1,5 +1,5 @@
 import { clickProjectChip } from "../store/chipFilterClicks";
-import type { ProjectFilterTerm } from "../store/inboxStore";
+import type { ProjectFilterTerm } from "../store/inbox/utils/manual-ordering";
 import { getLabelColor } from "../lib/labelColors";
 
 /**

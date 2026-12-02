@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { INBOX_CREATE_GRACE_MS } from "@codecast/inbox/inboxProjection";
+import { NEW_SESSION_HOLD_MS, type InboxSession } from "../inboxStore";
 import {
-  NEW_SESSION_HOLD_MS,
   placeInboxRows,
-  sortSessions,
   __resetInboxPlacementCacheForTests,
-  type InboxSession,
-  type PlaceInboxState,
-} from "../inboxStore";
+} from "../inbox/view/place-inbox-rows";
+import { sortSessions } from "../inbox/utils/session-rank";
+import { type PlaceInboxState } from "../inbox/view/placement-model";
 
 // Order INSIDE a section (ct-49550). The bucket says which group a row is in;
 // the shared per-class sort time says where it sits, so a section is ordered by

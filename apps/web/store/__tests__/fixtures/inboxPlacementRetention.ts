@@ -3,12 +3,12 @@
 // because Bun.gc(true) walks the whole heap, and inside the suite that heap is
 // every earlier file's leftovers (over 500 MB), which made three collections
 // cost seconds on a CI runner. Prints the two survivor counts as JSON.
+import { type InboxSession } from "../../inboxStore";
 import {
   __resetInboxPlacementCacheForTests,
   placeInboxRows,
-  type InboxSession,
-  type PlaceInboxState,
-} from "../../inboxStore";
+} from "../../inbox/view/place-inbox-rows";
+import { type PlaceInboxState } from "../../inbox/view/placement-model";
 
 function populatePlacementCache() {
   const now = Date.now();

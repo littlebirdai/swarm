@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   filterInboxScope,
   filterInboxScopeFromState,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/view/inbox-membership";
 
 // filterInboxScope is the gate that keeps the two inbox scopes coherent even
 // though both read the SAME never-prune sessions cache:

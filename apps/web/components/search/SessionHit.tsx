@@ -9,7 +9,7 @@ import Link from "next/link";
 import { SessionGlyph, SessionIdentityLine } from "../identity";
 import { identityRowOf } from "../../lib/sessionIdentity";
 import { cleanTitle } from "../../lib/conversationProcessor";
-import { getProjectName } from "../../store/inboxStore";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import { SessionProjectChip } from "../inbox/SessionCardParts";
 import { AuthorAvatar, MetaDot } from "../entityDisplay";
 import { formatSearchTimestamp } from "../../lib/searchTimestamp";

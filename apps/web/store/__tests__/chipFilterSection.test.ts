@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { chipFilterSection, type InboxSession } from "../inboxStore";
+import { type InboxSession } from "../inboxStore";
+import { chipFilterSection } from "../inbox/view/inbox-chips";
 
 const row = (id: string) => ({ _id: id }) as InboxSession;
 

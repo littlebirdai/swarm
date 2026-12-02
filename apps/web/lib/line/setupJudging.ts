@@ -8,7 +8,8 @@
 // (lib/spawnSession), so it paints at once and lands in the inbox; what it
 // drafts reaches a person as a card, never as an applied change.
 import { toast } from "sonner";
-import { defaultNewSessionPath, useInboxStore } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { defaultNewSessionPath } from "../../store/inbox/utils/project-paths";
 import { spawnSessionWithPrompt } from "../spawnSession";
 
 /** A decision of the judge that a person marked wrong: where to find it, and what they said. */

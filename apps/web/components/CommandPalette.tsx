@@ -79,18 +79,22 @@ import {
   useInboxStore,
   isConvexId,
   InboxSession,
-  BucketItem,
-  BucketAssignmentItem,
-  placeInboxRows,
-  filterInboxScopeFromState,
-  convBucketMap,
-  sortLabels,
-  computeChipCounts,
-  projectOfFromState,
-  getProjectName,
   RecentVisit,
   sessionRowFromSummary,
 } from "../store/inboxStore";
+import {
+  BucketItem,
+  BucketAssignmentItem,
+} from "../store/slices/buckets-and-reads-slice";
+import { placeInboxRows } from "../store/inbox/view/place-inbox-rows";
+import { filterInboxScopeFromState } from "../store/inbox/view/inbox-membership";
+import { convBucketMap } from "../store/inbox/state/bucket-lookup";
+import { sortLabels } from "../store/inbox/utils/manual-ordering";
+import {
+  computeChipCounts,
+  projectOfFromState,
+} from "../store/inbox/view/inbox-chips";
+import { getProjectName } from "../store/inbox/utils/project-paths";
 import { type TaskItem } from "../store/slices/tasks-slice";
 import { type DocItem } from "../store/slices/docs-slice";
 import { selectSessionRailOpen } from "../store/slices/workspace-slice";

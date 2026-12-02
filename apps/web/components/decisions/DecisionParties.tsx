@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { ArrowUp, CornerDownRight } from "lucide-react";
-import { useTrackedStore, getProjectName } from "../../store/inboxStore";
+import { useTrackedStore } from "../../store/inboxStore";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { resolveAssigneeInfo } from "../../lib/liveEntities";
 import { Avatar } from "../tasks/TaskCommentStream";

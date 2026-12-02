@@ -14,12 +14,10 @@ import { cleanTitle } from "./conversationProcessor";
 import { sessionCardTitle } from "./sessionCard";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { workspaceFeatureEnabled } from "@codecast/policy/teamFeatures";
-import {
-  convBucketMap,
-  filterInboxScopeFromState,
-  getProjectName,
-  type RecentVisit,
-} from "../store/inboxStore";
+import { type RecentVisit } from "../store/inboxStore";
+import { convBucketMap } from "../store/inbox/state/bucket-lookup";
+import { filterInboxScopeFromState } from "../store/inbox/view/inbox-membership";
+import { getProjectName } from "../store/inbox/utils/project-paths";
 import { isForeignSession } from "./liveEntities";
 import { activeTeamIdOf } from "./activeTeam";
 import { formatShortDate } from "./utils";

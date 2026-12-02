@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import {
-  convHasPendingSend,
-  isSessionEffectivelyIdle,
-  useInboxStore,
-} from "../inboxStore";
+import { convHasPendingSend, useInboxStore } from "../inboxStore";
+import { isSessionEffectivelyIdle } from "../inbox/utils/session-classify";
 import { sessionIdleAt } from "../../lib/liveness";
 
 const ID = "a".repeat(32);

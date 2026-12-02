@@ -7,7 +7,8 @@ import {
   it,
 } from "bun:test";
 import { getFunctionName } from "convex/server";
-import { useInboxStore, EMPTY_KILLED_SHELF } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { EMPTY_KILLED_SHELF } from "../../store/inbox/view/placement-model";
 import { loadMoreKilledSessions } from "../killedShelf";
 
 // The shelf verb pages kills and closes into the never-prune sessions cache

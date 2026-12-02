@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
-import { railRowPlacement, type InboxSession } from "../../store/inboxStore";
+import { type InboxSession } from "../../store/inboxStore";
+import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
 import { sessionStatusOf } from "../../lib/sessionStatus";
 import { cleanTitle } from "../../lib/conversationProcessor";
 import { formatRowTime } from "../../lib/sessionCard";

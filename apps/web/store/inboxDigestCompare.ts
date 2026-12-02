@@ -26,13 +26,13 @@ import {
   isOverlayAffected,
   type InboxOverlayState,
 } from "./inboxOverlays";
+import { useInboxStore } from "./inboxStore";
+import { placeInboxRows } from "./inbox/view/place-inbox-rows";
 import {
-  placeInboxRows,
   projectReplicaInbox,
-  useInboxStore,
   type PlaceInboxState,
-  type SessionsProjectionSlot,
-} from "./inboxStore";
+} from "./inbox/view/placement-model";
+import { type SessionsProjectionSlot } from "./inbox/state/held-overlay-facts";
 import {
   lastSyncApplyMono,
   monotonicNow,

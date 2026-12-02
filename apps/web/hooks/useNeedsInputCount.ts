@@ -1,12 +1,12 @@
 import { useMemo } from "react";
+import { useTrackedStore } from "../store/inboxStore";
+import { placeInboxRows } from "../store/inbox/view/place-inbox-rows";
 import {
-  placeInboxRows,
   placementDecisionsSig,
   pendingSendWakeSig,
   sessionsWakeSig,
-  useTrackedStore,
-  type PlacedInbox,
-} from "../store/inboxStore";
+} from "../store/inbox/state/wake-signatures";
+import { type PlacedInbox } from "../store/inbox/view/placement-model";
 import { resolveShowOld } from "../store/slices/client-state-slice";
 import { useCoarseNow } from "./useCoarseNow";
 import { hostedStopsSig, splitHostedStops } from "../lib/hostedNotice";

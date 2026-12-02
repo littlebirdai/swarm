@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { useInboxStore } from "../inboxStore";
 import {
   chipBucketFilters,
   chipMatchesSession,
   chipProjectFilters,
-  useInboxStore,
-} from "../inboxStore";
+} from "../inbox/view/inbox-chips";
 import { convexId, session } from "./bucketFixtures";
 
 describe("toggleBucketFilterTerm (shift-click filter list)", () => {

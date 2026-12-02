@@ -18,11 +18,8 @@ import {
   resolveWorkbenchFilter,
   type WorkbenchFilter,
 } from "../workbench";
-import {
-  useInboxStore,
-  type BucketItem,
-  type InboxSession,
-} from "../inboxStore";
+import { useInboxStore, type InboxSession } from "../inboxStore";
+import { type BucketItem } from "../slices/buckets-and-reads-slice";
 import { _resetViewNavForTests, declareViewNav } from "../viewNav";
 import { switchToWorkbench } from "../../lib/workbenchSwitch";
 

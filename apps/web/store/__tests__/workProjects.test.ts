@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   chipFilterOpts,
   chipMatchesSession,
   computeChipCounts,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/view/inbox-chips";
 import {
   projectChipLabel,
   workProjectChipKey,

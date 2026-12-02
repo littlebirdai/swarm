@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
+  __resetInboxPlacementCacheForTests,
+} from "../inbox/view/place-inbox-rows";
+import {
   viewerCommandsSession,
   waitsOnViewer,
-  __resetInboxPlacementCacheForTests,
-  type InboxSession,
-  type PlaceInboxState,
-} from "../inboxStore";
+} from "../inbox/utils/session-classify";
+import { type PlaceInboxState } from "../inbox/view/placement-model";
 
 // Needs You lists what the viewer can unblock. A waiting session files there
 // only for the people the server lets command it (commandsSession: its runner

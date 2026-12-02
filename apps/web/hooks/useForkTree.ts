@@ -4,9 +4,9 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import {
   useInboxStore,
   isConvexId,
-  isSessionEffectivelyIdle,
   type InboxSession,
 } from "../store/inboxStore";
+import { isSessionEffectivelyIdle } from "../store/inbox/utils/session-classify";
 import type { Message } from "../store/slices/messages-slice";
 import { isCloudAgentBranch } from "@codecast/agent-clients/cloudAgents";
 

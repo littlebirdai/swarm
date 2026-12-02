@@ -12,11 +12,8 @@
 // hooks already tick on.
 import { useMemo, useRef } from "react";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import {
-  railRowPlacement,
-  useTrackedStore,
-  type InboxSession,
-} from "../../store/inboxStore";
+import { useTrackedStore, type InboxSession } from "../../store/inboxStore";
+import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
 import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { makeCollectionSig } from "../../store/wakeSig";
 import { useCoarseNow } from "../../hooks/useCoarseNow";

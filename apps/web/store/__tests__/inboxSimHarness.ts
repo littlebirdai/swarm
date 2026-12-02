@@ -47,7 +47,8 @@ import {
   type SimBackend,
   type SimClient,
 } from "@codecast/convex/convex/simBackend.testing";
-import { useInboxStore, placeInboxRows } from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
+import { placeInboxRows } from "../inbox/view/place-inbox-rows";
 import {
   INBOX_COMPARE_TICK_MS,
   INBOX_HEAL_BUDGET,

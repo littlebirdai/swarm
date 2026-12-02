@@ -5,7 +5,8 @@
 // signals attach under), and only a source with no project falls back to
 // wherever a new session would start from the page the person is on.
 import { toast } from "sonner";
-import { defaultNewSessionPath, useInboxStore } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { defaultNewSessionPath } from "../../store/inbox/utils/project-paths";
 import {
   resolveContextProjectPath,
   type ContextPathStoreSlice,

@@ -1,11 +1,8 @@
 import { useCallback } from "react";
 import { useConvex, type ConvexReactClient } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
-import {
-  useInboxStore,
-  isConvexId,
-  isSessionHidden,
-} from "../store/inboxStore";
+import { useInboxStore, isConvexId } from "../store/inboxStore";
+import { isSessionHidden } from "../store/inbox/utils/session-classify";
 import { findDecisionAnchorMessage } from "../lib/decisionQueue";
 import { useOpenSession } from "./useOpenSession";
 

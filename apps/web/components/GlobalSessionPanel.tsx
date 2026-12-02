@@ -40,55 +40,72 @@ import {
   useTrackedStore,
   InboxSession,
   InboxViewMode,
-  flatViewComparator,
-  flatViewSessions,
-  chipMatchesSession,
-  chipFilterSection,
-  computeManualSortKey,
   isConvexId,
-  placeInboxRows,
-  placementDecisionsSig,
-  getProjectName,
-  pendingSendWakeSig,
   freshReviveRequestIds,
-  isSessionHidden,
-  convBucketMap,
-  sessionUnreadMap,
-  sessionUnreadWakeSig,
-  chipBucketFilters,
-  chipFilterOpts,
-  chipProjectFilters,
-  passesFilterTerms,
-  projectAxisKeys,
-  projectOfFromState,
-  groupSessionsForLabelView,
-  groupSessionsByPlan,
-  groupSessionsByMachine,
   groupSessionsForOrgLens,
   isOrgLensMode,
   orgLensAvailable,
   orgLensSourcesOf,
   orgLensWakeSig,
   ORG_LENS_MODES,
+} from "../store/inboxStore";
+import { BucketItem } from "../store/slices/buckets-and-reads-slice";
+import {
+  flatViewComparator,
+  flatViewSessions,
+} from "../store/inbox/view/inbox-visual-order";
+import {
+  chipMatchesSession,
+  chipFilterSection,
+  chipBucketFilters,
+  chipFilterOpts,
+  chipProjectFilters,
+  projectAxisKeys,
+  projectOfFromState,
+  computeChipCounts,
+} from "../store/inbox/view/inbox-chips";
+import {
+  computeManualSortKey,
+  passesFilterTerms,
+  sortLabels,
+} from "../store/inbox/utils/manual-ordering";
+import { placeInboxRows } from "../store/inbox/view/place-inbox-rows";
+import {
+  placementDecisionsSig,
+  pendingSendWakeSig,
+} from "../store/inbox/state/wake-signatures";
+import { getProjectName } from "../store/inbox/utils/project-paths";
+import {
+  isSessionHidden,
   sessionWorkState,
+} from "../store/inbox/utils/session-classify";
+import { convBucketMap } from "../store/inbox/state/bucket-lookup";
+import {
+  sessionUnreadMap,
+  sessionUnreadWakeSig,
+} from "../store/inbox/state/session-reads";
+import {
+  groupSessionsForLabelView,
+  groupSessionsByPlan,
+  groupSessionsByMachine,
+} from "../store/inbox/view/inbox-grouping";
+import {
   selectFavoriteSessions,
   isFavoriteInStore,
-  sortLabels,
-  computeChipCounts,
-  BucketItem,
-} from "../store/inboxStore";
+} from "../store/inbox/view/inbox-favorites";
 import { hiddenBucketTree, killAllIds } from "../store/hiddenBucketTree";
+import { NEW_SESSION_HOLD_MS, ensureHydrated } from "../store/inboxStore";
+import { sessionsWakeSig } from "../store/inbox/state/wake-signatures";
+import { teamInboxIdsOf } from "../store/inbox/view/inbox-membership";
+import { sectionHeaderCount } from "../store/inbox/view/placement-model";
 import {
-  sessionsWakeSig,
-  teamInboxIdsOf,
-  sectionHeaderCount,
   classifySession,
-  inboxNestParentOf,
   isSpawnedWorker,
+} from "../store/inbox/utils/session-classify";
+import {
+  inboxNestParentOf,
   nestsWorkers,
-  NEW_SESSION_HOLD_MS,
-  ensureHydrated,
-} from "../store/inboxStore";
+} from "../store/inbox/view/inbox-nesting";
 import {
   resolveInboxViewMode,
   resolveShowOld,
@@ -264,7 +281,7 @@ import {
   planTierFolded,
   planTierKey,
   planTierOf,
-} from "../store/inboxStore";
+} from "../store/inbox/view/inbox-grouping";
 import { PLAN_STATE_STATUS } from "../lib/sessionStatus";
 import type { PlanItem } from "../store/slices/plans-projects-slice";
 import { windowOrgTree } from "../store/orgSlice";

@@ -42,7 +42,7 @@ import { cleanUserMessage } from "./sessionMessage";
 import { cleanTitle } from "../lib/conversationProcessor";
 import { sessionCardTitle } from "../lib/sessionCard";
 import { getLabelColor } from "../lib/labelColors";
-import { getProjectName } from "../store/inboxStore";
+import { getProjectName } from "../store/inbox/utils/project-paths";
 import { imageBytes } from "../lib/imageByteCache";
 import { sessionCardSummary } from "../lib/sessionSummary";
 import { FormattedSummary } from "./FormattedSummary";

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { reconcilePendingSendForSession, useInboxStore } from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
+import { reconcilePendingSendForSession } from "../inbox/state/pending-send";
 
 const pending = () => ({
   _id: "outgoing",

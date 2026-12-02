@@ -1,9 +1,9 @@
+import { useInboxStore } from "./inboxStore";
 import {
-  useInboxStore,
   chipBucketFilters,
   chipProjectFilters,
-  type BucketFilterTerm,
-} from "./inboxStore";
+} from "./inbox/view/inbox-chips";
+import { type BucketFilterTerm } from "./inbox/utils/manual-ordering";
 
 // Click is a pure toggle: include the chip, click again to clear. Exclude
 // ("everything but this") is a deliberate gesture — ⌥/Alt-click, or the

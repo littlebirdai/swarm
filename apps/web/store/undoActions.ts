@@ -5,11 +5,8 @@
 // grouping that makes a multi-row gesture one undo.
 import { askRetireInstead } from "../lib/seatKill";
 import { soundDormant } from "../lib/sounds";
-import {
-  isFavoriteInStore,
-  useInboxStore,
-  type InboxSession,
-} from "./inboxStore";
+import { useInboxStore, type InboxSession } from "./inboxStore";
+import { isFavoriteInStore } from "./inbox/view/inbox-favorites";
 import type { UserRest } from "@codecast/inbox/inboxProjection";
 import { registerUndoRevert } from "./undo/onRevert";
 import { USER_REST_LABEL } from "./undo/policies/sessions";

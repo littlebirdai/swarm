@@ -10,12 +10,14 @@ import {
 import {
   useInboxStore,
   useTrackedStore,
-  sessionsWakeSig,
-  pendingSendWakeSig,
-  placeInboxRows,
   sessionsWithPendingSend,
   type InboxSession,
 } from "../store/inboxStore";
+import {
+  sessionsWakeSig,
+  pendingSendWakeSig,
+} from "../store/inbox/state/wake-signatures";
+import { placeInboxRows } from "../store/inbox/view/place-inbox-rows";
 import {
   resolveShowOld,
   resolveInboxHome,
@@ -32,7 +34,8 @@ import { ConversationPlaceholder } from "./ConversationPlaceholder";
 import { PaneControls } from "./stage/PaneControls";
 import { cleanTitle } from "../lib/conversationProcessor";
 import { animatedHideSession } from "../store/undoActions";
-import { getSessionRenderKey, teamInboxIdsOf } from "../store/inboxStore";
+import { getSessionRenderKey } from "../store/inbox/utils/session-classify";
+import { teamInboxIdsOf } from "../store/inbox/view/inbox-membership";
 import {
   splitFleetBands,
   fleetTileMeta,

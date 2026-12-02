@@ -3,13 +3,12 @@
 // facts every mod would otherwise recompute, filtered, sorted and trimmed.
 
 import { MOD_COLLECTIONS } from "@codecast/mods/mods";
+import { useInboxStore, type InboxSession } from "../../store/inboxStore";
 import {
-  useInboxStore,
   sessionWorkState,
-  placeInboxRows,
   isSub,
-  type InboxSession,
-} from "../../store/inboxStore";
+} from "../../store/inbox/utils/session-classify";
+import { placeInboxRows } from "../../store/inbox/view/place-inbox-rows";
 import { WORKSPACE_SCOPED_KEYS } from "../../store/clientSyncRegistry";
 import { activeWorkspaceKeyOf, filterByWorkspace } from "../workspaceScope";
 

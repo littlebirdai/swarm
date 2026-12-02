@@ -24,7 +24,8 @@ import {
   type ModSurface,
 } from "@codecast/mods/mods";
 import { withoutUndo } from "@platform/engine";
-import { useInboxStore, sessionWorkState } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { sessionWorkState } from "../../store/inbox/utils/session-classify";
 import {
   baseName,
   CALL_LIMIT,

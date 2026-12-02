@@ -1,9 +1,7 @@
 import { createContext, useMemo } from "react";
-import {
-  useTrackedStore,
-  sessionsWakeSig,
-  filterInboxScope,
-} from "../store/inboxStore";
+import { useTrackedStore } from "../store/inboxStore";
+import { sessionsWakeSig } from "../store/inbox/state/wake-signatures";
+import { filterInboxScope } from "../store/inbox/view/inbox-membership";
 import { agentStatusAt } from "../lib/liveness";
 import { makeCollectionSig } from "../store/wakeSig";
 import {

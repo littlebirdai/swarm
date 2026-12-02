@@ -4,10 +4,10 @@
 import {
   useTrackedStore,
   useInboxStore,
-  placeInboxRows,
-  waitsOnViewer,
   type InboxSession,
 } from "../../store/inboxStore";
+import { placeInboxRows } from "../../store/inbox/view/place-inbox-rows";
+import { waitsOnViewer } from "../../store/inbox/utils/session-classify";
 import { rowSigExcluding } from "../../store/wakeSig";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useTriggers } from "../../hooks/useSyncTriggers";

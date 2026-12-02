@@ -32,11 +32,11 @@ import {
   useInboxStore,
   useTrackedStore,
   isConvexId,
-  sortSessions,
-  sessionsWakeSig,
   ensureHydrated,
-  viewerCommandsSession,
 } from "../../store/inboxStore";
+import { sortSessions } from "../../store/inbox/utils/session-rank";
+import { sessionsWakeSig } from "../../store/inbox/state/wake-signatures";
+import { viewerCommandsSession } from "../../store/inbox/utils/session-classify";
 import { resolveInboxHome } from "../../store/slices/client-state-slice";
 import { freshHomeLaunchPending } from "../../store/viewNav";
 import { FleetBoard, InboxHomeToggle } from "../../components/fleet-board";

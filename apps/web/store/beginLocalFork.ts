@@ -11,12 +11,9 @@
 // server message sync while fork_status === "copying" so the half-copied
 // server window can never clobber the seeded one.
 import { agentSupportsFork } from "@codecast/agent-clients/agentClients";
-import {
-  useInboxStore,
-  convBucketMap,
-  type BucketItem,
-  type InboxSession,
-} from "./inboxStore";
+import { useInboxStore, type InboxSession } from "./inboxStore";
+import { type BucketItem } from "./slices/buckets-and-reads-slice";
+import { convBucketMap } from "./inbox/state/bucket-lookup";
 import { DispatchNotWiredError } from "./mutativeMiddleware";
 import { withoutUndo } from "@platform/engine";
 

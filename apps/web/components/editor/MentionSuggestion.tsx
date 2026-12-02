@@ -14,11 +14,9 @@ import {
   Calendar,
 } from "lucide-react";
 import type { MentionItem } from "./MentionList";
-import {
-  useInboxStore,
-  placeInboxRows,
-  rankVerdictOf,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { placeInboxRows } from "../../store/inbox/view/place-inbox-rows";
+import { rankVerdictOf } from "../../store/inbox/utils/session-rank";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { AvatarImg } from "../../lib/avatarCache";
 import { SlackLogo } from "../SlackLogo";

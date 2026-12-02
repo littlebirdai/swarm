@@ -5,7 +5,7 @@ import { MOBILE_ROOT, WEB_ROOT, offendersUnder } from "./sourceWalk";
 
 // THE PLACEMENT CHOKEPOINT GUARD (docs/architecture/sync-convergence.md C5).
 //
-// `placeInboxRows` (store/inboxStore.ts) is the ONE function that places the
+// `placeInboxRows` (store/inbox/view/place-inbox-rows.ts) is the ONE function that places the
 // replica's rows for every counting surface — panel, sidebar/dock badges,
 // active-agents pill, fleet board, thread cards, palette, mobile inbox. The
 // classifiers it replaced are DELETED; any reappearance of their names in code
@@ -55,10 +55,11 @@ describe("the deleted classifiers stay deleted (placeInboxRows is the chokepoint
   }, 120_000);
 
   test("the chokepoint itself exists and exports the placed sections", () => {
-    const store = readFileSync(
-      join(WEB_ROOT, "store", "inboxStore.ts"),
-      "utf8",
-    );
+    const store = ["place-inbox-rows.ts", "placement-model.ts"]
+      .map((file) =>
+        readFileSync(join(WEB_ROOT, "store", "inbox", "view", file), "utf8"),
+      )
+      .join("\n");
     expect(store).toContain("export function placeInboxRows(");
     for (const section of [
       "questions",

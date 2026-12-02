@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import {
   resolveComposeProjectPath,
   findProjectPathByName,
-  bucketProjectPath,
-} from "../inboxStore";
+} from "../inbox/utils/project-paths";
+import { bucketProjectPath } from "../inbox/view/inbox-chips";
 import type { InboxSession } from "../inboxStore";
 
 const recentProjects = [{ path: "/Users/j/code/recent" }];

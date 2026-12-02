@@ -45,7 +45,8 @@ import type {
   SimClient,
 } from "@codecast/convex/convex/simBackend.testing";
 import type { OutboxEntry } from "@platform/engine";
-import { placeInboxRows, useInboxStore } from "../../inboxStore";
+import { useInboxStore } from "../../inboxStore";
+import { placeInboxRows } from "../../inbox/view/place-inbox-rows";
 import {
   deliveryReceiptRequests,
   settleDeliveryReceipts,

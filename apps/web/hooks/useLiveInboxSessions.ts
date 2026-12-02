@@ -2,12 +2,8 @@ import { useCallback, useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useConvex } from "convex/react";
-import {
-  useInboxStore,
-  InboxSession,
-  claimsViewer,
-  isConvexId,
-} from "../store/inboxStore";
+import { useInboxStore, InboxSession, isConvexId } from "../store/inboxStore";
+import { claimsViewer } from "../store/inbox/utils/session-classify";
 import { settleDisownClaims } from "./sync-feed-rows";
 export { settleDisownClaims } from "./sync-feed-rows";
 import { coverInboxSnapshot } from "./inbox-replay-lane";

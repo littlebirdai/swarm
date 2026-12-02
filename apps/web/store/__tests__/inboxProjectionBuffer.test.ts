@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
-  useInboxStore,
   SESSIONS_PRESERVE_FIELDS,
   SESSIONS_STRIP_FIELDS,
   __resetHeldOverlayFactsForTests,
-  computeInboxMembership,
-  type InboxSession,
-} from "../inboxStore";
+} from "../inbox/state/held-overlay-facts";
+import { computeInboxMembership } from "../inbox/view/inbox-membership";
 import {
   INBOX_FACT_FIELDS,
   INBOX_PROJECTION_FIELDS,

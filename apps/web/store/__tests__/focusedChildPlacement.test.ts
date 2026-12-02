@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { type InboxSession } from "../inboxStore";
 import {
   placeInboxRows,
   __resetInboxPlacementCacheForTests,
-  type InboxSession,
-  type PlaceInboxState,
-} from "../inboxStore";
+} from "../inbox/view/place-inbox-rows";
+import { type PlaceInboxState } from "../inbox/view/placement-model";
 
 // The session you are looking at is always on the list. A line station is a
 // subagent of its run's log session, and a task's run log is born stashed and

@@ -711,7 +711,7 @@ apps/web/store/capabilities.ts 1400
 apps/web/store/chatSlice.ts 2050
 apps/web/store/clientSyncRegistry.ts 2850
 apps/web/store/idb-cache.native.ts 1200
-apps/web/store/inboxStore.ts 15100
+apps/web/store/inboxStore.ts 9750
 apps/web/store/orgSlice.ts 2550
 apps/web/store/strandedStub.test.ts 1150
 apps/web/store/undo/policies/work.ts 1500

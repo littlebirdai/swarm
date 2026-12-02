@@ -52,11 +52,8 @@ import {
 } from "lucide-react";
 import type { WorkState } from "@codecast/sessions/workState";
 import { objectHref } from "@codecast/entities";
-import {
-  useInboxStore,
-  sessionWorkState,
-  type InboxSession,
-} from "../../store/inboxStore";
+import { useInboxStore, type InboxSession } from "../../store/inboxStore";
+import { sessionWorkState } from "../../store/inbox/utils/session-classify";
 import { makeCollectionSig } from "../../store/wakeSig";
 import { reparentToastLine, windowOrgTree } from "../../store/orgSlice";
 import { useSyncOrgTreeFeeder } from "../../hooks/useSyncOrgTree";

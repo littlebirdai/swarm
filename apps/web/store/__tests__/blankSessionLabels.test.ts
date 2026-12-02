@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { convBucketMap, useInboxStore } from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
+import { convBucketMap } from "../inbox/state/bucket-lookup";
 
 const sessionId = "jx70000000000000000000000000test";
 const bucketId = "bucket00000000000000000000000000";

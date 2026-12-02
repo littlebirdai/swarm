@@ -49,6 +49,26 @@ describe("sessionsProjection is read only by its owner and the compare", () => {
       // clock) and the recompute scheduling read the envelope, never a stamp
       // as a render source.
       ["store/inboxStore.ts", "buffer owner: applier + envelope clock"],
+      [
+        "store/inbox/view/inbox-membership.ts",
+        "renderInboxEpoch, the envelope clock",
+      ],
+      [
+        "store/inbox/view/inbox-visible.ts",
+        "computeInboxVisible keys its memo on the envelope clock",
+      ],
+      [
+        "store/inbox/view/placement-model.ts",
+        "PlaceInboxState input type + placementDeadlineSig memo key",
+      ],
+      [
+        "store/inbox/view/place-inbox-rows.ts",
+        "placeInboxRows renders at the envelope clock",
+      ],
+      [
+        "store/inbox/view/inbox-visual-order.ts",
+        "computeVisualOrder input type",
+      ],
       // The digest compare (sync-convergence C6) — the buffer's one consumer.
       ["store/inboxDigestCompare.ts", "the compare module (ct-47203)"],
       // Cross-window replication (sync-host): only the host subscribes to the
@@ -75,6 +95,12 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
     // resolveShowOld / computeInboxVisible, both in the store.
     const allowed = new Map<string, string>([
       ["store/inboxStore.ts", "computeInboxVisible + setShowOldSessions"],
+      ["store/inbox/view/inbox-visible.ts", "computeInboxVisible"],
+      ["store/inbox/view/placement-model.ts", "PlaceInboxState input type"],
+      [
+        "store/inbox/view/inbox-visual-order.ts",
+        "computeVisualOrder input types",
+      ],
       [
         "store/slices/client-state-slice.ts",
         "ClientUI + resolveShowOld + the LWW key registry",
@@ -88,6 +114,14 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
       [
         "store/inboxStore.ts",
         "the chokepoint (computeInboxVisible/filterInboxScope)",
+      ],
+      ["store/inbox/view/inbox-visible.ts", "computeInboxVisible"],
+      ["store/inbox/view/inbox-membership.ts", "filterInboxScopeFromState"],
+      ["store/inbox/view/placement-model.ts", "PlaceInboxState input type"],
+      ["store/inbox/view/place-inbox-rows.ts", "placeInboxRows"],
+      [
+        "store/inbox/view/inbox-visual-order.ts",
+        "computeVisualOrder and its view signature",
       ],
       ["store/slices/client-state-slice.ts", "ClientUI + the LWW key registry"],
       [

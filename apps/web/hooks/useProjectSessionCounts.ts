@@ -6,7 +6,8 @@
 // and the digest is computed only for the projects asked about, once per
 // change of the sessions, the membership or the clock.
 import { useMemo, useRef } from "react";
-import { sessionWorkState, useInboxStore } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { sessionWorkState } from "../store/inbox/utils/session-classify";
 import { workProjectsBySession } from "../store/workProjects";
 import { useCoarseNow } from "./useCoarseNow";
 import { EMPTY_COUNTS, type StateCounts } from "../components/org/orgTypes";

@@ -14,7 +14,8 @@
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Cloud, FileText, Laptop } from "lucide-react";
-import { getProjectName, useInboxStore } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import { selectSessionRailOpen } from "../../store/slices/workspace-slice";
 import { shortenVaultRoot } from "../../lib/vault/projectVault";
 import {

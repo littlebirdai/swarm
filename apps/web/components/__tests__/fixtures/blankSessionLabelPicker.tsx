@@ -57,8 +57,9 @@ mock.module("sonner", () => ({
 const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { ActionSubmenu } = await import("../../CommandPalette");
-const { useInboxStore, convBucketMap } =
-  await import("../../../store/inboxStore");
+const { useInboxStore } = await import("../../../store/inboxStore");
+const { convBucketMap } =
+  await import("../../../store/inbox/state/bucket-lookup");
 const bucketId = "bucket00000000000000000000000000";
 const realId = "jx70000000000000000000000000test";
 useInboxStore.setState({

@@ -25,12 +25,12 @@ import {
   type StatusSection,
 } from "../../lib/sessionStatus";
 import { sessionCardLine } from "../../lib/sessionCardLine";
+import { getProjectName } from "../../store/inbox/utils/project-paths";
 import {
-  getProjectName,
   isFork,
   showsBlockedBadge,
-  railRowPlacement,
-} from "../../store/inboxStore";
+} from "../../store/inbox/utils/session-classify";
+import { railRowPlacement } from "../../store/inbox/utils/row-adapters";
 import { useSessionCardDrag } from "../../hooks/useSessionCardDrag";
 import { ImageLightbox } from "../ImageGallery";
 import { ViewerFaces } from "../presence/ViewerFaces";

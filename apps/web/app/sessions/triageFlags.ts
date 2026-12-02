@@ -1,8 +1,5 @@
-import {
-  isSessionHidden,
-  isSessionKilled,
-  type InboxSession,
-} from "../../store/inboxStore";
+import { isSessionKilled, type InboxSession } from "../../store/inboxStore";
+import { isSessionHidden } from "../../store/inbox/utils/session-classify";
 
 // The /sessions triage derivation, extracted from the page's classification
 // useMemo so it can be tested without mounting the component. ct-41083.

@@ -16,15 +16,14 @@ import { HeaderPins } from "../anchor/AnchorPanel";
 import { SyncStatusChip } from "../SyncStatusChip";
 import { ShortcutTooltip } from "../KeyboardShortcutsHelp";
 import { FollowPill } from "../presence/FollowPill";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 import {
-  useInboxStore,
-  useTrackedStore,
   sessionsWakeSig,
   pendingSendWakeSig,
-  placeInboxRows,
-  filterInboxScope,
-  isSub,
-} from "../../store/inboxStore";
+} from "../../store/inbox/state/wake-signatures";
+import { placeInboxRows } from "../../store/inbox/view/place-inbox-rows";
+import { filterInboxScope } from "../../store/inbox/view/inbox-membership";
+import { isSub } from "../../store/inbox/utils/session-classify";
 import { resolveShowOld } from "../../store/slices/client-state-slice";
 import { selectSessionRailOpen } from "../../store/slices/workspace-slice";
 import { agentFleetCounts } from "../../lib/liveness";

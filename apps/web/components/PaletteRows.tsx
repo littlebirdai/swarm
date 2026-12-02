@@ -24,7 +24,7 @@ import {
   paletteSessionValue,
 } from "../lib/paletteRowValues";
 import { AvatarImg } from "../lib/avatarCache";
-import { getProjectName } from "../store/inboxStore";
+import { getProjectName } from "../store/inbox/utils/project-paths";
 import { useLabelColor } from "../lib/labelColors";
 import { itemClass } from "./paletteStyles";
 import { ShortId } from "./ShortId";

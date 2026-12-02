@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { InboxSession } from "../inboxStore";
-import { sessionStructuralSig } from "../inboxStore";
+import { sessionStructuralSig } from "../inbox/state/wake-signatures";
 import { hiddenBucketTree, killAllIds } from "../hiddenBucketTree";
 import { placeSections } from "./placeTestHarness";
 

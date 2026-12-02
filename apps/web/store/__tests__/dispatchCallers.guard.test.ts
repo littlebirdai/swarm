@@ -104,24 +104,24 @@ describe("durable dispatch call-site guards", () => {
     const plansProjectsSlice = await Bun.file(
       new URL("../slices/plans-projects-slice.ts", import.meta.url),
     ).text();
+    const bucketsSlice = await Bun.file(
+      new URL("../slices/buckets-and-reads-slice.ts", import.meta.url),
+    ).text();
     for (const [action, source] of [
       ["createDoc", docsSlice],
       ["createPlan", plansProjectsSlice],
       ["createProject", plansProjectsSlice],
-      ["createBucket", store],
+      ["createBucket", bucketsSlice],
     ] as const) {
       expect(source).toContain(`${action}: receiptAsyncAction(`);
     }
     // Fire-and-forget writes ride plain action(): optimistic paint, park-and-
     // drain delivery, server-side dedup (client id for sends, LWW for the
     // bucket patches). They are not receipt-backed.
-    for (const action of [
-      "updateBucket",
-      "assignSessionToBucket",
-      "sendMessage",
-    ]) {
-      expect(store).toContain(`${action}: action(`);
+    for (const action of ["updateBucket", "assignSessionToBucket"]) {
+      expect(bucketsSlice).toContain(`${action}: action(`);
     }
+    expect(store).toContain("sendMessage: action(");
 
     const palette = await Bun.file(
       new URL("../../components/CommandPalette.tsx", import.meta.url),

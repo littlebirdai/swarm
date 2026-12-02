@@ -54,6 +54,7 @@ describe("store instances", () => {
 
 describe("window slots", () => {
   const INBOX = "store/inboxStore.ts";
+  const HELD = "store/inbox/state/held-overlay-facts.ts";
   const gesture = __gestureBridgeSimSlots();
   const nav = __viewNavSimSlots();
 
@@ -66,24 +67,29 @@ describe("window slots", () => {
   it("round-trip the inbox store's window bindings as detached snapshots", () => {
     const base = saveSlots();
     const fresh = freshSlots();
+    const held = {
+      _heldOverlayFacts: { mine: { s1: { agent_status: "working" } } },
+    };
     const inbox = {
       ...(fresh[INBOX] as any),
-      _heldOverlayFacts: { mine: { s1: { agent_status: "working" } } },
       recentlyRequestedPendingMessages: new Map([["c1", 5]]),
       _userMsgsProbed: new Set(["conv"]),
       deferredDeletedSessions: new Set(["gone"]),
       hydrationEpoch: 7,
     };
-    restoreSlots({ ...fresh, [INBOX]: inbox });
+    restoreSlots({ ...fresh, [INBOX]: inbox, [HELD]: held });
     // The store's own bindings took the values: by-value ones through set(), collections refilled in place.
     const live = __inboxStoreWindowBindings.get();
     expect(live.hydrationEpoch).toBe(7);
     expect([...live.deferredDeletedSessions]).toEqual(["gone"]);
     const got = saveSlots()[INBOX] as any;
     expect(got).toEqual(inbox);
-    // Neither side aliases the live bindings.
-    expect(live._heldOverlayFacts).not.toBe(inbox._heldOverlayFacts);
-    expect(got._heldOverlayFacts.mine).not.toBe(live._heldOverlayFacts.mine);
+    const gotHeld = saveSlots()[HELD] as any;
+    expect(gotHeld).toEqual(held);
+    expect(gotHeld._heldOverlayFacts).not.toBe(held._heldOverlayFacts);
+    expect(gotHeld._heldOverlayFacts.mine).not.toBe(
+      held._heldOverlayFacts.mine,
+    );
     expect(got.recentlyRequestedPendingMessages).not.toBe(
       live.recentlyRequestedPendingMessages,
     );
