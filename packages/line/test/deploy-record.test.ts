@@ -6,7 +6,7 @@ import {
   hasChangeNames,
   originWords,
   shownNames,
-} from "./deployRecord";
+} from "../src/deploy-record";
 
 // A list row as the targets feed sends it (counts only), and the deploy itself (names).
 const row = {

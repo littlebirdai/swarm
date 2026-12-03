@@ -590,7 +590,6 @@ apps/web/components/ops/issueQuery.ts 950
 apps/web/components/ops/issueReadings.tsx 900
 apps/web/components/ops/issuesModel.test.ts 1650
 apps/web/components/ops/metricModel.test.ts 950
-apps/web/components/ops/metricModel.ts 1100
 apps/web/components/ops/opsHomeModel.test.ts 1200
 apps/web/components/ops/opsHomeModel.ts 1050
 apps/web/components/ops/replayModel.test.ts 1300
@@ -744,6 +743,7 @@ packages/goals/test/metricStanding.test.ts 1100
 packages/inbox/src/inboxProjection.ts 1900
 packages/inbox/test/inbox-projection.test.ts 1700
 packages/ingest/src/ingest.ts 1100
+packages/ingest/src/metric-model.ts 1100
 packages/judges/test/judges.test.ts 1050
 packages/keyboard/src/shortcutCatalog.ts 1550
 packages/line/src/causeHistory.ts 1400

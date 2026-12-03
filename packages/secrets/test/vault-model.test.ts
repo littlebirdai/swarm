@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  SECRET_VERSION_TTL_MS,
-  type SecretMeta,
-} from "@codecast/secrets/secrets";
-import { findSecrets } from "@codecast/secrets/secretShapes";
+import { SECRET_VERSION_TTL_MS, type SecretMeta } from "../src/secrets";
+import { findSecrets } from "../src/secretShapes";
 import {
   classifyPaste,
   fillRequest,
@@ -27,7 +24,7 @@ import {
   whereUsed,
   withVaultReferences,
   envPairLabel,
-} from "./vaultModel";
+} from "../src/vault-model";
 
 describe("parseEnvText", () => {
   test("reads assignments and skips everything else", () => {

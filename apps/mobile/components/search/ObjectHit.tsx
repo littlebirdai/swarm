@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View as RNView } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import type { ObjectHit as Hit } from "@codecast/web/hooks/useObjectSearch";
 import { memberAvatarUrl } from "@codecast/web/lib/liveEntities";
-import { describeTaskCadence } from "@codecast/web/components/triggerCadence";
+import { describeTaskCadence } from "@codecast/triggers/trigger-cadence";
 import {
   parseQueryTerms,
   snippetAround,

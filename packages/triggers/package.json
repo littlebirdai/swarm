@@ -11,7 +11,8 @@
   "exports": {
     "./triggerEvents": "./src/triggerEvents.ts",
     "./triggerLifecycle": "./src/triggerLifecycle.ts",
-    "./triggerPrecheck": "./src/triggerPrecheck.ts"
+    "./triggerPrecheck": "./src/triggerPrecheck.ts",
+    "./trigger-cadence": "./src/trigger-cadence.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

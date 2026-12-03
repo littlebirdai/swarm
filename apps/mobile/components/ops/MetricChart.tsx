@@ -27,8 +27,8 @@ import {
   yDomain,
   type Direction,
   type Win,
-} from "@codecast/web/components/ops/metricModel";
-import type { SeriesPt } from "@codecast/web/components/ops/metricSeries";
+} from "@codecast/ingest/metric-model";
+import type { SeriesPt } from "@codecast/ingest/metric-series";
 
 const PAD = { top: 10, right: 10, bottom: 20, left: 44 };
 

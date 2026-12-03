@@ -74,7 +74,7 @@ import {
   windowName,
   type Health,
   type MetricRange,
-} from "@codecast/web/components/ops/metricModel";
+} from "@codecast/ingest/metric-model";
 import {
   CARD_BUCKETS,
   DETAIL_BUCKETS,
@@ -84,8 +84,8 @@ import {
   chartPoints,
   rangeChange,
   type SeriesSpec,
-} from "@codecast/web/components/ops/metricSeries";
-import { stats } from "@codecast/web/components/ops/metricStats";
+} from "@codecast/ingest/metric-series";
+import { stats } from "@codecast/ingest/metric-stats";
 import {
   episodeSummary,
   transitionRows,
@@ -117,11 +117,7 @@ import {
 } from "@codecast/web/components/ops/startFix";
 import { folderName } from "@codecast/web/components/ops/issueFix";
 import { opsHref } from "@codecast/web/components/ops/opsPaths";
-import type {
-  OpsGroup,
-  OpsSource,
-  OpsWatch,
-} from "@codecast/web/components/ops/opsTypes";
+import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
 
 const MUTES = [
   { label: "1 hour", ms: 3600_000 },

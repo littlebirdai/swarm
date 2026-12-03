@@ -8,7 +8,7 @@ import {
   type MigrationBatch,
   type MigrationCandidate,
   type MigrationDevice,
-} from "./migrationPlan";
+} from "../src/migration-plan";
 
 // The panel's eligibility mirror of convex/sessionMigrations planMigration:
 // the same answers, so a greyed row here is a skipped row there.

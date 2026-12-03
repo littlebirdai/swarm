@@ -32,7 +32,8 @@
     "./threadState": "./src/threadState.ts",
     "./unattended": "./src/unattended.ts",
     "./watch-adopt-state": "./src/watch-adopt-state.ts",
-    "./workState": "./src/workState.ts"
+    "./workState": "./src/workState.ts",
+    "./thread-state-view": "./src/thread-state-view.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

@@ -30,7 +30,7 @@ import {
   isStub,
   whereUsed,
   type ValueDraft,
-} from "@codecast/web/components/secrets/vaultModel";
+} from "@codecast/secrets/vault-model";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { EntityPill } from "@/components/EntityPill";
 import { formatRelativeTime } from "@/components/sessionFormat";

@@ -17,10 +17,7 @@ import { relTimeShort } from "@codecast/time";
 import { formatReplayTime, urlPath } from "@codecast/replay/events";
 import { personLabel } from "@codecast/replay/list";
 import { routeOf } from "@codecast/replay/issues";
-import type {
-  OpsGroup,
-  OpsReplay,
-} from "@codecast/web/components/ops/opsTypes";
+import type { OpsGroup, OpsReplay } from "@codecast/ingest/ops-types";
 
 type IconName = React.ComponentProps<typeof FontAwesome>["name"];
 

@@ -60,12 +60,8 @@ import {
   sourceHealth,
   type HealthTone,
 } from "@codecast/web/components/ops/sourceHealth";
-import { formatValue } from "@codecast/web/components/ops/metricModel";
-import type {
-  OpsGroup,
-  OpsSource,
-  OpsWatch,
-} from "@codecast/web/components/ops/opsTypes";
+import { formatValue } from "@codecast/ingest/metric-model";
+import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
 
 const PROVIDER: Record<string, string> = {
   sdk: "SDK",

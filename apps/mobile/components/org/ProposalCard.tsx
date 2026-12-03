@@ -62,7 +62,7 @@ import type { ChangeField } from "@codecast/org/orgChangeWords";
 import type {
   OrgProposalChange,
   OrgProposalListRow,
-} from "@codecast/web/components/org/orgStaffingTypes";
+} from "@codecast/org/org-staffing-types";
 import { appAlert } from "@/lib/popups";
 
 /** The conversation whose send carries a proposal's answers, and whether this

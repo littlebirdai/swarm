@@ -25,7 +25,7 @@ import {
 } from "@codecast/web/lib/initiatives";
 import { projectDefaultSessionOf } from "@codecast/web/lib/projectDefaultSession";
 import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
-import type { OrgTree } from "@codecast/web/components/org/orgTypes";
+import type { OrgTree } from "@codecast/org/org-types";
 import { isOnProjectBoard } from "@codecast/tasks";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { TaskItemRow, showTaskActions } from "@/components/TaskItem";

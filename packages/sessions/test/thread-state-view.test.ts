@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { compactAge, threadStateView } from "./threadState";
+import { compactAge, threadStateView } from "../src/thread-state-view";
 
 const NOW = 1_700_000_000_000;
 

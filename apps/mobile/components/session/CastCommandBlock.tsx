@@ -37,7 +37,7 @@ import {
   FlowRunCard,
 } from "./FlowCard";
 import { stripAnsiCodes } from "@codecast/render/ansi";
-import { THREAD_STATE_STATUS_META } from "@codecast/web/lib/threadState";
+import { THREAD_STATE_STATUS_META } from "@codecast/sessions/thread-state-view";
 import { parseThreadStateStatus } from "@codecast/sessions/threadState";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];

@@ -5,7 +5,7 @@ import {
   type OrgRole,
   type OrgSession,
   type OrgTree,
-} from "@codecast/web/components/org/orgTypes";
+} from "@codecast/org/org-types";
 
 const session = (id: string, over: Partial<OrgSession> = {}): OrgSession => ({
   _id: id,

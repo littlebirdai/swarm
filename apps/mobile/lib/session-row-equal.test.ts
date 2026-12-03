@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { LIVE_INBOX_LEASE_END } from "@codecast/inbox/inboxProjection";
-import { liveFactsOf } from "@codecast/web/lib/liveness";
+import { liveFactsOf } from "@codecast/inbox/session-liveness";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {

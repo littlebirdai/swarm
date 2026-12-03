@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "exports": {
-    "./assistant": "./src/assistant.ts"
+    "./assistant": "./src/assistant.ts",
+    "./made-line": "./src/made-line.ts"
   },
   "dependencies": {
     "@codecast/agent-clients": "workspace:*",

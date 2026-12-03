@@ -29,15 +29,15 @@ import {
   teamRowOfView,
   type TeamDeployRow,
 } from "@codecast/web/lib/deploys/targets";
-import { fmtClock, fmtDuration } from "@codecast/web/components/triggerCadence";
-import { compactAge } from "@codecast/web/lib/threadState";
+import { fmtClock, fmtDuration } from "@codecast/triggers/trigger-cadence";
+import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   changeGroups,
   hasChangeNames,
   originWords,
   shownNames,
   type ChangeGroup,
-} from "@codecast/web/components/deploys/deployRecord";
+} from "@codecast/line/deploy-record";
 import { Text as RNText } from "@/components/Themed";
 import {
   Spacing,

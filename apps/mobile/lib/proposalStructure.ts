@@ -15,8 +15,8 @@ import {
 } from "@codecast/web/components/org/orgGhostsFor";
 import { roleNodeId } from "@codecast/web/components/org/orgLayout";
 import { parentName } from "@codecast/web/components/org/orgMeta";
-import type { OrgProposalChange } from "@codecast/web/components/org/orgStaffingTypes";
-import type { OrgRole, OrgTree } from "@codecast/web/components/org/orgTypes";
+import type { OrgProposalChange } from "@codecast/org/org-staffing-types";
+import type { OrgRole, OrgTree } from "@codecast/org/org-types";
 
 export type Shift = {
   key: string;

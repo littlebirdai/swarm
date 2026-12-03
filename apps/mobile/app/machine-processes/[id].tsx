@@ -6,7 +6,7 @@ import {
   useMachineResourceRows,
   useSyncMachineResource,
 } from "@codecast/web/hooks/useResourceMonitor";
-import { fmtBytes } from "@codecast/web/components/resources/resourceModel";
+import { fmtBytes } from "@codecast/machines/resource-model";
 
 export default function MachineProcesses() {
   const { id } = useLocalSearchParams<{ id: string }>();

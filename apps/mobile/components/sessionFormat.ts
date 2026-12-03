@@ -1,7 +1,7 @@
 // Pure helpers for naming and colouring a session row, shared by the inbox,
 // search and the long-press sheet. session-item.tsx re-exports them.
 import { Theme } from "@/constants/Theme";
-import { agentStatusAt } from "@codecast/web/lib/liveness";
+import { agentStatusAt } from "@codecast/inbox/session-liveness";
 import {
   agentDisplayName,
   isHostedAgentType,
