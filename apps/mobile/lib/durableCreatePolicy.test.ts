@@ -1,9 +1,9 @@
-import "@codecast/web/test-helpers/store-persistence";
+import "./test-store-persistence";
 import { describe, expect, test } from "bun:test";
 import {
   DispatchNotWiredError,
   StaleDispatchBindingError,
-} from "@codecast/web/store/mutativeMiddleware";
+} from "@codecast/client-store/mutative-middleware";
 import { mobileCreateFailureDisposition } from "./durableCreatePolicy";
 
 describe("mobile create failure policy", () => {

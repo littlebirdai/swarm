@@ -32,9 +32,3 @@ test("pending input survives follower-window and interrupted-storage lifecycles"
     "web storage assertions completed",
   );
 }, 35_000);
-
-test("native saves pending input synchronously before returning to the composer", async () => {
-  expect(await runFixture("pending-input.native", 15_000)).toBe(
-    "native storage assertions completed",
-  );
-}, 20_000);

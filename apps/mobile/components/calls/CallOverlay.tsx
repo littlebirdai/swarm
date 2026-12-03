@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { Text } from "@/components/Themed";
 import {
   Theme,

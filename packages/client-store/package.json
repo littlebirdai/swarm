@@ -16,6 +16,7 @@
     "./cache-access": "./src/cache-access.ts",
     "./cache-eviction": "./src/cache-eviction.ts",
     "./cache-retention": "./src/cache-retention.ts",
+    "./cache-schema-version": "./src/cache-schema-version.ts",
     "./call-room-types": "./src/call-room-types.ts",
     "./card-pull-request-rows": "./src/card-pull-request-rows.ts",
     "./chat-selectors": "./src/chat-selectors.ts",

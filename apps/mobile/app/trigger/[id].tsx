@@ -34,7 +34,7 @@ import {
   objectStyles,
 } from "@/components/objects/ObjectParts";
 import type FontAwesome from "@expo/vector-icons/FontAwesome";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {

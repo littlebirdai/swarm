@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 
 // One workspace pointer on every platform: the store's clientState.ui mirror,
 // read by web's useWorkspaceArgs and written (with the canonical

@@ -6,7 +6,7 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { MobileSessionFace } from "@/components/identity";
 import { avatarOf } from "@codecast/org/orgAvatars";
 import type { RoleIcon } from "@codecast/org/roleIcon";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { roleRowsOf } from "@codecast/web/lib/roleRows";
 
 /** A whole role row (the org screens), or the partial one a transcript line

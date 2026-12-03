@@ -12,7 +12,7 @@ import { router } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
 import {
   ARMED_STATUSES,

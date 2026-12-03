@@ -4,7 +4,7 @@
 // (lib/mobileLook.ts). Picking Mono or Modern here is this phone's own
 // choice, kept per device; "Same as web" clears it again.
 import { useCallback } from "react";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { showActionSheet } from "@/lib/popups";
 import { mobileLookSource, resolveMobileLook } from "@/lib/mobileLook";
 import { NavRow } from "./SettingsUI";

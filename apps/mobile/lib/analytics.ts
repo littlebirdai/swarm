@@ -25,7 +25,7 @@ import {
 } from "@codecast/analytics";
 import { MOBILE_EVENTS } from "@codecast/analytics/mobile-events";
 import { teamsHoldRegulatedData } from "@codecast/policy/managedPolicy";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { watchRegulatedData } from "@codecast/web/lib/regulatedData";
 
 setAnalyticsSink({

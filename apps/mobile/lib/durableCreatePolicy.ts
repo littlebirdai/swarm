@@ -1,4 +1,4 @@
-import { isRefusedDispatchError } from "@codecast/web/store/mutativeMiddleware";
+import { isRefusedDispatchError } from "@codecast/client-store/mutative-middleware";
 
 export type MobileCreateFailureDisposition = "accepted-pending" | "retry";
 

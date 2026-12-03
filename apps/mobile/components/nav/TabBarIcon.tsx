@@ -3,7 +3,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { View as RNView, StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import { themedStyles, useTheme } from "@/constants/Theme";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useChatUnread } from "@codecast/web/hooks/useChatSync";
 import {
   MOBILE_TAB_BADGE_STYLE,

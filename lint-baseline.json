@@ -7296,9 +7296,6 @@
   "apps/mobile/lib/diffRows.ts": {
     "swarm/no-comments": 7
   },
-  "apps/mobile/lib/dispatch-outbox.ts": {
-    "swarm/no-comments": 11
-  },
   "apps/mobile/lib/durableCreatePolicy.test.ts": {
     "swarm/no-comments": 2
   },
@@ -26789,15 +26786,6 @@
   "apps/web/store/__tests__/hotReplaceConfig.test.ts": {
     "swarm/no-comments": 21
   },
-  "apps/web/store/__tests__/idbCache.native.sqlite.test.ts": {
-    "swarm/no-comments": 18
-  },
-  "apps/web/store/__tests__/idbCache.native.test.ts": {
-    "swarm/no-comments": 53
-  },
-  "apps/web/store/__tests__/idbCacheWriteBehind.native.test.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/web/store/__tests__/idbCollectionDiff.test.ts": {
     "swarm/no-comments": 7
   },
@@ -26900,9 +26888,6 @@
   },
   "apps/web/store/__tests__/messageRetention.test.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/store/__tests__/nativeCacheReadPlan.test.ts": {
-    "swarm/no-comments": 6
   },
   "apps/web/store/__tests__/needsYouCommandRule.test.ts": {
     "swarm/no-comments": 7
@@ -27395,15 +27380,6 @@
   },
   "apps/web/store/firstRunState.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/web/store/idb-cache.native.ts": {
-    "swarm/no-comments": 80
-  },
-  "apps/web/store/idbCacheKeys.native.ts": {
-    "swarm/no-comments": 20
-  },
-  "apps/web/store/idbCacheWriteBehind.native.ts": {
-    "swarm/no-comments": 35
   },
   "apps/web/store/inboxDigestCompare.ts": {
     "swarm/no-comments": 123

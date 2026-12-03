@@ -18,7 +18,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { ChatAvatar } from "@/components/chat/MessageRow";
 import { showNotice } from "@/lib/undoBar";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { useChatRail } from "@codecast/web/hooks/useChatSync";
 import { channelDisplayName } from "@codecast/web/lib/chatViews";
 import { teamMembersOf } from "@codecast/team/active-team";

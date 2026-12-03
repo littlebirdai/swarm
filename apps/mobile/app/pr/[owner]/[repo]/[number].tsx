@@ -39,7 +39,7 @@ import {
   reviewDecisionMeta,
   type PrCheck,
 } from "@codecast/web/lib/prView";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { Text as RNText } from "@/components/Themed";
 import {

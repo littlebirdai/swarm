@@ -8,7 +8,7 @@
 // with the live rooms by the sync bridge), so none of this costs a query of
 // its own, and a server that predates recording simply has no fields.
 import * as Haptics from "expo-haptics";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import type { RoomRecordingFields } from "@codecast/calls/room-recording-fields";
 import { STOP_RECORDING_ASK } from "@codecast/web/lib/calls/roomRecordingEnd";
 import { pressRoomRecording } from "@codecast/web/lib/calls/recordingPress";

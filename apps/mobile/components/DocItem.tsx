@@ -2,7 +2,7 @@ import { StyleSheet, TouchableOpacity, View as RNView } from "react-native";
 import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
-import type { DocItem as DocItemType } from "@codecast/web/store/slices/docs-slice";
+import type { DocItem as DocItemType } from "@codecast/client-store/slices/docs-slice";
 import { formatDateSmart, wasEdited } from "@codecast/time";
 import { DOC_TYPES, DOC_TYPE_LABELS, type DocType } from "@codecast/docs";
 

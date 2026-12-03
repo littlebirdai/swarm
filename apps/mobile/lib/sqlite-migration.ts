@@ -216,8 +216,8 @@ function planKvEntry(
   }
 }
 
-async function readPlan(sources: LegacySources): Promise<MigrationPlan> {
-  const plan: MigrationPlan = {
+function emptyPlan(): MigrationPlan {
+  return {
     outbox: [],
     blobRows: [],
     rows: [],
@@ -227,18 +227,27 @@ async function readPlan(sources: LegacySources): Promise<MigrationPlan> {
     userMessages: [],
     skipped: 0,
   };
-  for (const source of sources.outbox ?? []) {
-    for (const row of await source.rows()) {
-      const write = planOutboxRow(row);
-      if (write) plan.outbox.push(write);
-      else plan.skipped += 1;
-    }
+}
+
+function planRows(plan: MigrationPlan, outboxRows: LegacyOutboxRow[]): void {
+  for (const row of outboxRows) {
+    const write = planOutboxRow(row);
+    if (write) plan.outbox.push(write);
+    else plan.skipped += 1;
   }
-  for (const source of sources.kv ?? []) {
-    const entries = await source.entries();
-    const owner = legacyOwner(entries);
-    for (const entry of entries) planKvEntry(entry, owner, plan);
-  }
+}
+
+function planEntries(plan: MigrationPlan, entries: LegacyKvEntry[]): void {
+  const owner = legacyOwner(entries);
+  for (const entry of entries) planKvEntry(entry, owner, plan);
+}
+
+async function readPlan(sources: LegacySources): Promise<MigrationPlan> {
+  const plan = emptyPlan();
+  for (const source of sources.outbox ?? [])
+    planRows(plan, await source.rows());
+  for (const source of sources.kv ?? [])
+    planEntries(plan, await source.entries());
   return plan;
 }
 
@@ -337,18 +346,35 @@ function tableExists(db: SqliteDriver, table: string): boolean {
   }
 }
 
+function readLegacyKv(db: SqliteDriver): LegacyKvEntry[] {
+  if (!tableExists(db, "storage")) return [];
+  const rows = db.prepare<LegacyKvEntry>(
+    "SELECT key, value FROM storage ORDER BY key",
+  );
+  try {
+    return rows.all();
+  } finally {
+    rows.finalize?.();
+  }
+}
+
+function readLegacyOutbox(db: SqliteDriver): LegacyOutboxRow[] {
+  if (!tableExists(db, "mobile_dispatch_outbox")) return [];
+  const rows = db.prepare<LegacyOutboxRow>(`
+    SELECT principal_id AS principalId, id, entry_json AS entryJson, ts
+    FROM mobile_dispatch_outbox ORDER BY principal_id, ts, id
+  `);
+  try {
+    return rows.all();
+  } finally {
+    rows.finalize?.();
+  }
+}
+
 export function sqliteLegacyKvSource(db: SqliteDriver): LegacyKvSource {
   return {
     async entries() {
-      if (!tableExists(db, "storage")) return [];
-      const rows = db.prepare<LegacyKvEntry>(
-        "SELECT key, value FROM storage ORDER BY key",
-      );
-      try {
-        return rows.all();
-      } finally {
-        rows.finalize?.();
-      }
+      return readLegacyKv(db);
     },
   };
 }
@@ -356,23 +382,18 @@ export function sqliteLegacyKvSource(db: SqliteDriver): LegacyKvSource {
 export function sqliteLegacyOutboxSource(db: SqliteDriver): LegacyOutboxSource {
   return {
     async rows() {
-      if (!tableExists(db, "mobile_dispatch_outbox")) return [];
-      const rows = db.prepare<LegacyOutboxRow>(`
-        SELECT principal_id AS principalId, id, entry_json AS entryJson, ts
-        FROM mobile_dispatch_outbox ORDER BY principal_id, ts, id
-      `);
-      try {
-        return rows.all();
-      } finally {
-        rows.finalize?.();
-      }
+      return readLegacyOutbox(db);
     },
   };
 }
 
-export type OpenedLegacySources = LegacySources & { close(): void };
+type OpenedLegacyDatabases = {
+  kv: SqliteDriver[];
+  outbox: SqliteDriver[];
+  close(): void;
+};
 
-export function openLegacySources(): OpenedLegacySources | null {
+function openLegacyDatabases(): OpenedLegacyDatabases | null {
   const opened: MobileSqliteDriver[] = [];
   const close = () => {
     for (const driver of opened.splice(0)) {
@@ -393,27 +414,44 @@ export function openLegacySources(): OpenedLegacySources | null {
     close();
     return null;
   }
-  return {
-    kv: [sqliteLegacyKvSource(kv), sqliteLegacyKvSource(pendingInput)],
-    outbox: [sqliteLegacyOutboxSource(dispatch)],
-    close,
-  };
+  return { kv: [kv, pendingInput], outbox: [dispatch], close };
 }
 
-export async function migrateLegacyStorageOnDevice(
+export function migrateLegacyDatabases(
   db: SqliteDriver,
-): Promise<MigrationResult> {
-  prepareMobileCache(db);
-  if (migrated(db)) return { status: "already-migrated" };
-  const sources = openLegacySources();
-  if (!sources)
+  legacy: { kv: SqliteDriver[]; outbox: SqliteDriver[] },
+): MigrationResult {
+  try {
+    prepareMobileCache(db);
+    if (migrated(db)) return { status: "already-migrated" };
+    const plan = emptyPlan();
+    for (const source of legacy.outbox)
+      planRows(plan, readLegacyOutbox(source));
+    for (const source of legacy.kv) planEntries(plan, readLegacyKv(source));
+    return { status: "migrated", ...applyPlan(db, plan) };
+  } catch (error) {
+    return { status: "failed", error };
+  }
+}
+
+export function migrateLegacyStorageOnDevice(
+  db: SqliteDriver,
+): MigrationResult {
+  try {
+    prepareMobileCache(db);
+    if (migrated(db)) return { status: "already-migrated" };
+  } catch (error) {
+    return { status: "failed", error };
+  }
+  const legacy = openLegacyDatabases();
+  if (!legacy)
     return {
       status: "failed",
       error: new Error("The legacy databases could not be opened"),
     };
   try {
-    return await migrateLegacyStorage(db, sources);
+    return migrateLegacyDatabases(db, legacy);
   } finally {
-    sources.close();
+    legacy.close();
   }
 }

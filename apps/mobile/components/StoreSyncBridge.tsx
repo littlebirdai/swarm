@@ -16,7 +16,7 @@ import { useSyncTeamMembers } from "@codecast/web/hooks/useSyncTeamMembers";
 import { useChatChannelsSync } from "@codecast/web/hooks/useChatSync";
 import { ChatPrefetchFeeder } from "@codecast/web/hooks/useChatPrefetch";
 import { useCallBaseFeeds } from "@codecast/web/hooks/useCallBaseFeeds";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { activeTeamIdOf } from "@codecast/team/active-team";
 import { useSyncWorkspaceData } from "@/hooks/useSyncWorkspaceData";
 import { useSyncSecrets } from "@codecast/web/hooks/useSyncSecrets";
@@ -26,7 +26,7 @@ import {
   flushPersistence,
   loadSplitRows,
   persistSplitRows,
-} from "@codecast/web/store/idb-cache";
+} from "@/lib/store-persistence-mobile";
 import { setSplitPersistence } from "@codecast/web/hooks/useSplitQuery";
 import { bootMark } from "@/lib/bootProfile";
 
@@ -125,7 +125,7 @@ function StoreSyncBridgeInner() {
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") emitSyncWake();
-      // Scheduled cache writes (idbCache.native) ride a short delay; iOS may
+      // Scheduled cache writes ride a short delay; iOS may
       // suspend or kill a backgrounded app at any moment, so land them now.
       else void flushPersistence();
     });

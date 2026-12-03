@@ -6,7 +6,7 @@ import {
 import { useMemo } from "react";
 import { View as RNView, StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { deviceDisplayName } from "@codecast/machines/deviceName";

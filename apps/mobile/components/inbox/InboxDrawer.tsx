@@ -18,9 +18,9 @@ import { Places } from "@/components/nav/Places";
 import {
   useInboxStore,
   type InboxViewMode,
-} from "@codecast/web/store/inboxStore";
-import { sortLabels } from "@codecast/web/store/inbox/utils/manual-ordering";
-import { resolveInboxViewMode } from "@codecast/web/store/slices/client-state-slice";
+} from "@codecast/client-store/inbox-store";
+import { sortLabels } from "@codecast/client-store/inbox/utils/manual-ordering";
+import { resolveInboxViewMode } from "@codecast/client-store/slices/client-state-slice";
 
 /** The inbox lenses, the same names and availability rules as web's
  *  GlobalSessionPanel: by label once a label exists, by plan once a session

@@ -10,8 +10,8 @@
 // standing session wears the role's given name and face even when the row it
 // was found by is thin and carries no role snapshot.
 import { useMemo } from "react";
-import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { makeCollectionSig } from "@codecast/web/store/wakeSig";
+import { useInboxStore } from "@codecast/client-store/inbox-store";
+import { makeCollectionSig } from "@codecast/client-store/wake-sig";
 import { useLiveIdentityRow } from "@codecast/web/hooks/useLiveIdentityRow";
 import { roleRowsOf, roleRowsSig } from "@codecast/web/lib/roleRows";
 import {
