@@ -3,7 +3,7 @@ import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 
 type Head = Pick<Doc<"sync_heads">, "_id" | "position"> & { floor?: number };
 type HeadEvent =
-  | { type: "advance"; now: number }
+  | { type: "advance"; now: number; count?: number }
   | { type: "retention"; floor: number }
   | { type: "reset"; now: number };
 
@@ -26,7 +26,8 @@ export async function transitionSyncHead(
     if (floor > (head.floor ?? 0)) await db.patch(head._id, { floor });
     return { id: head._id, position: head.position };
   }
-  const position = (head?.position ?? 0) + 1;
+  const position =
+    (head?.position ?? 0) + (event.type === "advance" ? (event.count ?? 1) : 1);
   const fields = {
     position,
     updated_at: event.now,

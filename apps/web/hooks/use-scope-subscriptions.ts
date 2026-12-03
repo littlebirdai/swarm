@@ -484,6 +484,7 @@ export function useScopedSyncChangeFeed<
     wakeEdge?: () => void;
     setAuthenticated?: (value: boolean) => void;
     releaseProtectedRows?: () => void;
+    noteHeads?: (heads: readonly ScopeHead[]) => void;
   },
 >(
   makeRunner: (convex: any) => R,
@@ -498,21 +499,32 @@ export function useScopedSyncChangeFeed<
   const queue = useMemo(() => makeScopeRunQueue(), []);
   const run = useMemo(() => makeRunner(convex), [convex, makeRunner]);
 
-  const scheduleRun = useCallback(
-    (scopes?: readonly string[]) => {
-      queue.add(scopes);
-      if (debounceRef.current) return;
+  const trailingRef = useRef(false);
+  const scheduleRun = useMemo(() => {
+    const fire = () => {
+      trailingRef.current = false;
+      run(queue.take());
       debounceRef.current = setTimeout(() => {
         debounceRef.current = null;
-        run(queue.take());
+        if (trailingRef.current) fire();
       }, ticks.debounceMs);
-    },
-    [queue, run, ticks.debounceMs],
-  );
+    };
+    return (scopes?: readonly string[]) => {
+      queue.add(scopes);
+      if (debounceRef.current) {
+        trailingRef.current = true;
+        return;
+      }
+      fire();
+    };
+  }, [queue, run, ticks.debounceMs]);
 
   const onChunkWake = useCallback(
-    (chunkScopes: readonly string[]) => scheduleRun(chunkScopes),
-    [scheduleRun],
+    (chunkScopes: readonly string[], heads: readonly ScopeHead[]) => {
+      run.noteHeads?.(heads);
+      scheduleRun(chunkScopes);
+    },
+    [run, scheduleRun],
   );
   const { activeScopes, active } = useScopeSubscriptions({
     onChunkWake,
@@ -565,6 +577,7 @@ export function useScopedSyncChangeFeed<
         clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
+      trailingRef.current = false;
       queue.clear();
       offWake();
       doc?.removeEventListener?.("visibilitychange", onVisible);

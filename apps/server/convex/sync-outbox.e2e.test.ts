@@ -379,6 +379,80 @@ describe("durable sync delivery through wrapped application saves", () => {
     expect(db._tables.sync_actions).toHaveLength(40);
   });
 
+  test("one drain pass writes the scope head once with contiguous positions", async () => {
+    const { ctx, db } = fixture();
+    await save(ctx, { fields: { title: "Seed" } });
+    await deliverAll(ctx);
+    for (let i = 0; i < 5; i++)
+      await save(ctx, { fields: { title: `Session ${i}` } });
+    for (const op of ["scope_removed", "scope_added", "scope_removed"] as const)
+      await enqueueSyncAction(ctx, "user:owner", "scope", "team", op);
+    const patch = db.patch.bind(db);
+    const headWrites: any[] = [];
+    db.patch = (async (id: string, fields: any) => {
+      if (String(id).startsWith("sync_heads")) headWrites.push(fields);
+      return patch(id, fields);
+    }) as any;
+    await drainSyncOutbox(
+      ctx,
+      db._tables.sync_outbox.find((r: any) => r.pending)._id,
+    );
+    expect(headWrites).toHaveLength(1);
+    expect(db._tables.sync_heads[0].position).toBe(9);
+    expect(
+      db._tables.sync_actions
+        .map((r: any) => r.position)
+        .sort((a: number, b: number) => a - b),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(
+      db._tables.sync_actions
+        .filter((r: any) => r.entity_type === "scope")
+        .map((r: any) => [r.position, r.op]),
+    ).toEqual([
+      [7, "scope_removed"],
+      [8, "scope_added"],
+      [9, "scope_removed"],
+    ]);
+    expect(
+      db._tables.sync_outbox.map((r: any) => [r.pending, r.position]),
+    ).toEqual([
+      [false, 1],
+      [false, 2],
+      [false, 3],
+      [false, 4],
+      [false, 5],
+      [false, 6],
+      [false, 9],
+    ]);
+  });
+
+  test("a range page reads the scope's pending slots in one outbox query", async () => {
+    const { ctx, db } = fixture();
+    const ids = [];
+    for (let i = 0; i < 4; i++)
+      ids.push((await save(ctx, { fields: { title: `Before ${i}` } })).id);
+    await deliverAll(ctx);
+    await save(ctx, { id: ids[1], fields: { title: "Pending" } });
+    await save(ctx, { id: ids[3], fields: { title: "Pending" } });
+    const query = db.query.bind(db);
+    const outboxQueries: string[] = [];
+    db.query = ((table: string) => {
+      if (table === "sync_outbox") outboxQueries.push(table);
+      return query(table);
+    }) as any;
+    const page = await readRangePage(db, "user:owner", 0, 10, undefined, {
+      cargo: true,
+    });
+    expect(outboxQueries).toHaveLength(1);
+    expect(page.actions.map((a) => [a.entity_id, "patch" in a])).toEqual([
+      [ids[0], true],
+      [ids[1], false],
+      [ids[2], true],
+      [ids[3], false],
+    ]);
+    expect(page.actions[0].patch).toMatchObject({ title: "Before 0" });
+  });
+
   test("receipts never reveal another scope's position", async () => {
     const { ctx, db } = fixture();
     const a = await save(ctx, { fields: {} });

@@ -12,6 +12,7 @@ import {
   readRangePage,
 } from "./lib/sync-range.reads";
 import { withSyncStore } from "../test-helpers/syncLog.testkit";
+import { countDatabaseReads } from "../test-helpers/database.testkit";
 
 const tracked = (db: any) => makeChangeTrackedDb(db, makeSyncAckCollector());
 
@@ -144,6 +145,24 @@ describe("readInlineRange", () => {
       expect(
         (await readInlineRange(db, scope, 1, current, viewer))?.actions,
       ).toHaveLength(INLINE_RANGE_SPAN);
+    });
+  });
+
+  test("the inline read reuses the head it was handed", async () => {
+    await withSyncStore(async ({ db, head, users, rowsFor }) => {
+      const scope = userScopeKey(users.one);
+      await rowsFor(tracked(db)).task(users.one, {
+        workspace: `user:${users.one}`,
+        title: "ship",
+      });
+      const current = await headOf(head, scope);
+      const { db: counted, reads } = countDatabaseReads(db);
+      const inline = await readInlineRange(counted, scope, 0, current, {
+        userId: users.one,
+        heldKeys: new Set([`user:${users.one}`]),
+      });
+      expect(inline?.actions).toHaveLength(1);
+      expect(reads).not.toContain("sync_heads");
     });
   });
 });

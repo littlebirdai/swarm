@@ -80,14 +80,15 @@ export async function readRangePage(
   from: number,
   limitArg?: number,
   viewer?: { userId: string; heldKeys: ReadonlySet<string> },
-  opts: { cargo?: boolean } = {},
+  opts: { cargo?: boolean; head?: { floor?: number } | null } = {},
 ): Promise<{
   actions: RangeAction[];
   nextFrom: number;
   hasMore: boolean;
   resync?: boolean;
 }> {
-  const head = await headFor(db, scopeKey);
+  const head =
+    opts.head !== undefined ? opts.head : await headFor(db, scopeKey);
   if ((head?.floor ?? 0) > from) {
     return { actions: [], nextFrom: from, hasMore: false, resync: true };
   }
@@ -103,16 +104,16 @@ export async function readRangePage(
   let hasMore = rows.length > limit;
   const actions: RangeAction[] = [];
   let bytes = 2;
+  const pendingByEntity = page.some(
+    (row: any) => !isLifecycleEntity(row.entity_type),
+  )
+    ? await pendingOutboxByEntity(db, scopeKey)
+    : new Map<string, any>();
   for (let i = 0; i < page.length; i++) {
     const row = page[i];
     const pending = isLifecycleEntity(row.entity_type)
       ? null
-      : await db
-          .query("sync_outbox")
-          .withIndex("by_scope_entity", (q: any) =>
-            q.eq("scope_key", scopeKey).eq("entity_id", row.entity_id),
-          )
-          .unique();
+      : pendingByEntity.get(row.entity_id);
     const a = pending?.pending
       ? projectAction(
           {
@@ -141,6 +142,16 @@ export async function readRangePage(
     nextFrom: page.length > 0 ? page[page.length - 1].position : from,
     hasMore,
   };
+}
+
+async function pendingOutboxByEntity(db: any, scopeKey: SyncScopeKey) {
+  const rows = await db
+    .query("sync_outbox")
+    .withIndex("by_scope_pending", (q: any) =>
+      q.eq("scope_key", scopeKey).eq("pending", true),
+    )
+    .collect();
+  return new Map<string, any>(rows.map((row: any) => [row.entity_id, row]));
 }
 
 export const INLINE_RANGE_SPAN = 8;
@@ -172,7 +183,7 @@ export async function readInlineRange(
     from,
     INLINE_RANGE_SPAN,
     viewer,
-    { cargo: true },
+    { cargo: true, head },
   );
   if (page.resync || page.hasMore || page.actions.length === 0) return null;
   if (wireBytes(page.actions) > INLINE_RANGE_MAX_BYTES) return null;
