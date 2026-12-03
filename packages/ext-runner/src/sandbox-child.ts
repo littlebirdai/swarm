@@ -1,4 +1,8 @@
-import { createGuestRealm, type GuestOutcome } from "./guest-realm";
+import {
+  createGuestRealm,
+  loadGuestModule,
+  type GuestOutcome,
+} from "./guest-realm";
 import { boundedLineReader, encodeLine } from "./ndjson";
 import {
   ENTRY_KINDS,
@@ -19,14 +23,16 @@ const pending = new Map<
   { resolve: (body: string) => void; reject: (error: Error) => void }
 >();
 let nextId = 1;
-let started = false;
+let active = false;
 
-function report(outcome: Exclude<GuestOutcome, { type: "done" }>): void {
-  if (outcome.type === "error") send({ t: "error", message: outcome.message });
+function report(outcome: GuestOutcome): void {
+  if (outcome.type === "done") send({ t: "done", value: outcome.value });
+  else if (outcome.type === "error")
+    send({ t: "error", message: outcome.message });
   else send({ t: outcome.type });
 }
 
-async function start(message: ChildStartMessage): Promise<void> {
+async function runOnce(message: ChildStartMessage): Promise<GuestOutcome> {
   const realm = await createGuestRealm({
     kinds: ENTRY_KINDS,
     methods: RUNNER_METHODS,
@@ -46,31 +52,37 @@ async function start(message: ChildStartMessage): Promise<void> {
       }),
     log: (text) => send({ t: "log", text }),
   });
-  const loaded = realm.load(message.source);
-  if (!loaded.ok) {
-    report(loaded.outcome);
-    return;
+  try {
+    const loaded = realm.load(message.source);
+    if (!loaded.ok) return loaded.outcome;
+    send({ t: "entered" });
+    return await realm.invoke(message.kind, message.name, message.payload);
+  } finally {
+    pending.clear();
+    realm.dispose();
   }
-  send({ t: "entered" });
-  const outcome = await realm.invoke(
-    message.kind,
-    message.name,
-    message.payload,
-  );
-  if (outcome.type === "done") send({ t: "done", value: outcome.value });
-  else report(outcome);
 }
+
+function start(message: ChildStartMessage): void {
+  if (active) process.exit(2);
+  active = true;
+  runOnce(message).then(
+    (outcome) => {
+      active = false;
+      report(outcome);
+    },
+    () => process.exit(3),
+  );
+}
+
+loadGuestModule().catch(() => process.exit(4));
 
 const read = boundedLineReader(
   MAX_PARENT_LINE_BYTES,
   (line) => {
     const message = JSON.parse(line) as ChildStartMessage | ParentReply;
     if (message.t === "start") {
-      if (started) return;
-      started = true;
-      start(message).catch(() =>
-        send({ t: "error", message: "Sandbox runtime failed" }),
-      );
+      start(message);
       return;
     }
     const waiter = pending.get(message.id);

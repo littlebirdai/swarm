@@ -1,5 +1,3 @@
-import { tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
 import * as Effect from "effect/Effect";
 import {
   checkCollection,
@@ -20,7 +18,7 @@ import {
   type GuardedFetch,
   type HostLookup,
 } from "./net-guard";
-import { boundedLineReader, encodeLine } from "./ndjson";
+import { boundedLineReader } from "./ndjson";
 import type { ChildMessage, ChildStartMessage, EntryKind } from "./protocol";
 import {
   initialRunnerExecution,
@@ -32,6 +30,7 @@ import {
   type RunnerLimits,
   type RunnerTerminalPhase,
 } from "./runner-state";
+import type { SandboxWorker, WorkerPool } from "./worker-pool";
 
 export type RunnerFetch = GuardedFetch;
 
@@ -68,25 +67,6 @@ export type RunResult = {
   readonly outboundRequests: number;
   readonly outputBytes: number;
 };
-
-export type SandboxSpawnSpec = {
-  readonly cmd: readonly string[];
-  readonly env: Record<string, string>;
-  readonly cwd: string;
-};
-
-const CHILD_PATH = fileURLToPath(
-  new URL("./sandbox-child.ts", import.meta.url),
-);
-const STDERR_LIMIT = 16 * 1024;
-
-export function sandboxSpawnSpec(): SandboxSpawnSpec {
-  return {
-    cmd: [process.execPath, CHILD_PATH],
-    env: { PATH: "/usr/bin:/bin", NO_COLOR: "1" },
-    cwd: tmpdir(),
-  };
-}
 
 type Served = { readonly ok: boolean; readonly body: string };
 
@@ -232,7 +212,7 @@ export function runSandboxed(
   request: RunRequest,
   adapters: RunnerHostAdapters,
   track: (cancel: () => void) => () => void,
-  spec: SandboxSpawnSpec = sandboxSpawnSpec(),
+  pool: WorkerPool,
 ): Effect.Effect<RunResult> {
   return Effect.callback<RunResult>((resume) => {
     const limits = resolveRunnerLimits(request.limits);
@@ -242,7 +222,8 @@ export function runSandboxed(
     const timers: ReturnType<typeof setTimeout>[] = [];
     let state = initialRunnerExecution(limits);
     let value: unknown;
-    let child: ReturnType<typeof Bun.spawn> | undefined;
+    let worker: SandboxWorker | undefined;
+    let childFinished = false;
     let untrack = () => {};
 
     const ended = () => isRunnerTerminal(state.phase);
@@ -250,7 +231,12 @@ export function runSandboxed(
       for (const timer of timers) clearTimeout(timer);
       abort.abort();
       untrack();
-      child?.kill("SIGKILL");
+      if (worker)
+        pool.release(
+          worker,
+          childFinished &&
+            (state.phase === "completed" || state.phase === "failed"),
+        );
       resume(Effect.succeed(result(state, logs, value)));
     };
     const apply = (event: RunnerExecutionEvent): boolean => {
@@ -282,14 +268,9 @@ export function runSandboxed(
       }
     }
     apply({ type: "start" });
+    let acquired: SandboxWorker;
     try {
-      child = Bun.spawn([...spec.cmd], {
-        env: spec.env,
-        cwd: spec.cwd,
-        stdin: "pipe",
-        stdout: "pipe",
-        stderr: "pipe",
-      });
+      acquired = pool.acquire();
     } catch (error) {
       apply({
         type: "fail",
@@ -297,20 +278,14 @@ export function runSandboxed(
       });
       return;
     }
-    const proc = child;
+    worker = acquired;
     untrack = track(() => apply({ type: "cancel" }));
     timers.push(
       setTimeout(() => apply({ type: "timeout" }), limits.wallTimeoutMs),
     );
-    const stdin = proc.stdin as import("bun").FileSink;
     const reply = (id: number, served: Served) => {
       if (ended()) return;
-      try {
-        stdin.write(
-          encodeLine({ t: "reply", id, ok: served.ok, body: served.body }),
-        );
-        stdin.flush();
-      } catch {}
+      acquired.send({ t: "reply", id, ok: served.ok, body: served.body });
     };
     const onMessage = (message: ChildMessage) => {
       switch (message.t) {
@@ -328,6 +303,7 @@ export function runSandboxed(
           apply({ type: "timeout" });
           return;
         case "error":
+          childFinished = true;
           apply({ type: "fail", reason: message.message });
           return;
         case "done":
@@ -335,6 +311,7 @@ export function runSandboxed(
             violation("done");
             return;
           }
+          childFinished = true;
           try {
             value =
               message.value === "" ? undefined : JSON.parse(message.value);
@@ -390,7 +367,10 @@ export function runSandboxed(
     const read = boundedLineReader(
       limits.maxOutputBytes + 64 * 1024,
       (line) => {
-        if (ended()) return;
+        if (ended()) {
+          acquired.kill();
+          return;
+        }
         let message: ChildMessage;
         try {
           message = JSON.parse(line) as ChildMessage;
@@ -402,29 +382,23 @@ export function runSandboxed(
       },
       () => apply({ type: "output_chunk", bytes: limits.maxOutputBytes + 1 }),
     );
-    let stderr = "";
-    (async () => {
-      for await (const chunk of proc.stderr as ReadableStream<Uint8Array>) {
-        if (stderr.length < STDERR_LIMIT)
-          stderr += new TextDecoder().decode(chunk);
-      }
-    })().catch(() => {});
-    (async () => {
-      for await (const chunk of proc.stdout as ReadableStream<Uint8Array>) {
-        if (ended()) return;
+    acquired.begin({
+      chunk: (chunk) => {
+        if (ended()) {
+          acquired.kill();
+          return;
+        }
         if (!apply({ type: "output_chunk", bytes: chunk.byteLength })) return;
         read(chunk);
-      }
-    })()
-      .catch(() => {})
-      .finally(async () => {
-        const code = await proc.exited;
+      },
+      exit: (code) => {
         if (!ended())
           apply({
             type: "fail",
-            reason: `Sandbox exited with code ${code}${stderr ? `: ${stderr.slice(0, 500)}` : ""}`,
+            reason: `Sandbox exited with code ${code}${acquired.stderr ? `: ${acquired.stderr.slice(0, 500)}` : ""}`,
           });
-      });
+      },
+    });
     const start: ChildStartMessage = {
       t: "start",
       source: request.source,
@@ -435,8 +409,10 @@ export function runSandboxed(
       cpuTimeoutMs: limits.cpuTimeoutMs,
       maxMemoryBytes: limits.maxMemoryBytes,
     };
-    stdin.write(encodeLine(start));
-    stdin.flush();
+    if (!acquired.send(start)) {
+      apply({ type: "fail", reason: "Sandbox did not accept the run" });
+      return;
+    }
     return Effect.sync(() => {
       apply({ type: "cancel" });
     });

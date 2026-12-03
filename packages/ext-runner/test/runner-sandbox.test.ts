@@ -416,8 +416,12 @@ test(
       }),
     );
     await Bun.sleep(150);
+    const inFlightError = inFlight.then(
+      () => undefined,
+      (error: unknown) => error,
+    );
     await runner.close();
-    await expect(inFlight).rejects.toBeDefined();
+    expect(await inFlightError).toBeDefined();
     await expect(runner.run(request({ source: "x" }))).rejects.toBeInstanceOf(
       ExtRunnerError,
     );

@@ -5,6 +5,7 @@ import {
   RunnerClosedError,
   RunnerRequestError,
   type ExtRunnerOptions,
+  type RunnerPoolLimits,
 } from "./effect";
 import type { RunnerHostAdapters, RunRequest, RunResult } from "./sandbox";
 
@@ -17,6 +18,11 @@ export {
   type RunnerLimits,
   type RunnerTerminalPhase,
 } from "./runner-state";
+export {
+  DEFAULT_RUNNER_POOL_LIMITS,
+  type RunnerPoolLimits,
+  type RunnerPoolStats,
+} from "./effect";
 export type {
   RunnerFetch,
   RunnerHostAdapters,
@@ -26,6 +32,7 @@ export type {
 
 export type ExtRunnerClientOptions = {
   readonly adapters?: RunnerHostAdapters;
+  readonly pool?: Partial<RunnerPoolLimits>;
 };
 
 export class ExtRunnerError extends Error {
@@ -54,7 +61,10 @@ function toClientError(error: unknown): unknown {
 export function startExtRunner(
   options: ExtRunnerClientOptions = {},
 ): ExtRunnerClient {
-  const layerOptions: ExtRunnerOptions = { adapters: options.adapters };
+  const layerOptions: ExtRunnerOptions = {
+    adapters: options.adapters,
+    pool: options.pool,
+  };
   const facade = makeFacade(ExtRunner.layer(layerOptions));
   let closed = false;
   return {
