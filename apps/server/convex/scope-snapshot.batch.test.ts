@@ -25,7 +25,7 @@ async function walk(f: Awaited<ReturnType<typeof seed>>, scope: string) {
         getUserIdentity: async () => ({ subject: `${f.owner}|session` }),
       },
     } as any;
-    const replies = [];
+    const replies: any[] = [];
     let after: unknown = null;
     for (let i = 0; i < 50; i++) {
       const reply: any = await readScopeSnapshot(snapshotCtx, {
