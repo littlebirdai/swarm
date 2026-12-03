@@ -53,6 +53,7 @@ const PACKAGE_AREAS = [
   "messages",
   "mods",
   "network",
+  "notifications",
   "org",
   "org-templates",
   "pages",

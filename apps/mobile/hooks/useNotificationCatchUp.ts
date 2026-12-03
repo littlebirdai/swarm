@@ -15,7 +15,7 @@ import {
   readPushStamp,
   recordDelivered,
   saveWatermark,
-} from "@/lib/notificationCatchUp";
+} from "@codecast/notifications/catch-up";
 
 // Recovers the pushes that arrived while this phone was unreachable (ct-49553).
 // A push is not a message queue: the server ships it once and forgets it, so a

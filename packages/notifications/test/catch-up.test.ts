@@ -12,7 +12,7 @@ import {
   recordDelivered,
   saveWatermark,
   watermarkStorageKey,
-} from "./notificationCatchUp";
+} from "../src/catch-up";
 
 const HOST = "convex.codecast.sh";
 const OTHER_HOST = "localhost:3210";

@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { docContentPreview, stripMarkdown } from "./notificationText";
+import { docContentPreview, stripMarkdown } from "../src/text";
 
 describe("docContentPreview", () => {
   test("drops frontmatter and the leading H1, keeps body prose", () => {

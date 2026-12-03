@@ -186,6 +186,7 @@
         "@codecast/messages": "workspace:*",
         "@codecast/mods": "workspace:*",
         "@codecast/network": "workspace:*",
+        "@codecast/notifications": "workspace:*",
         "@codecast/org": "workspace:*",
         "@codecast/pages": "workspace:*",
         "@codecast/policy": "workspace:*",
@@ -462,6 +463,7 @@
         "@codecast/messages": "workspace:*",
         "@codecast/mods": "workspace:*",
         "@codecast/network": "workspace:*",
+        "@codecast/notifications": "workspace:*",
         "@codecast/org": "workspace:*",
         "@codecast/org-templates": "workspace:*",
         "@codecast/pages": "workspace:*",
@@ -1082,6 +1084,19 @@
       "version": "0.0.1",
       "dependencies": {
         "@codecast/pages": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.3.3",
+      },
+    },
+    "packages/notifications": {
+      "name": "@codecast/notifications",
+      "version": "0.0.1",
+      "dependencies": {
+        "@codecast/agent-clients": "workspace:*",
+        "@codecast/desktop-contract": "workspace:*",
+        "@codecast/entities": "workspace:*",
+        "@codecast/messages": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "^1.3.3",
@@ -1892,6 +1907,8 @@
     "@codecast/mods": ["@codecast/mods@workspace:packages/mods"],
 
     "@codecast/network": ["@codecast/network@workspace:packages/network"],
+
+    "@codecast/notifications": ["@codecast/notifications@workspace:packages/notifications"],
 
     "@codecast/org": ["@codecast/org@workspace:packages/org"],
 
