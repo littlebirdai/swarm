@@ -6,6 +6,7 @@ import {
 import { CACHE_SCHEMA_VERSION } from "@codecast/client-store/cache-schema-version";
 import { followerPersistencePatches } from "@codecast/client-store/follower-persistence";
 import type { CacheStorage } from "@codecast/client-store/persistence/cache-storage";
+import type { SqliteDriver } from "@platform/engine/sqlite";
 import { mobileCacheDriver } from "./sqlite-cache";
 import {
   createSqliteCacheStorage,
@@ -20,6 +21,10 @@ type Patch = Parameters<CacheStorage["writePatches"]>[0][number];
 
 let principalSource: CachePrincipalSource | null = null;
 let store: MobileCacheStore | null = null;
+const principalOutboxes = new WeakMap<
+  SqliteDriver,
+  Map<string, PrincipalOutbox>
+>();
 
 export function setCachePrincipalSource(
   source: CachePrincipalSource | null,
@@ -103,5 +108,10 @@ export async function openPrincipalOutbox(
 ): Promise<PrincipalOutbox> {
   const db = mobileCacheDriver();
   if (!db) throw new Error("The mobile outbox database could not be opened");
-  return principalOutbox(db, principalId);
+  let opened = principalOutboxes.get(db);
+  if (!opened) principalOutboxes.set(db, (opened = new Map()));
+  let outbox = opened.get(principalId);
+  if (!outbox)
+    opened.set(principalId, (outbox = principalOutbox(db, principalId)));
+  return outbox;
 }

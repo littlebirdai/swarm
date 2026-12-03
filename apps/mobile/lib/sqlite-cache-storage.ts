@@ -26,6 +26,7 @@ import {
   collectionRowValidator,
 } from "@codecast/client-store/client-sync-registry";
 import { removedRowsWindowId } from "@codecast/client-store/removed-rows";
+import { setHydrating as setStoreHydrating } from "@codecast/client-store/persistence/hydration";
 import { patchesOutsideScopeRows } from "@codecast/client-store/scope-write-context";
 import {
   decodeScopeRecords,
@@ -64,6 +65,7 @@ import type { ScopeReplicaDisk } from "@codecast/client-store/scope-replica-hydr
 import type { PersistenceAccount } from "@codecast/client-store/store-persistence";
 import { DURABLE_META_TABLE_SQL, prepareMobileCache } from "./sqlite-cache";
 import { createSqliteOutbox, type SqliteOutbox } from "./sqlite-outbox";
+import { scheduledEvictions as createScheduledEvictions } from "./scheduled-evictions";
 
 type Patch = Parameters<CacheStorage["writePatches"]>[0][number];
 
@@ -153,6 +155,7 @@ export function createSqliteCacheStorage(
   let servedTo: string | null = null;
   let scheduledPatches: Patch[] = [];
   let scheduledState: Record<string, any> | null = null;
+  const scheduledEvictions = createScheduledEvictions();
   const scheduledConversations = new Map<string, ScheduledConversation>();
   const scheduledUserMessages = new Map<string, unknown[]>();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -193,6 +196,7 @@ export function createSqliteCacheStorage(
       collections.setMeta(CACHE_VERSION_KEY, version);
     })();
     collections.resetRetention();
+    messages.resetRetention();
   }
 
   function readPrincipal(): CachePrincipal | null {
@@ -227,6 +231,7 @@ export function createSqliteCacheStorage(
     timer = null;
     scheduledPatches = [];
     scheduledState = null;
+    scheduledEvictions.clear();
     scheduledConversations.clear();
     scheduledUserMessages.clear();
   }
@@ -267,6 +272,7 @@ export function createSqliteCacheStorage(
         if (batch.ownerId !== keep) durable.remove.run(batch.key);
     })();
     collections.resetRetention();
+    messages.resetRetention();
   }
 
   function cacheAccess(): { serve: boolean; principal: string | null } {
@@ -310,6 +316,7 @@ export function createSqliteCacheStorage(
     timer = null;
     const patches = scheduledPatches;
     const state = scheduledState;
+    const evictions = scheduledEvictions.take();
     const conversations = [...scheduledConversations];
     const userMessages = [...scheduledUserMessages];
     if (!patches.length && !conversations.length && !userMessages.length)
@@ -322,6 +329,7 @@ export function createSqliteCacheStorage(
       if (patches.length && state) {
         collections.write(patches, state, afterCommit, {
           removedRowsWindow: removedRowsWindowId(),
+          evictions,
         });
         if (patches.some(({ path }) => path[0] === "pending"))
           collections.setMeta("pending", state.pending);
@@ -343,6 +351,7 @@ export function createSqliteCacheStorage(
         path[0] !== "queuedMessages",
     );
     if (!kept.length) return;
+    scheduledEvictions.note(kept, state as Record<string, any>);
     scheduledPatches.push(...kept);
     scheduledState = state as Record<string, any>;
     schedule();
@@ -535,8 +544,10 @@ export function createSqliteCacheStorage(
       const result = loadCollections(paintKeys, {});
       const sessions: Record<string, any> = {};
       for (const id of ids) {
-        const row = collections.rows.get("sessions", id);
-        if (row?._id === id) sessions[id] = row;
+        try {
+          const row = collections.rows.get("sessions", id);
+          if (row?._id === id) sessions[id] = row;
+        } catch {}
       }
       if (Object.keys(sessions).length) result.sessions = sessions;
       return Object.keys(result).length ? result : null;
@@ -724,6 +735,7 @@ export function createSqliteCacheStorage(
     loadPaintCacheSync,
     setHydrating(value) {
       hydrating = value;
+      setStoreHydrating(value);
     },
     writePatches,
     flushPersistence: async () => flushNow(),

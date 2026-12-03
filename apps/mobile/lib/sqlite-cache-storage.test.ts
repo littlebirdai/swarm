@@ -9,6 +9,7 @@ import {
   type CachePrincipal,
 } from "./sqlite-cache-storage";
 import { pendingMessageWrites } from "@codecast/client-store/pending-message-journal";
+import { withCacheEvictions } from "@codecast/client-store/cache-eviction";
 import { migrateLegacyDatabases } from "./sqlite-migration";
 
 const T1 = "j57abcdefghijklmnopqrstuvwxyz012";
@@ -125,6 +126,30 @@ describe("mobile sqlite cache storage", () => {
       T1,
       T2,
     ]);
+  });
+
+  test("a deferred write keeps a row evicted from memory on disk", async () => {
+    const { db, storage } = harness();
+    const kept = { _id: "local-kept", title: "kept" };
+    const removed = { _id: "local-removed", title: "removed" };
+    write(storage, { tasks: { [kept._id]: kept, [removed._id]: removed } });
+    await storage.flushPersistence();
+    withCacheEvictions([{ key: "tasks", id: kept._id, observed: kept }], () =>
+      storage.writePatches([{ op: "remove", path: ["tasks", kept._id] }], {
+        tasks: { [removed._id]: removed },
+      }),
+    );
+    storage.writePatches([{ op: "remove", path: ["tasks", removed._id] }], {
+      tasks: {},
+    });
+    await storage.flushPersistence();
+    expect(
+      db
+        .prepare<{ id: string }, []>(
+          "SELECT id FROM collection_rows WHERE collection = 'tasks'",
+        )
+        .all(),
+    ).toEqual([{ id: kept._id }]);
   });
 
   test("keeps the pending map with its exclude tombstones", async () => {

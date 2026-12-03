@@ -1,9 +1,8 @@
-import type { SqliteDriver } from "@platform/engine/sqlite";
-import { collectionStorage } from "@codecast/persistence/sqlite/collections";
+import { encode, type SqliteDriver } from "@platform/engine/sqlite";
 import { messageStorage } from "@codecast/persistence/sqlite/messages";
 import { PENDING_JOURNAL_PREFIX } from "@codecast/persistence/pending-message-journal";
 import { toDispatchEntry } from "./dispatch-outbox";
-import { NO_COLLECTION_RULES, prepareMobileCache } from "./sqlite-cache";
+import { prepareMobileCache } from "./sqlite-cache";
 import {
   openMobileSqliteDriver,
   type MobileSqliteDriver,
@@ -78,6 +77,7 @@ type MigrationPlan = {
     pagination: unknown;
   }>;
   userMessages: Array<{ id: string; messages: unknown[] }>;
+  owners: Set<string | null>;
   skipped: number;
 };
 
@@ -112,6 +112,30 @@ function legacyOwner(entries: LegacyKvEntry[]): string | null {
   const stored = entries.find(({ key }) => key === META_PREFIX + "currentUser");
   const owner = parseJson(stored?.value ?? null);
   return isRecord(owner) && typeof owner._id === "string" ? owner._id : null;
+}
+
+function isOutboxOrDurableKey(key: string): boolean {
+  return (
+    key === OUTBOX_KEY ||
+    DURABLE_PREFIXES.some((prefix) => key.startsWith(prefix))
+  );
+}
+
+function rowTimestamp(row: Record<string, unknown>): number | null {
+  const timestamp =
+    row.timestamp ?? row.updated_at ?? row.created_at ?? row._creationTime;
+  return typeof timestamp === "number" && Number.isFinite(timestamp)
+    ? timestamp
+    : null;
+}
+
+function foreignCache(
+  stored: { value: string } | null,
+  owners: Set<string | null>,
+): boolean {
+  const current = parseJson(stored?.value ?? null);
+  if (!isRecord(current) || typeof current._id !== "string") return false;
+  return [...owners].some((owner) => owner !== current._id);
 }
 
 function planOutboxRow(row: LegacyOutboxRow): OutboxWrite | null {
@@ -225,6 +249,7 @@ function emptyPlan(): MigrationPlan {
     durable: [],
     conversations: [],
     userMessages: [],
+    owners: new Set(),
     skipped: 0,
   };
 }
@@ -239,6 +264,8 @@ function planRows(plan: MigrationPlan, outboxRows: LegacyOutboxRow[]): void {
 
 function planEntries(plan: MigrationPlan, entries: LegacyKvEntry[]): void {
   const owner = legacyOwner(entries);
+  if (entries.some(({ key }) => !isOutboxOrDurableKey(key)))
+    plan.owners.add(owner);
   for (const entry of entries) planKvEntry(entry, owner, plan);
 }
 
@@ -263,17 +290,26 @@ function migrated(db: SqliteDriver): boolean {
 }
 
 function applyPlan(db: SqliteDriver, plan: MigrationPlan): MigrationCounts {
-  const collections = collectionStorage(db, NO_COLLECTION_RULES);
   const messages = messageStorage(db);
   const statements = {
     insertOutbox: db.prepare(`
       INSERT INTO outbox (account_id, id, ts, value) VALUES (?, ?, ?, ?)
       ON CONFLICT (account_id, id) DO NOTHING
     `),
-    putMeta: db.prepare(`
-      INSERT INTO meta (key, value) VALUES (?, ?)
-      ON CONFLICT (key) DO UPDATE SET value = excluded.value
+    adoptRow: db.prepare(`
+      INSERT INTO collection_rows (collection, id, timestamp, value) VALUES (?, ?, ?, ?)
+      ON CONFLICT (collection, id) DO NOTHING
     `),
+    adoptMeta: db.prepare(`
+      INSERT INTO meta (key, value) VALUES (?, ?)
+      ON CONFLICT (key) DO NOTHING
+    `),
+    readCurrentUser: db.prepare<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'currentUser'",
+    ),
+    conversationState: db.prepare<{ hasUserMessages: number }>(
+      "SELECT user_messages IS NOT NULL AS hasUserMessages FROM conversation_meta WHERE id = ?",
+    ),
     adoptDurable: db.prepare(`
       INSERT INTO durable_meta (key, value) VALUES (?, ?)
       ON CONFLICT (key) DO NOTHING
@@ -286,27 +322,51 @@ function applyPlan(db: SqliteDriver, plan: MigrationPlan): MigrationCounts {
       "SELECT count(*) AS count FROM outbox",
     ),
   };
-  const { insertOutbox, putMeta, adoptDurable, putMarker, counted } =
-    statements;
+  const {
+    insertOutbox,
+    adoptRow,
+    adoptMeta,
+    readCurrentUser,
+    conversationState,
+    adoptDurable,
+    putMarker,
+    counted,
+  } = statements;
   try {
     return db.transaction(() => {
       const before = counted.get()?.count ?? 0;
       for (const row of plan.outbox)
         insertOutbox.run(row.accountId, row.id, row.ts, row.value);
-      for (const { collection, id, row } of [...plan.blobRows, ...plan.rows])
-        collections.rows.put(collection, id, row as Record<string, unknown>);
-      for (const { key, value } of plan.meta) putMeta.run(key, value);
       for (const { key, value } of plan.durable) adoptDurable.run(key, value);
-      for (const { id, messages: rows, pagination } of plan.conversations)
-        messages.write(id, rows, pagination);
-      for (const { id, messages: rows } of plan.userMessages)
-        messages.writeUserMessages(id, rows);
+      const adoptCache = !foreignCache(readCurrentUser.get(), plan.owners);
+      if (adoptCache) {
+        for (const { collection, id, row } of [
+          ...plan.rows,
+          ...plan.blobRows,
+        ]) {
+          const record = row as Record<string, unknown>;
+          adoptRow.run(
+            collection,
+            id,
+            rowTimestamp(record),
+            encode(record, collection),
+          );
+        }
+        for (const { key, value } of plan.meta) adoptMeta.run(key, value);
+        for (const { id, messages: rows, pagination } of plan.conversations)
+          if (!conversationState.get(id)) messages.write(id, rows, pagination);
+        for (const { id, messages: rows } of plan.userMessages)
+          if (!conversationState.get(id)?.hasUserMessages)
+            messages.writeUserMessages(id, rows);
+      }
       const counts: MigrationCounts = {
         outbox: (counted.get()?.count ?? 0) - before,
-        collectionRows: plan.blobRows.length + plan.rows.length,
-        meta: plan.meta.length,
+        collectionRows: adoptCache
+          ? plan.blobRows.length + plan.rows.length
+          : 0,
+        meta: adoptCache ? plan.meta.length : 0,
         durable: plan.durable.length,
-        conversations: plan.conversations.length,
+        conversations: adoptCache ? plan.conversations.length : 0,
         skipped: plan.skipped,
       };
       putMarker.run(

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { SqliteDriver } from "@platform/engine/sqlite";
 import { messageStorage } from "@codecast/persistence/sqlite/messages";
 import { clearCacheTables } from "@codecast/persistence/sqlite/schema";
+import { prepareMobileCache } from "./sqlite-cache";
 import { createSqliteCatchUpStorage } from "./sqlite-catch-up-storage";
 import {
   LEGACY_MIGRATION_KEY,
@@ -119,6 +120,19 @@ function tableValue(
 
 function metaValue(db: SqliteDriver, key: string): string | undefined {
   return tableValue(db, "meta", key);
+}
+
+function collectionValue(
+  db: SqliteDriver,
+  collection: string,
+  id: string,
+): unknown {
+  const stored = db
+    .prepare<{ value: string }>(
+      "SELECT value FROM collection_rows WHERE collection = ? AND id = ?",
+    )
+    .get(collection, id);
+  return stored ? JSON.parse(stored.value) : undefined;
 }
 
 function durableValue(db: SqliteDriver, key: string): string | undefined {
@@ -330,6 +344,103 @@ describe("legacy storage migration", () => {
     });
     expect(result).toMatchObject({ status: "migrated", outbox: 0, skipped: 2 });
     expect(outboxRows(db)).toEqual([]);
+  });
+
+  test("a retry keeps cache rows written after the failed attempt", async () => {
+    const file = new Database(":memory:");
+    expect(
+      (await migrateLegacyStorage(failingOnMarker(file), sources())).status,
+    ).toBe("failed");
+    const messages = messageStorage(file);
+    file
+      .prepare("INSERT INTO meta (key, value) VALUES (?, ?)")
+      .run("theme", JSON.stringify("light"));
+    file
+      .prepare(
+        "INSERT INTO collection_rows (collection, id, timestamp, value) VALUES (?, ?, NULL, ?)",
+      )
+      .run("tasks", "t1", JSON.stringify({ _id: "t1", title: "newer" }));
+    messages.write("c1", [{ _id: "m9", timestamp: 9, content: "newer" }], {
+      cursor: "p9",
+    });
+    messages.writeUserMessages("c1", [{ _id: "u9", content: "newer" }]);
+
+    expect(await migrateLegacyStorage(file, sources())).toMatchObject({
+      status: "migrated",
+      outbox: 3,
+    });
+    expect(metaValue(file, "theme")).toBe(JSON.stringify("light"));
+    expect(collectionValue(file, "tasks", "t1")).toEqual({
+      _id: "t1",
+      title: "newer",
+    });
+    expect(messages.load("c1")).toMatchObject({
+      messages: [{ _id: "m9", content: "newer" }],
+      pagination: { cursor: "p9" },
+      userMessages: [{ _id: "u9", content: "newer" }],
+    });
+  });
+
+  test("adds legacy user messages to a conversation that has none", async () => {
+    const db = new Database(":memory:");
+    prepareMobileCache(db);
+    const messages = messageStorage(db);
+    messages.write("c1", [{ _id: "m9", timestamp: 9, content: "newer" }], {
+      cursor: "p9",
+    });
+    await migrateLegacyStorage(db, sources());
+    expect(messages.load("c1")).toMatchObject({
+      messages: [{ _id: "m9", content: "newer" }],
+      userMessages: [{ _id: "u1", content: "mine" }],
+    });
+  });
+
+  test("a legacy per-row entry wins over the same row in a legacy blob", async () => {
+    const db = new Database(":memory:");
+    await migrateLegacyStorage(db, {
+      kv: [
+        sqliteLegacyKvSource(
+          legacyKv({
+            "col:tasks": JSON.stringify({ t1: { _id: "t1", title: "blob" } }),
+            "col:tasks:t1": JSON.stringify({ _id: "t1", title: "row" }),
+          }),
+        ),
+      ],
+    });
+    expect(collectionValue(db, "tasks", "t1")).toEqual({
+      _id: "t1",
+      title: "row",
+    });
+  });
+
+  test("a retry under another account adopts only account-keyed state", async () => {
+    const db = new Database(":memory:");
+    prepareMobileCache(db);
+    db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").run(
+      "currentUser",
+      JSON.stringify({ _id: "user_b" }),
+    );
+    expect(await migrateLegacyStorage(db, sources())).toMatchObject({
+      status: "migrated",
+      outbox: 3,
+      collectionRows: 0,
+      meta: 0,
+      conversations: 0,
+    });
+    expect(metaValue(db, "currentUser")).toBe(
+      JSON.stringify({ _id: "user_b" }),
+    );
+    expect(metaValue(db, "theme")).toBeUndefined();
+    expect(db.prepare("SELECT id FROM collection_rows").all()).toEqual([]);
+    expect(messageStorage(db).load("c1")).toBeNull();
+    expect(outboxRows(db).map(({ account_id }) => account_id)).toEqual([
+      OWNER,
+      OWNER,
+      OWNER,
+    ]);
+    expect(durableValue(db, "pendingInput:v1:user_a:p1")).toBe(
+      JSON.stringify({ id: "p1" }),
+    );
   });
 
   test("carries the catch-up watermark into the durable table", async () => {
