@@ -28209,17 +28209,11 @@
   "apps/web/test-helpers/domGlobals.ts": {
     "swarm/no-comments": 2
   },
-  "apps/web/test-helpers/fakeCanvas.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/test-helpers/missingBackend.tsx": {
     "swarm/no-comments": 54
   },
   "apps/web/test-helpers/modernDom.ts": {
     "swarm/no-comments": 11
-  },
-  "apps/web/test-helpers/offlineConvex.ts": {
-    "swarm/no-comments": 5
   },
   "apps/web/test-helpers/pierreFileDiff.tsx": {
     "swarm/no-comments": 10
@@ -30137,6 +30131,12 @@
   },
   "packages/team/test/shareImpact.test.ts": {
     "swarm/no-comments": 1
+  },
+  "packages/test-helpers/src/fake-canvas.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/test-helpers/src/offline-convex.ts": {
+    "swarm/no-comments": 5
   },
   "packages/time/src/index.ts": {
     "swarm/no-comments": 58
