@@ -13,7 +13,7 @@ import {
   type OrgSliceData,
 } from "../orgSlice";
 import { ORG_FIXTURE } from "../../components/org/orgFixture";
-import type { OrgTree } from "../../components/org/orgTypes";
+import type { OrgTree } from "@codecast/org/org-types";
 import type { RoleFailover } from "@codecast/org/roleFailover";
 
 const ROLE = "fixture-role-growth";

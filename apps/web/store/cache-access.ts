@@ -1,5 +1,5 @@
 import { afterCommit } from "@platform/engine";
-import { captureError } from "../lib/analytics";
+import { captureErrorViaSink } from "@platform/analytics/sink";
 import type { GestureMessage } from "./gestureBridge";
 import { deleteConversationMessages } from "./idb-cache";
 import type { InboxStoreState } from "./inboxStore";
@@ -58,7 +58,7 @@ export function revokeCachedAccess(
   if (revoked.size && draft.syncRole === "host") {
     afterCommit(() => {
       void deleteConversationMessages([...revoked]).catch((error) =>
-        captureError(error),
+        captureErrorViaSink(error),
       );
     });
   }

@@ -3,6 +3,7 @@ import {
   sameInboxView,
   type InboxViewSnapshot,
 } from "../../lib/inboxViewHistory";
+import { getStoreRuntime } from "../store-runtime";
 import {
   sessionFocusKind,
   type SessionFocusKind,
@@ -91,11 +92,7 @@ export function writeCriticalUiPrefs(partial: Record<string, any>): void {
 }
 
 export function persistWorkspace(draft: any): void {
-  if (
-    typeof window !== "undefined" &&
-    (window as any).__CODECAST_ELECTRON__?.isTabWindow === true
-  )
-    return;
+  if (getStoreRuntime().isDesktopTabWindow()) return;
   const ws = draft.workspace as WorkspaceState;
   if (!draft.clientState) draft.clientState = {};
   if (!draft.clientState.ui) draft.clientState.ui = {};

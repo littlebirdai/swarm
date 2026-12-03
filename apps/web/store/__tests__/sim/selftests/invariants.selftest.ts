@@ -78,7 +78,7 @@ import {
 } from "../invariantReads";
 import { coverageGaps, NOT_COMPARED } from "../invariantCoverage";
 import { formatFailure } from "../report";
-import { isConvexId } from "../../../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 
 // ── Fixture ─────────────────────────────────────────────────────────────────
 

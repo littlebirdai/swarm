@@ -1,3 +1,4 @@
+import "../lib/store-runtime-web";
 import {
   bootAfterHandoffGate,
   isStandaloneSharePath,

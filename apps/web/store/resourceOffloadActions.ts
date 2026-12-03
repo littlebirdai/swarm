@@ -2,7 +2,7 @@ import type {
   ResourceOffloadIntent,
   ResourceOffloadBatchId,
 } from "@codecast/machines/resourceOffloadIntent";
-import type { MigrationBatch } from "../lib/migrationPlan";
+import type { MigrationBatch } from "@codecast/machines/migration-plan";
 
 export function resourceOffloadStubs(
   intent: ResourceOffloadIntent,

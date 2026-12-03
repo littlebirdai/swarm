@@ -21,7 +21,7 @@ import type { UserRest } from "@codecast/inbox/inboxProjection";
 import { isOrphanOrSubagent } from "@codecast/inbox/inboxMembership";
 import { cascadeTakesDownRow } from "@codecast/inbox/closedSession";
 import { isForeignSession } from "../../lib/liveEntities";
-import { isConvexId } from "../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import {
   closeSetsAside,
   closeFactsOf,

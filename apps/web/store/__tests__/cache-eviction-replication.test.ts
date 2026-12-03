@@ -7,7 +7,7 @@ import {
   type ReplicationMessage,
   type ReplicationUpdate,
 } from "@platform/engine";
-import { pinDetailRows, resetDetailPins } from "../../lib/detail-rows";
+import { pinDetailRows, resetDetailPins } from "@codecast/inbox/detail-rows";
 import {
   cacheEvictionsFor,
   withCacheEvictions,

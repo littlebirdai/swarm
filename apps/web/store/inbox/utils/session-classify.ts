@@ -1,5 +1,5 @@
-import { isConvexId } from "../../../lib/entityLinks";
-import { agentStatusAt } from "../../../lib/liveness";
+import { isConvexId } from "@codecast/entities";
+import { agentStatusAt } from "@codecast/inbox/session-liveness";
 import { BLOCKED_REVIVE_TTL_MS } from "../../inboxOverlays";
 import type { InboxSession } from "../../inboxStore";
 import { liveKeyOf, projectableRowOf } from "./row-adapters";

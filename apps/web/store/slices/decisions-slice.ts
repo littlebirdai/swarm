@@ -11,12 +11,12 @@ import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
 import { cardVerdictIndexes, type ChangeCard } from "@codecast/line/changeCard";
 import type { Superseded } from "@codecast/line/superseded";
 import type { SideAnswerRow } from "@codecast/sessions/sessionAsk";
-import { teamMembersOf } from "../../lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 import {
   decisionDraftKey,
   type QuestionResolutions,
 } from "../../lib/decisionQueue";
-import { cancelDraftWrite } from "../../lib/pendingDraftWrites";
+import { getStoreRuntime } from "../store-runtime";
 import type { DecisionRowStamps } from "../clientPrefsTypes";
 import {
   decisionCommentStub,
@@ -302,7 +302,7 @@ export function answerDecisionDraft(
       ("dismiss" in answer || !advisoryAnswerOpen(row)))
   )
     return;
-  cancelDraftWrite(decisionDraftKey(decisionId));
+  getStoreRuntime().cancelDraftWrite(decisionDraftKey(decisionId));
   deps.dropDraft(draft, decisionDraftKey(decisionId));
   const now = Date.now();
   if ("dismiss" in answer) {

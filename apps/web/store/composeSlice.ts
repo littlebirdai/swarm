@@ -16,8 +16,8 @@
 // empty composer from one holding a draft. Ephemeral UI state (raw set), like
 // the palette toggle.
 import type { DraftImageRow } from "../lib/draftImages";
-import { flushDraftWrite } from "../lib/pendingDraftWrites";
-import { isConvexId } from "../lib/entityLinks";
+import { getStoreRuntime } from "./store-runtime";
+import { isConvexId } from "@codecast/entities";
 
 /** `agentType` starts the composer on that agent rather than the default
  *  (the empty inbox's "Ask the assistant" start). */
@@ -111,7 +111,8 @@ export function createComposeSlice(set: any, get: any): ComposeSliceState {
     list.flatMap((c) =>
       c.mode !== "modal"
         ? [c]
-        : (flushDraftWrite(c.stubId), composeDraftContent(get(), c.stubId))
+        : (getStoreRuntime().flushDraftWrite(c.stubId),
+            composeDraftContent(get(), c.stubId))
           ? [{ ...c, mode: "dock" as const, collapsed: true }]
           : [],
     );

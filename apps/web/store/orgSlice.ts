@@ -32,7 +32,7 @@ import {
   type OrgScope,
   type OrgSession,
   type OrgTree,
-} from "../components/org/orgTypes";
+} from "@codecast/org/org-types";
 import {
   applyPersonMove,
   orgRoleReparentMakesCycle,
@@ -51,7 +51,7 @@ import {
   type OrgHealth,
   type OrgProposalChange,
   type OrgProposalListRow,
-} from "../components/org/orgStaffingTypes";
+} from "@codecast/org/org-staffing-types";
 import {
   andList,
   changeSentence,
@@ -71,8 +71,8 @@ import {
   answeredThreadStateFields,
   type ThreadStateFields,
 } from "@codecast/sessions/threadState";
-import { isConvexId } from "../lib/entityLinks";
-import { activeWorkspaceKeyOf } from "../lib/workspaceScope";
+import { isConvexId } from "@codecast/entities";
+import { activeWorkspaceKeyOf } from "@codecast/team/workspace-scope";
 import { leadScopeChange, type LeadScopeChange } from "@codecast/org/orgLead";
 import type { OrgLogEntry, OrgLogRow } from "@codecast/org/orgChange";
 import {

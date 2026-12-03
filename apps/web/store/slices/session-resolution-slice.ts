@@ -9,9 +9,9 @@ import {
   rekeyId,
   pendingLaunchReconfigure,
 } from "../inbox/state/session-rekey";
-import { isConvexId } from "../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import { captureError } from "../../lib/analytics";
+import { captureErrorViaSink } from "@platform/analytics/sink";
 import type { Message } from "./messages-slice";
 
 export type SessionResolutionDraft = Pick<InboxStoreState, "pending">;
@@ -241,10 +241,13 @@ export function createSessionResolutionSlice(
         realId = await get().ensureSessionCreated(stubId);
       } catch (err) {
         console.error(`[stub-heal] re-create failed for ${stubId}`, err);
-        captureError(err instanceof Error ? err : new Error(String(err)), {
-          source: "stub-heal",
-          stubId,
-        });
+        captureErrorViaSink(
+          err instanceof Error ? err : new Error(String(err)),
+          {
+            source: "stub-heal",
+            stubId,
+          },
+        );
         return null;
       }
       if (!isConvexId(realId)) return null;

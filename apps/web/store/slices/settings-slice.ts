@@ -15,8 +15,8 @@ import {
   type SecretMetaEdit,
 } from "@codecast/secrets/secrets";
 import { planSyncChange } from "@codecast/team/syncPlan";
-import { mergeNotificationSettingsPatch } from "../../lib/notificationTypes";
-import { activeWorkspaceKey } from "../../lib/workspaceScope";
+import { mergeNotificationSettingsPatch } from "@codecast/notifications/types";
+import { activeWorkspaceKey } from "@codecast/team/workspace-scope";
 import { REGISTRY_SYNC_OPTS } from "../clientSyncRegistry";
 import { action, asyncAction, sync } from "../mutativeMiddleware";
 import type { PendingEntry } from "../syncProtocol";

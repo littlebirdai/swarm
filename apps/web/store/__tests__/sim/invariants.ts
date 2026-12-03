@@ -48,8 +48,8 @@ import {
   REPLICATED_STORE_KEYS,
   isReplicatedCollectionKey,
 } from "../../clientSyncRegistry";
-import { isConvexId } from "../../../lib/entityLinks";
-import { inWorkspace } from "../../../lib/workspaceScope";
+import { isConvexId } from "@codecast/entities";
+import { inWorkspace } from "@codecast/team/workspace-scope";
 import { activeWorkspaceKeyOf } from "../../../hooks/useWorkspaceCollection";
 import {
   applyEntityIds,

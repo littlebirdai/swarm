@@ -5,9 +5,9 @@ import {
 } from "@codecast/convex/convex/teamVisibility";
 import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
 import { DEFAULT_TEAM_FEATURES } from "@codecast/policy/teamFeatures";
-import { teamMembersOf } from "../../lib/activeTeam";
-import { isConvexId } from "../../lib/entityLinks";
-import { settingsDataKey } from "../../lib/settingsData";
+import { teamMembersOf } from "@codecast/team/active-team";
+import { isConvexId } from "@codecast/entities";
+import { settingsDataKey } from "@codecast/inbox/settings-data";
 import { REGISTRY_SYNC_OPTS } from "../clientSyncRegistry";
 import {
   action,

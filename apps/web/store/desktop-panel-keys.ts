@@ -1,4 +1,4 @@
-import { desktopPanelKind } from "../lib/windowRole";
+import { getStoreRuntime, type DesktopPanelKind } from "./store-runtime";
 import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
 import type { InboxStoreState } from "./inboxStore";
 
@@ -130,17 +130,14 @@ export const DESKTOP_WINDOW_KEYS = {
     "taskComments",
     "drafts",
   ],
-} as const satisfies Record<
-  NonNullable<ReturnType<typeof desktopPanelKind>>,
-  readonly StoreKey[]
->;
+} as const satisfies Record<DesktopPanelKind, readonly StoreKey[]>;
 
 export function desktopPanelScopeEnabled(): boolean {
-  return typeof window !== "undefined" && !!window.__CODECAST_ELECTRON__;
+  return getStoreRuntime().isDesktopShell();
 }
 
 export function desktopWindowKeys(): readonly StoreKey[] | undefined {
-  const role = desktopPanelKind();
+  const role = getStoreRuntime().desktopPanelKind();
   return desktopPanelScopeEnabled() && role
     ? DESKTOP_WINDOW_KEYS[role]
     : undefined;

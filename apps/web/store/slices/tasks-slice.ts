@@ -4,7 +4,7 @@ import {
   type TargetRows,
 } from "../removed-rows";
 import type { GraphRefStatus, TaskWait } from "@codecast/tasks/graph";
-import type { TaskCommentsRow } from "../../lib/detail-rows";
+import type { TaskCommentsRow } from "@codecast/inbox/detail-rows";
 import { action, asyncAction, sync } from "../mutativeMiddleware";
 import type { PendingEntry } from "../syncProtocol";
 import {

@@ -1,7 +1,7 @@
 import { guestIdentity } from "@codecast/calls/callGuests";
 import { parseStagePinRef, stagePinRowId } from "@codecast/calls/stagePins";
-import { carryRingStubs, dropSettledRings } from "../../lib/calls/ringStubs";
-import { runFilesOf } from "../../lib/calls/callVideo";
+import { carryRingStubs, dropSettledRings } from "@codecast/calls/ring-stubs";
+import { runFilesOf } from "@codecast/calls/call-video";
 import type { AppPermissionKind } from "../../lib/osPermissions";
 import type {
   CallRoomFlags,

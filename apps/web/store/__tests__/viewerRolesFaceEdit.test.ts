@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { roleRowsOf } from "../../lib/roleRows";
 import { ORG_FIXTURE } from "../../components/org/orgFixture";
-import type { OrgTree } from "../../components/org/orgTypes";
+import type { OrgTree } from "@codecast/org/org-types";
 
 // org.tree always stamps a role's resolved avatar, so the fixture's does too.
 const tree = (): OrgTree => {

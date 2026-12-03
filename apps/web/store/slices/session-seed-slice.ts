@@ -12,7 +12,7 @@ import {
   recordCurrentConversationPointer,
 } from "./navigation-slice";
 import { declareViewNav } from "../viewNav";
-import { isConvexId } from "../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import { dropCachedMessages } from "../store-eviction";
 import type { BucketAssignmentItem } from "./buckets-and-reads-slice";
 

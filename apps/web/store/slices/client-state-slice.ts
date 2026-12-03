@@ -3,7 +3,7 @@ import type {
   SessionMapLayout,
   SessionMapView,
 } from "../../components/sessionMap/sessionMapModel";
-import { healTabPaths } from "../../lib/tabRoutes";
+import { getStoreRuntime } from "../store-runtime";
 import type {
   ClientDismissed,
   ClientLayouts,
@@ -363,7 +363,7 @@ export const CLIENT_STATE_SYNC_OPTS = {
         Array.isArray(incoming.tabs) &&
         draft.tabs.length === 0
       ) {
-        draft.tabs = healTabPaths(incoming.tabs);
+        draft.tabs = getStoreRuntime().healTabPaths(incoming.tabs);
       }
       if (incoming.activeTabId && !draft.activeTabId) {
         draft.activeTabId = incoming.activeTabId;

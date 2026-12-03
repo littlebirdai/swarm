@@ -1,5 +1,5 @@
 import { expect, jest, test } from "bun:test";
-import { pinDetailRows } from "../../lib/detail-rows";
+import { pinDetailRows } from "@codecast/inbox/detail-rows";
 import { noteInputForTests } from "../../lib/inputQuiet";
 import { webBuilders } from "../../test-helpers/builders";
 import { replaceGlobals } from "../../test-helpers/globals";

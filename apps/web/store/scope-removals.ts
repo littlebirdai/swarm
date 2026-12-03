@@ -1,4 +1,4 @@
-import { isConvexId } from "../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import { holdsUnsentComment } from "./store-eviction";
 import {
   rowScopes,

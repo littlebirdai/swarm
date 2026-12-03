@@ -1,5 +1,5 @@
-import { isConvexId } from "../../../lib/entityLinks";
-import { liveFactsOf } from "../../../lib/liveness";
+import { isConvexId } from "@codecast/entities";
+import { liveFactsOf } from "@codecast/inbox/session-liveness";
 import {
   isSessionDismissed,
   isSessionStashed,

@@ -13,7 +13,7 @@ import * as collabRegistry from "./client-sync-registry.collab";
 import { MOVE_SYNC_COLLECTIONS } from "./client-sync-registry.moves";
 import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
 import { DATA_SCOPE } from "./client-sync-registry.scope";
-import { thinPullRequestRow, thinTaskRow } from "../lib/detail-rows";
+import { thinPullRequestRow, thinTaskRow } from "@codecast/inbox/detail-rows";
 export {
   DATA_SCOPE,
   EPHEMERAL_SLOT_SCOPE,

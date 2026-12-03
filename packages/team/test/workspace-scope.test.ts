@@ -3,7 +3,7 @@ import {
   activeWorkspaceKey,
   inWorkspace,
   filterByWorkspace,
-} from "../workspaceScope";
+} from "../src/workspace-scope";
 
 // Guards the trap the human flagged: personal is a POSITIVE key requiring the
 // viewer's id, so an unresolved viewer must match NOTHING (never everything).

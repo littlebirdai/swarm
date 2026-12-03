@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { fileThreadKey, groupComments, type Comment } from "./commentThread";
+import {
+  fileThreadKey,
+  groupComments,
+  type Comment,
+} from "../src/comment-thread";
 
 function comment(overrides: Partial<Comment>): Comment {
   return {

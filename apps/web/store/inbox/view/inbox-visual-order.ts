@@ -1,5 +1,5 @@
 import type { QuestionResolutions } from "../../../lib/decisionQueue";
-import { isConvexId } from "../../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import type { MachineCandidate } from "../../../lib/machinePicker";
 import type { InboxViewMode } from "../../clientPrefsTypes";
 import type { InboxSession } from "../../inboxStore";

@@ -12,11 +12,13 @@
     "./__fixtures__/inboxProjectionGen": "./src/__fixtures__/inboxProjectionGen.ts",
     "./__fixtures__/teamWorldGen": "./src/__fixtures__/teamWorldGen.ts",
     "./closedSession": "./src/closedSession.ts",
+    "./detail-rows": "./src/detail-rows.ts",
     "./inboxFields": "./src/inbox-fields.ts",
     "./inboxMembership": "./src/inboxMembership.ts",
     "./inboxProjection": "./src/inboxProjection.ts",
     "./inboxSplit": "./src/inboxSplit.ts",
-    "./session-liveness": "./src/session-liveness.ts"
+    "./session-liveness": "./src/session-liveness.ts",
+    "./settings-data": "./src/settings-data.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

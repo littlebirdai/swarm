@@ -8,7 +8,7 @@ import { expect, test } from "bun:test";
 import { makeFunctionReference } from "convex/server";
 import { useSyncArtifacts } from "../../hooks/useSyncArtifacts";
 import { useSyncDeployTargets } from "../../hooks/useSyncDeployTargets";
-import { isConvexId } from "../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { WEB_COLLECTION_ID_KINDS } from "../clientSyncRegistry";
 

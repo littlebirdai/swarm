@@ -1,6 +1,6 @@
 // Team chat's collections (convex/chat.ts), registered in
 // CLIENT_SYNC_REGISTRY by spread (store/clientSyncRegistry.ts).
-import { deliverableAttachments } from "../lib/pendingUploads";
+import { deliverableAttachments } from "@codecast/chat/pending-uploads";
 import type { ClientSyncRegistryEntry } from "./clientSyncRegistry";
 
 export const validThreadSummary = (row: any) =>

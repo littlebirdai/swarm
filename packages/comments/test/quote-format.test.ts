@@ -7,7 +7,7 @@ import {
   appendToDraft,
   sortPendingComments,
   type PendingComment,
-} from "./quoteFormat";
+} from "../src/quote-format";
 
 describe("toBlockquote", () => {
   test("single line", () => {

@@ -1,4 +1,5 @@
 import { validThreadSummary } from "./clientSyncRegistry.chat";
+import { getStoreRuntime } from "./store-runtime";
 // Team chat: the local-first store layer.
 //
 // Everything the chat surface renders comes from here, and every gesture paints
@@ -70,17 +71,16 @@ import {
   isParkedDispatchError,
   sync,
 } from "./mutativeMiddleware";
-import { toast } from "sonner";
 import {
   awaitUpload,
   deliverableAttachments,
   hasPendingUploads,
   releaseUpload,
-} from "../lib/pendingUploads";
+} from "@codecast/chat/pending-uploads";
 import type { PendingEntry } from "./syncProtocol";
-import { isConvexId } from "../lib/entityLinks";
-import { activeTeamIdOf } from "../lib/activeTeam";
-import { teamHasFeature } from "../lib/teamFeatureRule";
+import { isConvexId } from "@codecast/entities";
+import { activeTeamIdOf } from "@codecast/team/active-team";
+import { teamHasFeature } from "@codecast/team/team-feature-rule";
 import type { ChatChannelAgentRef } from "../components/chat/chatTypes";
 
 // ── Row shapes ──────────────────────────────────────────────────────────────
@@ -1158,7 +1158,9 @@ export function createChatSlice(set: any, get: any): ChatSliceImpl {
         if (isParkedDispatchError(error)) return;
         get().unstampThreadHand(o.rootKey, stubId, before);
         get().pruneGhostSessions([stubId]);
-        toast.error(humanizeConvexError(error, "The agent did not start"));
+        getStoreRuntime().toastError(
+          humanizeConvexError(error, "The agent did not start"),
+        );
       });
       return stubId;
     },

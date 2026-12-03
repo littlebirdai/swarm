@@ -11,7 +11,7 @@ import type { UserRest } from "@codecast/inbox/inboxProjection";
 import { registerUndoRevert } from "./undo/onRevert";
 import { USER_REST_LABEL } from "./undo/policies/sessions";
 import { counted, undoAsOne } from "./undo/labels";
-import { toast } from "sonner";
+import { getStoreRuntime } from "./store-runtime";
 import { deferUndoGesture, gestureToast } from "./undoStack";
 
 export { USER_REST_LABEL, undoAsOne };
@@ -246,7 +246,9 @@ export function fileSessionsAsRest(
   const live = rows.filter((row) => !row.inbox_killed_at);
   if (live.length === 0) {
     if (rows.length)
-      toast.error("A killed session can't be filed — restore it first");
+      getStoreRuntime().toastError(
+        "A killed session can't be filed — restore it first",
+      );
     return Promise.resolve();
   }
   return animatedSetSessionRest(

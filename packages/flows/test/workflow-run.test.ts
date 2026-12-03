@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { runNodeCounts, runNodeGroups, runNodeRows } from "../workflowRun";
+import { runNodeCounts, runNodeGroups, runNodeRows } from "../src/workflow-run";
 
 // Run: bun test lib/__tests__/workflowRun.test.ts
 

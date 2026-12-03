@@ -14,7 +14,7 @@
 // both without a line of its own.
 import { action } from "./mutativeMiddleware";
 import type { AreaAssignment } from "@codecast/decisions/decisionAreas";
-import { teamMembersOf } from "../lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 export type ShareOutMoveInput = { decision_id: string; to: string };
 

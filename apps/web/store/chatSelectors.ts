@@ -1,6 +1,6 @@
 // Read-side selectors over the chat slice's collections: a channel's
 // timeline, a thread, reactions, read markers and the channel rail.
-import { inActiveWorkspace } from "../lib/workspaceScope";
+import { inActiveWorkspace } from "@codecast/team/workspace-scope";
 import {
   dmOtherIds,
   isSettledLine,
@@ -8,8 +8,8 @@ import {
   plainPreview,
 } from "@codecast/chat";
 import { mirrorState } from "@codecast/convex/convex/lib/slackMirror";
-import { isConvexId } from "../lib/entityLinks";
-import { tallyUnread } from "../lib/chatTimeline";
+import { isConvexId } from "@codecast/entities";
+import { tallyUnread } from "@codecast/chat";
 import { foldReactions } from "../lib/chatViews";
 import type {
   ChatChannelView,

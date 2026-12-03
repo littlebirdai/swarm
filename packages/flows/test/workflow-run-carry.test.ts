@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { carryNodeSessions } from "../workflowRun";
+import { carryNodeSessions } from "../src/workflow-run";
 
 // The line floor's feed runs out of its session budget on older runs; the
 // cause's own feed attached them. A bare push must not strip what a station
@@ -25,7 +25,9 @@ describe("carryNodeSessions", () => {
       ],
       held,
     );
-    expect(out[0].node_statuses![0].session).toBe(session);
+    expect((out[0].node_statuses![0] as { session?: unknown }).session).toBe(
+      session,
+    );
   });
 
   test("a node with its own session, another hand, or nothing held passes through unchanged", () => {

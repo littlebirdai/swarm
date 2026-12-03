@@ -10,10 +10,12 @@
   },
   "exports": {
     "./agentStatus": "./src/agentStatus.ts",
+    "./cli-connected": "./src/cli-connected.ts",
     "./conversationFields": "./src/conversationFields.ts",
     "./crash-loop-hold": "./src/crash-loop-hold.ts",
     "./deliveryFailed": "./src/deliveryFailed.ts",
     "./deliveryHold": "./src/deliveryHold.ts",
+    "./external-event-outcomes": "./src/external-event-outcomes.ts",
     "./follow": "./src/follow.ts",
     "./forkSeed": "./src/forkSeed.ts",
     "./hibernation": "./src/hibernation.ts",
@@ -29,11 +31,11 @@
     "./sessionSnooze": "./src/sessionSnooze.ts",
     "./shared-blocker": "./src/shared-blocker.ts",
     "./taskStats": "./src/taskStats.ts",
+    "./thread-state-view": "./src/thread-state-view.ts",
     "./threadState": "./src/threadState.ts",
     "./unattended": "./src/unattended.ts",
     "./watch-adopt-state": "./src/watch-adopt-state.ts",
-    "./workState": "./src/workState.ts",
-    "./thread-state-view": "./src/thread-state-view.ts"
+    "./workState": "./src/workState.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

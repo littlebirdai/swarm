@@ -1,4 +1,4 @@
-import { desktopPanelKind } from "../lib/windowRole";
+import { getStoreRuntime } from "./store-runtime";
 import { useInboxStore } from "./inboxStore";
 import { withCacheEvictions } from "./cache-eviction";
 import {
@@ -229,7 +229,7 @@ export function startLocalDocAuthority(
     authority.detail,
     collectCompleteDocCrawlAbsences,
   );
-  const stopWatching = desktopPanelKind()
+  const stopWatching = getStoreRuntime().desktopPanelKind()
     ? undefined
     : watchArchivedDocs(verify);
   return () => {

@@ -6,7 +6,10 @@ import {
   HYDRATION_CRITICAL_KEYS,
   REPLICATION_CLASSIFICATION,
 } from "../clientSyncRegistry";
-import { settingsDataKey, TEAM_SCOPED_SETTINGS } from "../../lib/settingsData";
+import {
+  settingsDataKey,
+  TEAM_SCOPED_SETTINGS,
+} from "@codecast/inbox/settings-data";
 import { COLLECTION_RETENTION } from "../cacheRetention";
 
 describe("settings local cache", () => {

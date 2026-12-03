@@ -12,7 +12,7 @@ import {
 } from "../inboxStore";
 import { chatReactionSyncOpts } from "../../lib/ingestChatPage";
 import { _resetChatRailMemo, type ChatMessageRow } from "../chatSlice";
-import { pendingImageUploads } from "../../lib/pendingUploads";
+import { pendingImageUploads } from "@codecast/chat/pending-uploads";
 
 type DispatchCall = { action: string; args: any[]; result?: unknown };
 

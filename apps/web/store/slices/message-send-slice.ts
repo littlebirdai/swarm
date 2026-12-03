@@ -17,7 +17,7 @@ import {
   hasThreadState,
   answeredThreadStateFields,
 } from "@codecast/sessions/threadState";
-import { isConvexId } from "../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 
 export type MessageSendDraft = Pick<
   InboxStoreState,

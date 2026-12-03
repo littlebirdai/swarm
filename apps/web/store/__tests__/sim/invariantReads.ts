@@ -25,7 +25,7 @@ import {
   REGISTERED_FEEDS,
   REPLICATION_CLASSIFICATION,
 } from "../../clientSyncRegistry";
-import { isConvexId } from "../../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import type { FailureContext } from "./report";
 import type { SimLabels } from "./labels";
 import type { SimStore } from "./realm";

@@ -14,7 +14,7 @@ import { sortSessions } from "../inbox/utils/session-rank";
 import type { InboxSession, InboxStoreState, SyncOpts } from "../inboxStore";
 import type { createApplyIncomingSyncRows } from "../sync-row-apply";
 import { syncTransaction } from "../syncTransaction";
-import { desktopPanelKind } from "../../lib/windowRole";
+import { getStoreRuntime } from "../store-runtime";
 import { sqliteBackCursor } from "../persistence/sqlite/store-runtime";
 import {
   isDetailKey,
@@ -22,7 +22,7 @@ import {
   taskCommentsRow,
   thinPullRequestRow,
   pullRequestDetailRow,
-} from "../../lib/detail-rows";
+} from "@codecast/inbox/detail-rows";
 import { evictDetailRows } from "../store-eviction";
 import { sync } from "../mutativeMiddleware";
 import { applySyncRecord, applySyncPatch } from "../syncProtocol";
@@ -205,7 +205,7 @@ export function createSyncIntakeSlice(
         get().applySyncTableRows(field, incoming, opts);
         const state = get();
         if (
-          desktopPanelKind() === undefined &&
+          getStoreRuntime().desktopPanelKind() === undefined &&
           Array.isArray(incoming) &&
           (opts?.isDelta ?? deps.SYNC_REGISTRY[field]?.isDelta) !== true &&
           state.evictedCollections.includes(field)
