@@ -140,6 +140,49 @@ describe("transactAfterCommit", () => {
       db.prepare<{ id: string }>("SELECT id FROM items ORDER BY id").all(),
     ).toEqual([{ id: "first" }, { id: "second" }]);
   });
+
+  it("drops grandchild callbacks when a middle nested transaction rolls back", () => {
+    const db = driver();
+    openUserVersionSchema(db, { version: 1, readOnly: false, create });
+    const seen: string[] = [];
+    transactAfterCommit(db, (aAfter) => {
+      db.prepare("INSERT INTO items VALUES (?, ?)").run("a", "1");
+      aAfter(() => seen.push("a"));
+      try {
+        transactAfterCommit(db, (bAfter) => {
+          bAfter(() => seen.push("b"));
+          transactAfterCommit(db, (cAfter) => {
+            db.prepare("INSERT INTO items VALUES (?, ?)").run("c", "3");
+            cAfter(() => seen.push("c"));
+          });
+          throw new Error("b-boom");
+        });
+      } catch {}
+    });
+    expect(seen).toEqual(["a"]);
+    expect(db.prepare<{ id: string }>("SELECT id FROM items").all()).toEqual([
+      { id: "a" },
+    ]);
+  });
+
+  it("preserves FIFO callback order across three nested transaction levels", () => {
+    const db = driver();
+    openUserVersionSchema(db, { version: 1, readOnly: false, create });
+    const seen: string[] = [];
+    transactAfterCommit(db, (aAfter) => {
+      aAfter(() => seen.push("a-before"));
+      transactAfterCommit(db, (bAfter) => {
+        bAfter(() => seen.push("b-before"));
+        transactAfterCommit(db, (cAfter) => {
+          db.prepare("INSERT INTO items VALUES (?, ?)").run("c", "3");
+          cAfter(() => seen.push("c"));
+        });
+        bAfter(() => seen.push("b-after"));
+      });
+      aAfter(() => seen.push("a-after"));
+    });
+    expect(seen).toEqual(["a-before", "b-before", "c", "b-after", "a-after"]);
+  });
 });
 
 describe("encode", () => {

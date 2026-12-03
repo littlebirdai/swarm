@@ -23,13 +23,6 @@ export function transactAfterCommit<Result>(
 ): Result {
   const outer = activeCommits.get(db);
   const committed: Array<() => void> = [];
-  if (outer) {
-    const result = db.transaction(() =>
-      body((callback) => committed.push(callback)),
-    )();
-    outer.push(...committed);
-    return result;
-  }
   activeCommits.set(db, committed);
   let result: Result;
   try {
@@ -37,7 +30,12 @@ export function transactAfterCommit<Result>(
       body((callback) => committed.push(callback)),
     )();
   } finally {
-    activeCommits.delete(db);
+    if (outer) activeCommits.set(db, outer);
+    else activeCommits.delete(db);
+  }
+  if (outer) {
+    outer.push(...committed);
+    return result;
   }
   for (const callback of committed) callback();
   return result;
