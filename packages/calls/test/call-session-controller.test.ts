@@ -43,11 +43,15 @@ class FakeRoom {
   connected = false;
   disconnects = 0;
   connectError: Error | null = null;
-  constructor(private readonly pass: (step: Step) => Promise<void>) {}
-  async connect() {
+  constructor(
+    private readonly pass: (step: Step) => Promise<void>,
+    private readonly onConnect: (token: string) => void,
+  ) {}
+  async connect(_url: string, token: string) {
     await this.pass("connect");
     if (this.connectError) throw this.connectError;
     this.connected = true;
+    this.onConnect(token);
   }
   async disconnect() {
     this.connected = false;
@@ -74,6 +78,7 @@ function setup(
   let tick: (() => void) | null = null;
   let tickMs = 0;
   const audio: string[] = [];
+  const timeline: string[] = [];
   const holds = new Map<Step, Hold>();
   const pass = async (step: Step) => {
     const held = holds.get(step);
@@ -124,7 +129,9 @@ function setup(
   const media: CallMediaAdapter<FakeRoom> = {
     unavailableReason: () => opts.unavailable ?? null,
     createRoom: () => {
-      const room = new FakeRoom(pass);
+      const room = new FakeRoom(pass, (token) =>
+        timeline.push(`connect:${token}`),
+      );
       room.connectError = opts.connectError ?? null;
       rooms.push(room);
       return room;
@@ -149,10 +156,12 @@ function setup(
     },
     startAudio: async () => {
       audio.push("start");
+      timeline.push("startAudio");
       await pass("startAudio");
     },
     stopAudio: async () => {
       audio.push("stop");
+      timeline.push("stopAudio");
     },
   };
   const controller = createCallSessionController({
@@ -183,6 +192,7 @@ function setup(
     calls,
     rooms,
     audio,
+    timeline,
     notifications,
     hold,
     names: () => calls.map(([name]) => name),
@@ -484,9 +494,13 @@ describe("call session lifecycle races", () => {
     const switching = t.controller.join("room-b");
     await flush();
     expect(held.reached).toBe(true);
-    await t.controller.leave();
+    const leaving = t.controller.leave();
+    expect(t.controller.getSnapshot()).toMatchObject({
+      phase: "idle",
+      roomKey: null,
+    });
     held.open();
-    await switching;
+    await Promise.all([switching, leaving]);
     await flush();
     expectFullyLeft(t);
     expect(t.rooms).toHaveLength(1);
@@ -524,11 +538,19 @@ describe("call session lifecycle races", () => {
   });
 
   test.each([
-    [false, ["start", "start"]],
-    [true, ["start", "stop"]],
+    [
+      false,
+      ["start", "stop", "start"],
+      ["startAudio", "stopAudio", "startAudio", "connect:token:room-b"],
+    ],
+    [
+      true,
+      ["start", "stop"],
+      ["startAudio", "stopAudio", "connect:token:room-b"],
+    ],
   ] as const)(
     "a join with managed audio %p supersedes a join awaiting startAudio",
-    async (audioManaged, audio) => {
+    async (audioManaged, audio, timeline) => {
       const t = setup();
       const held = t.hold("startAudio");
       const first = t.controller.join("room-a");
@@ -536,6 +558,7 @@ describe("call session lifecycle races", () => {
       expect(held.reached).toBe(true);
       const second = t.controller.join("room-b", { audioManaged });
       await flush();
+      expect(t.rooms).toHaveLength(0);
       held.open();
       await Promise.all([first, second]);
       await flush();
@@ -547,8 +570,54 @@ describe("call session lifecycle races", () => {
       expect(t.controller.getRoom()).toBe(t.rooms[0]);
       expect(t.rooms[0].connected).toBe(true);
       expect(t.audio).toEqual([...audio]);
+      expect(t.timeline).toEqual([...timeline]);
     },
   );
+
+  test("a managed-audio join waits for an in-flight teardown disconnect and stopAudio before connecting", async () => {
+    const t = setup();
+    await t.controller.join("room-a");
+    const held = t.hold("disconnect");
+    const leaving = t.controller.leave();
+    await flush();
+    expect(held.reached).toBe(true);
+    const toC = t.controller.join("room-c", { audioManaged: true });
+    await flush();
+    expect(t.rooms).toHaveLength(1);
+    held.open();
+    await Promise.all([leaving, toC]);
+    await flush();
+    expect(t.controller.getSnapshot()).toMatchObject({
+      phase: "connected",
+      roomKey: "room-c",
+    });
+    expect(t.rooms).toHaveLength(2);
+    expect(t.controller.getRoom()).toBe(t.rooms[1]);
+    expect(t.rooms[1].connected).toBe(true);
+    expect(t.timeline).toEqual([
+      "startAudio",
+      "connect:token:room-a",
+      "stopAudio",
+      "connect:token:room-c",
+    ]);
+  });
+
+  test("leave cancels a queued join awaiting an in-flight startAudio without starting audio twice", async () => {
+    const t = setup();
+    const held = t.hold("startAudio");
+    const first = t.controller.join("room-a");
+    await flush();
+    expect(held.reached).toBe(true);
+    const second = t.controller.join("room-b");
+    await flush();
+    const leaving = t.controller.leave();
+    held.open();
+    await Promise.all([first, second, leaving]);
+    await flush();
+    expectFullyLeft(t);
+    expect(t.rooms).toHaveLength(0);
+    expect(t.audio).toEqual(["start", "stop"]);
+  });
 
   test.each([
     [false, ["start", "stop", "start"]],

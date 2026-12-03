@@ -278,7 +278,8 @@ export function createCallSessionController<
     room = null;
     roomKeyOfRoom = null;
     const disconnected = old ? disconnectRoom(old) : Promise.resolve();
-    await Promise.all([disconnected, releaseAudio(disconnected)]);
+    const released = releaseAudio(disconnected);
+    await Promise.all([disconnected, released, audioQueue]);
   };
 
   const alreadyJoining = (roomKey: string) =>
@@ -337,7 +338,7 @@ export function createCallSessionController<
       participants: [],
       ...(opts.muted !== undefined ? { muted: opts.muted } : {}),
     });
-    if (room) await teardown();
+    await teardown();
     if (superseded()) return;
     try {
       await control.joinRoom({ roomKey, muted: snap.muted });
@@ -346,8 +347,11 @@ export function createCallSessionController<
       if (superseded()) return;
       const startAudio = media.startAudio;
       if (!opts.audioManaged && startAudio) {
-        audioOwner = gen;
-        await runAudio(() => startAudio());
+        await runAudio(() => {
+          if (gen !== generation) return;
+          audioOwner = gen;
+          return startAudio();
+        });
         if (superseded()) return;
       }
       const r = media.createRoom();
