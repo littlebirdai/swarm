@@ -37,7 +37,10 @@ export type ExtRunClaims = {
   readonly expires_at_ms: number;
 };
 
-export type ExtRunSecret = { readonly value: string; readonly origin: string };
+export type ExtRunSecret = {
+  readonly value: string;
+  readonly origins: readonly string[];
+};
 
 export type ExtRunBody = {
   readonly extensionId: string;
@@ -57,6 +60,8 @@ export type ExtRunRouteOptions = {
   readonly audience: string;
   readonly key: Uint8Array;
   readonly previousKey?: Uint8Array;
+  readonly bodyTimeoutMs: number;
+  readonly closing?: AbortSignal;
 };
 
 class ExtRunRefusal extends Data.TaggedError("ExtRunRefusal")<{
@@ -124,6 +129,18 @@ function readLimits(value: unknown): RunnerLimits | string {
   return resolveRunnerLimits(requested);
 }
 
+const MAX_SECRET_ORIGINS = 16;
+
+function readOrigin(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  try {
+    const origin = new URL(raw).origin;
+    return origin === raw && origin.startsWith("https://") ? origin : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function readSecrets(
   value: unknown,
 ): Readonly<Record<string, ExtRunSecret>> | string {
@@ -138,20 +155,30 @@ function readSecrets(
       !isRecord(raw) ||
       typeof raw.value !== "string" ||
       raw.value.length > MAX_SECRET_CHARS ||
-      typeof raw.origin !== "string"
+      !Array.isArray(raw.origins) ||
+      raw.origins.length === 0 ||
+      raw.origins.length > MAX_SECRET_ORIGINS
     )
-      return `secret ${name} needs a value and an origin`;
-    let origin: string;
-    try {
-      origin = new URL(raw.origin).origin;
-    } catch {
-      return `secret ${name} has an invalid origin`;
-    }
-    if (origin !== raw.origin || !origin.startsWith("https://"))
-      return `secret ${name} origin must be an exact https origin`;
-    secrets[name] = { value: raw.value, origin };
+      return `secret ${name} needs a value and its origins`;
+    const origins = raw.origins.map(readOrigin);
+    if (origins.some((origin) => origin === undefined))
+      return `secret ${name} origins must be exact https origins`;
+    secrets[name] = { value: raw.value, origins: origins as string[] };
   }
   return secrets;
+}
+
+export function secretAdapter(
+  secrets: Readonly<Record<string, ExtRunSecret>>,
+): NonNullable<RunnerHostAdapters["secret"]> {
+  return (name, requestOrigin) => {
+    if (!Object.hasOwn(secrets, name)) return undefined;
+    const secret = secrets[name];
+    const origin = secret.origins.includes(requestOrigin)
+      ? requestOrigin
+      : secret.origins[0];
+    return { value: secret.value, origin };
+  };
 }
 
 export function readExtRunBody(value: unknown): ExtRunBody | string {
@@ -207,27 +234,52 @@ export function readExtRunBody(value: unknown): ExtRunBody | string {
   };
 }
 
+type BodyRead =
+  | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "too_large" }
+  | { readonly kind: "timeout" }
+  | { readonly kind: "closing" };
+
 async function readBoundedText(
   request: Request,
   maxBytes: number,
-): Promise<string | null> {
+  timeoutMs: number,
+  closing: AbortSignal | undefined,
+): Promise<BodyRead> {
   const declared = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > maxBytes) return null;
-  if (!request.body) return "";
+  if (Number.isFinite(declared) && declared > maxBytes)
+    return { kind: "too_large" };
+  if (!request.body) return { kind: "text", text: "" };
+  const reader = request.body.getReader();
+  const stopped = new Promise<"timeout" | "closing">((resolve) => {
+    const timer = setTimeout(() => resolve("timeout"), timeoutMs);
+    const onClosing = () => resolve("closing");
+    if (closing?.aborted) onClosing();
+    closing?.addEventListener("abort", onClosing, { once: true });
+    const settle = () => {
+      clearTimeout(timer);
+      closing?.removeEventListener("abort", onClosing);
+    };
+    reader.closed.then(settle, settle);
+  });
   const chunks: Uint8Array[] = [];
   let total = 0;
-  const reader = request.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {});
-      return null;
+  try {
+    for (;;) {
+      const next = await Promise.race([reader.read(), stopped]);
+      if (next === "timeout" || next === "closing") return { kind: next };
+      if (next.done) break;
+      total += next.value.byteLength;
+      if (total > maxBytes) return { kind: "too_large" };
+      chunks.push(next.value);
     }
-    chunks.push(value);
+  } finally {
+    await reader.cancel().catch(() => {});
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  return {
+    kind: "text",
+    text: new TextDecoder().decode(Buffer.concat(chunks)),
+  };
 }
 
 const json = (status: number, body: unknown) => Response.json(body, { status });
@@ -260,13 +312,25 @@ export class ExtRunRoute extends Context.Service<
           const now = Date.now();
           const claims = authenticate(request, now);
           if (claims instanceof ExtRunRefusal) return yield* claims;
-          const text = yield* Effect.promise(() =>
-            readBoundedText(request, EXT_RUN_MAX_BODY_BYTES),
-          );
-          if (text === null) return yield* refuse(413, "body is too large");
+          const read = yield* Effect.tryPromise({
+            try: () =>
+              readBoundedText(
+                request,
+                EXT_RUN_MAX_BODY_BYTES,
+                options.bodyTimeoutMs,
+                options.closing,
+              ),
+            catch: () => refuse(400, "body could not be read"),
+          });
+          if (read.kind === "too_large")
+            return yield* refuse(413, "body is too large");
+          if (read.kind === "timeout")
+            return yield* refuse(408, "body did not arrive in time");
+          if (read.kind === "closing")
+            return yield* refuse(503, "relay is stopping");
           let parsed: unknown;
           try {
-            parsed = JSON.parse(text);
+            parsed = JSON.parse(read.text);
           } catch {
             return yield* refuse(400, "body is not JSON");
           }
@@ -285,10 +349,7 @@ export class ExtRunRoute extends Context.Service<
             limits: body.limits,
           };
           const adapters: RunnerHostAdapters = {
-            secret: (name) =>
-              Object.hasOwn(body.secrets, name)
-                ? body.secrets[name]
-                : undefined,
+            secret: secretAdapter(body.secrets),
           };
           const result = yield* runner.run(runRequest, adapters).pipe(
             Effect.catchTag("RunnerRequestError", (error) =>

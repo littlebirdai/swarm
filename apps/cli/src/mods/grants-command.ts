@@ -58,6 +58,21 @@ async function workspaceFor(
     : resolveWorkspaceForRead(roster, team);
 }
 
+export function approvedCapabilities(options: {
+  capability?: string[];
+  capabilities?: boolean;
+}): string[] {
+  const none = options.capabilities === false;
+  if (none && options.capability?.length)
+    throw new Error("pass --capability or --no-capabilities, not both");
+  if (none) return [];
+  if (!options.capability?.length)
+    throw new Error(
+      "approve names what it grants: --capability <capability...>, or --no-capabilities",
+    );
+  return options.capability;
+}
+
 const TEAM_HELP = "The workspace: a team name or id, or personal";
 
 export function registerModGrantsCommand(
@@ -89,7 +104,7 @@ export function registerModGrantsCommand(
       .command(`${move} <name>`)
       .description(
         move === "approve"
-          ? "Approve a requested grant with the capabilities it asked for"
+          ? "Approve a requested grant with exactly the capabilities you name"
           : move === "suspend"
             ? "Pause a grant: its calls are refused until resumed"
             : move === "resume"
@@ -97,21 +112,23 @@ export function registerModGrantsCommand(
               : "Revoke a grant and every capability it holds",
       );
     if (move === "approve")
-      command.option(
-        "--capability <capability...>",
-        "Approve these capabilities instead of the requested ones",
-      );
+      command
+        .option("--capability <capability...>", "A capability to grant")
+        .option("--no-capabilities", "Approve with no capabilities");
     command.action(async (name: string, _options: unknown, self: Command) => {
       const options = self.optsWithGlobals<{
         team?: string;
         capability?: string[];
+        capabilities?: boolean;
       }>();
+      const capabilities =
+        move === "approve" ? approvedCapabilities(options) : undefined;
       const workspace = await workspaceFor(deps, options.team, true);
       const res = await apiPost(deps, "/cli/mods/grant-move", {
         ...workspaceBody(workspace),
         extension_id: name,
         move,
-        ...(options.capability ? { capabilities: options.capability } : {}),
+        ...(capabilities ? { capabilities } : {}),
       });
       console.log(
         `ok ${name}: grant ${res.state} in ${res.workspace}${res.capabilities?.length ? ` (${res.capabilities.join(", ")})` : ""}`,

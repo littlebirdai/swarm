@@ -115,10 +115,17 @@ const SERVER_MANIFEST = {
   name: "linear-sync",
   server: "server.ts",
   permissions: {
-    fetch: ["https://api.linear.app", "https://uploads.linear.app"],
+    fetch: [
+      "https://api.linear.app",
+      "https://graph.linear.app",
+      "https://uploads.linear.app",
+    ],
   },
   secrets: [
-    { name: "LINEAR_KEY", origins: ["https://api.linear.app"] },
+    {
+      name: "LINEAR_KEY",
+      origins: ["https://api.linear.app", "https://graph.linear.app"],
+    },
     { name: "UPLOAD_KEY", origins: ["https://uploads.linear.app"] },
   ],
 };
@@ -171,7 +178,7 @@ async function withServerEnv<T>(
 
 async function seedServerMod(
   grantState: "granted" | "suspended" | "revoked" | "requested" | null,
-  options: { serverCode?: string | null } = {},
+  options: { serverCode?: string | null; enabled?: boolean } = {},
 ) {
   const t = serverTest();
   const ids = await t.run(async (ctx) => {
@@ -193,7 +200,7 @@ async function seedServerMod(
         : { server_code: options.serverCode ?? SERVER_CODE }),
       rev: 1,
       version: 0,
-      enabled: true,
+      enabled: options.enabled ?? true,
       created_at: now,
       updated_at: now,
     } as any);
@@ -207,6 +214,7 @@ async function seedServerMod(
         state: grantState,
         capabilities: [
           "net:https://api.linear.app",
+          "net:https://graph.linear.app",
           "secret:LINEAR_KEY",
           "read:issues",
           "host.exec:sh",
@@ -240,6 +248,13 @@ test("a server run needs a granted extension, a server half and a caller who rea
         error: `the extension grant for linear-sync is ${state ?? "uninstalled"}`,
       });
     }
+    const off = await seedServerMod("granted", { enabled: false });
+    expect(
+      await asUser(off.t, off.author).action(
+        api.extDispatch.runServer,
+        runSync(off.mod),
+      ),
+    ).toEqual({ ok: false, error: "linear-sync is turned off" });
     const noServer = await seedServerMod("granted", { serverCode: null });
     expect(
       await asUser(noServer.t, noServer.author).action(
@@ -298,13 +313,18 @@ test("a granted server run forwards the grant's server capabilities and only ori
       payload: { since: 1 },
       grants: [
         "net:https://api.linear.app",
+        "net:https://graph.linear.app",
         "secret:LINEAR_KEY",
         "read:issues",
       ],
-      caller: { read: ["issues"], write: [] },
+      caller: { read: [], write: [] },
       secrets: {
-        LINEAR_KEY: { value: "lin-value", origin: "https://api.linear.app" },
+        LINEAR_KEY: {
+          value: "lin-value",
+          origins: ["https://api.linear.app", "https://graph.linear.app"],
+        },
       },
+      limits: { cpuTimeoutMs: 2_000, wallTimeoutMs: 30_000 },
     });
   });
 });

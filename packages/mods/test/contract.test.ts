@@ -95,6 +95,22 @@ describe("mods contract guards", () => {
     expect(i.missing).toContain('permissions.read "tasks"');
   });
 
+  test("the inspector leaves the server half to its own sandbox API", () => {
+    const files = {
+      "ui.tsx": `on("ui.render", { pane: "p" }, async ($) => $.server.call("sync"))`,
+      "server.ts": `extension.action("sync", (ctx, payload) => ctx.net.fetch("https://api.linear.app"))`,
+    };
+    const withServer = inspectModSource(files, {
+      name: "m-m",
+      server: "./server.ts",
+    });
+    expect(withServer.calls).toEqual(["server.call"]);
+    expect(withServer.unknown).toEqual([]);
+    expect(inspectModSource(files, { name: "m-m" }).unknown).toEqual([
+      "net.fetch",
+    ]);
+  });
+
   test("an external kind takes a boolean flag and must answer object.resolve", () => {
     const manifest = {
       name: "people",

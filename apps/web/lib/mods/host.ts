@@ -48,6 +48,8 @@ import { readState, writeState } from "./mod-device-state";
 export type ModRow = {
   _id: string;
   name: string;
+  user_id?: string;
+  team_id?: string;
   title?: string;
   description?: string;
   manifest: ModManifest;

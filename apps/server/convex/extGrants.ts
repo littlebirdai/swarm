@@ -215,11 +215,13 @@ export async function moveGrant(
   move: GrantMove,
   options: { capabilities?: string[]; machineId?: string } = {},
 ) {
+  if (move === "approve" && options.capabilities === undefined)
+    throw new Error(
+      "approve names the capabilities it grants (--capability, or --no-capabilities)",
+    );
   if (move === "approve" || move === "resume") {
     const row =
-      move === "resume" || options.capabilities === undefined
-        ? await grantRowFor(ctx, workspace, extensionId)
-        : null;
+      move === "resume" ? await grantRowFor(ctx, workspace, extensionId) : null;
     const machine = await machineFacts(
       ctx,
       userId,
@@ -231,8 +233,7 @@ export async function moveGrant(
         : {
             type: "approve_grant",
             actor,
-            capabilities:
-              options.capabilities ?? row?.requested_capabilities ?? [],
+            capabilities: options.capabilities ?? [],
             ...machine,
             now,
           },

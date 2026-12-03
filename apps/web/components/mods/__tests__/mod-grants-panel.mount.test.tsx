@@ -43,7 +43,42 @@ const grant = (
 
 const LINEAR_CAPS = ["net:https://api.linear.app", "secret:LINEAR_KEY"];
 
-async function mount(initial: Grant[]) {
+const OTHER_MODS = {
+  m2: {
+    _id: "m2",
+    name: "team-board",
+    title: "Team Board",
+    user_id: "u2",
+    team_id: "t1",
+    shared: true,
+    is_mine: false,
+    enabled: true,
+    has_server: true,
+    code: "",
+    rev: 1,
+    version: 0,
+    updated_at: 1,
+    manifest: { name: "team-board", server: "server.ts" },
+  },
+  m3: {
+    _id: "m3",
+    name: "plain-pane",
+    title: "Plain Pane",
+    user_id: "u1",
+    is_mine: true,
+    enabled: true,
+    code: "",
+    rev: 1,
+    version: 0,
+    updated_at: 1,
+    manifest: {
+      name: "plain-pane",
+      permissions: { fetch: ["https://api.linear.app"] },
+    },
+  },
+};
+
+async function mount(initial: Grant[], activeTeam: string | null = null) {
   let grants = initial;
   const move = (
     extensionId: string,
@@ -75,12 +110,15 @@ async function mount(initial: Grant[]) {
     setup: (backend) => {
       useInboxStore.setState({
         currentUser: { _id: "u1", name: "Me" },
-        clientState: { ui: { active_team_id: null } },
+        clientState: { ui: { active_team_id: activeTeam } },
         mods: {
+          ...OTHER_MODS,
           m1: {
             _id: "m1",
             name: "linear-sync",
             title: "Linear Sync",
+            user_id: "u1",
+            has_server: true,
             is_mine: true,
             enabled: true,
             code: "",
@@ -240,3 +278,46 @@ test("request, approve after review, suspend, resume after review and revoke mov
     )?.textContent,
   ).toBe("ApprovedNone");
 });
+
+const rowNames = (container: HTMLElement) =>
+  [...container.querySelectorAll("[data-grant-row]")].map((row) =>
+    row.getAttribute("data-grant-row"),
+  );
+
+test("each workspace lists only the mods whose grants it holds, and skips mods with no server or local half", async () => {
+  const { container } = await mount([]);
+  expect(rowNames(container)).toEqual(["linear-sync"]);
+});
+
+test("a team workspace lists its shared mods and not a member's personal ones", async () => {
+  const { container, backend } = await mount([], "t1");
+  expect(backend.queryRequests).toEqual([
+    { name: "extGrants:listWorkspaceGrants", args: { workspace: "team:t1" } },
+  ]);
+  expect(rowNames(container)).toEqual(["team-board"]);
+});
+
+for (const state of ["revoked", "uninstalled"] as const)
+  test(`re-requesting a ${state} grant asks for the manifest's current capabilities`, async () => {
+    const { container, backend } = await mount([
+      grant("linear-sync", state, [], ["net:https://old.example"]),
+    ]);
+    expect(
+      container.querySelector(
+        '[data-grant-row="linear-sync"] [data-grant-caps="Requested"]',
+      )?.textContent,
+    ).toBe(`Requested${LINEAR_CAPS.join("")}`);
+    await press(container, "linear-sync", "request");
+    await waitPhase(container, "linear-sync", "requested");
+    expect(backend.mutations).toEqual([
+      {
+        name: "extGrants:requestInstall",
+        args: {
+          workspace: WORKSPACE,
+          extension_id: "linear-sync",
+          version_range: ">=0",
+          capabilities: LINEAR_CAPS,
+        },
+      },
+    ]);
+  });

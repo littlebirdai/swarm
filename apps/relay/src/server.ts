@@ -30,11 +30,14 @@ export function startRelayServer(
       Layer.provide(hmacVerifier(config.key, config.previousKey)),
     ),
   );
+  const closing = new AbortController();
   const extRuntime = ManagedRuntime.make(
     ExtRunRoute.layer({
       audience: config.audience,
       key: config.key,
       previousKey: config.previousKey,
+      bodyTimeoutMs: config.extBodyTimeoutMs,
+      closing: closing.signal,
     }).pipe(
       Layer.provide(
         ExtRunner.layer({
@@ -65,10 +68,16 @@ export function startRelayServer(
       if (pathname === EXT_RUN_PATH) {
         if (extClosed)
           return Response.json({ error: "relay is stopping" }, { status: 503 });
+        if (extRuns.size >= config.maxConcurrentExtRuns)
+          return Response.json(
+            { error: "relay is busy" },
+            { status: 503, headers: { "retry-after": "1" } },
+          );
         extContext ??= extRuntime.context();
         const run = extContext.then((context) =>
           Effect.runPromiseWith(context)(
             Effect.flatMap(ExtRunRoute, (route) => route.handle(request)),
+            { signal: request.signal },
           ),
         );
         extRuns.add(run);
@@ -116,6 +125,7 @@ export function startRelayServer(
   let stopping: Promise<void> | undefined;
   async function stopExtRuns() {
     extClosed = true;
+    closing.abort();
     await extRuntime.dispose();
     await Promise.allSettled([...extRuns]);
   }
@@ -138,5 +148,10 @@ export function startRelayServer(
     return stopping;
   }
 
-  return { url: server.url, drain, stop };
+  return {
+    url: server.url,
+    drain,
+    stop,
+    extRunsInFlight: () => extRuns.size,
+  };
 }

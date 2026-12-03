@@ -459,11 +459,29 @@ test("the CLI lists and moves grants only in the workspace it names explicitly",
     version_range: ">=0",
     capabilities: ["net:https://api.pager.test"],
   });
+  expect(
+    await t.mutation(api.extGrants.cliMoveGrant, {
+      api_token: token,
+      personal: true,
+      extension_id: "pager",
+      move: "approve",
+    }),
+  ).toEqual({
+    error:
+      "approve names the capabilities it grants (--capability, or --no-capabilities)",
+  });
+  await asUser(t, member).mutation(api.extGrants.requestInstall, {
+    workspace: `user:${member}`,
+    extension_id: "pager",
+    version_range: ">=0",
+    capabilities: ["net:https://api.pager.test", "sessions.start"],
+  });
   const approved = await t.mutation(api.extGrants.cliMoveGrant, {
     api_token: token,
     personal: true,
     extension_id: "pager",
     move: "approve",
+    capabilities: ["net:https://api.pager.test"],
   });
   expect(approved).toMatchObject({
     workspace: `user:${member}`,

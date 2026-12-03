@@ -9,12 +9,13 @@ import { mintTestToken, signTestPayload } from "../test/mint-token";
 
 const SLOW = 20_000;
 const key = Buffer.alloc(32, 71);
-const config = readConfig({
+const baseEnv = {
   RELAY_PORT: "0",
   RELAY_AUDIENCE: "cell-A",
   RELAY_HMAC_KEY: key.toString("base64url"),
   RELAY_DRAIN_MS: "200",
-});
+};
+const config = readConfig(baseEnv);
 
 function extRunToken(
   overrides: Record<string, unknown> = {},
@@ -57,10 +58,13 @@ function recordingFetch() {
   return { calls, fetch };
 }
 
-const startRelay = (fetchAdapter?: RunnerFetch) =>
+const startRelay = (
+  fetchAdapter?: RunnerFetch,
+  env: Record<string, string> = {},
+) =>
   Effect.acquireRelease(
     Effect.sync(() =>
-      startRelayServer(config, {
+      startRelayServer(readConfig({ ...baseEnv, ...env }), {
         extRunAdapters: {
           ...(fetchAdapter ? { fetch: fetchAdapter } : {}),
           lookup: async () => ["93.184.216.34"],
@@ -203,7 +207,7 @@ it.effect(
       const secrets = {
         LINEAR_KEY: {
           value: "lin_secret_value",
-          origin: "https://api.linear.app",
+          origins: ["https://api.linear.app", "https://uploads.linear.app"],
         },
       };
       const matching = yield* post(
@@ -231,6 +235,17 @@ it.effect(
       expect(crossOrigin.json.phase).toBe("capability_denied");
       expect(crossOrigin.json.missingCapability).toBe("secret:LINEAR_KEY");
       expect(fake.calls).toHaveLength(1);
+      const secondOrigin = yield* post(
+        relay.url,
+        runBody({
+          source: `extension.action("go", (ctx) => ctx.net.fetch("https://uploads.linear.app/put", { secret: { name: "LINEAR_KEY" } }))`,
+          grants: ["net:https://uploads.linear.app", "secret:LINEAR_KEY"],
+          secrets,
+        }),
+      );
+      expect(secondOrigin.json.phase).toBe("completed");
+      expect(fake.calls[1]?.url).toBe("https://uploads.linear.app/put");
+      expect(fake.calls[1]?.headers.authorization).toBe("lin_secret_value");
     }),
   SLOW,
 );
@@ -256,6 +271,159 @@ it.effect(
       expect(performance.now() - started).toBeLessThan(5_000);
       const result = yield* Effect.promise(() => pending);
       expect(result.phase).toBe("cancelled");
+    }),
+  SLOW,
+);
+
+const hangingRun = (base: URL, signal?: AbortSignal) =>
+  fetch(new URL(EXT_RUN_PATH, base), {
+    method: "POST",
+    headers: { authorization: `Bearer ${extRunToken()}` },
+    body: JSON.stringify(
+      runBody({
+        source: `extension.action("go", () => new Promise(() => {}))`,
+        limits: { cpuTimeoutMs: 2_000, wallTimeoutMs: 60_000 },
+      }),
+    ),
+    signal,
+  });
+
+const stalledUpload = (base: URL, signal?: AbortSignal) => {
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"extensionId":'));
+    },
+  });
+  return fetch(new URL(EXT_RUN_PATH, base), {
+    method: "POST",
+    headers: { authorization: `Bearer ${extRunToken()}` },
+    body: stream,
+    duplex: "half",
+    signal,
+  } as RequestInit);
+};
+
+const waitUntil = (check: () => boolean, ms: number) =>
+  Effect.promise(async () => {
+    const deadline = performance.now() + ms;
+    while (!check()) {
+      if (performance.now() > deadline) throw new Error("condition not met");
+      await Bun.sleep(20);
+    }
+  });
+
+it.effect(
+  "refuses a run past the concurrency limit until a slot frees",
+  () =>
+    Effect.gen(function* () {
+      const relay = yield* startRelay(undefined, { RELAY_MAX_EXT_RUNS: "1" });
+      const abort = new AbortController();
+      const first = hangingRun(relay.url, abort.signal).catch(() => null);
+      yield* waitUntil(() => relay.extRunsInFlight() === 1, 2_000);
+      const busy = yield* post(relay.url, runBody());
+      expect(busy).toEqual({ status: 503, json: { error: "relay is busy" } });
+      abort.abort();
+      yield* Effect.promise(() => first);
+      yield* waitUntil(() => relay.extRunsInFlight() === 0, 3_000);
+      const after = yield* post(relay.url, runBody());
+      expect(after.status).toBe(200);
+      expect(after.json.phase).toBe("completed");
+    }),
+  SLOW,
+);
+
+it.effect(
+  "a client that goes away cancels its sandbox run at once",
+  () =>
+    Effect.gen(function* () {
+      const relay = yield* startRelay();
+      const abort = new AbortController();
+      const pending = hangingRun(relay.url, abort.signal).catch(
+        (error: unknown) => error,
+      );
+      yield* Effect.promise(() => Bun.sleep(300));
+      expect(relay.extRunsInFlight()).toBe(1);
+      const started = performance.now();
+      abort.abort();
+      yield* Effect.promise(() => pending);
+      yield* waitUntil(() => relay.extRunsInFlight() === 0, 3_000);
+      expect(performance.now() - started).toBeLessThan(3_000);
+    }),
+  SLOW,
+);
+
+it.effect(
+  "a stalled body is refused after the body timeout, and a dropped one frees its slot",
+  () =>
+    Effect.gen(function* () {
+      const relay = yield* startRelay(undefined, {
+        RELAY_EXT_BODY_TIMEOUT_MS: "300",
+      });
+      const stalled = yield* Effect.promise(() => stalledUpload(relay.url));
+      expect(stalled.status).toBe(408);
+      expect(yield* Effect.promise(() => stalled.json())).toEqual({
+        error: "body did not arrive in time",
+      });
+      const abort = new AbortController();
+      const dropped = stalledUpload(relay.url, abort.signal).catch(
+        (error: unknown) => error,
+      );
+      yield* waitUntil(() => relay.extRunsInFlight() === 1, 2_000);
+      abort.abort();
+      yield* Effect.promise(() => dropped);
+      yield* waitUntil(() => relay.extRunsInFlight() === 0, 2_000);
+    }),
+  SLOW,
+);
+
+it.effect(
+  "stopping the relay does not wait on a stalled body",
+  () =>
+    Effect.gen(function* () {
+      const relay = startRelayServer(readConfig(baseEnv));
+      const stalled = stalledUpload(relay.url).then(
+        (response) => response.status,
+        () => null,
+      );
+      yield* waitUntil(() => relay.extRunsInFlight() === 1, 2_000);
+      const started = performance.now();
+      yield* Effect.promise(relay.stop);
+      expect(performance.now() - started).toBeLessThan(2_000);
+      expect([503, null]).toContain(yield* Effect.promise(() => stalled));
+    }),
+  SLOW,
+);
+
+it.effect(
+  "the relay socket refuses an ext-run token",
+  () =>
+    Effect.gen(function* () {
+      const relay = yield* startRelay();
+      const url = new URL("/relay", relay.url);
+      url.protocol = "ws:";
+      const hello = Promise.withResolvers<unknown>();
+      const ws = yield* Effect.acquireRelease(
+        Effect.sync(() => new WebSocket(url)),
+        (socket) => Effect.sync(() => socket.close()),
+      );
+      ws.addEventListener("open", () =>
+        ws.send(
+          JSON.stringify({
+            type: "connect",
+            versions: [1],
+            capabilities: [],
+            token: extRunToken(),
+          }),
+        ),
+      );
+      ws.addEventListener("message", (event) =>
+        hello.resolve(JSON.parse(String(event.data))),
+      );
+      ws.addEventListener("close", () => hello.resolve(undefined));
+      expect(yield* Effect.promise(() => hello.promise)).toEqual({
+        type: "hello",
+        status: "unauthorized",
+      });
     }),
   SLOW,
 );

@@ -2,124 +2,21 @@ import { useMemo } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@codecast/convex/convex/_generated/api";
-import type { ExtGrantPhase } from "@codecast/mods/ext-grants";
-import { serverCapabilitiesOf } from "@codecast/mods/mods";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useActiveWorkspaceKey } from "../../hooks/useWorkspaceCollection";
 import { useModRows } from "../../lib/mods/useMods";
 import { modernButton } from "../ui/modernLook";
+import { ConsequentialSwitch } from "../consequential/ConsequentialSwitch";
 import {
-  ConsequentialSwitch,
-  type SwitchLedger,
-} from "../consequential/ConsequentialSwitch";
-
-export type GrantAction =
-  | "request"
-  | "approve"
-  | "suspend"
-  | "resume"
-  | "revoke"
-  | "uninstall";
-
-export const GRANT_ACTIONS: Record<ExtGrantPhase, readonly GrantAction[]> = {
-  uninstalled: ["request"],
-  requested: ["approve", "uninstall"],
-  granted: ["suspend", "revoke"],
-  suspended: ["resume", "revoke"],
-  revoked: ["request", "uninstall"],
-};
-
-const ACTION_LABEL: Record<GrantAction, string> = {
-  request: "Request",
-  approve: "Approve",
-  suspend: "Suspend",
-  resume: "Resume",
-  revoke: "Revoke",
-  uninstall: "Uninstall",
-};
-
-const PHASE_TONE: Record<ExtGrantPhase, string> = {
-  uninstalled: "var(--sol-text-dim)",
-  requested: "var(--sol-yellow)",
-  granted: "var(--sol-green)",
-  suspended: "var(--sol-orange)",
-  revoked: "var(--sol-red)",
-};
-
-export type GrantRow = {
-  extensionId: string;
-  title: string;
-  phase: ExtGrantPhase;
-  requested: string[];
-  approved: string[];
-};
-
-type ListedGrant = {
-  extension_id: string;
-  state: ExtGrantPhase;
-  capabilities: string[];
-  requested_capabilities: string[];
-};
-
-export function grantRows(
-  grants: readonly ListedGrant[],
-  mods: readonly { name: string; title?: string; manifest: any }[],
-): GrantRow[] {
-  const byName = new Map(mods.map((mod) => [mod.name, mod]));
-  const rows = new Map<string, GrantRow>();
-  for (const mod of mods)
-    rows.set(mod.name, {
-      extensionId: mod.name,
-      title: mod.title ?? mod.name,
-      phase: "uninstalled",
-      requested: serverCapabilitiesOf(mod.manifest ?? {}),
-      approved: [],
-    });
-  for (const grant of grants)
-    rows.set(grant.extension_id, {
-      extensionId: grant.extension_id,
-      title: byName.get(grant.extension_id)?.title ?? grant.extension_id,
-      phase: grant.state,
-      requested: grant.requested_capabilities,
-      approved: grant.capabilities,
-    });
-  return [...rows.values()].sort((a, b) =>
-    a.extensionId.localeCompare(b.extensionId),
-  );
-}
-
-function approveLedger(row: GrantRow, act: "approve" | "resume"): SwitchLedger {
-  const capabilities = act === "approve" ? row.requested : row.approved;
-  return {
-    name: row.title,
-    subject: row.extensionId,
-    shift:
-      act === "approve" ? ["Requested", "Granted"] : ["Suspended", "Granted"],
-    figures: [
-      {
-        value: String(capabilities.length),
-        label: capabilities.length === 1 ? "capability" : "capabilities",
-        tone: capabilities.length ? "warn" : undefined,
-      },
-    ],
-    rows: [
-      {
-        k: "Capabilities",
-        v: capabilities.length
-          ? capabilities.length === 1
-            ? capabilities[0]
-            : `${capabilities.length} capabilities`
-          : "None",
-        list: capabilities.length > 1 ? capabilities : undefined,
-        tone: capabilities.length ? "warn" : undefined,
-      },
-      { k: "Runs", v: "Sandboxed, on the relay" },
-    ],
-    stop: "Suspend or Revoke",
-    confirm: act === "approve" ? `Approve ${row.title}` : `Resume ${row.title}`,
-    keep: "Not now",
-  };
-}
+  ACTION_LABEL,
+  approveLedger,
+  GRANT_ACTIONS,
+  grantRows,
+  PHASE_TONE,
+  type GrantAction,
+  type GrantRow,
+  type ListedGrant,
+} from "./mod-grants-model";
 
 function Capabilities({ label, list }: { label: string; list: string[] }) {
   return (
@@ -240,8 +137,11 @@ export function ModGrantsPanel() {
     workspace ? { workspace } : "skip",
   );
   const rows = useMemo(
-    () => (data ? grantRows(data as ListedGrant[], mods) : []),
-    [data, mods],
+    () =>
+      data && workspace
+        ? grantRows(data as ListedGrant[], mods, workspace)
+        : [],
+    [data, mods, workspace],
   );
   if (!workspace || !rows.length) return null;
   return (

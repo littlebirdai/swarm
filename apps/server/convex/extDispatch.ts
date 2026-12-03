@@ -253,8 +253,9 @@ const SERVER_CAPABILITY_RE =
   /^(read|write|events|net|secret|model):|^sessions\.(send|start)$/;
 const MAX_PAYLOAD_JSON = 256_000;
 const RUN_TIMEOUT_MS = 130_000;
+export const SERVER_RUN_LIMITS = { cpuTimeoutMs: 2_000, wallTimeoutMs: 30_000 };
 
-type ServerSecretRef = { name: string; origin: string };
+type ServerSecretRef = { name: string; origins: string[] };
 
 type ServerRunTarget =
   | {
@@ -263,7 +264,6 @@ type ServerRunTarget =
       extension_id: string;
       source: string;
       grants: string[];
-      caller: { read: string[]; write: string[] };
       secrets: ServerSecretRef[];
     }
   | { ok: false; error: string };
@@ -277,12 +277,6 @@ export type ServerRunAnswer = {
   missingCapability?: string;
 };
 
-function collectionsOf(grants: readonly string[], op: "read" | "write") {
-  return grants
-    .filter((grant) => grant.startsWith(`${op}:`))
-    .map((grant) => grant.slice(op.length + 1));
-}
-
 function secretRefs(
   manifest: ModManifest,
   grants: readonly string[],
@@ -292,11 +286,11 @@ function secretRefs(
     if (!grant.startsWith("secret:")) continue;
     const name = grant.slice("secret:".length);
     const declared = manifest.secrets?.find((secret) => secret.name === name);
-    const origin = declared?.origins.find(
+    const origins = (declared?.origins ?? []).filter(
       (candidate) =>
         candidate.startsWith("https://") && grants.includes(`net:${candidate}`),
     );
-    if (origin) refs.push({ name, origin });
+    if (origins.length) refs.push({ name, origins });
   }
   return refs;
 }
@@ -309,6 +303,7 @@ export const serverRunTarget = internalQuery({
       return { ok: false, error: "this mod is not one you run" };
     if (!mod.server_code)
       return { ok: false, error: `${mod.name} has no server half` };
+    if (!mod.enabled) return { ok: false, error: `${mod.name} is turned off` };
     const workspace = dispatchScope(mod).key;
     const held = await heldKeysFor(ctx, args.user_id);
     if (!held.has(workspace))
@@ -335,10 +330,6 @@ export const serverRunTarget = internalQuery({
       extension_id: mod.name,
       source: mod.server_code,
       grants,
-      caller: {
-        read: collectionsOf(grants, "read"),
-        write: collectionsOf(grants, "write"),
-      },
       secrets: secretRefs(mod.manifest as ModManifest, grants),
     };
   },
@@ -374,14 +365,14 @@ export const runServer = action({
         error:
           "server halves are not configured on this deployment (RELAY_URL, RELAY_AUDIENCE, RELAY_HMAC_KEY)",
       };
-    const secrets: Record<string, { value: string; origin: string }> = {};
+    const secrets: Record<string, { value: string; origins: string[] }> = {};
     for (const ref of target.secrets) {
       const enc: string | null = await ctx.runQuery(
         internal.modSecrets.secretValueEnc,
         { mod_id: target.mod_id, name: ref.name },
       );
       const value = enc ? await decryptModSecret(enc) : null;
-      if (value) secrets[ref.name] = { value, origin: ref.origin };
+      if (value) secrets[ref.name] = { value, origins: ref.origins };
     }
     const token = await signExtRunToken(relay, target.extension_id, Date.now());
     let response: Response;
@@ -398,8 +389,9 @@ export const runServer = action({
           entry: { kind: "action", name: args.name },
           payload,
           grants: target.grants,
-          caller: target.caller,
+          caller: { read: [], write: [] },
           secrets,
+          limits: SERVER_RUN_LIMITS,
         }),
         signal: AbortSignal.timeout(RUN_TIMEOUT_MS),
       });

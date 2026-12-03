@@ -111,24 +111,27 @@ test("grants lists the active workspace, and --team personal names the personal 
 });
 
 test("each move sends the workspace explicitly and the extension it names", async () => {
-  expect(await run("grants", "approve", "linear-sync")).toEqual([
+  expect(
+    await run(
+      "grants",
+      "approve",
+      "linear-sync",
+      "--capability",
+      "net:https://api.linear.app",
+    ),
+  ).toEqual([
     "ok linear-sync: grant granted in user:u1 (net:https://api.linear.app)",
   ]);
   for (const move of ["suspend", "resume", "revoke"])
     await run("grants", move, "linear-sync", "--team", "Acme");
-  await run(
-    "grants",
-    "approve",
-    "linear-sync",
-    "--capability",
-    "net:https://api.linear.app",
-  );
+  await run("grants", "approve", "linear-sync", "--no-capabilities");
   expect(grantCalls().map((call) => call.body)).toEqual([
     {
       api_token: "token",
       personal: true,
       extension_id: "linear-sync",
       move: "approve",
+      capabilities: ["net:https://api.linear.app"],
     },
     ...["suspend", "resume", "revoke"].map((move) => ({
       api_token: "token",
@@ -141,7 +144,7 @@ test("each move sends the workspace explicitly and the extension it names", asyn
       personal: true,
       extension_id: "linear-sync",
       move: "approve",
-      capabilities: ["net:https://api.linear.app"],
+      capabilities: [],
     },
   ]);
 });
@@ -155,4 +158,21 @@ test("a move refuses a team the caller does not belong to before calling the ser
 
 test("an empty workspace says so", () => {
   expect(formatGrants("user:u1", [])).toBe("No extension grants in user:u1.");
+});
+
+test("approve refuses to send without an explicit capability list", async () => {
+  await expect(run("grants", "approve", "linear-sync")).rejects.toThrow(
+    "approve names what it grants",
+  );
+  await expect(
+    run(
+      "grants",
+      "approve",
+      "linear-sync",
+      "--no-capabilities",
+      "--capability",
+      "net:https://api.linear.app",
+    ),
+  ).rejects.toThrow("not both");
+  expect(calls).toEqual([]);
 });
