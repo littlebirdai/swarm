@@ -2,30 +2,44 @@ import { describe, expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
 import { parseCanonicalEvent } from "@codecast/edge-contract";
 import type { ProviderEvent, SteerRequest } from "@codecast/provider-contract";
+import { providerConformance } from "@codecast/provider-contract/test";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { createProviderAdapter, type TranscriptObservation } from "../src";
+import {
+  createProviderAdapter,
+  type TranscriptObservation,
+  type TranscriptPasteRequest,
+} from "../src";
 import { ProviderAdapter, providerAdapterLayer } from "../src/effect";
+import { transcriptContract } from "./transcript-contract";
 import {
   documentDecoder,
   fakeTranscriptFiles,
   line,
+  lineDecoder,
   observation,
   observeSpec,
+  pasteFence,
   pasteRecorder,
   transcriptPath,
+  type FakeRecord,
 } from "./transcript-fixture";
 
-const provider = { agent: "gemini", version: "0.0.0" };
+const provider = { agent: "transcript-fixture", version: "1.0.0" };
 const retainRaw = () => {};
+
+providerConformance("observed transcript", transcriptContract);
+
+type ObserveInput = Parameters<
+  Effect.Success<typeof ProviderAdapter>["observe"]
+>[0];
 
 function openObserved(
   transcript: TranscriptObservation,
-  spec: Parameters<
-    Effect.Success<typeof ProviderAdapter>["observe"]
-  >[0] = observeSpec,
+  spec: ObserveInput = observeSpec,
 ) {
   return Effect.gen(function* () {
     const adapter = yield* ProviderAdapter;
@@ -40,14 +54,15 @@ function openObserved(
         while (buffer.length < count) buffer.push(...(yield* pull));
         return buffer.splice(0, count);
       });
-    const settled = Effect.gen(function* () {
-      for (let attempt = 0; attempt < 1000; attempt++) {
-        if (session.getPosition().known) return;
-        yield* Effect.yieldNow;
-      }
-      return yield* Effect.die(new Error("position never settled"));
-    });
-    return { session, pull, take, settled };
+    const position = (known: boolean) =>
+      Effect.gen(function* () {
+        for (let attempt = 0; attempt < 1000; attempt++) {
+          if (session.getPosition().known === known) return;
+          yield* Effect.yieldNow;
+        }
+        return yield* Effect.die(new Error(`position never became ${known}`));
+      });
+    return { session, pull, take, settled: position(true), position };
   }).pipe(
     Effect.provide(providerAdapterLayer({ provider, retainRaw, transcript })),
   );
@@ -66,12 +81,30 @@ function summary(event: ProviderEvent) {
   return { kind, seq, turn, source, id };
 }
 
-const steerAt = (turn: string | null, pane = 7): SteerRequest => ({
-  expected: { run: 1, fencing_token: "fence", turn, pane_instance: pane },
+const ids = (events: readonly ProviderEvent[]) =>
+  events.map((event) => [summary(event).seq, summary(event).id]);
+
+const steerAt = (
+  turn: string | null,
+  overrides: Partial<SteerRequest["expected"]> = {},
+): SteerRequest => ({
+  expected: {
+    run: 1,
+    fencing_token: "fence",
+    turn,
+    pane_instance: 7,
+    ...overrides,
+  },
   delivery_id: "delivery-1",
   authors: [{ kind: "person", id: "person-1" }],
   input: [{ type: "text", text: "hello" }],
 });
+
+const assistants = (from: number, to: number): FakeRecord[] =>
+  Array.from({ length: to - from + 1 }, (_, index) => ({
+    id: `e${from + index}`,
+    kind: "assistant",
+  }));
 
 describe("observed transcript session", () => {
   it.effect("streams appended records with increasing sequence", () =>
@@ -102,15 +135,7 @@ describe("observed transcript session", () => {
       const partial = line({ id: "c", kind: "assistant", text: "three" });
       files.append(transcriptPath, partial.slice(0, 10));
       files.append(transcriptPath, partial.slice(10));
-      expect((yield* take(1)).map(summary)).toEqual([
-        {
-          kind: "message.assistant",
-          seq: 3,
-          turn: null,
-          source: "observed",
-          id: "c",
-        },
-      ]);
+      expect(ids(yield* take(1))).toEqual([[3, "c"]]);
     }),
   );
 
@@ -128,9 +153,9 @@ describe("observed transcript session", () => {
         line({ id: "a", kind: "assistant" }) +
           line({ id: "b", kind: "assistant" }),
       );
-      expect((yield* take(2)).map((event) => summary(event).id)).toEqual([
-        "a",
-        "b",
+      expect(ids(yield* take(2))).toEqual([
+        [1, "a"],
+        [2, "b"],
       ]);
     }),
   );
@@ -157,27 +182,14 @@ describe("observed transcript session", () => {
         afterSeq: 2,
         checkpoint: latest,
       });
-      expect((yield* resumed.take(1)).map(summary)).toEqual([
-        {
-          kind: "message.assistant",
-          seq: 3,
-          turn: null,
-          source: "observed",
-          id: "c",
-        },
-      ]);
+      expect(ids(yield* resumed.take(1))).toEqual([[3, "c"]]);
 
       const replay = yield* openObserved(observation(files), {
         ...observeSpec,
         afterSeq: 1,
         checkpoint: atOne,
       });
-      expect(
-        (yield* replay.take(2)).map((event) => [
-          summary(event).seq,
-          summary(event).id,
-        ]),
-      ).toEqual([
+      expect(ids(yield* replay.take(2))).toEqual([
         [2, "b"],
         [3, "c"],
       ]);
@@ -209,6 +221,27 @@ describe("observed transcript session", () => {
     ),
   );
 
+  it.effect("refuses to open when the watch cannot be set", () => {
+    const files = fakeTranscriptFiles();
+    files.failWatch(new Error("EMFILE: too many open files"));
+    return Effect.gen(function* () {
+      const adapter = yield* ProviderAdapter;
+      expect(yield* adapter.observe(observeSpec)).toMatchObject({
+        status: "refused",
+        code: "transcript-watch",
+      });
+      expect(files.openHandles.size).toBe(0);
+    }).pipe(
+      Effect.provide(
+        providerAdapterLayer({
+          provider,
+          retainRaw,
+          transcript: observation(files),
+        }),
+      ),
+    );
+  });
+
   it.effect("drains the old file's tail before following a rotation", () =>
     Effect.gen(function* () {
       const files = fakeTranscriptFiles();
@@ -226,18 +259,28 @@ describe("observed transcript session", () => {
         line({ id: "a", kind: "assistant" }) +
           line({ id: "fresh", kind: "assistant" }),
       );
-      expect(
-        (yield* take(2)).map((event) => [
-          summary(event).seq,
-          summary(event).id,
-        ]),
-      ).toEqual([
+      expect(ids(yield* take(2))).toEqual([
         [2, "tail"],
         [3, "fresh"],
       ]);
       expect(files.closedHandles).toContain(oldHandle!);
       expect(files.openHandles.size).toBe(1);
     }),
+  );
+
+  it.effect(
+    "a failed close during rotation does not fail the final close",
+    () =>
+      Effect.gen(function* () {
+        const files = fakeTranscriptFiles();
+        files.create(transcriptPath, line({ id: "a", kind: "assistant" }));
+        const { session, take } = yield* openObserved(observation(files));
+        yield* take(1);
+        files.failNextCloses(1);
+        files.create(transcriptPath, line({ id: "b", kind: "assistant" }));
+        expect(ids(yield* take(1))).toEqual([[2, "b"]]);
+        expect(yield* session.close).toEqual({ status: "closed" });
+      }),
   );
 
   it.effect("rereads a truncated file from the start", () =>
@@ -255,7 +298,7 @@ describe("observed transcript session", () => {
         line({ id: "b", kind: "assistant" }) +
           line({ id: "c", kind: "assistant" }),
       );
-      expect((yield* take(1)).map((event) => summary(event).id)).toEqual(["c"]);
+      expect(ids(yield* take(1))).toEqual([[3, "c"]]);
     }),
   );
 
@@ -265,16 +308,101 @@ describe("observed transcript session", () => {
       const { take } = yield* openObserved(observation(files));
       files.create(transcriptPath, line({ id: "a", kind: "assistant" }), true);
       yield* TestClock.adjust(50);
-      expect((yield* take(1)).map((event) => summary(event).id)).toEqual(["a"]);
+      expect(ids(yield* take(1))).toEqual([[1, "a"]]);
       files.failNextReads(1);
       files.append(transcriptPath, line({ id: "b", kind: "assistant" }));
       yield* TestClock.adjust(50);
-      expect(
-        (yield* take(1)).map((event) => [
-          summary(event).seq,
-          summary(event).id,
+      expect(ids(yield* take(1))).toEqual([[2, "b"]]);
+    }),
+  );
+
+  it.effect("re-decodes a document transcript and emits only new records", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      files.create(
+        transcriptPath,
+        JSON.stringify([{ id: "a", kind: "assistant" }]),
+      );
+      const { take } = yield* openObserved(
+        observation(files, { decoder: () => documentDecoder }),
+      );
+      yield* take(1);
+      files.replace(
+        transcriptPath,
+        JSON.stringify([
+          { id: "a", kind: "assistant" },
+          { id: "b", kind: "assistant" },
         ]),
-      ).toEqual([[2, "b"]]);
+      );
+      expect(ids(yield* take(1))).toEqual([[2, "b"]]);
+    }),
+  );
+
+  it.effect("detects a same-size document rewrite without a watch event", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      files.create(
+        transcriptPath,
+        JSON.stringify([{ id: "a", kind: "assistant", text: "xx" }]),
+      );
+      const { take } = yield* openObserved(
+        observation(files, { decoder: () => documentDecoder }),
+      );
+      yield* take(1);
+      files.replace(
+        transcriptPath,
+        JSON.stringify([{ id: "b", kind: "assistant", text: "xx" }]),
+        true,
+      );
+      yield* TestClock.adjust(50);
+      expect(ids(yield* take(1))).toEqual([[2, "b"]]);
+    }),
+  );
+
+  it.effect("emits each entry of a long document once as it grows", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      const records = assistants(1, 4100);
+      files.create(transcriptPath, JSON.stringify(records));
+      const { take } = yield* openObserved(
+        observation(files, { decoder: () => documentDecoder }),
+      );
+      const first = yield* take(4100);
+      expect(ids([first[0]!, first[4099]!])).toEqual([
+        [1, "e1"],
+        [4100, "e4100"],
+      ]);
+      for (const next of [4101, 4102]) {
+        records.push(...assistants(next, next));
+        files.replace(transcriptPath, JSON.stringify(records));
+        expect(ids(yield* take(1))).toEqual([[next, `e${next}`]]);
+      }
+      records.push(...assistants(4103, 4103));
+      files.replace(transcriptPath, JSON.stringify(records));
+      expect(ids(yield* take(1))).toEqual([[4103, "e4103"]]);
+    }),
+  );
+
+  it.effect("resumes a long document from its checkpoint without replay", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      const records = assistants(1, 320);
+      files.create(transcriptPath, JSON.stringify(records));
+      const transcript = observation(files, {
+        decoder: () => documentDecoder,
+      });
+      const first = yield* openObserved(transcript);
+      yield* first.take(320);
+      const checkpoint = first.session.checkpointAt(320);
+      yield* first.session.close;
+      records.push(...assistants(321, 321));
+      files.replace(transcriptPath, JSON.stringify(records));
+      const resumed = yield* openObserved(transcript, {
+        ...observeSpec,
+        afterSeq: 320,
+        checkpoint,
+      });
+      expect(ids(yield* resumed.take(1))).toEqual([[321, "e321"]]);
     }),
   );
 
@@ -289,7 +417,7 @@ describe("observed transcript session", () => {
       );
       const { session, take, settled } = yield* openObserved(
         observation(files, { paste: recorder.paste }),
-        { ...observeSpec, paste: { pane_instance: 7, fencing_token: "fence" } },
+        { ...observeSpec, paste: pasteFence },
       );
       expect((yield* take(2)).map(summary)).toEqual([
         {
@@ -325,10 +453,19 @@ describe("observed transcript session", () => {
         "message.assistant",
         "turn.ended",
       ]);
-      expect(yield* session.steer(steerAt(null, 8))).toEqual({
+      expect(yield* session.steer(steerAt(null, { run: 2 }))).toEqual({
         status: "stale",
-        observed: { kind: "terminal", run: 1, pane_instance: 7 },
+        observed: { kind: "turn", turn: null },
       });
+      expect(
+        yield* session.steer(steerAt(null, { fencing_token: "old" })),
+      ).toEqual({ status: "stale", observed: { kind: "turn", turn: null } });
+      expect(yield* session.steer(steerAt(null, { pane_instance: 8 }))).toEqual(
+        {
+          status: "stale",
+          observed: { kind: "terminal", run: 1, pane_instance: 7 },
+        },
+      );
       expect(yield* session.steer(steerAt(null))).toMatchObject({
         status: "in-doubt",
         reason: "best-effort",
@@ -342,30 +479,155 @@ describe("observed transcript session", () => {
           text: "hello",
         },
       ]);
-      expect(
-        yield* session.interrupt({
-          expected: { run: 1, fencing_token: "fence", turn: "t1" },
-        }),
-      ).toEqual({ status: "unsupported", requires: "interrupt" });
-      expect(
-        yield* session.answer({
-          expected: { run: 1, fencing_token: "fence", prompt_id: "p" },
-          by: { kind: "person", id: "person-1" },
-          answer: { decision: "allow" },
-        }),
-      ).toEqual({ status: "unsupported", requires: "prompts" });
     }),
   );
 
-  it.effect("refuses paste without a bound pane", () =>
+  it.effect("refuses paste when the transcript cannot prove turns", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      const recorder = pasteRecorder();
+      files.create(transcriptPath, line({ id: "a", kind: "assistant" }));
+      const { session, take, settled } = yield* openObserved(
+        observation(files, {
+          paste: recorder.paste,
+          decoder: () => lineDecoder(false),
+        }),
+        { ...observeSpec, paste: pasteFence },
+      );
+      yield* take(1);
+      yield* settled;
+      expect(yield* session.steer(steerAt(null))).toMatchObject({
+        status: "refused",
+        code: "position-unknown",
+      });
+      expect(recorder.requests).toEqual([]);
+    }),
+  );
+
+  it.effect("a resumed session proves its position before a paste", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      const recorder = pasteRecorder();
+      files.create(transcriptPath, line({ id: "a", kind: "assistant" }));
+      const transcript = observation(files, { paste: recorder.paste });
+      const first = yield* openObserved(transcript);
+      yield* first.take(1);
+      const checkpoint = first.session.getCheckpoint();
+      yield* first.session.close;
+      files.remove(transcriptPath, true);
+      const resumed = yield* openObserved(transcript, {
+        ...observeSpec,
+        afterSeq: 1,
+        checkpoint,
+        paste: pasteFence,
+      });
+      expect(yield* resumed.session.steer(steerAt(null))).toMatchObject({
+        status: "refused",
+        code: "position-unknown",
+      });
+      files.create(
+        transcriptPath,
+        line({ id: "a", kind: "assistant" }) +
+          line({ id: "t2", kind: "turn.started", turn: "t2" }),
+        true,
+      );
+      yield* TestClock.adjust(50);
+      expect(ids(yield* resumed.take(1))).toEqual([[2, "turn.started"]]);
+      yield* resumed.settled;
+      expect(yield* resumed.session.steer(steerAt(null))).toEqual({
+        status: "stale",
+        observed: { kind: "turn", turn: "t2" },
+      });
+      expect(recorder.requests).toEqual([]);
+    }),
+  );
+
+  it.effect("a failed read forgets the proven position", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      files.create(transcriptPath, line({ id: "a", kind: "assistant" }));
+      const recorder = pasteRecorder();
+      const { session, take, settled, position } = yield* openObserved(
+        observation(files, { paste: recorder.paste }),
+        { ...observeSpec, paste: pasteFence },
+      );
+      yield* take(1);
+      yield* settled;
+      files.failNextReads(5);
+      files.append(transcriptPath, line({ id: "b", kind: "assistant" }));
+      yield* position(false);
+      expect(yield* session.steer(steerAt(null))).toMatchObject({
+        status: "refused",
+        code: "position-unknown",
+      });
+      expect(recorder.requests).toEqual([]);
+    }),
+  );
+
+  it.effect("a decoder defect fails the stream and closes actions", () =>
     Effect.gen(function* () {
       const files = fakeTranscriptFiles();
       files.create(transcriptPath);
-      const { session } = yield* openObserved(observation(files));
-      expect(yield* session.steer(steerAt(null))).toEqual({
-        status: "unsupported",
-        requires: "paste-target",
-      });
+      const { session, pull } = yield* openObserved(
+        observation(files, {
+          decoder: () => ({
+            framing: "lines",
+            provesTurns: true,
+            decode() {
+              throw new Error("decoder defect");
+            },
+          }),
+          paste: pasteRecorder().paste,
+        }),
+        { ...observeSpec, paste: pasteFence },
+      );
+      files.append(transcriptPath, line({ id: "a", kind: "assistant" }));
+      expect(Exit.isFailure(yield* Effect.exit(pull))).toBe(true);
+      expect(yield* session.steer(steerAt(null))).toEqual({ status: "closed" });
+    }),
+  );
+
+  it.effect("serializes concurrent pastes into one pane", () =>
+    Effect.gen(function* () {
+      const files = fakeTranscriptFiles();
+      files.create(transcriptPath, line({ id: "a", kind: "assistant" }));
+      const started: TranscriptPasteRequest[] = [];
+      const gates: { resolve: () => void }[] = [];
+      const { session, take, settled } = yield* openObserved(
+        observation(files, {
+          paste: async (request) => {
+            started.push(request);
+            const gate = Promise.withResolvers<void>();
+            gates.push(gate);
+            await gate.promise;
+            return { status: "pasted" };
+          },
+        }),
+        { ...observeSpec, paste: pasteFence },
+      );
+      yield* take(1);
+      yield* settled;
+      const both = yield* Effect.forkChild(
+        Effect.all(
+          [session.steer(steerAt(null)), session.steer(steerAt(null))],
+          {
+            concurrency: "unbounded",
+          },
+        ),
+      );
+      for (let attempt = 0; attempt < 100 && started.length === 0; attempt++)
+        yield* Effect.yieldNow;
+      for (let attempt = 0; attempt < 100; attempt++) yield* Effect.yieldNow;
+      expect(started).toHaveLength(1);
+      gates[0]!.resolve();
+      for (let attempt = 0; attempt < 1000 && started.length < 2; attempt++)
+        yield* Effect.yieldNow;
+      expect(started).toHaveLength(2);
+      gates[1]!.resolve();
+      expect(yield* Fiber.join(both)).toMatchObject([
+        { status: "in-doubt", reason: "best-effort" },
+        { status: "in-doubt", reason: "best-effort" },
+      ]);
     }),
   );
 
@@ -386,33 +648,6 @@ describe("observed transcript session", () => {
       expect(files.openHandles.size).toBe(0);
       expect(Exit.isFailure(yield* Effect.exit(pull))).toBe(true);
       expect(yield* session.steer(steerAt(null))).toEqual({ status: "closed" });
-    }),
-  );
-
-  it.effect("re-decodes a document transcript and emits only new records", () =>
-    Effect.gen(function* () {
-      const files = fakeTranscriptFiles();
-      files.create(
-        transcriptPath,
-        JSON.stringify([{ id: "a", kind: "assistant" }]),
-      );
-      const { take } = yield* openObserved(
-        observation(files, { decoder: () => documentDecoder }),
-      );
-      yield* take(1);
-      files.replace(
-        transcriptPath,
-        JSON.stringify([
-          { id: "a", kind: "assistant" },
-          { id: "b", kind: "assistant" },
-        ]),
-      );
-      expect(
-        (yield* take(1)).map((event) => [
-          summary(event).seq,
-          summary(event).id,
-        ]),
-      ).toEqual([[2, "b"]]);
     }),
   );
 });
@@ -439,6 +674,44 @@ describe("observed transcript facade", () => {
         expect(await opened.session.close()).toEqual({ status: "closed" });
         expect(await pending).toEqual({ done: true, value: undefined });
         expect(files.watcherCount(transcriptPath)).toBe(0);
+      } finally {
+        await adapter.dispose();
+      }
+    }),
+  );
+
+  it.effect("settles an aborted in-flight paste as in doubt", () =>
+    Effect.promise(async () => {
+      const files = fakeTranscriptFiles();
+      files.create(transcriptPath, line({ id: "a", kind: "assistant" }));
+      const entered = Promise.withResolvers<void>();
+      const adapter = createProviderAdapter({
+        provider,
+        retainRaw,
+        transcript: observation(files, {
+          paste: () => {
+            entered.resolve();
+            return new Promise(() => {});
+          },
+        }),
+      });
+      try {
+        const ready = files.nextIdentify();
+        const opened = await adapter.observe({
+          ...observeSpec,
+          paste: pasteFence,
+        });
+        if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+        await ready;
+        const controller = new AbortController();
+        const outcome = opened.session.steer(steerAt(null), controller.signal);
+        await entered.promise;
+        controller.abort();
+        expect(await outcome).toMatchObject({
+          status: "in-doubt",
+          reason: "unknown",
+          code: "paste-aborted",
+        });
       } finally {
         await adapter.dispose();
       }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   appendFileSync,
+  mkdirSync,
   mkdtempSync,
   renameSync,
   rmSync,
@@ -17,9 +18,14 @@ import type {
   ProviderEventIterator,
   SteerRequest,
 } from "@codecast/provider-contract";
+import { readFileSync } from "node:fs";
+import type { TranscriptEntry } from "@codecast/provider-adapter";
+import { parseGrokSessionFile, type ParsedMessage } from "../parser.js";
 import {
+  nodeTranscriptReader,
   observedTranscriptAdapter,
   transcriptDecoder,
+  transcriptProjector,
 } from "./observed-transcript-adapter";
 
 const directories: string[] = [];
@@ -288,7 +294,10 @@ describe("observed transcript bridge", () => {
       ["antigravity", "document"],
     ]);
     for (const agent of agents)
-      expect(transcriptDecoder(agent).decode("")).toEqual([]);
+      expect(transcriptDecoder(agent).decode("", { offset: 0 })).toEqual([]);
+    expect(
+      agents.filter((agent) => transcriptDecoder(agent).provesTurns),
+    ).toEqual(["claude", "grok", "pi"]);
   });
 
   test("keeps transcript IDs stable when a document is decoded again", () => {
@@ -307,9 +316,265 @@ describe("observed transcript bridge", () => {
         },
       ],
     });
-    const first = decoder.decode(text).map(({ id }) => id);
+    const first = decoder.decode(text, { offset: 0 }).map(({ id }) => id);
     expect(first).toHaveLength(2);
     expect(new Set(first).size).toBe(2);
-    expect(decoder.decode(text).map(({ id }) => id)).toEqual(first);
+    expect(decoder.decode(text, { offset: 0 }).map(({ id }) => id)).toEqual(
+      first,
+    );
+  });
+});
+
+function canonical(entries: readonly TranscriptEntry[]) {
+  return entries.map((entry, index) => {
+    const parsed = parseCanonicalEvent({
+      ...entry.payload,
+      v: 1,
+      source: "observed",
+      session: "session-1",
+      run: 1,
+      at: 1,
+      turn: entry.turn,
+      seq: index + 1,
+    });
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.error));
+    return parsed.value;
+  });
+}
+
+const claudeLine = (record: object) => JSON.stringify(record);
+
+describe("observed transcript projection", () => {
+  test("emits a call before its result and fills empty tool fields", () => {
+    const message: ParsedMessage = {
+      uuid: "m1",
+      role: "assistant",
+      content: "",
+      timestamp: 1,
+      toolCalls: [{ id: "", name: "", input: {} }],
+      toolResults: [{ toolUseId: "", content: "done" }],
+    };
+    expect(
+      canonical(transcriptProjector("gemini")([message])).map(
+        ({ kind, body }) => [kind, "call_id" in body ? body.call_id : ""],
+      ),
+    ).toEqual([
+      ["tool.call", "m1:call:0"],
+      ["tool.result", "m1:result:0"],
+    ]);
+  });
+
+  test("closes Claude turns on an interrupt and on a new prompt", () => {
+    const decoder = transcriptDecoder("claude");
+    const decode = (record: object, offset: number) =>
+      decoder.decode(claudeLine(record), { offset });
+    const kinds = (entries: readonly TranscriptEntry[]) =>
+      entries.map(({ payload, turn }) => [payload.kind, turn]);
+    expect(
+      kinds(
+        decode(
+          {
+            type: "user",
+            uuid: "u1",
+            message: { role: "user", content: "one" },
+          },
+          0,
+        ),
+      ),
+    ).toEqual([
+      ["turn.started", "u1"],
+      ["message.user", "u1"],
+    ]);
+    expect(
+      kinds(
+        decode(
+          {
+            type: "attachment",
+            uuid: "q1",
+            attachment: { type: "queued_command", prompt: "more" },
+          },
+          10,
+        ),
+      ).filter(([kind]) => kind === "turn.started" || kind === "turn.ended"),
+    ).toEqual([]);
+    expect(
+      kinds(
+        decode(
+          {
+            type: "user",
+            uuid: "i1",
+            message: { role: "user", content: "[Request interrupted by user]" },
+          },
+          20,
+        ),
+      ),
+    ).toEqual([["turn.ended", "u1"]]);
+    decode(
+      { type: "user", uuid: "u2", message: { role: "user", content: "two" } },
+      30,
+    );
+    expect(
+      kinds(
+        decode(
+          {
+            type: "user",
+            uuid: "u3",
+            message: { role: "user", content: "three" },
+          },
+          40,
+        ),
+      ),
+    ).toEqual([
+      ["turn.ended", "u2"],
+      ["turn.started", "u3"],
+      ["message.user", "u3"],
+    ]);
+  });
+
+  test("reports Claude usage only from the final record of a message", () => {
+    const decoder = transcriptDecoder("claude");
+    const assistant = (stop: string | undefined, output: number) =>
+      claudeLine({
+        type: "assistant",
+        uuid: `a-${output}`,
+        message: {
+          id: "msg-1",
+          role: "assistant",
+          model: "claude-test",
+          content: [{ type: "text", text: `part ${output}` }],
+          ...(stop && { stop_reason: stop }),
+          usage: { input_tokens: -4, output_tokens: output + 0.5 },
+        },
+      });
+    const usage = (entries: readonly TranscriptEntry[]) =>
+      entries.filter(({ payload }) => payload.kind === "usage");
+    expect(
+      usage(decoder.decode(assistant(undefined, 1), { offset: 0 })),
+    ).toEqual([]);
+    expect(
+      canonical(
+        usage(decoder.decode(assistant("tool_use", 9), { offset: 10 })),
+      ),
+    ).toMatchObject([
+      {
+        kind: "usage",
+        body: { input_tokens: 0, output_tokens: 9, model: "claude-test" },
+      },
+    ]);
+  });
+
+  test("derives fallback IDs from the line position", () => {
+    const record = claudeLine({
+      type: "user",
+      message: { role: "user", content: "yes" },
+    });
+    const ids = (offset: number) =>
+      transcriptDecoder("claude")
+        .decode(record, { offset })
+        .map(({ id }) => id);
+    expect(ids(0)).toEqual(ids(0));
+    expect(ids(0)).not.toEqual(ids(64));
+  });
+
+  test("emits a streamed Grok message once it settles", async () => {
+    const recorded = readFileSync(
+      join(import.meta.dir, "../__fixtures__/grok/linear-tools.jsonl"),
+      "utf8",
+    )
+      .trim()
+      .split("\n");
+    const path = transcriptFile("updates.jsonl");
+    writeFileSync(path, "");
+    const adapter = observedTranscriptAdapter({
+      agent: "grok",
+      version: "1.0.13",
+      transcript: { pollMillis: 10 },
+    });
+    try {
+      const opened = await adapter.observe(spec(path));
+      if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+      const iterator = opened.session.events[Symbol.asyncIterator]();
+      const expected = parseGrokSessionFile(recorded.join("\n")).filter(
+        (message) =>
+          message.role === "assistant" && message.content.trim().length > 0,
+      );
+      for (let count = 1; count <= recorded.length; count++) {
+        writeFileSync(path, `${recorded.slice(0, count).join("\n")}\n`);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      }
+      const replies: string[] = [];
+      while (replies.length < expected.length) {
+        const [event] = await read(iterator, 1);
+        if (event?.kind === "message.assistant") replies.push(event.body.text);
+      }
+      expect(replies).toEqual(expected.map(({ content }) => content));
+      await opened.session.close();
+    } finally {
+      await adapter.dispose();
+    }
+  });
+
+  test("emits a streamed OpenCode message once it completes", async () => {
+    const path = transcriptFile("session.json");
+    const snapshot = (text: string, completed?: number) =>
+      JSON.stringify({
+        messages: [
+          {
+            info: {
+              id: "o1",
+              role: "user",
+              time: { created: 1, completed: 1 },
+            },
+            parts: [{ type: "text", text: "hi" }],
+          },
+          {
+            info: {
+              id: "o2",
+              role: "assistant",
+              time: { created: 2, completed },
+            },
+            parts: [{ type: "text", text }],
+          },
+        ],
+      });
+    writeFileSync(path, snapshot("Hel"));
+    const adapter = observedTranscriptAdapter({
+      agent: "opencode",
+      version: "1.0.0",
+      transcript: { pollMillis: 10 },
+    });
+    try {
+      const opened = await adapter.observe(spec(path));
+      if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+      const iterator = opened.session.events[Symbol.asyncIterator]();
+      expect((await read(iterator, 1)).map(({ kind }) => kind)).toEqual([
+        "message.user",
+      ]);
+      writeFileSync(path, snapshot("Hello, wor"));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      writeFileSync(path, snapshot("Hello, world", 3));
+      const [reply] = await read(iterator, 1);
+      expect(reply).toMatchObject({
+        kind: "message.assistant",
+        seq: 2,
+        body: { message_id: "o2", text: "Hello, world" },
+      });
+      await opened.session.close();
+    } finally {
+      await adapter.dispose();
+    }
+  });
+
+  test("starts watching a directory once it appears", async () => {
+    const parent = transcriptFile("later");
+    const path = join(parent, "session.jsonl");
+    const changed = Promise.withResolvers<void>();
+    const watch = nodeTranscriptReader(10).watch(path, () => changed.resolve());
+    try {
+      mkdirSync(parent);
+      await changed.promise;
+    } finally {
+      await watch.close();
+    }
   });
 });

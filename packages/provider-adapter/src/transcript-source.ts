@@ -6,9 +6,14 @@ export interface TranscriptFileIdentity {
   readonly ino: number;
 }
 
+export interface TranscriptFileState {
+  readonly size: number;
+  readonly modified: number;
+}
+
 export interface TranscriptHandle {
   readonly identity: TranscriptFileIdentity;
-  size(signal: AbortSignal): Promise<number>;
+  stat(signal: AbortSignal): Promise<TranscriptFileState>;
   read(
     position: number,
     length: number,
@@ -18,7 +23,7 @@ export interface TranscriptHandle {
 }
 
 export interface TranscriptWatch {
-  close(): void;
+  close(): void | Promise<void>;
 }
 
 export interface TranscriptReader {
@@ -41,7 +46,11 @@ export interface TranscriptEntry {
 
 export interface TranscriptDecoder {
   readonly framing: "lines" | "document";
-  decode(text: string): readonly TranscriptEntry[];
+  readonly provesTurns: boolean;
+  decode(
+    text: string,
+    position: { readonly offset: number },
+  ): readonly TranscriptEntry[];
 }
 
 export interface TranscriptPasteRequest {
@@ -85,21 +94,27 @@ export interface TranscriptCheckpoint {
   readonly offset: number;
   readonly head: string;
   readonly turn: string | null;
+  readonly anchors: readonly string[];
   readonly recent: readonly string[];
 }
 
 const checkpointRecentLimit = 256;
+export const anchorLimit = 32;
 export const dedupWindow = 4096;
 
 export function encodeCheckpoint(checkpoint: TranscriptCheckpoint): string {
   return JSON.stringify({
     ...checkpoint,
+    anchors: checkpoint.anchors.slice(-anchorLimit),
     recent: checkpoint.recent.slice(-checkpointRecentLimit),
   });
 }
 
 const count = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+const strings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((id) => typeof id === "string");
 
 export function decodeCheckpoint(
   text: string,
@@ -119,8 +134,8 @@ export function decodeCheckpoint(
     !count(record.offset) ||
     typeof record.head !== "string" ||
     !(record.turn === null || typeof record.turn === "string") ||
-    !Array.isArray(record.recent) ||
-    !record.recent.every((id) => typeof id === "string") ||
+    !strings(record.anchors) ||
+    !strings(record.recent) ||
     typeof identity !== "object" ||
     identity === null ||
     !count(identity.dev) ||
@@ -134,7 +149,8 @@ export function decodeCheckpoint(
     offset: record.offset,
     head: record.head,
     turn: record.turn,
-    recent: record.recent as string[],
+    anchors: record.anchors,
+    recent: record.recent,
   };
 }
 
@@ -168,4 +184,19 @@ export function recordWindow(limit = dedupWindow) {
       return ids;
     },
   };
+}
+
+export function documentStart(
+  entries: readonly TranscriptEntry[],
+  anchors: readonly string[],
+) {
+  if (anchors.length === 0) return 0;
+  const positions = new Map<string, number>();
+  for (const [index, entry] of entries.entries())
+    positions.set(entry.id, index);
+  for (const anchor of [...anchors].reverse()) {
+    const at = positions.get(anchor);
+    if (at !== undefined) return at + 1;
+  }
+  return 0;
 }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { watch as watchPath } from "node:fs";
+import { watch as watchPath, type FSWatcher } from "node:fs";
 import { open, stat } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import type { EdgeJson } from "@codecast/edge-contract";
@@ -13,8 +13,9 @@ import {
   type TranscriptReader,
 } from "@codecast/provider-adapter";
 import {
+  extractMessages,
   parseCodexSessionFile,
-  parseSessionFile,
+  parseSessionLine,
   parseTranscriptFor,
   type ParsedMessage,
 } from "../parser.js";
@@ -28,7 +29,12 @@ const turnEndingStops = new Set([
   "refusal",
   "stop",
   "length",
+  "cancelled",
+  "error",
+  "aborted",
 ]);
+const claudeInterruptMarker = "[Request interrupted by user";
+const watchRetryMillis = 1000;
 
 const missing = (error: unknown) =>
   typeof error === "object" &&
@@ -36,7 +42,9 @@ const missing = (error: unknown) =>
   "code" in error &&
   (error.code === "ENOENT" || error.code === "ENOTDIR");
 
-export function nodeTranscriptReader(): TranscriptReader {
+export function nodeTranscriptReader(
+  retryMillis = watchRetryMillis,
+): TranscriptReader {
   return {
     async identify(path) {
       try {
@@ -56,12 +64,21 @@ export function nodeTranscriptReader(): TranscriptReader {
         if (missing(error)) return undefined;
         throw error;
       }
-      const info = await file.stat();
+      let identity: { dev: number; ino: number };
+      try {
+        const info = await file.stat();
+        signal.throwIfAborted();
+        identity = { dev: info.dev, ino: info.ino };
+      } catch (error) {
+        await file.close().catch(() => {});
+        throw error;
+      }
       return {
-        identity: { dev: info.dev, ino: info.ino },
-        async size(signal) {
+        identity,
+        async stat(signal) {
           signal.throwIfAborted();
-          return (await file.stat()).size;
+          const info = await file.stat();
+          return { size: info.size, modified: info.mtimeMs };
         },
         async read(position, length, signal) {
           signal.throwIfAborted();
@@ -85,21 +102,49 @@ export function nodeTranscriptReader(): TranscriptReader {
     },
     watch(path, onChange) {
       const name = basename(path);
-      try {
-        const watcher = watchPath(dirname(path), (_event, changed) => {
-          if (changed === null || changed.toString() === name) onChange();
-        });
-        watcher.on("error", () => watcher.close());
-        return { close: () => watcher.close() };
-      } catch (error) {
-        if (missing(error)) return { close() {} };
-        throw error;
-      }
+      let watcher: FSWatcher | undefined;
+      let retry: ReturnType<typeof setTimeout> | undefined;
+      let closed = false;
+      const schedule = () => {
+        if (closed || retry) return;
+        retry = setTimeout(() => {
+          retry = undefined;
+          if (establish()) onChange();
+        }, retryMillis);
+        retry.unref?.();
+      };
+      const establish = () => {
+        try {
+          const current = watchPath(dirname(path), (_event, changed) => {
+            if (changed === null || changed.toString() === name) onChange();
+          });
+          current.on("error", () => {
+            current.close();
+            if (watcher === current) watcher = undefined;
+            schedule();
+          });
+          watcher = current;
+          return true;
+        } catch (error) {
+          if (!missing(error)) throw error;
+          schedule();
+          return false;
+        }
+      };
+      establish();
+      return {
+        close() {
+          closed = true;
+          if (retry) clearTimeout(retry);
+          watcher?.close();
+          watcher = undefined;
+        },
+      };
     },
   };
 }
 
-function fingerprint(message: ParsedMessage) {
+function digest(message: ParsedMessage) {
   return createHash("sha256")
     .update(message.role)
     .update("\0")
@@ -114,6 +159,16 @@ function fingerprint(message: ParsedMessage) {
     .slice(0, 24);
 }
 
+const tokens = (value: number | undefined) =>
+  value !== undefined && Number.isFinite(value) && value > 0
+    ? Math.min(Math.trunc(value), Number.MAX_SAFE_INTEGER)
+    : 0;
+
+export interface ProjectedLine {
+  readonly offset?: number;
+  readonly queued?: boolean;
+}
+
 export function transcriptProjector(
   agent: LocalAgentClientId,
   openTurn: string | null = null,
@@ -122,54 +177,89 @@ export function transcriptProjector(
   const occurrences = new Map<string, number>();
   let turn = provesTurns ? openTurn : null;
 
-  function messageId(message: ParsedMessage) {
+  function messageId(
+    message: ParsedMessage,
+    index: number,
+    line: ProjectedLine,
+  ) {
     if (message.uuid) return message.uuid;
-    const digest = fingerprint(message);
-    const seen = (occurrences.get(digest) ?? 0) + 1;
-    occurrences.set(digest, seen);
-    return `${digest}.${seen}`;
+    const hash = digest(message);
+    if (line.offset !== undefined) return `${line.offset}.${index}.${hash}`;
+    const seen = (occurrences.get(hash) ?? 0) + 1;
+    occurrences.set(hash, seen);
+    return `${hash}.${seen}`;
   }
 
-  return (messages: readonly ParsedMessage[]): TranscriptEntry[] => {
+  return (
+    messages: readonly ParsedMessage[],
+    line: ProjectedLine = {},
+  ): TranscriptEntry[] => {
     const entries: TranscriptEntry[] = [];
-    for (const message of messages) {
-      const id = messageId(message);
-      if (message.role === "system") continue;
-      const prompt =
-        message.role === "user" &&
-        message.content.trim().length > 0 &&
-        !message.toolResults?.length;
-      if (provesTurns && prompt && turn === null) {
-        turn = id;
+    const end = (reason: string) => {
+      if (turn === null) return;
+      entries.push({
+        id: `turn.ended:${turn}`,
+        turn,
+        payload: { kind: "turn.ended", body: { reason } },
+      });
+      turn = null;
+    };
+    const results = (message: ParsedMessage, id: string) => {
+      for (const [index, result] of (message.toolResults ?? []).entries()) {
+        const callId = result.toolUseId || `${id}:result:${index}`;
         entries.push({
-          id: `turn.started:${id}`,
-          turn,
-          payload: { kind: "turn.started", body: {} },
-        });
-      }
-      for (const result of message.toolResults ?? [])
-        entries.push({
-          id: `tool.result:${result.toolUseId}`,
+          id: `tool.result:${callId}`,
           turn,
           payload: {
             kind: "tool.result",
             body: {
-              call_id: result.toolUseId,
+              call_id: callId,
               output: { inline: result.content },
               is_error: result.isError === true,
             },
           },
         });
-      if (prompt)
-        entries.push({
-          id: `message.user:${id}`,
-          turn,
-          payload: {
-            kind: "message.user",
-            body: { text: message.content, authors: [] },
-          },
-        });
-      if (message.role !== "assistant") continue;
+      }
+    };
+    for (const [index, message] of messages.entries()) {
+      if (message.role === "system") continue;
+      const id = messageId(message, index, line);
+      if (
+        agent === "claude" &&
+        message.role === "user" &&
+        message.content.startsWith(claudeInterruptMarker)
+      ) {
+        if (provesTurns) end("interrupted");
+        continue;
+      }
+      const prompt =
+        message.role === "user" &&
+        message.content.trim().length > 0 &&
+        !message.toolResults?.length;
+      if (provesTurns && prompt && !line.queued && turn !== id) {
+        if (agent === "claude") end("interrupted");
+        if (turn === null) {
+          turn = id;
+          entries.push({
+            id: `turn.started:${id}`,
+            turn,
+            payload: { kind: "turn.started", body: {} },
+          });
+        }
+      }
+      if (message.role === "user") {
+        results(message, id);
+        if (prompt)
+          entries.push({
+            id: `message.user:${id}`,
+            turn,
+            payload: {
+              kind: "message.user",
+              body: { text: message.content, authors: [] },
+            },
+          });
+        continue;
+      }
       if (message.content.trim().length > 0)
         entries.push({
           id: `message.assistant:${id}`,
@@ -179,76 +269,119 @@ export function transcriptProjector(
             body: { message_id: id, text: message.content },
           },
         });
-      for (const call of message.toolCalls ?? [])
+      for (const [index, call] of (message.toolCalls ?? []).entries()) {
+        const callId = call.id || `${id}:call:${index}`;
         entries.push({
-          id: `tool.call:${call.id}`,
+          id: `tool.call:${callId}`,
           turn,
           payload: {
             kind: "tool.call",
             body: {
-              call_id: call.id,
-              name: call.name,
+              call_id: callId,
+              name: call.name || "unknown",
               input: call.input as EdgeJson,
             },
           },
         });
-      if (message.usage && message.model)
+      }
+      results(message, id);
+      if (message.usage && message.model && message.stopReason)
         entries.push({
           id: `usage:${message.apiMessageId ?? id}`,
           turn,
           payload: {
             kind: "usage",
             body: {
-              input_tokens: message.usage.input_tokens,
-              output_tokens: message.usage.output_tokens,
-              cache_read_tokens: message.usage.cache_read_input_tokens ?? 0,
-              cache_write_tokens:
-                message.usage.cache_creation_input_tokens ?? 0,
+              input_tokens: tokens(message.usage.input_tokens),
+              output_tokens: tokens(message.usage.output_tokens),
+              cache_read_tokens: tokens(message.usage.cache_read_input_tokens),
+              cache_write_tokens: tokens(
+                message.usage.cache_creation_input_tokens,
+              ),
               model: message.model,
             },
           },
         });
       if (
         provesTurns &&
-        turn !== null &&
         message.stopReason &&
         turnEndingStops.has(message.stopReason)
-      ) {
-        entries.push({
-          id: `turn.ended:${turn}`,
-          turn,
-          payload: { kind: "turn.ended", body: { reason: message.stopReason } },
-        });
-        turn = null;
-      }
+      )
+        end(message.stopReason);
     }
     return entries;
   };
+}
+
+function opencodeCompleted(text: string) {
+  const completed = new Set<string>();
+  try {
+    const document = JSON.parse(text) as {
+      messages?: { info?: { id?: string; time?: { completed?: number } } }[];
+    };
+    for (const message of document.messages ?? [])
+      if (message.info?.id && message.info.time?.completed)
+        completed.add(message.info.id);
+  } catch {
+    return completed;
+  }
+  return completed;
+}
+
+export function settledMessages(
+  agent: LocalAgentClientId,
+  text: string,
+  messages: readonly ParsedMessage[],
+): readonly ParsedMessage[] {
+  if (agent === "opencode") {
+    const completed = opencodeCompleted(text);
+    const open = messages.findIndex(
+      (message) =>
+        message.role === "assistant" &&
+        (!message.uuid || !completed.has(message.uuid)),
+    );
+    return open === -1 ? messages : messages.slice(0, open);
+  }
+  if (agent === "grok") {
+    const last = messages.at(-1);
+    return last?.role === "assistant" && !last.stopReason
+      ? messages.slice(0, -1)
+      : messages;
+  }
+  return messages;
 }
 
 export function transcriptDecoder(
   agent: LocalAgentClientId,
   openTurn: string | null = null,
 ): TranscriptDecoder {
+  const provesTurns = turnProving.has(agent);
   if (lineFramed.has(agent)) {
     const project = transcriptProjector(agent, openTurn);
     const codexState: { model?: string } = {};
     return {
       framing: "lines",
-      decode: (line) =>
-        line.trim().length === 0
-          ? []
-          : project(
-              agent === "codex"
-                ? parseCodexSessionFile(line, codexState)
-                : parseSessionFile(line),
-            ),
+      provesTurns,
+      decode(line, { offset }) {
+        if (line.trim().length === 0) return [];
+        if (agent === "codex")
+          return project(parseCodexSessionFile(line, codexState), { offset });
+        const entry = parseSessionLine(line, { quiet: true });
+        if (!entry) return [];
+        return project(extractMessages([entry]), {
+          offset,
+          queued: entry.type === "attachment",
+        });
+      },
     };
   }
   return {
     framing: "document",
+    provesTurns,
     decode: (text) =>
-      transcriptProjector(agent)(parseTranscriptFor(agent, text)),
+      transcriptProjector(agent)(
+        settledMessages(agent, text, parseTranscriptFor(agent, text)),
+      ),
   };
 }
 

@@ -156,7 +156,7 @@ export function createEffectAdapter(
             steer: (request, signal) =>
               unavailable()
                 ? Promise.resolve(closedOutcome)
-                : facade.run(observed.steer(request), signal),
+                : facade.run(observed.steer(request, signal)),
             interrupt: (request) =>
               unavailable()
                 ? Promise.resolve(closedOutcome)

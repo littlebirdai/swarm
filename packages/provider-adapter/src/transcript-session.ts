@@ -7,29 +7,35 @@ import type {
   SteerRequest,
 } from "@codecast/provider-contract";
 import * as Clock from "effect/Clock";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
+import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import { closed, inDoubt, refused, unsupported } from "./options";
-import { makeProviderEvents } from "./provider-events";
+import { diagnostic, makeProviderEvents } from "./provider-events";
 import { AdapterError, processError } from "./provider-process";
 import {
+  anchorLimit,
   decodeCheckpoint,
+  documentStart,
   encodeCheckpoint,
   recordWindow,
   sameFile,
   type TranscriptCheckpoint,
   type TranscriptEntry,
   type TranscriptFileIdentity,
+  type TranscriptFileState,
   type TranscriptHandle,
   type TranscriptObservation,
   type TranscriptObserveSpec,
+  type TranscriptPasteResult,
+  type TranscriptWatch,
 } from "./transcript-source";
 
 const headBytes = 64;
-const readChunkBytes = 1024 * 1024;
 export const maxLineBytes = 8 * 1024 * 1024;
 export const maxDocumentBytes = 64 * 1024 * 1024;
 const checkpointHistory = 256;
@@ -37,15 +43,13 @@ const defaultPollMillis = 1000;
 
 type Position = Omit<TranscriptCheckpoint, "v" | "recent">;
 
+const describe = (cause: unknown) =>
+  diagnostic(cause instanceof Error ? cause.message : String(cause));
+
 const io = <A>(code: string, run: (signal: AbortSignal) => Promise<A>) =>
   Effect.tryPromise({
     try: run,
-    catch: (cause) =>
-      processError(
-        code,
-        cause instanceof Error ? cause.message : String(cause),
-        cause,
-      ),
+    catch: (cause) => processError(code, describe(cause) || code, cause),
   });
 
 function toBase64(bytes: Uint8Array) {
@@ -66,6 +70,25 @@ function splitLines(bytes: Uint8Array) {
     start = index + 1;
   }
   return lines;
+}
+
+function untilAborted<A>(work: Promise<A>, signal: AbortSignal | undefined) {
+  if (!signal) return work;
+  return new Promise<A>((resolve, reject) => {
+    const abort = () => reject(new Error("The caller aborted the paste"));
+    if (signal.aborted) return abort();
+    signal.addEventListener("abort", abort, { once: true });
+    work.then(
+      (value) => {
+        signal.removeEventListener("abort", abort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", abort);
+        reject(error);
+      },
+    );
+  });
 }
 
 export const openTranscript = Effect.fn("transcript.open")(function* (
@@ -95,18 +118,24 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
   events.open();
   const wake = yield* Queue.sliding<void>(1);
   const window = recordWindow();
+  const pasting = Semaphore.makeUnsafe(1);
 
   let ended = false;
   let handle: TranscriptHandle | undefined;
+  let lingering: TranscriptHandle | undefined;
+  let watch: TranscriptWatch | undefined;
   let identity: TranscriptFileIdentity | undefined = resumed?.identity;
   let offset = resumed?.offset ?? 0;
   let head = resumed?.head ?? "";
   let turn = resumed?.turn ?? null;
-  let positionKnown = resumed !== undefined;
+  let anchors: string[] = [...(resumed?.anchors ?? [])];
+  let positionKnown = false;
   let seq = spec.afterSeq;
   let changes = 0;
-  let readGeneration = -1;
-  let releaseFailure: AdapterError | undefined;
+  let documentMark:
+    | { generation: number; size: number; modified: number }
+    | undefined;
+  let pasteSettled: Promise<unknown> = Promise.resolve();
   for (const id of resumed?.recent ?? []) window.add(id, spec.afterSeq);
 
   const pending = new Map<number, Position>();
@@ -127,18 +156,33 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
     return encodeCheckpoint({ v: 1, ...match, recent: window.through(at) });
   }
 
+  function trackAnchor(id: string) {
+    if (decoder.framing !== "document") return;
+    anchors.push(id);
+    if (anchors.length > anchorLimit) anchors = anchors.slice(-anchorLimit);
+  }
+
   const emitEntry = Effect.fn("transcript.emit")(function* (
     entry: TranscriptEntry,
     cursor: number,
   ) {
-    if (window.has(entry.id) || !identity) return;
+    if (ended || !identity) return;
+    if (window.has(entry.id)) return trackAnchor(entry.id);
     yield* events.awaitSpace();
     if (ended) return;
     if (entry.payload.kind === "turn.started") turn = entry.turn;
     if (entry.payload.kind === "turn.ended") turn = null;
     seq += 1;
     window.add(entry.id, seq);
-    pending.set(seq, { seq, identity, offset: cursor, head, turn });
+    trackAnchor(entry.id);
+    pending.set(seq, {
+      seq,
+      identity,
+      offset: cursor,
+      head,
+      turn,
+      anchors: [...anchors],
+    });
     const oldest = pending.keys().next();
     if (pending.size > checkpointHistory && !oldest.done)
       pending.delete(oldest.value);
@@ -152,21 +196,17 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
       turn: entry.turn,
       seq,
     });
-  });
-
-  const emitAll = Effect.fn("transcript.emitAll")(function* (
-    entries: readonly TranscriptEntry[],
-    start: number,
-    end: number,
-  ) {
-    for (const [index, entry] of entries.entries())
-      yield* emitEntry(entry, index === entries.length - 1 ? end : start);
+    if (entry.payload.kind === "session.ended") {
+      ended = true;
+      positionKnown = false;
+      yield* events.end;
+    }
   });
 
   const reset = () => {
     offset = 0;
     head = "";
-    readGeneration = -1;
+    documentMark = undefined;
   };
 
   const verifyHead = Effect.fn("transcript.verifyHead")(function* (
@@ -205,8 +245,11 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
       }
       const base = offset;
       for (const line of lines) {
+        const start = offset;
         const end = base + line.end;
-        yield* emitAll(decoder.decode(line.text), offset, end);
+        const entries = decoder.decode(line.text, { offset: start });
+        for (const [index, entry] of entries.entries())
+          yield* emitEntry(entry, index === entries.length - 1 ? end : start);
         if (ended) return;
         offset = end;
       }
@@ -215,53 +258,68 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
 
   const drainDocument = Effect.fn("transcript.drainDocument")(function* (
     file: TranscriptHandle,
-    size: number,
+    state: TranscriptFileState,
   ) {
     const generation = changes;
-    if (readGeneration === generation && size === offset) return;
-    if (size > maxDocumentBytes)
+    if (
+      documentMark &&
+      documentMark.generation === generation &&
+      documentMark.size === state.size &&
+      documentMark.modified === state.modified
+    )
+      return;
+    if (state.size > maxDocumentBytes)
       return yield* processError(
         "transcript-document-overflow",
         `Transcript document exceeds ${maxDocumentBytes} bytes`,
       );
     const bytes = yield* io("transcript-read", (signal) =>
-      file.read(0, size, signal),
+      file.read(0, state.size, signal),
     );
-    yield* emitAll(
-      decoder.decode(new TextDecoder().decode(bytes)),
-      0,
-      bytes.length,
-    );
-    if (ended) return;
+    const entries = decoder.decode(new TextDecoder().decode(bytes), {
+      offset: 0,
+    });
+    for (const entry of entries.slice(documentStart(entries, anchors))) {
+      yield* emitEntry(entry, bytes.length);
+      if (ended) return;
+    }
     offset = bytes.length;
-    readGeneration = generation;
+    documentMark = {
+      generation,
+      size: state.size,
+      modified: state.modified,
+    };
   });
 
   const drain = Effect.fn("transcript.drain")(function* (
     file: TranscriptHandle,
   ) {
-    const size = yield* io("transcript-read", (signal) => file.size(signal));
-    if (size < offset) reset();
-    yield* verifyHead(file, size);
-    if (decoder.framing === "document") return yield* drainDocument(file, size);
-    yield* drainLines(file, size);
+    const state = yield* io("transcript-read", (signal) => file.stat(signal));
+    if (state.size < offset) reset();
+    yield* verifyHead(file, state.size);
+    if (decoder.framing === "document")
+      return yield* drainDocument(file, state);
+    yield* drainLines(file, state.size);
   });
+
+  const closeQuietly = (file: TranscriptHandle) =>
+    Effect.ignore(io("transcript-close", () => file.close()));
 
   const release = Effect.fn("transcript.release")(function* () {
     const file = handle;
     handle = undefined;
-    if (!file) return;
-    const result = yield* Effect.result(
-      io("transcript-close", () => file.close()),
-    );
-    if (result._tag === "Failure") releaseFailure = result.failure;
+    if (file) yield* closeQuietly(file);
   });
 
   const attach = Effect.fn("transcript.attach")(function* () {
-    const opened = yield* io("transcript-open", (signal) =>
-      reader.open(spec.transcript, signal),
+    const opened = yield* Effect.uninterruptible(
+      io("transcript-open", (signal) => reader.open(spec.transcript, signal)),
     );
     if (!opened) return undefined;
+    if (ended) {
+      yield* closeQuietly(opened);
+      return undefined;
+    }
     if (!sameFile(identity, opened.identity)) {
       identity = opened.identity;
       reset();
@@ -272,93 +330,165 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
 
   const pump = Effect.fn("transcript.pump")(function* () {
     const file = handle ?? (yield* attach());
-    if (!file) return;
+    if (!file) {
+      positionKnown = false;
+      return;
+    }
     yield* drain(file);
+    if (ended) return;
+    positionKnown = true;
     const current = yield* io("transcript-identify", (signal) =>
       reader.identify(spec.transcript, signal),
     );
     if (current === undefined || sameFile(current, file.identity)) return;
+    positionKnown = false;
     yield* drain(file);
     yield* release();
     const next = yield* attach();
-    if (next) yield* drain(next);
+    if (!next) return;
+    yield* drain(next);
+    if (!ended) positionKnown = true;
   });
 
   const settle = Effect.fn("transcript.settle")(function* () {
     const result = yield* Effect.result(pump());
-    if (result._tag === "Success") {
-      if (handle) positionKnown = true;
-      return;
-    }
+    if (result._tag === "Success") return;
+    positionKnown = false;
     if (result.failure.code.endsWith("-overflow")) return yield* result.failure;
     yield* release();
   });
 
-  const pollMillis = observation.pollMillis ?? defaultPollMillis;
-  const watch = reader.watch(spec.transcript, () => {
-    changes += 1;
-    Queue.offerUnsafe(wake, undefined);
+  let teardownOutcome: CloseOutcome = closed;
+  let scopeClosed = false;
+  const teardown = Effect.gen(function* () {
+    ended = true;
+    positionKnown = false;
+    yield* events.unsubscribe;
+    let failure: AdapterError | undefined;
+    const current = watch;
+    if (current) {
+      const result = yield* Effect.result(
+        io("transcript-watch-close", async () => current.close()),
+      );
+      if (result._tag === "Success") watch = undefined;
+      else failure = result.failure;
+    }
+    const file = handle ?? lingering;
+    handle = undefined;
+    lingering = undefined;
+    if (file) {
+      const result = yield* Effect.result(
+        io("transcript-close", () => file.close()),
+      );
+      if (result._tag === "Failure") {
+        lingering = file;
+        failure ??= result.failure;
+      }
+    }
+    const outcome: CloseOutcome = failure
+      ? { status: "failed", code: failure.code, message: failure.message }
+      : closed;
+    teardownOutcome = outcome;
+    return outcome;
   });
-  yield* Scope.addFinalizer(
-    scope,
-    Effect.sync(() => {
-      ended = true;
-      watch.close();
-    }).pipe(Effect.andThen(release()), Effect.andThen(events.end)),
-  );
 
-  const loop = Effect.forever(
-    settle().pipe(
-      Effect.andThen(
-        Queue.take(wake).pipe(Effect.timeoutOption(pollMillis), Effect.asVoid),
-      ),
-    ),
-  ).pipe(
-    Effect.catchCause((cause) => (ended ? Effect.void : events.fail(cause))),
-  );
-  yield* Effect.forkIn(loop, scope);
-
-  const close: Effect.Effect<CloseOutcome> = yield* Effect.cached(
-    Effect.uninterruptible(
-      Effect.sync(() => {
-        ended = true;
-      }).pipe(
-        Effect.andThen(Scope.close(scope, Exit.void)),
-        Effect.andThen(
-          Effect.sync((): CloseOutcome =>
-            releaseFailure
-              ? {
-                  status: "failed",
-                  code: releaseFailure.code,
-                  message: releaseFailure.message,
-                }
-              : closed,
-          ),
+  watch = yield* Effect.uninterruptible(
+    Effect.try({
+      try: () =>
+        reader.watch(spec.transcript, () => {
+          changes += 1;
+          Queue.offerUnsafe(wake, undefined);
+        }),
+      catch: (cause) =>
+        processError("transcript-watch", describe(cause) || "watch", cause),
+    }).pipe(
+      Effect.tap(() =>
+        Scope.addFinalizer(
+          scope,
+          Effect.sync(() => {
+            scopeClosed = true;
+          }).pipe(Effect.andThen(teardown), Effect.asVoid),
         ),
       ),
     ),
   );
 
-  const steer = Effect.fn("transcript.steer")(function* (
-    request: SteerRequest,
-  ) {
-    if (ended) return closed as DeliveryOutcome;
-    const paste = observation.paste;
-    if (!spec.paste || !paste) return unsupported("paste-target");
-    const { expected } = request;
-    if (
-      expected.run !== spec.run ||
-      expected.fencing_token !== spec.paste.fencing_token ||
-      expected.pane_instance !== spec.paste.pane_instance
-    )
+  const pollMillis = observation.pollMillis ?? defaultPollMillis;
+  const loop = Effect.gen(function* () {
+    while (!ended) {
+      yield* settle();
+      if (ended) return;
+      yield* Queue.take(wake).pipe(Effect.timeoutOption(pollMillis));
+    }
+  }).pipe(
+    Effect.catchCause((cause) => {
+      const already = ended;
+      ended = true;
+      positionKnown = false;
+      return already ? Effect.void : events.fail(cause);
+    }),
+  );
+  yield* Effect.forkIn(loop, scope);
+
+  let confirmed = false;
+  let attempt: Deferred.Deferred<CloseOutcome> | undefined;
+  const close: Effect.Effect<CloseOutcome> = Effect.uninterruptible(
+    Effect.suspend(() => {
+      if (confirmed) return Effect.succeed<CloseOutcome>(closed);
+      if (attempt) return Deferred.await(attempt);
+      const current = Deferred.makeUnsafe<CloseOutcome>();
+      attempt = current;
+      const run = scopeClosed
+        ? teardown
+        : Effect.sync(() => {
+            ended = true;
+          }).pipe(
+            Effect.andThen(Scope.close(scope, Exit.void)),
+            Effect.andThen(Effect.sync(() => teardownOutcome)),
+          );
+      return run.pipe(
+        Effect.onExit((exit) => {
+          confirmed = Exit.isSuccess(exit) && exit.value.status === "closed";
+          attempt = undefined;
+          return Deferred.done(current, exit);
+        }),
+      );
+    }),
+  );
+
+  const settlePaste = (
+    result:
+      | { readonly _tag: "Success"; readonly success: TranscriptPasteResult }
+      | { readonly _tag: "Failure"; readonly failure: AdapterError },
+    signal: AbortSignal | undefined,
+  ): DeliveryOutcome => {
+    if (result._tag === "Failure")
+      return signal?.aborted
+        ? inDoubt("unknown", "paste-aborted", "The caller aborted the paste")
+        : inDoubt("unknown", result.failure.code, result.failure.message);
+    const outcome = result.success;
+    if (outcome.status === "pane-changed")
       return {
         status: "stale",
         observed: {
           kind: "terminal",
           run: spec.run,
-          pane_instance: spec.paste.pane_instance,
+          pane_instance: outcome.pane_instance,
         },
-      } as const;
+      };
+    if (outcome.status === "failed")
+      return inDoubt("unknown", outcome.code, diagnostic(outcome.message));
+    return inDoubt(
+      "best-effort",
+      "paste-unconfirmed",
+      "A pane paste cannot prove which delivery the agent consumed",
+    );
+  };
+
+  const position = (
+    expected: SteerRequest["expected"],
+  ): DeliveryOutcome | undefined => {
+    if (ended) return closed;
     if (!positionKnown)
       return refused(
         "position-unknown",
@@ -367,7 +497,38 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
     if (expected.turn !== null && expected.turn === turn)
       return unsupported("steer-mid-turn");
     if (expected.turn !== turn)
+      return { status: "stale", observed: { kind: "turn", turn } };
+    return undefined;
+  };
+
+  const steer = Effect.fn("transcript.steer")(function* (
+    request: SteerRequest,
+    signal?: AbortSignal,
+  ) {
+    if (ended) return closed as DeliveryOutcome;
+    const paste = observation.paste;
+    const fence = spec.paste;
+    if (!fence || !paste) return unsupported("paste-target");
+    const { expected } = request;
+    if (
+      expected.run !== spec.run ||
+      expected.fencing_token !== fence.fencing_token
+    )
       return { status: "stale", observed: { kind: "turn", turn } } as const;
+    if (expected.pane_instance !== fence.pane_instance)
+      return {
+        status: "stale",
+        observed: {
+          kind: "terminal",
+          run: spec.run,
+          pane_instance: fence.pane_instance,
+        },
+      } as const;
+    if (!decoder.provesTurns)
+      return refused(
+        "position-unknown",
+        "This transcript does not prove turn boundaries",
+      );
     const texts: string[] = [];
     for (const part of request.input) {
       if (part.type !== "text")
@@ -377,44 +538,35 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
     const text = texts.join("\n");
     if (text.trim().length === 0)
       return refused("paste-empty", "A pane paste needs text");
-    const fence = spec.paste;
-    const result = yield* Effect.result(
-      Effect.suspend(() =>
-        ended
-          ? Effect.succeed(undefined)
-          : io("paste-failed", (signal) =>
-              paste(
-                {
-                  session: spec.session,
-                  run: spec.run,
-                  pane_instance: fence.pane_instance,
-                  fencing_token: fence.fencing_token,
-                  text,
-                },
-                signal,
-              ),
-            ),
-      ),
-    );
-    if (result._tag === "Failure")
-      return inDoubt("unknown", result.failure.code, result.failure.message);
-    const outcome = result.success;
-    if (outcome === undefined) return closed;
-    if (outcome.status === "pane-changed")
-      return {
-        status: "stale",
-        observed: {
-          kind: "terminal",
-          run: spec.run,
-          pane_instance: outcome.pane_instance,
-        },
-      } as const;
-    if (outcome.status === "failed")
-      return inDoubt("unknown", outcome.code, outcome.message);
-    return inDoubt(
-      "best-effort",
-      "paste-unconfirmed",
-      "A pane paste cannot prove which delivery the agent consumed",
+    return yield* Semaphore.withPermit(
+      pasting,
+      Effect.gen(function* () {
+        yield* Effect.promise(() => pasteSettled);
+        const blocked = position(expected);
+        if (blocked) return blocked;
+        if (signal?.aborted)
+          return refused("aborted", "The caller aborted before the paste");
+        const work = yield* Effect.sync(() =>
+          paste(
+            {
+              session: spec.session,
+              run: spec.run,
+              pane_instance: fence.pane_instance,
+              fencing_token: fence.fencing_token,
+              text,
+            },
+            signal ?? new AbortController().signal,
+          ),
+        );
+        pasteSettled = work.then(
+          () => undefined,
+          () => undefined,
+        );
+        const result = yield* Effect.result(
+          io("paste-failed", () => untilAborted(work, signal)),
+        );
+        return settlePaste(result, signal);
+      }),
     );
   });
 
@@ -428,8 +580,10 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
       ),
     ),
     unsubscribe: events.unsubscribe,
-    steer: (request: SteerRequest): Effect.Effect<DeliveryOutcome> =>
-      steer(request),
+    steer: (
+      request: SteerRequest,
+      signal?: AbortSignal,
+    ): Effect.Effect<DeliveryOutcome> => steer(request, signal),
     interrupt: (
       _request: InterruptRequest,
     ): Effect.Effect<ControlOutcome<"turn">> =>
@@ -453,6 +607,6 @@ export type TranscriptSession = Effect.Success<
 >;
 
 export const transcriptOpenError = (error: AdapterError) =>
-  error.code.startsWith("checkpoint-")
+  error.code.startsWith("checkpoint-") || error.code === "transcript-watch"
     ? refused(error.code, error.message)
     : inDoubt("unknown", error.code, error.message);
