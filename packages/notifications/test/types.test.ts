@@ -5,15 +5,15 @@ import {
   notificationRoute,
   notificationTypeLabel,
   showsAgentIcon,
-  typeColors,
   typeLabels,
-} from "./notificationTypes";
+  typeTones,
+} from "../src/types";
 
 describe("notificationTypes", () => {
   test("exposes only the three notification kinds", () => {
     expect(NOTIFICATION_KINDS).toEqual(["done", "needs_you", "failed"]);
     expect(Object.keys(typeLabels)).toEqual(["done", "needs_you", "failed"]);
-    expect(Object.keys(typeColors)).toEqual(["done", "needs_you", "failed"]);
+    expect(Object.keys(typeTones)).toEqual(["done", "needs_you", "failed"]);
     expect(notificationTypeLabel("done")).toBe("done");
     expect(notificationTypeLabel("needs_you")).toBe("needs you");
     expect(notificationTypeLabel("failed")).toBe("failed");

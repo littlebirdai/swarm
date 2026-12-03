@@ -4,7 +4,7 @@ import {
   NUDGE_MISS_OVERRIDE_AFTER_MS,
   NUDGE_SNOOZE_MS,
   type NotificationMiss,
-} from "./notificationNudge";
+} from "../src/nudge";
 
 const NOW = 1_756_000_000_000;
 const miss = (at: number, fromPerson = true): NotificationMiss => ({

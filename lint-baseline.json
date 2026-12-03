@@ -6577,7 +6577,7 @@
   },
   "apps/mobile/app/(tabs)/notifications.tsx": {
     "react/purity": 1,
-    "swarm/no-comments": 15
+    "swarm/no-comments": 13
   },
   "apps/mobile/app/(tabs)/settings.tsx": {
     "swarm/no-comments": 6
@@ -7377,12 +7377,6 @@
   },
   "apps/mobile/lib/nativePasskey.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/mobile/lib/notificationCatchUp.test.ts": {
-    "swarm/no-comments": 11
-  },
-  "apps/mobile/lib/notificationCatchUp.ts": {
-    "swarm/no-comments": 47
   },
   "apps/mobile/lib/optionalNative.ts": {
     "swarm/no-comments": 23
@@ -25522,18 +25516,6 @@
   "apps/web/lib/notificationGate.ts": {
     "swarm/no-comments": 15
   },
-  "apps/web/lib/notificationNudge.test.ts": {
-    "swarm/no-comments": 5
-  },
-  "apps/web/lib/notificationNudge.ts": {
-    "swarm/no-comments": 28
-  },
-  "apps/web/lib/notificationText.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/notificationTypes.ts": {
-    "swarm/no-comments": 16
-  },
   "apps/web/lib/novnc.d.ts": {
     "swarm/no-comments": 1
   },
@@ -29420,6 +29402,24 @@
   },
   "packages/network/src/internalHost.ts": {
     "swarm/no-comments": 22
+  },
+  "packages/notifications/src/catch-up.ts": {
+    "swarm/no-comments": 47
+  },
+  "packages/notifications/src/nudge.ts": {
+    "swarm/no-comments": 28
+  },
+  "packages/notifications/src/text.ts": {
+    "swarm/no-comments": 8
+  },
+  "packages/notifications/src/types.ts": {
+    "swarm/no-comments": 16
+  },
+  "packages/notifications/test/catch-up.test.ts": {
+    "swarm/no-comments": 11
+  },
+  "packages/notifications/test/nudge.test.ts": {
+    "swarm/no-comments": 5
   },
   "packages/org-templates/src/orgTemplateBind.ts": {
     "swarm/no-comments": 7

@@ -30,7 +30,7 @@ import {
   openAccessRequest,
   useParticipantRequest,
 } from "@codecast/web/hooks/use-participants";
-import { cleanNotificationBody } from "@codecast/web/lib/notificationText";
+import { cleanNotificationBody } from "@codecast/notifications/text";
 import {
   notificationActor,
   notificationAgentName,
@@ -38,9 +38,10 @@ import {
   sessionLabel,
   showsAgentIcon,
   timeAgo,
-  typeColors,
+  typeTones,
   type NotificationKind,
-} from "@codecast/web/lib/notificationTypes";
+  type NotificationTone,
+} from "@codecast/notifications/types";
 
 type Notification = {
   _id: Id<"notifications">;
@@ -87,20 +88,15 @@ type Notification = {
   } | null;
 };
 
-// The shared type→color map speaks Tailwind classes; translate to Theme tokens
-// so both platforms color a type from the same source of truth.
-const classToTheme: Record<string, string> = {
-  "text-sol-green": Theme.green,
-  "text-red-400": Theme.red,
-  "text-sol-orange": Theme.orange,
-  "text-sol-blue": Theme.blue,
-  "text-sol-cyan": Theme.cyan,
-  "text-sol-violet": Theme.violet,
-  "text-sol-yellow": Theme.accent,
+const toneTheme: Record<NotificationTone, string> = {
+  green: Theme.green,
+  orange: Theme.orange,
+  red: Theme.red,
 };
 
 function typeColorNative(type: string): string {
-  return classToTheme[typeColors[type] ?? ""] ?? Theme.textMuted;
+  const tone = typeTones[type];
+  return tone ? toneTheme[tone] : Theme.textMuted;
 }
 
 function notificationIcon(type: string): {
