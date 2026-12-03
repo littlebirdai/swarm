@@ -14,6 +14,7 @@ import { formatSlugAsTitle } from "./lib/conversationBasics";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import { fetchMessageSearchPool } from "./lib/sessionSearchPool";
 import { resolveReadScope, scopeLabels } from "./lib/sessionSearchScope";
+import { remoteInputFields } from "./lib/watch-adopt.state";
 
 export const feedForCLI = query({
   args: {
@@ -434,7 +435,15 @@ export const feedForCLI = query({
       last_activity_at?: string;
       workspace?: string;
       team?: string;
+      can_tell: boolean;
+      watch_only: boolean;
+      execution_protocol_state?: string;
+      watch_adopt_phase?: string;
     }> = [];
+
+    const remoteInputRows = await Promise.all(
+      allConversations.map((conv) => remoteInputFields(ctx, conv)),
+    );
 
     // Machine label per unique (runner, device) pair, so a card names the
     // machine a session runs on. A session on another machine cannot be the
@@ -457,7 +466,7 @@ export const feedForCLI = query({
     // Only load messages for conversations in the final result set, and only
     // for sessions whose content the caller may read: a teammate's session
     // shared as a summary shows its title and summary, never its messages.
-    for (const conv of allConversations) {
+    for (const [rowIndex, conv] of allConversations.entries()) {
       const readsContent = scope.contentVisible(conv);
       const messages = readsContent
         ? await ctx.db
@@ -634,6 +643,7 @@ export const feedForCLI = query({
           ? { last_activity_at: new Date(lastActivityAt).toISOString() }
           : {}),
         ...scopeLabels(scope, conv),
+        ...remoteInputRows[rowIndex],
       });
     }
 
