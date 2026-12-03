@@ -15,14 +15,30 @@ export type SqliteDriver = {
 
 export type AfterCommit = (callback: () => void) => void;
 
+const activeCommits = new WeakMap<SqliteDriver, Array<() => void>>();
+
 export function transactAfterCommit<Result>(
   db: SqliteDriver,
   body: (afterCommit: AfterCommit) => Result,
 ): Result {
+  const outer = activeCommits.get(db);
   const committed: Array<() => void> = [];
-  const result = db.transaction(() =>
-    body((callback) => committed.push(callback)),
-  )();
+  if (outer) {
+    const result = db.transaction(() =>
+      body((callback) => committed.push(callback)),
+    )();
+    outer.push(...committed);
+    return result;
+  }
+  activeCommits.set(db, committed);
+  let result: Result;
+  try {
+    result = db.transaction(() =>
+      body((callback) => committed.push(callback)),
+    )();
+  } finally {
+    activeCommits.delete(db);
+  }
   for (const callback of committed) callback();
   return result;
 }

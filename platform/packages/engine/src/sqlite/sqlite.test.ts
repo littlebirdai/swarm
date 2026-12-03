@@ -65,6 +65,81 @@ describe("transactAfterCommit", () => {
     expect(seen).toEqual([]);
     expect(db.prepare("SELECT id FROM items").all()).toEqual([]);
   });
+
+  it("defers nested callbacks until the outer transaction commits", () => {
+    const db = driver();
+    openUserVersionSchema(db, { version: 1, readOnly: false, create });
+    const seen: string[] = [];
+    transactAfterCommit(db, (outerAfter) => {
+      outerAfter(() => seen.push("outer-before"));
+      transactAfterCommit(db, (innerAfter) => {
+        db.prepare("INSERT INTO items VALUES (?, ?)").run("a", "1");
+        innerAfter(() => seen.push("inner"));
+      });
+      seen.push("after-inner");
+      outerAfter(() => seen.push("outer-after"));
+    });
+    expect(seen).toEqual(["after-inner", "outer-before", "inner", "outer-after"]);
+  });
+
+  it("drops nested callbacks when the outer transaction rolls back", () => {
+    const db = driver();
+    openUserVersionSchema(db, { version: 1, readOnly: false, create });
+    const seen: string[] = [];
+    expect(() =>
+      transactAfterCommit(db, (outerAfter) => {
+        outerAfter(() => seen.push("outer"));
+        transactAfterCommit(db, (innerAfter) => {
+          db.prepare("INSERT INTO items VALUES (?, ?)").run("a", "1");
+          innerAfter(() => seen.push("inner"));
+        });
+        throw new Error("outer-boom");
+      }),
+    ).toThrow("outer-boom");
+    expect(seen).toEqual([]);
+    expect(db.prepare("SELECT id FROM items").all()).toEqual([]);
+  });
+
+  it("drops only the failed nested callbacks when the outer catches and commits", () => {
+    const db = driver();
+    openUserVersionSchema(db, { version: 1, readOnly: false, create });
+    const seen: string[] = [];
+    transactAfterCommit(db, (outerAfter) => {
+      db.prepare("INSERT INTO items VALUES (?, ?)").run("keep", "1");
+      outerAfter(() => seen.push("outer"));
+      try {
+        transactAfterCommit(db, (innerAfter) => {
+          db.prepare("INSERT INTO items VALUES (?, ?)").run("drop", "2");
+          innerAfter(() => seen.push("inner"));
+          throw new Error("inner-boom");
+        });
+      } catch {}
+    });
+    expect(seen).toEqual(["outer"]);
+    expect(db.prepare<{ id: string }>("SELECT id FROM items").all()).toEqual([
+      { id: "keep" },
+    ]);
+  });
+
+  it("allows an afterCommit callback to start a fresh transaction", () => {
+    const db = driver();
+    openUserVersionSchema(db, { version: 1, readOnly: false, create });
+    const seen: string[] = [];
+    transactAfterCommit(db, (outerAfter) => {
+      db.prepare("INSERT INTO items VALUES (?, ?)").run("first", "1");
+      outerAfter(() => {
+        seen.push("first-committed");
+        transactAfterCommit(db, (followUpAfter) => {
+          db.prepare("INSERT INTO items VALUES (?, ?)").run("second", "2");
+          followUpAfter(() => seen.push("second-committed"));
+        });
+      });
+    });
+    expect(seen).toEqual(["first-committed", "second-committed"]);
+    expect(
+      db.prepare<{ id: string }>("SELECT id FROM items ORDER BY id").all(),
+    ).toEqual([{ id: "first" }, { id: "second" }]);
+  });
 });
 
 describe("encode", () => {
