@@ -11,7 +11,7 @@ import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { useAuth } from "@/lib/auth";
-import { shouldLockOnReturn } from "@/lib/biometricLock";
+import { shouldLockOnReturn } from "@platform/auth/native";
 import { optionalNative } from "@/lib/optionalNative";
 
 // Drawn in its own window, as a popup is (components/PopupHost), so a modal
@@ -39,7 +39,7 @@ type LockState = "boot" | "locked" | "cover" | "open";
  * setting on, the app opens behind a Face ID / Touch ID check at a cold launch
  * and when it returns to the foreground after BIOMETRIC_GRACE_MS away. The
  * system falls back to the device passcode by itself, a phone with neither is
- * let in (lib/biometricLock), and signing out is always offered.
+ * let in (@platform/auth/native), and signing out is always offered.
  */
 export function BiometricGate() {
   const {

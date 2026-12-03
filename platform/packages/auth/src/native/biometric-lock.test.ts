@@ -3,7 +3,7 @@ import {
   BIOMETRIC_GRACE_MS,
   shouldLockOnReturn,
   unlockVerdict,
-} from "./biometricLock";
+} from "./biometric-lock";
 
 describe("shouldLockOnReturn", () => {
   const t0 = 1_000_000;

@@ -11,8 +11,8 @@ No build step. Four subpaths:
 | Subpath | Runs in | What it holds |
 |---|---|---|
 | `@platform/auth/convex` | Convex backend | `createAuthConfig`, the custom providers, the relay and token functions, access helpers |
-| `@platform/auth/web` | React web | local auth signal, durable storage, auth gate, provider button model, sign out |
-| `@platform/auth/native` | Expo / React Native | boot trust rule, trust anchor store, Apple sheet helper, biometric gate |
+| `@platform/auth/web` | React web | local auth signal, durable storage, auth gate, provider button model, sign out, token refresh retry, return after an auth blip |
+| `@platform/auth/native` | Expo / React Native | boot trust rule, trust anchor store, Apple sheet helper, biometric gate and lock timing, passkey ceremony |
 | `@platform/auth/cli` | Node CLI | localhost callback listener and the relay poller |
 
 Peer dependencies are pinned to codecast's versions: `@convex-dev/auth 0.0.79`,
@@ -43,13 +43,19 @@ Web, from `codecast/packages/web`:
 | `components/AuthProviderButtons.tsx` (148) | `web/providerSignIn.ts` | `useProviderSignIn` hook plus `OAUTH_PROVIDER_BUTTONS` (labels and glyph paths). No styling. |
 | `hooks/useCodecastSignOut.ts` | `web/signOut.ts` | `useDurableSignOut({ keys, purge, beforeSignOut })`. |
 | `app/auth/cli/page.tsx` (349) | stays in the app | It is a page. The two mutations it calls come from here. |
+| `lib/authRefreshRetry.ts` (134) | `web/auth-refresh-retry.ts` | The in-transit error flag that a patched library sets is the `inTransitFlag` option. |
+| `lib/authReturn.ts` (46) | `web/auth-return.ts` | `createAuthReturn({ storageKey })`. |
+| `lib/oauthReturn.ts` (34) | `web/oauth-return.ts` | `createOAuthStartFlag({ storageKey })`. |
 
 Mobile, from `codecast/packages/mobile/lib`:
 
 | Donor | Here | Change |
 |---|---|---|
-| `authTrust.ts` (68) | `native/authTrust.ts` | Unchanged. |
+| `authTrust.ts` (101) | `native/authTrust.ts` | Unchanged. |
 | `auth.tsx` (422), parts | `native/accessIdentity.ts`, `native/trustAnchor.ts`, `native/appleNative.ts` | The JWT parse, the SecureStore anchor, the biometric preference and gate, and the Apple sheet params. The provider component and the inbox store wiring stay in the app. |
+| `cachePrincipal.ts`, the storage key | `auth-storage-key.ts` | `namespacedAuthKey(key, convexUrl)`, the `@convex-dev/auth` key layout. |
+| `biometricLock.ts` (37) | `native/biometric-lock.ts` | Unchanged. |
+| `passkeyCeremony.ts` (204) | `native/passkey-ceremony.ts` | Generic over the action and grant types. The app supplies the `PasskeyAdapter` (the platform passkey sheet and the server calls) and the error text. |
 
 CLI, from `codecast/packages/cli/src`:
 

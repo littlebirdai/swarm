@@ -66,6 +66,7 @@
     "@platform/agent": "file:../../platform/packages/agent",
     "@platform/analytics": "file:../../platform/packages/analytics",
     "@platform/assistant": "file:../../platform/packages/assistant",
+    "@platform/auth": "file:../../platform/packages/auth",
     "@platform/design": "file:../../platform/packages/design",
     "@platform/engine": "file:../../platform/packages/engine",
     "@platform/flags": "file:../../platform/packages/flags",
