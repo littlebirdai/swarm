@@ -126,7 +126,7 @@ it.effect("prune for one file stats only that file and keeps others", () =>
     expect(custody.has("c2", "k2", "sig-k2")).toBe(false);
     expect(custody.has("c3", "k3", "sig-k3")).toBe(true);
     yield* Effect.promise(() => custody.prune());
-    expect(statted.toSorted()).toEqual([
+    expect([...statted].sort()).toEqual([
       "/t/0.jsonl",
       "/t/1.jsonl",
       "/t/2.jsonl",

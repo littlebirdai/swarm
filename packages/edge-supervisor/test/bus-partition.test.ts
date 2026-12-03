@@ -4,13 +4,14 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as PubSub from "effect/PubSub";
 import { withLive } from "effect/testing/TestClock";
+import type { EdgeJson } from "@codecast/edge-contract";
 import {
   BusValidationError,
   SupervisorBus,
   type BusMessage,
 } from "../src/effect";
 
-const submit = (index: number, messages: Record<string, unknown>[] = []) =>
+const submit = (index: number, messages: Record<string, EdgeJson>[] = []) =>
   ({
     kind: "ingest.uplink.submit",
     request_id: `submit-${index}`,
@@ -121,11 +122,14 @@ it.effect(
     Effect.gen(function* () {
       const bus = yield* SupervisorBus;
       const ingest = yield* bus.subscribe(["ingest.uplink.submit"]);
-      const messages = Array.from({ length: 20_000 }, (_, index) => ({
-        uuid: `message-${index}`,
-        role: "assistant",
-        content: [{ type: "text", text: "x".repeat(32) }],
-      }));
+      const messages: Record<string, EdgeJson>[] = Array.from(
+        { length: 20_000 },
+        (_, index) => ({
+          uuid: `message-${index}`,
+          role: "assistant",
+          content: [{ type: "text", text: "x".repeat(32) }],
+        }),
+      );
       for (let batch = 0; batch < 50; batch++)
         yield* bus.publish(submit(batch, messages));
       const received = yield* PubSub.takeAll(ingest);
