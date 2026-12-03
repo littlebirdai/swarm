@@ -50,7 +50,7 @@ describe("daemon restart gating", () => {
   const index = src("index.ts");
 
   test.each(["headers", "body"])(
-    "command polling bounds stalled %s, coalesces ticks, then recovers",
+    "command polling reads /cli/commands, bounds stalled %s, coalesces ticks, then recovers",
     async (stall) => {
       let healthy = false;
       let requests = 0;
@@ -60,10 +60,15 @@ describe("daemon restart gating", () => {
       let finishCommand: (() => void) | undefined;
       let holdCommand = false;
       const timeouts: number[] = [];
+      const calls: { path: string; body: Record<string, unknown> }[] = [];
       const server = Bun.serve({
         port: 0,
-        fetch: () => {
+        fetch: async (req) => {
           requests++;
+          calls.push({
+            path: new URL(req.url).pathname,
+            body: (await req.json()) as Record<string, unknown>,
+          });
           if (healthy)
             return Response.json({
               commands: [{ id: "recovered", command: "test" }],
@@ -90,15 +95,8 @@ describe("daemon restart gating", () => {
             return AbortSignal.timeout(healthy ? 5_000 : 300);
           },
         },
-        daemonVersion: "test",
-        platform: "test",
-        process: { pid: 1 },
-        isAutostartEnabled: () => false,
-        hasTmux: () => false,
         deviceId: () => "test",
-        deviceLabel: () => "test",
         BOOT_ID: "test",
-        syncHealthFields: () => ({}),
         backendOutage: {
           markFailure: () => {
             failures++;
@@ -160,6 +158,12 @@ describe("daemon restart gating", () => {
         await poll();
         expect(requests).toBe(4);
         expect(delivered).toBe(3);
+        expect(calls).toEqual(
+          Array.from({ length: 4 }, () => ({
+            path: "/cli/commands",
+            body: { api_token: "test", device_id: "test", boot_id: "test" },
+          })),
+        );
         finishCommand?.();
         await slowCommand;
       } finally {
