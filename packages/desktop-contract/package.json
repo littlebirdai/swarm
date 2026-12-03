@@ -1,0 +1,50 @@
+{
+  "name": "@codecast/desktop-contract",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    "./app-windows": {
+      "types": "./src/app-windows.d.ts",
+      "default": "./src/app-windows.mjs"
+    },
+    "./banner-gate": {
+      "types": "./src/banner-gate.d.ts",
+      "default": "./src/banner-gate.mjs"
+    },
+    "./bridge": {
+      "types": "./src/bridge.d.ts"
+    },
+    "./call-window-policy": {
+      "types": "./src/call-window-policy.d.ts",
+      "default": "./src/call-window-policy.mjs"
+    },
+    "./channels": {
+      "types": "./src/channels.d.ts",
+      "default": "./src/channels.mjs"
+    },
+    "./meeting-detector": {
+      "types": "./src/meeting-detector.d.ts",
+      "default": "./src/meeting-detector.mjs"
+    },
+    "./os-permissions": {
+      "types": "./src/os-permissions.d.ts",
+      "default": "./src/os-permissions.mjs"
+    },
+    "./shortcuts": {
+      "types": "./src/shortcuts.d.ts",
+      "default": "./src/shortcuts.mjs"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "devDependencies": {
+    "@types/bun": "^1.3.3"
+  }
+}

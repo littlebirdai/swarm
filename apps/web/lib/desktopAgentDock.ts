@@ -1,3 +1,4 @@
+import { agentDockChannel } from "@codecast/desktop-contract/channels";
 import { AGENT_DOCK_RELEASED, bridge, isElectron } from "./desktop";
 
 export { AGENT_DOCK_RELEASED };
@@ -28,7 +29,7 @@ export type AgentDockConfig = {
 function call<T>(name: string, ...args: unknown[]): Promise<T | null> {
   const fn = bridge("call");
   if (!fn) return Promise.resolve(null);
-  return fn<T>(`agentDock.${name}`, ...args).catch(() => null);
+  return fn<T>(agentDockChannel(name), ...args).catch(() => null);
 }
 
 export function getAgentDock(): Promise<AgentDockConfig | null> {
@@ -57,7 +58,9 @@ export const agentDockCapture = () => call<string>("capture");
 
 /** The dock's global shortcut was pressed. Returns the unsubscribe. */
 export function onAgentDockSummon(cb: () => void): () => void {
-  return bridge("subscribe")?.("agentDock.summon", () => cb()) ?? (() => {});
+  return (
+    bridge("subscribe")?.(agentDockChannel("summon"), () => cb()) ?? (() => {})
+  );
 }
 
 /** The setting changed (Settings → Desktop). Returns the unsubscribe. */
@@ -65,7 +68,7 @@ export function onAgentDockConfig(
   cb: (cfg: AgentDockConfig) => void,
 ): () => void {
   return (
-    bridge("subscribe")?.("agentDock.config", (cfg) =>
+    bridge("subscribe")?.(agentDockChannel("config"), (cfg) =>
       cb({ ...(cfg as AgentDockConfig), supported: true }),
     ) ?? (() => {})
   );

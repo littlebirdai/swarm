@@ -1,7 +1,7 @@
 // The desktop's apps: Chat and Work, each a window of its own.
 //
-// The table of which routes belong to which app is apps/desktop/
-// appWindows.mjs, shared with the shell so the two sides can never disagree
+// The table of which routes belong to which app is @codecast/desktop-contract/
+// app-windows, shared with the shell so the two sides can never disagree
 // about where a path lands. This module is the web's side of it: which app
 // THIS document is, which app windows exist, how to open one, and the rule
 // every navigation chokepoint asks before it moves the view — "does this path
@@ -15,7 +15,8 @@ import {
   isDesktopApp,
   placeRoute,
   sectionForRoute,
-} from "../../../apps/desktop/appWindows.mjs";
+  type DesktopApp,
+} from "@codecast/desktop-contract/app-windows";
 import {
   bridge,
   getDesktopWindowRole,
@@ -24,12 +25,11 @@ import {
   isSatelliteWindow,
   navigateMainWindow,
 } from "./desktop";
-import { appForRoute as appOfRoute } from "../../../apps/desktop/appWindows.mjs";
 import { appWindowPresence, requestAppWindowOpen } from "./appWindowRegistry";
 import { isNonTabRoute } from "./tabRoutes";
 
 export { DESKTOP_APPS, appForRoute, isDesktopApp, sectionForRoute };
-export type DesktopApp = keyof typeof DESKTOP_APPS;
+export type { DesktopApp };
 
 /**
  * The app this document IS: the window was opened as Chat or Work. Null in the
@@ -84,8 +84,8 @@ export function routeOwner(path: string): "here" | "main" | DesktopApp {
   // window the moment the real one opened. The shell opens or raises the
   // app's window for it instead (routeToWindow does the same from its side).
   if (here === null && isDetachedTabWindow() && canOpenDesktopApp()) {
-    const app = appOfRoute(path);
-    if (app) return app as DesktopApp;
+    const app = appForRoute(path);
+    if (app) return app;
   }
   return placeRoute(path, here, openAppWindows());
 }

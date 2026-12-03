@@ -21,7 +21,12 @@
 
 const { createNotificationRouter } =
   require("@platform/desktop").notificationRouter;
-const { appForRoute } = require("./appWindows.mjs");
+const { appForRoute } = require("@codecast/desktop-contract/app-windows");
+const {
+  BannerGate: SharedBannerGate,
+  bannerRank,
+  notificationRoute,
+} = require("@codecast/desktop-contract/banner-gate");
 
 const router = createNotificationRouter({
   // The people window answers every ring. Keyed on the banner's KIND, not its
@@ -97,59 +102,6 @@ const router = createNotificationRouter({
 //      completion — which says what actually happened — is the one that fires.
 // ---------------------------------------------------------------------------
 
-const BANNER_COOLDOWN_MS = 5_000;
-const BANNER_COOLDOWN_KEYS = 50;
-const BANNER_GRACE_MS = 250;
-
-// `session_idle` is codecast's completion: the daemon writes it when a
-// session's turn settles. It outranks a permission request for the same
-// conversation, which only says the agent stopped.
-const COMPLETION_KINDS = new Set(["done"]);
-
-function bannerRank(kind) {
-  return COMPLETION_KINDS.has(String(kind || "")) ? 1 : 0;
-}
-
-// Why: RecentKeys forgets only on TTL, so a shell that runs for days keeps a
-// key per conversation it ever notified about. The cap bounds it, oldest first.
-class BurstCooldown extends router.RecentKeys {
-  constructor(
-    ttlMs = BANNER_COOLDOWN_MS,
-    now = undefined,
-    maxKeys = BANNER_COOLDOWN_KEYS,
-  ) {
-    super(ttlMs, now || (() => Date.now()));
-    this.maxKeys = maxKeys;
-  }
-  claim(key) {
-    const ok = super.claim(key);
-    // Map iterates in insertion order, so the front is the least recent.
-    while (this.seen.size > this.maxKeys) {
-      const oldest = this.seen.keys().next();
-      if (oldest.done) break;
-      this.seen.delete(oldest.value);
-    }
-    return ok;
-  }
-  // Still inside the cooldown, asked WITHOUT reserving — a banner that will be
-  // dropped anyway must not sit out the grace first to be told so.
-  cooling(key) {
-    const at = this.seen.get(key);
-    return at !== undefined && this.now() - at <= this.ttlMs;
-  }
-}
-
-// One click target per banner: an explicit route (chat, tasks, docs) wins,
-// else the conversation. The gate, the click and the banner's own payload
-// all read it from here.
-function notificationRoute(data) {
-  if (!data) return null;
-  return (
-    data.route ||
-    (data.conversationId ? `/conversation/${data.conversationId}` : null)
-  );
-}
-
 // True when a window the user is looking at already shows what the banner is
 // about. `sameEntity` needs an entity on both sides, so a routeless banner — or
 // a window sitting on a bare list page — is never "the active view".
@@ -160,73 +112,21 @@ function showsBannerEntity(windows, route) {
   );
 }
 
-class BannerGate {
-  constructor({
-    deliver,
-    now = () => Date.now(),
-    cooldownMs = BANNER_COOLDOWN_MS,
-    cooldownKeys = BANNER_COOLDOWN_KEYS,
-    graceMs = BANNER_GRACE_MS,
-    setTimer = setTimeout,
-    clearTimer = clearTimeout,
-  } = {}) {
-    this.deliverBanner = deliver;
-    this.graceMs = graceMs;
-    this.setTimer = setTimer;
-    this.clearTimer = clearTimer;
-    this.recent = new router.RecentKeys(60_000, now);
-    this.cooldown = new BurstCooldown(cooldownMs, now, cooldownKeys);
-    this.held = new Map(); // conversation key → { timer, resolve }
-  }
-
-  // { shown, reason } — a promise while a banner waits out the grace.
-  admit(windows, payload) {
-    const data = (payload && payload.data) || {};
-    const force = data.force === true;
-    const route = notificationRoute(data);
-    // A ring is for a person who is not looking, and "the app is in front" does
-    // not mean they are. It skips every rule below except the duplicate collapse.
-    if (!force && showsBannerEntity(windows, route))
-      return { shown: false, reason: "focused-active" };
-    if (!this.recent.claim(router.RecentKeys.keyFor(payload)))
-      return { shown: false, reason: "duplicate" };
-
-    // The burst rules are per conversation. A chat, task or doc banner carries
-    // no conversation and is deduped by its row id alone, as it always was.
-    const key = data.conversationId
-      ? `conversation:${data.conversationId}`
-      : null;
-    if (force || !key) return this.#fire(payload, null);
-
-    if (bannerRank(data.kind) > 0) {
-      this.#release(key, { shown: false, reason: "superseded" });
-      return this.#fire(payload, key);
-    }
-    if (this.held.has(key)) return { shown: false, reason: "burst" };
-    if (this.cooldown.cooling(key)) return { shown: false, reason: "cooldown" };
-    return new Promise((resolve) => {
-      const timer = this.setTimer(() => {
-        this.held.delete(key);
-        resolve(this.#fire(payload, key));
-      }, this.graceMs);
-      this.held.set(key, { timer, resolve });
+class BannerGate extends SharedBannerGate {
+  constructor(opts = {}) {
+    const recent = new router.RecentKeys(
+      60_000,
+      opts.now || (() => Date.now()),
+    );
+    super({
+      ...opts,
+      shows: showsBannerEntity,
+      claim: (payload) => recent.claim(router.RecentKeys.keyFor(payload)),
     });
   }
 
-  // Drop whatever is waiting out the grace for this conversation.
-  #release(key, result) {
-    const held = this.held.get(key);
-    if (!held) return;
-    this.held.delete(key);
-    this.clearTimer(held.timer);
-    held.resolve(result);
-  }
-
-  #fire(payload, key) {
-    if (key && !this.cooldown.claim(key))
-      return { shown: false, reason: "cooldown" };
-    this.deliverBanner(payload);
-    return { shown: true };
+  admit(windows, payload) {
+    return super.admit(windows, (payload && payload.data) || {}, payload);
   }
 }
 

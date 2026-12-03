@@ -1,11 +1,10 @@
-// Run: node --test apps/desktop/shortcutSettings.test.js
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const {
+import { test } from "bun:test";
+import assert from "node:assert/strict";
+import {
   DEFAULT_SHORTCUTS,
   mergeShortcuts,
   diffOverrides,
-} = require("./shortcutSettings");
+} from "@codecast/desktop-contract/shortcuts";
 
 test("no persisted settings → pure defaults", () => {
   assert.deepEqual(mergeShortcuts(undefined), DEFAULT_SHORTCUTS);

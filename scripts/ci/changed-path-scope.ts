@@ -121,7 +121,7 @@ export const JOB_AREAS: Record<string, Area[]> = {
     "packages",
     "platform",
   ],
-  // The shell requires @platform/desktop and nothing else in the repo.
+  // The shell requires @platform/desktop and @codecast/desktop-contract.
   "test-electron": ["electron", "platform"],
   "test-cli-worker-windows": ["cli", "packages", "platform", "extension"],
 };
@@ -160,13 +160,13 @@ const AREA_PREFIXES: Array<[Exclude<Area, "docs">, string[]]> = [
   ["evals", ["apps/evals/"]],
   ["web", ["apps/web/"]],
   ["convex", ["apps/server/"]],
+  ["electron", ["apps/desktop/", "packages/desktop-contract/"]],
   ["packages", ["packages/"]],
   ["relay", ["apps/relay/", "tests/relay-grants/"]],
   // The vendored mirror is its own area: a change to it runs the platform
   // tests and the manifest drift check, which "packages" alone never did
   // (ct-49675).
   ["platform", ["platform/"]],
-  ["electron", ["apps/desktop/"]],
   ["mobile", ["apps/mobile/"]],
   ["extension", ["apps/browser-extension/", "apps/vscode-extension/"]],
   ["playground", ["apps/playground/"]],

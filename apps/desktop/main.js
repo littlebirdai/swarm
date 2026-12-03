@@ -89,7 +89,7 @@ const {
   placeRoute,
   isDesktopApp,
   DESKTOP_APPS,
-} = require("./appWindows.mjs");
+} = require("@codecast/desktop-contract/app-windows");
 const {
   shouldHideCallWindow,
   callWindowChrome,
@@ -100,7 +100,7 @@ const {
   isCallSize,
   normalizeCallWindowSize,
   callWindowTitle,
-} = require("./callWindowPolicy");
+} = require("@codecast/desktop-contract/call-window-policy");
 const {
   mergeMeetingDetect,
   meetingAppList,
@@ -108,7 +108,7 @@ const {
   detectMeetingApps,
   startedApps,
   decideOffer,
-} = require("./meetingDetector");
+} = require("@codecast/desktop-contract/meeting-detector");
 const { mergeAgentDock, placeAgentDock } = require("./agentDock");
 const {
   createOsPermissions,
@@ -229,7 +229,13 @@ const {
   DEFAULT_SHORTCUTS,
   mergeShortcuts,
   diffOverrides,
-} = require("./shortcutSettings");
+} = require("@codecast/desktop-contract/shortcuts");
+const {
+  AGENT_DOCK_CHANNEL_PREFIX,
+  agentDockChannel,
+  appChannel,
+} = require("@codecast/desktop-contract/channels");
+const dockChannel = (verb) => appChannel(agentDockChannel(verb));
 
 let mainWindow = null;
 let paletteWindow = null;
@@ -904,7 +910,7 @@ shellIpc.handle("attach-tab", (e, navPath) => {
 // an editor. Each is a detached tab window (buildTabWindow, so every rule
 // about a borrowed tab shell applies) flagged with --app-window=<app>, which
 // the renderer reads to draw the app's own compact header instead of the
-// dashboard chrome. Which routes belong to which app is appWindows.mjs, the
+// dashboard chrome. Which routes belong to which app is app-windows.mjs, the
 // one table the shell and the web share; routeToWindow below applies it to
 // every path the shell is asked to land, so chat stays in the Chat window and
 // a session always lands in the main window, whatever the entry point.
@@ -1308,7 +1314,7 @@ shellIpc.handle("get-always-on-top", (e) => {
 // own header row is the drag surface, and its own button hides the window.
 //
 // ── The shapes ────────────────────────────────────────────────────────────
-// Decided by the renderer from what is happening (callWindowPolicy.js lists
+// Decided by the renderer from what is happening (call-window-policy.mjs lists
 // them): `float` for the face row, `panel` for the stage, `wall` for the
 // buddy list, and `idle` for nothing at all. The shell applies each as a
 // placement, a size and a kind of window, and shows or hides the window to
@@ -1438,7 +1444,7 @@ function saveCallPanelBounds(win) {
 // which corner it is. Written after a drag lands, so the row comes back
 // exactly where it was left, and read by every resize so growth goes away
 // from it. The corner is chosen from where the window sits on its display
-// (callWindowPolicy floatCornerFor): a row dragged into the bottom right
+// (call-window-policy.mjs floatCornerFor): a row dragged into the bottom right
 // starts growing up and to the left from there.
 function saveFloatAnchor(win) {
   if (!win || win.isDestroyed() || win.isMinimized()) return;
@@ -1921,7 +1927,7 @@ function registerSeeThroughIpc(prefix, resolveSender, opts = {}) {
   // generic `call`, which lands on `app:<prefix>.<verb>` and needs no preload.
   const listen = opts.appChannel
     ? (verb, fn) =>
-        shellIpc.handle(`app:${prefix}.${verb}`, (e, arg) => {
+        shellIpc.handle(appChannel(`${prefix}.${verb}`), (e, arg) => {
           fn(e, arg);
         })
     : (verb, fn) => shellIpc.on(`set-${prefix}-${verb}`, fn);
@@ -3082,7 +3088,7 @@ const senderIsAgentDock = (e) =>
     ? agentDockWindow
     : null;
 
-registerSeeThroughIpc("agentDock", senderIsAgentDock, {
+registerSeeThroughIpc(AGENT_DOCK_CHANNEL_PREFIX, senderIsAgentDock, {
   appChannel: true,
   anchor: () => (loadAgentDock().edge === "left" ? "top-left" : "top-right"),
   getWindow: () => agentDockWindow,
@@ -3091,7 +3097,7 @@ registerSeeThroughIpc("agentDock", senderIsAgentDock, {
   },
 });
 
-shellIpc.handle("app:agentDock.get", () => ({
+shellIpc.handle(dockChannel("get"), () => ({
   ...loadAgentDock(),
   supported: true,
 }));
@@ -3120,16 +3126,16 @@ function saveAgentDock(patch) {
     // The page lays the card out on the side away from the edge; a window
     // moved to the other edge with the page still on the old side opens its
     // card off the screen.
-    agentDockWindow.webContents.send("app:agentDock.config", next);
+    agentDockWindow.webContents.send(dockChannel("config"), next);
   }
   return next;
 }
 
-shellIpc.handle("app:agentDock.set", (_e, patch) => saveAgentDock(patch));
+shellIpc.handle(dockChannel("set"), (_e, patch) => saveAgentDock(patch));
 
 // The card takes the keyboard while it is open (a panel, so Codecast is not
 // activated) and gives it back when it closes.
-shellIpc.handle("app:agentDock.focus", (e, on) => {
+shellIpc.handle(dockChannel("focus"), (e, on) => {
   const win = senderIsAgentDock(e);
   if (!win) return;
   if (on === true) win.focus();
@@ -3138,7 +3144,7 @@ shellIpc.handle("app:agentDock.focus", (e, on) => {
 
 // "Open agent": the conversation lands in the main window, which this time
 // does come forward, because the person asked to go there.
-shellIpc.handle("app:agentDock.open", (e, navPath) => {
+shellIpc.handle(dockChannel("open"), (e, navPath) => {
   if (!senderIsAgentDock(e)) return false;
   const clean = sanitizeTabPath(navPath);
   if (!clean) return false;
@@ -3153,7 +3159,7 @@ shellIpc.handle("app:agentDock.open", (e, navPath) => {
 // The dock lets go of the keyboard first and the popup opens a beat later:
 // the press that asked for it would otherwise hand focus straight back to the
 // dock, and the popup hides itself the moment it loses focus.
-shellIpc.handle("app:agentDock.compose", (e) => {
+shellIpc.handle(dockChannel("compose"), (e) => {
   const win = senderIsAgentDock(e);
   if (!win) return false;
   win.blur();
@@ -3164,7 +3170,7 @@ shellIpc.handle("app:agentDock.compose", (e) => {
 // Frame a region of the screen: the system's own picker (`screencapture -i`),
 // so there is no capture code of ours to hold Screen Recording rights badly.
 // Resolves a PNG data URL, or null when the person pressed Esc.
-shellIpc.handle("app:agentDock.capture", async (e) => {
+shellIpc.handle(dockChannel("capture"), async (e) => {
   if (!senderIsAgentDock(e) || process.platform !== "darwin") return null;
   const file = path.join(
     app.getPath("temp"),
@@ -3184,7 +3190,7 @@ function summonAgentDock() {
   if (!agentDockWindow || agentDockWindow.isDestroyed())
     createAgentDockWindow();
   const win = agentDockWindow;
-  win.webContents.send("app:agentDock.summon", { at: Date.now() });
+  win.webContents.send(dockChannel("summon"), { at: Date.now() });
   // Not drawn yet: the page shows itself when it reports its size.
   if (win.isVisible()) win.focus();
 }
@@ -4073,7 +4079,7 @@ shellIpc.handle("set-shortcut", (_e, key, accelerator) => {
 //
 // WHAT IT READS: the names of running programs, once every 20 seconds, and
 // nothing else. No window titles, no window contents, no calendar. The
-// setting's copy says exactly that, and meetingDetector.js is what makes the
+// setting's copy says exactly that, and meeting-detector.mjs is what makes the
 // sentence true.
 //
 // WHAT IT COSTS WHEN OFF: nothing. No timer, no `ps`, no memory of what is

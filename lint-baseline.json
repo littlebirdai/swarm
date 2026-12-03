@@ -5844,14 +5844,8 @@
   "apps/desktop/appWindow.main.test.js": {
     "swarm/no-comments": 12
   },
-  "apps/desktop/appWindows.mjs": {
-    "swarm/no-comments": 34
-  },
-  "apps/desktop/appWindows.test.js": {
-    "swarm/no-comments": 1
-  },
   "apps/desktop/browserPanes.js": {
-    "swarm/no-comments": 145
+    "swarm/no-comments": 143
   },
   "apps/desktop/browserPanes.test.js": {
     "swarm/no-comments": 37
@@ -5859,17 +5853,14 @@
   "apps/desktop/buildFiles.test.js": {
     "swarm/no-comments": 23
   },
+  "apps/desktop/call-window-source.test.js": {
+    "swarm/no-comments": 17
+  },
   "apps/desktop/callRingWindow.main.test.js": {
     "swarm/no-comments": 32
   },
   "apps/desktop/callWindow.main.test.js": {
     "swarm/no-comments": 102
-  },
-  "apps/desktop/callWindowPolicy.js": {
-    "swarm/no-comments": 35
-  },
-  "apps/desktop/callWindowPolicy.test.js": {
-    "swarm/no-comments": 54
   },
   "apps/desktop/compose.main.test.js": {
     "swarm/no-comments": 1
@@ -5904,12 +5895,6 @@
   "apps/desktop/mainTestRig.js": {
     "swarm/no-comments": 18
   },
-  "apps/desktop/meetingDetector.js": {
-    "swarm/no-comments": 34
-  },
-  "apps/desktop/meetingDetector.test.js": {
-    "swarm/no-comments": 38
-  },
   "apps/desktop/menuKeys.js": {
     "swarm/no-comments": 14
   },
@@ -5917,13 +5902,13 @@
     "swarm/no-comments": 18
   },
   "apps/desktop/notificationRouter.js": {
-    "swarm/no-comments": 100
+    "swarm/no-comments": 82
   },
   "apps/desktop/notificationRouter.test.js": {
     "swarm/no-comments": 17
   },
   "apps/desktop/osPermissions.js": {
-    "swarm/no-comments": 70
+    "swarm/no-comments": 62
   },
   "apps/desktop/osPermissions.test.js": {
     "swarm/no-comments": 31
@@ -5972,12 +5957,6 @@
   },
   "apps/desktop/shellRecovery.main.test.js": {
     "swarm/no-comments": 10
-  },
-  "apps/desktop/shortcutSettings.js": {
-    "swarm/no-comments": 15
-  },
-  "apps/desktop/shortcutSettings.test.js": {
-    "swarm/no-comments": 4
   },
   "apps/desktop/spareWindow.main.test.js": {
     "swarm/no-comments": 1
@@ -24525,7 +24504,7 @@
     "swarm/no-comments": 96
   },
   "apps/web/lib/desktop.ts": {
-    "swarm/no-comments": 501,
+    "swarm/no-comments": 358,
     "swarm/no-raw-resize-observer": 1
   },
   "apps/web/lib/desktopAgentDock.ts": {
@@ -24544,7 +24523,7 @@
     "swarm/no-comments": 202
   },
   "apps/web/lib/desktopMeetings.ts": {
-    "swarm/no-comments": 20
+    "swarm/no-comments": 15
   },
   "apps/web/lib/detail-rows.ts": {
     "swarm/no-comments": 61
@@ -25646,7 +25625,7 @@
     "swarm/no-comments": 1
   },
   "apps/web/lib/notificationGate.ts": {
-    "swarm/no-comments": 32
+    "swarm/no-comments": 15
   },
   "apps/web/lib/notificationNudge.test.ts": {
     "swarm/no-comments": 5
@@ -25700,7 +25679,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/lib/osPermissions.ts": {
-    "swarm/no-comments": 78
+    "swarm/no-comments": 74
   },
   "apps/web/lib/pageAccent.ts": {
     "swarm/no-comments": 1
@@ -29006,6 +28985,18 @@
   },
   "packages/deploys/test/pipeline.test.ts": {
     "swarm/no-comments": 1
+  },
+  "packages/desktop-contract/test/app-windows.test.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/desktop-contract/test/call-window-policy.test.ts": {
+    "swarm/no-comments": 37
+  },
+  "packages/desktop-contract/test/meeting-detector.test.ts": {
+    "swarm/no-comments": 37
+  },
+  "packages/desktop-contract/test/shortcuts.test.ts": {
+    "swarm/no-comments": 3
   },
   "packages/diff/src/foldInputs.ts": {
     "swarm/no-comments": 16

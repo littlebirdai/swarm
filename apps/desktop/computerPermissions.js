@@ -28,7 +28,9 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
-const COMPUTER_KINDS = ["computerAccessibility", "computerScreen"];
+const {
+  COMPUTER_PERMISSION_KINDS: COMPUTER_KINDS,
+} = require("@codecast/desktop-contract/os-permissions");
 
 // The kind the renderer names → the grant the CLI names.
 const PERMISSION_ID = {

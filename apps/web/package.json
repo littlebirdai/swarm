@@ -33,6 +33,7 @@
     "@codecast/daemon": "workspace:*",
     "@codecast/decisions": "workspace:*",
     "@codecast/deploys": "workspace:*",
+    "@codecast/desktop-contract": "workspace:*",
     "@codecast/diff": "workspace:*",
     "@codecast/docs": "workspace:*",
     "@codecast/entities": "workspace:*",

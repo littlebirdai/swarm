@@ -17,42 +17,34 @@
 //   n/a     — this surface has no persistent grant for it (a browser's
 //             screen share asks per use): nothing to set up
 //
-// The desktop shell reads the OS (apps/desktop/osPermissions.js); a
+// The desktop shell reads the OS (apps/desktop/osPermissions.js), and the
+// kinds and the vocabulary are @codecast/desktop-contract/os-permissions; a
 // browser reads its own permission model. The registry, the store/hook
 // (hooks/useOsPermissions.ts), the row (components/permissions/PermissionRow)
 // and the first-run dialog are the only places that know the difference.
 
+import {
+  COMPUTER_PERMISSION_KINDS,
+  OS_PERMISSION_KINDS,
+  asReadiness,
+  type AppPermissionKind,
+  type ComputerPermissionKind,
+  type ComputerPermissionMap,
+  type OsPermissionKind,
+  type PermissionMap,
+  type PermissionReadiness,
+} from "@codecast/desktop-contract/os-permissions";
 import { bridge, isElectron } from "./desktop";
 
-// What the app itself asks macOS for. One cheap read each, so they share one
-// map and one poll.
-export type AppPermissionKind =
-  | "notifications"
-  | "microphone"
-  | "camera"
-  | "screen";
-// The two grants that belong to `codecast computer`, the small signed helper an
-// agent drives other Mac apps through. Read separately, and only while a
-// surface is showing them: each read launches that helper and can take seconds.
-export type ComputerPermissionKind = "computerAccessibility" | "computerScreen";
-export type OsPermissionKind = AppPermissionKind | ComputerPermissionKind;
-export type PermissionReadiness = "granted" | "ask" | "off" | "unknown" | "n/a";
-export type PermissionMap = Record<AppPermissionKind, PermissionReadiness>;
-export type ComputerPermissionMap = Record<
+export { COMPUTER_PERMISSION_KINDS, OS_PERMISSION_KINDS };
+export type {
+  AppPermissionKind,
   ComputerPermissionKind,
-  PermissionReadiness
->;
-
-export const OS_PERMISSION_KINDS: AppPermissionKind[] = [
-  "notifications",
-  "microphone",
-  "camera",
-  "screen",
-];
-export const COMPUTER_PERMISSION_KINDS: ComputerPermissionKind[] = [
-  "computerAccessibility",
-  "computerScreen",
-];
+  ComputerPermissionMap,
+  OsPermissionKind,
+  PermissionMap,
+  PermissionReadiness,
+};
 
 export type OsPermissionInfo = {
   kind: OsPermissionKind;
@@ -117,12 +109,6 @@ export const UNKNOWN_PERMISSIONS: PermissionMap = {
   camera: "unknown",
   screen: "unknown",
 };
-
-function asReadiness(v: unknown): PermissionReadiness {
-  return v === "granted" || v === "ask" || v === "off" || v === "n/a"
-    ? v
-    : "unknown";
-}
 
 // Browser Permissions API state → readiness. Absent/throwing (Safari for
 // media kinds, Firefox for some) → unknown.

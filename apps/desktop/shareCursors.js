@@ -20,7 +20,10 @@
 // ScreenCaptureKit capture on macOS 26: a protected window reads as whatever
 // is underneath it, an unprotected one shows.
 
-const CHANNEL = "share-cursors";
+const {
+  SHARE_CURSORS_CHANNEL: CHANNEL,
+  appChannel,
+} = require("@codecast/desktop-contract/channels");
 const MAX_CURSORS = 24;
 // A shared window can move while arrows sit on it; follow it at this pace.
 const WINDOW_POLL_MS = 250;
@@ -124,7 +127,7 @@ function createShareCursors({
       rect = next;
       glass.setBounds(next);
     }
-    glass.webContents.send(`app:${CHANNEL}`, cursors);
+    glass.webContents.send(appChannel(CHANNEL), cursors);
     if (!glass.isVisible()) glass.showInactive();
   }
 
@@ -182,7 +185,7 @@ function createShareCursors({
   }
 
   function install(ipc) {
-    ipc.handle(`app:${CHANNEL}`, (e, list) => {
+    ipc.handle(appChannel(CHANNEL), (e, list) => {
       update(e.sender, list);
       return true;
     });

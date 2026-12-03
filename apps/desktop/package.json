@@ -21,6 +21,7 @@
     "install:local": "npm run build:local && { pkill -f Codecast.app 2>/dev/null; sleep 1; } && rm -rf /Applications/Codecast.app && cp -R dist/mac-arm64/Codecast.app /Applications/Codecast.app && xattr -cr /Applications/Codecast.app && echo 'Installed to /Applications'"
   },
   "dependencies": {
+    "@codecast/desktop-contract": "file:../../packages/desktop-contract",
     "@platform/desktop": "file:../../platform/packages/desktop"
   },
   "devDependencies": {
@@ -35,10 +36,7 @@
       "main.js",
       "shellAuthority.js",
       "settingsFile.js",
-      "appWindows.mjs",
-      "callWindowPolicy.js",
       "paletteFace.js",
-      "meetingDetector.js",
       "agentDock.js",
       "notificationRouter.js",
       "osPermissions.js",
@@ -50,7 +48,6 @@
       "editUndo.js",
       "menuKeys.js",
       "shellRecovery.js",
-      "shortcutSettings.js",
       "updaterNet.js",
       "updatePolicy.js",
       "rendererLog.js",
