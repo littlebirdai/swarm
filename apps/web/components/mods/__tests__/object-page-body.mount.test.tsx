@@ -57,7 +57,7 @@ test("an object listed without its body reads the body from the object itself", 
       } as any);
       backend.set(api.extRows.getRow, (args: unknown) => {
         asked.push(args);
-        return { ...listed, body: "Steps to reproduce the crash" };
+        return { ...listed, body: "Steps to reproduce the crash" } as never;
       });
     },
   });
