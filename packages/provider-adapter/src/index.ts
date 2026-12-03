@@ -4,7 +4,6 @@ import type {
   DeliveryOutcome,
   InterruptRequest,
   ObservedSession,
-  ObserveSpec,
   OpenOutcome,
   OwnedSession,
   ProviderAdapter as ProviderContract,
@@ -13,6 +12,7 @@ import type {
   SteerRequest,
 } from "@codecast/provider-contract";
 import { providerOffer, type ProviderAdapterOptions } from "./options";
+import type { TranscriptObserveSpec } from "./transcript-source";
 
 export type {
   AppServerPromptDetails,
@@ -26,6 +26,19 @@ export {
   acpCommand,
   type AcpProfile,
 } from "./acp-profile";
+export type {
+  TranscriptDecoder,
+  TranscriptEntry,
+  TranscriptFileIdentity,
+  TranscriptHandle,
+  TranscriptObservation,
+  TranscriptObserveSpec,
+  TranscriptPasteRequest,
+  TranscriptPasteResult,
+  TranscriptReader,
+  TranscriptWatch,
+} from "./transcript-source";
+export type { DurablePayload } from "./provider-events";
 export { claudeSendUuid } from "./claude-sdk-send-uuid";
 export {
   MAX_EXCLUSIVE_PROVIDER_VERSIONS,
@@ -62,11 +75,17 @@ export interface ProviderOwnedSession extends OwnedSession {
 
 export type AcpOwnedSession = ProviderOwnedSession;
 
+export interface ProviderObservedSession extends ObservedSession {
+  getCheckpoint(): string | undefined;
+  checkpointAt(seq: number): string | undefined;
+  steer(request: SteerRequest, signal?: AbortSignal): Promise<DeliveryOutcome>;
+}
+
 export interface ProviderAdapterClient extends ProviderContract {
   observe(
-    spec: ObserveSpec,
+    spec: TranscriptObserveSpec,
     signal?: AbortSignal,
-  ): Promise<OpenOutcome<ObservedSession>>;
+  ): Promise<OpenOutcome<ProviderObservedSession>>;
   start(
     spec: StartSpec,
     signal?: AbortSignal,

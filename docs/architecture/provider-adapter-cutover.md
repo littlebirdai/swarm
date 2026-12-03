@@ -1,6 +1,8 @@
 # Provider adapter cutover
 
-Main supports owned Grok over ACP and Codex 0.153.4 over app-server.
+Main supports owned Grok over ACP and Codex 0.153.4 over app-server, and
+observed sessions over transcripts. All four contract paths (SDK, app-server,
+ACP and transcript) open through `ProviderAdapter`.
 [Provider adapter](../../packages/provider-adapter/README.md)
 
 ## Contract for all dialects
@@ -24,23 +26,54 @@ ownership proof separate from the transport response.
 
 ### Terminal transcripts and paste
 
-The daemon registers transcript watches. The watcher selects roots by agent,
-and the parser selects the record format. Gemini, OpenCode, Cursor, pi, Muse,
-and Antigravity use transcript paths today. Claude, Codex, and Grok also have
-terminal sessions to observe.
-[Daemon](../../apps/cli/src/daemon.ts#L37798), [watcher](../../apps/cli/src/transcriptDirWatcher.ts#L86-L255), [parser](../../apps/cli/src/parser.ts#L2547), [Muse](../../apps/cli/src/museTranscript.ts), [Antigravity](../../apps/cli/src/antigravityTranscript.ts)
+The observed dialect is implemented. Set `transcript` in
+`ProviderAdapterOptions` to a reader, a decoder and an optional paste
+function. Then `observe(spec)` returns an `ObservedSession` with mode
+`observe`. Without `transcript`, `observe` returns `refused` with code
+`observe-unavailable`.
+[Transcript session](../../packages/provider-adapter/src/transcript-session.ts), [reader boundary](../../packages/provider-adapter/src/transcript-source.ts), [tests](../../packages/provider-adapter/test/transcript-session.test.ts)
 
-Use one observed adapter with an injected transcript reader. Reuse the CLI
-parsers at that boundary. Track file position, deduplicate by stable record ID,
-and handle reopen and rotation. Emit only turn boundaries the transcript
-supports. Start with reads, then add optional idle text paste. Check the pane
-instance and fence at the write. A paste or a matching transcript line cannot
-prove which inbox delivery the agent consumed. A terminal key cannot confirm
-an interrupt for a named turn. Leave prompt answers and process lifecycle with
-the existing paths. Closing observation releases its watch.
-[Daemon paste](../../apps/cli/src/daemon.ts#L21642), [tmux paste](../../apps/cli/src/tmuxPaste.ts#L263-L296), [managed tmux](../../apps/cli/src/execution/drivers/managedTmux.ts#L282-L365)
+The session reads the file through an open handle and keeps the byte offset,
+the device and inode, and the first 64 bytes of the file:
 
-Estimate 250–400 shared production lines plus 30–80 per transcript format.
+- An append emits the new complete lines. A partial line waits for its
+  newline. A line larger than 8 MiB fails the stream.
+- A new inode at the path is a rotation. The session reads the rest of the
+  old file, closes it, and reads the new file from the start.
+- A smaller file, or a change in the first 64 bytes, is a truncation. The
+  session reads the file again from the start.
+- A missing file or a failed read releases the handle. The next watch event
+  or poll (1 s by default) opens the path again. The offset stays when the
+  inode is the same.
+- A `document` decoder gets the complete file (64 MiB at most) at each
+  change, for formats that rewrite the file.
+
+The session drops a record ID that it emitted before. It remembers the last
+4096 IDs. Events have source `observed` and sequences above `afterSeq`. The
+session does not emit `session.started`.
+
+To resume, save `checkpointAt(seq)` for the last committed sequence. Pass it as
+`checkpoint` with the same `afterSeq`. The checkpoint holds the file identity,
+offset, head bytes, open turn and the last 256 record IDs. A checkpoint for a
+different sequence returns `refused` with code `checkpoint-mismatch`.
+
+The decoder emits `turn.started` and `turn.ended` only when the transcript
+proves them. Steer pastes text only, and only when the spec has a pane, the
+run, pane instance and fence match, and the transcript shows an idle position.
+A paste returns `in-doubt/best-effort`. A failed or interrupted paste returns
+`in-doubt/unknown`. A pane change returns `stale`. A known active turn returns
+`unsupported` with `steer-mid-turn`. Interrupt and answer return
+`unsupported`. Close releases the watch and the file handle and ends the
+stream.
+
+The CLI bridge supplies a Node file reader, a directory watch and a decoder
+for each agent. Claude and Codex read lines. Gemini, OpenCode, Cursor, pi,
+Grok, Muse and Antigravity re-decode the document with the CLI parsers. OpenCode
+needs a path to an assembled snapshot. Claude, pi and Grok prove turn
+boundaries from a stop reason. The other agents emit no turn boundaries.
+A record without a stable ID gets a digest of its role, text and tool IDs.
+The daemon watch loop does not use the bridge yet.
+[CLI bridge](../../apps/cli/src/execution/observed-transcript-adapter.ts), [bridge tests](../../apps/cli/src/execution/observed-transcript-adapter.test.ts), [parser](../../apps/cli/src/parser.ts#L2547)
 
 ### More ACP agents
 
@@ -93,8 +126,8 @@ an empty session or the contract defines how to pass initial input.
    [mirror](../../apps/cli/src/claudeCloud.ts#L479)
 
 Estimate 180–300 shared production lines plus 100–200 per cloud mirror.
-Build terminal read and paste first, ACP profiles next, then cloud mirrors in
-the order above. Pilot owned Codex in parallel with the terminal read work.
+Terminal read and paste are done. Build ACP profiles next, then cloud mirrors
+in the order above. Pilot owned Codex in parallel with the terminal read work.
 
 ## Own fresh Codex sessions
 
