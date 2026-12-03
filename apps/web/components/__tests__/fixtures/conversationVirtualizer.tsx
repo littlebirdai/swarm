@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import { afterAll, expect, jest, spyOn, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { act, Profiler } from "react";

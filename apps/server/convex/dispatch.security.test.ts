@@ -213,16 +213,19 @@ describe("dispatch editable fields", () => {
 });
 
 test("every current client action has an admitted dispatch contract", () => {
-  const directory = join(import.meta.dir, "../../../apps/web/store");
   const actions = new Set<string>();
-  for (const name of readdirSync(directory)) {
-    if (!name.endsWith(".ts") || name.includes(".test.")) continue;
-    const source = readFileSync(join(directory, name), "utf8");
-    for (const match of source.matchAll(
-      /^\s+(\w+): (?:action|asyncAction|receiptAsyncAction)\(/gm,
-    ))
-      actions.add(match[1]);
-  }
+  for (const directory of [
+    join(import.meta.dir, "../../../apps/web/store"),
+    join(import.meta.dir, "../../../packages/client-store/src"),
+  ])
+    for (const name of readdirSync(directory)) {
+      if (!name.endsWith(".ts") || name.includes(".test.")) continue;
+      const source = readFileSync(join(directory, name), "utf8");
+      for (const match of source.matchAll(
+        /^\s+(\w+): (?:action|asyncAction|receiptAsyncAction)\(/gm,
+      ))
+        actions.add(match[1]);
+    }
   expect(actions.size).toBeGreaterThan(100);
   expect([...actions].filter((name) => !isDispatchAction(name))).toEqual([]);
 });

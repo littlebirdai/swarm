@@ -697,13 +697,8 @@ apps/web/store/__tests__/syncLogClient.test.ts 900
 apps/web/store/__tests__/undoWorkInverses.test.ts 1050
 apps/web/store/__tests__/undoWriters.contract.test.ts 900
 apps/web/store/capabilities.ts 1400
-apps/web/store/chatSlice.ts 2050
-apps/web/store/clientSyncRegistry.ts 2850
 apps/web/store/idb-cache.native.ts 1200
-apps/web/store/inboxStore.ts 2750
-apps/web/store/orgSlice.ts 2550
 apps/web/store/strandedStub.test.ts 1150
-apps/web/store/undo/policies/work.ts 1500
 apps/web/store/vaultStore.ts 1650
 apps/web/tours/guides/flowsGuide.tsx 1300
 apps/web/tours/guides/orgGuide.tsx 1600
@@ -729,6 +724,11 @@ packages/calls/test/callRecordings.test.ts 850
 packages/capabilities/src/capabilities.ts 950
 packages/capabilities/src/fleetDiff.ts 900
 packages/capabilities/test/fleetDiff.test.ts 1200
+packages/client-store/src/chat-slice.ts 2050
+packages/client-store/src/client-sync-registry.ts 2850
+packages/client-store/src/inbox-store.ts 2750
+packages/client-store/src/org-slice.ts 2550
+packages/client-store/src/undo/policies/work.ts 1500
 packages/connectors/src/appConnector.ts 1000
 packages/docs/src/drafting.ts 950
 packages/entities/src/index.ts 1650

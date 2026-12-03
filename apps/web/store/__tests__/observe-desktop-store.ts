@@ -22,7 +22,8 @@ export function observeDesktopStoreReads(
         get() {
           if (globalThis.window !== renderer) return property.value;
           const frames = new Error().stack?.split("\n").slice(2) ?? [];
-          const source = /\/(components|hooks|app|src|lib|store)\/[^ )]+/;
+          const source =
+            /\/(client-store\/src|components|hooks|app|src|lib|store)\/[^ )]+/;
           const matches = frames.map((frame) =>
             frame.includes("/node_modules/")
               ? undefined
@@ -31,7 +32,7 @@ export function observeDesktopStoreReads(
           const caller = matches[0];
           if (
             caller &&
-            (!caller.startsWith("/store/") ||
+            (!/^\/(store|client-store)\//.test(caller) ||
               matches.some(
                 (frame) =>
                   frame && /^\/(components|hooks|app|src|lib)\//.test(frame),

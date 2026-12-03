@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, statSync } from "node:fs";
 import { codeLines } from "@codecast/test-helpers/codeLines";
 import { walkSources, MOBILE_ROOT } from "./sourceWalk";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import {
   COLLECTION_STORE_KEYS,
   DATA_SCOPE,
@@ -29,7 +29,14 @@ import {
 // for, which the server re-checks on write) and the scope machinery itself.
 
 const ROOT = join(import.meta.dir, "..", "..");
-const DIRS = ["app", "components", "hooks", "lib", "store"];
+const DIRS = [
+  "app",
+  "components",
+  "hooks",
+  "lib",
+  "store",
+  "../../packages/client-store/src",
+];
 // Derived from the registry: a collection declares `workspaceScoped: true`
 // and this guard covers it — no second list to keep in step.
 const SCOPED = WORKSPACE_SCOPED_KEYS;
@@ -39,12 +46,18 @@ const SCOPED = WORKSPACE_SCOPED_KEYS;
 const ALLOWED = new Map<string, string>([
   ["hooks/useWorkspaceCollection.ts", "the sanctioned reader itself"],
   ["lib/workspaceScope.ts", "the predicate itself"],
-  ["store/inboxStore.ts", "the store defines the collections"],
   [
-    "store/inbox/view/inbox-grouping.ts",
+    "../../packages/client-store/src/inbox-store.ts",
+    "the store defines the collections",
+  ],
+  [
+    "../../packages/client-store/src/inbox/view/inbox-grouping.ts",
     "groupSessionsByPlan groups the plan rows its caller hands in",
   ],
-  ["store/chatSlice.ts", "chat rows, scoped by its own channel rules"],
+  [
+    "../../packages/client-store/src/chat-slice.ts",
+    "chat rows, scoped by its own channel rules",
+  ],
   [
     "lib/liveEntities.ts",
     "merges a server snapshot with live rows, no enumeration by workspace",
@@ -75,27 +88,27 @@ const ALLOWED = new Map<string, string>([
     "subtree of one already-authorized task (its subtasks share its workspace)",
   ],
   [
-    "store/undo/writers.ts",
+    "../../packages/client-store/src/undo/writers.ts",
     "id/short_id LOOKUP to name a task in an undo write the server re-authorizes",
   ],
   [
-    "store/opsSlice.ts",
+    "../../packages/client-store/src/ops-slice.ts",
     "the slice that owns opsGroups, dropping a removed source's rows",
   ],
   [
-    "store/taskGraphDraft.ts",
+    "../../packages/client-store/src/task-graph-draft.ts",
     "short_id LOOKUP: a graph write patches every copy of the one task it names; renders nothing",
   ],
   [
-    "store/initiativeSlice.ts",
+    "../../packages/client-store/src/initiative-slice.ts",
     "the slice that owns goals, moving a stub project id to its real id in every goal that lists it; renders nothing",
   ],
   [
-    "store/slices/tasks-slice.ts",
+    "../../packages/client-store/src/slices/tasks-slice.ts",
     "the slice that owns tasks; id/short_id LOOKUPs and subtree close within a named parent for writes the server re-authorizes; renders nothing",
   ],
   [
-    "store/slices/plans-projects-slice.ts",
+    "../../packages/client-store/src/slices/plans-projects-slice.ts",
     "the slice that owns plans and projects; id/short_id LOOKUPs for optimistic writes the server re-authorizes; renders nothing",
   ],
   [
@@ -111,19 +124,19 @@ const ALLOWED = new Map<string, string>([
     "counts problems per workspace the viewer belongs to (the /line workspace switcher's choices and numbers) and a short_id LOOKUP of the one problem a /line link names; renders no row",
   ],
   [
-    "store/lineWorkflowSlice.ts",
+    "../../packages/client-store/src/line-workflow-slice.ts",
     "slug LOOKUP of the viewer's own workflow for a write the server re-authorizes; renders nothing",
   ],
   [
-    "store/lineSlice.ts",
+    "../../packages/client-store/src/line-slice.ts",
     "the slice that owns lineLabels, finding the viewer's own label by its natural key for a write the server re-authorizes; renders nothing",
   ],
   [
-    "store/orgLens.ts",
+    "../../packages/client-store/src/org-lens.ts",
     "project id to goal LOOKUP, read only for the projects of sessions already on screen; renders no goal row",
   ],
   [
-    "store/trialSlice.ts",
+    "../../packages/client-store/src/trial-slice.ts",
     "the slice that owns trialCards, marking the cards of the one problem a write names; renders nothing",
   ],
   [
@@ -172,7 +185,7 @@ describe("workspace enumeration chokepoint", () => {
     const offenders: string[] = [];
     for (const dir of DIRS) {
       for (const file of walk(join(ROOT, dir))) {
-        const rel = file.slice(ROOT.length + 1);
+        const rel = relative(ROOT, file);
         if (ALLOWED.has(rel)) continue;
         const src = readFileSync(file, "utf8");
         for (const line of src
@@ -232,40 +245,43 @@ const SCOPED_COLLECTIONS = [...WORKSPACE_SCOPED_KEYS, ...TEAM_COLLECTIONS];
 // Where a raw slot read is the selector, the slot's owner, or a write.
 const SLOT_ALLOWED = new Map<string, string>([
   [
-    "store/orgSlice.ts",
+    "../../packages/client-store/src/org-slice.ts",
     "owns orgTree: windowOrgTree itself, the feed's normalize and the optimistic intents",
   ],
   [
-    "store/inboxStore.ts",
+    "../../packages/client-store/src/inbox-store.ts",
     "the store: slot types, initial values, sync opts and writes",
   ],
-  ["store/inbox/view/inbox-membership.ts", "teamInboxIdsOf itself"],
   [
-    "store/inbox/view/inbox-visual-order.ts",
+    "../../packages/client-store/src/inbox/view/inbox-membership.ts",
+    "teamInboxIdsOf itself",
+  ],
+  [
+    "../../packages/client-store/src/inbox/view/inbox-visual-order.ts",
     "visualOrderViewSig keys on the team inbox size",
   ],
   [
-    "store/slices/teams-slice.ts",
+    "../../packages/client-store/src/slices/teams-slice.ts",
     "owns the teamMembers slot: the optimistic member removal writes the slot itself",
   ],
   [
-    "store/slices/settings-slice.ts",
+    "../../packages/client-store/src/slices/settings-slice.ts",
     "updates the viewer's own profile row on the teamMembers slot alongside currentUser; renders nothing",
   ],
   [
-    "store/inbox-hydration.ts",
+    "../../packages/client-store/src/inbox-hydration.ts",
     "seeds the cached team inbox at boot; renders nothing",
   ],
   [
-    "store/initiativeSlice.ts",
+    "../../packages/client-store/src/initiative-slice.ts",
     "paints an owner's scope gain as an intent on the held tree; renders nothing",
   ],
   [
-    "store/undo/policies/work.ts",
+    "../../packages/client-store/src/undo/policies/work.ts",
     "names a role by id in an undo label and snapshots the org slots it restores; renders no list",
   ],
   [
-    "store/sync-replication.ts",
+    "../../packages/client-store/src/sync-replication.ts",
     "replicates the slots between windows; renders nothing",
   ],
   ["lib/activeTeam.ts", "teamMembersOf itself"],
@@ -295,7 +311,10 @@ const SLOT_ALLOWED = new Map<string, string>([
     "components/org/RoleFace.tsx",
     "checks the held tree's own workspace stamp against the face's before reading a role",
   ],
-  ["store/orgLens.ts", "lensTreeOf hands the slot to windowOrgTree"],
+  [
+    "../../packages/client-store/src/org-lens.ts",
+    "lensTreeOf hands the slot to windowOrgTree",
+  ],
 ]);
 
 const SLOT_READ = new RegExp(
@@ -368,7 +387,10 @@ const ROWS_ALLOWED = new Map<string, string>([
 // Object.values over a TEAM collection: the files that filter by team or
 // look one row up, each read here.
 const TEAM_ENUM_ALLOWED = new Map<string, string>([
-  ["store/chatSlice.ts", "owns the chat collections and scopes by channel"],
+  [
+    "../../packages/client-store/src/chat-slice.ts",
+    "owns the chat collections and scopes by channel",
+  ],
   [
     "components/chat/SlackChannelBrowser.tsx",
     "keys links by Slack id for lookup, and filters channels by team_id",
@@ -403,7 +425,7 @@ function offenders(
   for (const [root, dirs] of roots) {
     for (const dir of dirs) {
       for (const file of walk(join(root, dir))) {
-        const rel = file.slice(root.length + 1);
+        const rel = relative(root, file);
         if ((root === ROOT && allowed.has(rel)) || rel.includes("__fixtures__"))
           continue;
         const source = readFileSync(file, "utf8");

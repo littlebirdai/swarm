@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/outbox-action-rows";
+export * from "@codecast/client-store/persistence/outbox-action-rows";

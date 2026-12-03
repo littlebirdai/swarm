@@ -17,7 +17,8 @@ export function persistenceWindowSlots(
     "store/persistence/sqlite/store-runtime.ts:connection": idb,
     "store/persistence/sqlite/store-runtime.ts:detach": idb,
     "store/persistence/sqlite/storage-health.ts:listeners": idb,
-    "store/followerPersistence.ts:replicated": "transient",
+    "../../packages/client-store/src/follower-persistence.ts:replicated":
+      "transient",
     "store/persistence/shared-outbox.ts:active": "window",
   };
 }

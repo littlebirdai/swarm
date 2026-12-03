@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import assert from "node:assert/strict";
 import { installWindowRoleTracker } from "../../desktop";
 import { expandCall, focusExistingHuddle } from "../../calls/huddleWindow";

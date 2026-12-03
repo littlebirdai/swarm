@@ -215,13 +215,24 @@ Most people use codecast through the app (web, desktop, phone), not the CLI. Use
 
 ## Store (inboxStore)
 
+### Where the store lives
+
+The shared store is the library `@codecast/client-store` (`packages/client-store/src/`). The web app and the phone app both use it. The files at the old `apps/web/store/*` paths re-export the library, so existing imports continue to work. Change the store in the library, not in the re-export files.
+
+The library contains no platform code: no web app import, no `import.meta`, no browser storage driver and no Effect. `packages/client-store/test/source-boundary.test.ts` enforces this. The store reads two platform adapters:
+
+- `StoreRuntime` (`store-runtime.ts`): routing, the desktop shell, sounds, clocks and window state.
+- `StorePersistenceAdapter` (`store-persistence.ts`): the disk cache, the dispatch outbox and the SQLite cursor. Without an adapter the store runs headless, with no disk.
+
+The web app configures the persistence adapter in `apps/web/lib/store-persistence-web.ts`, next to `lib/store-runtime-web.ts`. Load both before the first import of the store in every entry point: `src/boot.tsx`, `src/earlyRoutes.ts`, `lib/docsShots/install.ts` and the scripts under `perf/`. The test preload configures it lazily (`lazyStorePersistence`), so a test can install its storage globals before the persistence modules load. The phone app configures it in `apps/mobile/lib/store-runtime-mobile.ts`; Metro then resolves the `.native.ts` persistence files.
+
 ### Local-first is the law
 
 **Every piece of server data a surface renders lives in the store, and the surface reads the store.** A live Convex query is a _feeder_, never a render source: it subscribes in a hook, hands each push to `syncTable`, and the component paints from `useTrackedStore` / `useCollectionRows` / `useWorkspaceCollection` synchronously — a populated cache is the ordinary first paint, and a skeleton is only honest for a genuinely cold cache (`!ready && rows.length === 0`). Never gate paint on `result === undefined` when the store could already hold the answer.
 
 **Every fact has exactly one home in the store.** A field, a membership, a count: it is written in one place, and every other surface that needs it derives it from there at read time. Never keep a second writable copy (the same field on two collections, a list that repeats membership a row flag already holds, a derived twin stored beside its raw field, a component's local mirror of a row) and keep the copies in step by writing both. Copies drift the moment two feeders, two locks or two readers disagree about which one is current, and each drift costs a bespoke reconciler to paper over. When two queries return the same fact, feed both into the one home. When a surface needs a filtered or joined view, write a selector over the home, not a new key. If you find an existing duplicate, collapse it rather than add a sync between the copies.
 
-**Adding a synced collection is ONE registration** in `store/clientSyncRegistry.ts` — persistence, hydration phase, `sync` opts (`isDelta` for windowed/paged channels, snapshot for a query that returns the complete visible set), `indexes`, and `feeds` (the query names that feed it), plus the key's scope in `DATA_SCOPE` (`store/client-sync-registry.scope.ts`: `workspace`, `team`, `viewer` or `entity`; a missing one is a compile error). A `workspace` or `team` key is read only through `useWorkspaceCollection` or its named selector (`windowOrgTree`, `teamMembersOf`, `teamInboxIdsOf`), which the workspace-enumeration guard enforces. From that entry the Dexie schema, the sync defaults, the `{}` at boot, the typed store slot, the workspace-enumeration guard and the feed-leakage guard all derive. Then bump `CACHE_SCHEMA_VERSION` (`store/persistence/schema.ts`) — the signature test tells you when. Feeder: `useSyncCollection(key, api.x.y, args)` (`hooks/useSyncCollection.ts`), or a bespoke `useSync*` hook when a payload fans out. Reader: `useCollectionRows(key, { where, sig, sort })` — subscribe to a signature of the fields you render, never the raw collection ref.
+**Adding a synced collection is ONE registration** in `packages/client-store/src/client-sync-registry.ts` — persistence, hydration phase, `sync` opts (`isDelta` for windowed/paged channels, snapshot for a query that returns the complete visible set), `indexes`, and `feeds` (the query names that feed it), plus the key's scope in `DATA_SCOPE` (`packages/client-store/src/client-sync-registry.scope.ts`: `workspace`, `team`, `viewer` or `entity`; a missing one is a compile error). A `workspace` or `team` key is read only through `useWorkspaceCollection` or its named selector (`windowOrgTree`, `teamMembersOf`, `teamInboxIdsOf`), which the workspace-enumeration guard enforces. From that entry the Dexie schema, the sync defaults, the `{}` at boot, the typed store slot, the workspace-enumeration guard and the feed-leakage guard all derive. Then bump `CACHE_SCHEMA_VERSION` (`store/persistence/schema.ts`) — the signature test tells you when. Feeder: `useSyncCollection(key, api.x.y, args)` (`hooks/useSyncCollection.ts`), or a bespoke `useSync*` hook when a payload fans out. Reader: `useCollectionRows(key, { where, sig, sort })` — subscribe to a signature of the fields you render, never the raw collection ref.
 
 **Registering a `feed` is a promise:** a source-level test (`lib/__tests__/registeredFeeds.guard.test.ts`) fails any file under `app/` or `components/` that subscribes to a registered feed query directly. If it fails on your code, the fix is to read the store and mount the feeder — not to widen the allowlist. Writes are `action()`s that patch the row on the draft and ride a named dispatch side effect (`convex/dispatch.ts`) to the real mutation; a `localFirst` collection then protects the field until the server echoes it.
 
@@ -233,9 +244,9 @@ All store mutations go through `mutativeMiddleware`. Default to `action()` for n
 
 ### One window syncs, the rest replicate (sync host)
 
-Exactly one window per origin is the elected sync host (Web Locks; `store/sync-replication.ts`). It mounts the global feeders and owns IDB write-through; every other window is a follower — global feeders skipped (gated on `syncRole`), shared slice applied from the host's BroadcastChannel stream, its own optimistic writes offered back as muts. Full design: `docs/architecture/sync-host.md`.
+Exactly one window per origin is the elected sync host (Web Locks; `packages/client-store/src/sync-replication.ts`). It mounts the global feeders and owns IDB write-through; every other window is a follower — global feeders skipped (gated on `syncRole`), shared slice applied from the host's BroadcastChannel stream, its own optimistic writes offered back as muts. Full design: `docs/architecture/sync-host.md`.
 
-- **Every registry key is classified** in `REPLICATION_CLASSIFICATION` (`store/clientSyncRegistry.ts`) — adding a registry key without classifying it is a compile error. `pending` never replicates; per-window paging/arrangement keys stay `local`.
+- **Every registry key is classified** in `REPLICATION_CLASSIFICATION` (`packages/client-store/src/client-sync-registry.ts`) — adding a registry key without classifying it is a compile error. `pending` never replicates; per-window paging/arrangement keys stay `local`.
 - **A global feeder must gate on the role**: mount it inside `HostFeeders` (DashboardLayout) or skip its query via `useIsSyncHost()`. Per-view queries (a conversation's messages, a doc body) never gate.
 - **Replicated data enters only through `syncTable`/the store's sync actions** (`applyUpdatesToStore`), so pending protection and merge policies behave as if the rows came from Convex. Never apply replication by raw assignment.
 - Followers keep their own dispatch + outbox (writes are unchanged) and never stamp sync-log acks (`syncMeta` replicates from the host).
@@ -250,7 +261,7 @@ Never use raw `set()` to modify `sessions`, `conversations`, `clientState`, `tas
 
 ### Sync
 
-All incoming data goes through `syncTable(field, data, opts?)`. Don't create per-table sync functions: register the table in `CLIENT_SYNC_REGISTRY` (`store/clientSyncRegistry.ts`, above). inboxStore's `SYNC_REGISTRY` spreads those defaults and only adds store-internal opts (transforms, merge functions, normalize) per key.
+All incoming data goes through `syncTable(field, data, opts?)`. Don't create per-table sync functions: register the table in `CLIENT_SYNC_REGISTRY` (`packages/client-store/src/client-sync-registry.ts`, above). inboxStore's `SYNC_REGISTRY` spreads those defaults and only adds store-internal opts (transforms, merge functions, normalize) per key.
 
 - `kind: "collection"` — keyed by `_id`, runs pending filter
 - `kind: "singleton"` — single object with merge strategies
@@ -280,7 +291,7 @@ const messages = s.messages[id] ?? [];
 - Deps control re-renders (compared via `Object.is` on return values). Non-dep fields may be stale between re-renders — add to deps if freshness matters.
 - For non-React code (event handlers, callbacks), use `useInboxStore.getState()` or the `store` proxy directly.
 
-**Never subscribe an always-mounted component to a whole high-churn collection (`s => s.sessions`) or whole row (`s => s.sessions[id]`).** The store is a mutative draft, so any field change on any row hands back a new collection/row ref — with ~1s liveness heartbeats across N live sessions that ref flips constantly and re-renders you on every tick, even though `updated_at`/`last_heartbeat`/a streamed `message_count` changed nothing you show. (This pegged the inbox sidebar at ~70% idle main-thread.) Instead subscribe to a **wake signature** of just the fields you branch on — `store/wakeSig.ts`: `makeCollectionSig(project)` for a collection (the sidebar uses `sessionsWakeSig`), `rowSigExcluding(row, deny)` for one row (`useConversationMessages`). The body still reads the raw field for data; the signature only gates re-renders. Pair it with `useCoarseNow` for anything **time-driven** (a relative clock, a TTL-based reclassification) — that's not a field change, so a signature alone would freeze it.
+**Never subscribe an always-mounted component to a whole high-churn collection (`s => s.sessions`) or whole row (`s => s.sessions[id]`).** The store is a mutative draft, so any field change on any row hands back a new collection/row ref — with ~1s liveness heartbeats across N live sessions that ref flips constantly and re-renders you on every tick, even though `updated_at`/`last_heartbeat`/a streamed `message_count` changed nothing you show. (This pegged the inbox sidebar at ~70% idle main-thread.) Instead subscribe to a **wake signature** of just the fields you branch on — `packages/client-store/src/wake-sig.ts`: `makeCollectionSig(project)` for a collection (the sidebar uses `sessionsWakeSig`), `rowSigExcluding(row, deny)` for one row (`useConversationMessages`). The body still reads the raw field for data; the signature only gates re-renders. Pair it with `useCoarseNow` for anything **time-driven** (a relative clock, a TTL-based reclassification) — that's not a field change, so a signature alone would freeze it.
 
 ### Derived/enriched fields are snapshots — derive them live (`lib/liveEntities`)
 
@@ -298,14 +309,14 @@ Why not store the derived value optimistically: field-protection reconciles by `
 
 A list row holds what a list draws. The fields only an opened object draws live in a detail collection keyed by the same id, which holds a row only for what a surface opened: `docs` and `docDetails`, `tasks` and `taskComments` (a task's comment thread), `pullRequests` and `pullRequestDetails` (files with their patches, commits, checks). On one account those two fields were 43% of every window's store.
 
-- **A `tasks` row never has `comments`, and a `pullRequests` row never has `files`, `commits` or `checks`,** even though the server sends them on every row: `syncTable` and `syncRecord` take them off on the way in (`DETAIL_SPLITS` in `store/inboxStore.ts`) and use them to refresh a detail row the store already holds. Read a thread with `useTaskComments(taskId)`, and a pull request with `usePullRequest` (the row with its detail laid on) or `usePullRequestDetail(id)`.
+- **A `tasks` row never has `comments`, and a `pullRequests` row never has `files`, `commits` or `checks`,** even though the server sends them on every row: `syncTable` and `syncRecord` take them off on the way in (`DETAIL_SPLITS` in `packages/client-store/src/inbox-store.ts`) and use them to refresh a detail row the store already holds. Read a thread with `useTaskComments(taskId)`, and a pull request with `usePullRequest` (the row with its detail laid on) or `usePullRequestDetail(id)`.
 - **The surface that shows the detail feeds it:** `useSyncTaskDetail` (a task's page or inline thread), `useSyncTaskThreads` (a list that reads many threads at once, as the line does for its problems' notes), `useSyncPullRequest` (the PR page) and `useSyncPullRequestDetail` (an expanded card; `components/pr/PullRequestFiles` mounts it). A new surface that needs the detail mounts one of these; it never puts the field back on the list row.
 - **A detail collection is capped while the window lives, not only at boot** (`DETAIL_ROW_CAPS`; the store evicts the least recently opened row past the cap on every insert). A mounted reader pins its row (`useTaskComments`, `usePullRequestDetail`, `useSyncTaskThreads`), and a pinned row is never evicted. Read a detail through those hooks so what is on screen stays held; a raw read of the collection is not pinned and can lose its row.
 - **A new heavy field joins a detail collection, not a list row.** `bun perf/detail-rows-size.ts` (from `apps/web`) prints what the two lists weigh at a real account's size.
 
 ### Dev console access
 
-Every build, dev and prod, exposes the store as `window.__inboxStore` (end of `store/inboxStore.ts`). Use it from the browser console (or `cast browser eval` when verifying) to inspect state or drive flows that have no URL of their own — e.g. fire an in-app deep-link to a message:
+Every build, dev and prod, exposes the store as `window.__inboxStore` (end of `packages/client-store/src/inbox-store.ts`). Use it from the browser console (or `cast browser eval` when verifying) to inspect state or drive flows that have no URL of their own — e.g. fire an in-app deep-link to a message:
 
 ```js
 __inboxStore.getState().sessions; // inspect
@@ -315,7 +326,7 @@ __inboxStore
 __navLog(); // audit trail of every view change (and blocked attempts)
 ```
 
-Raw `setState` writes to `currentSessionId`/`pendingNavigateId` are reverted by the view-motion guard (`store/viewNav.ts`): every change of the visible conversation must declare a source, and machine-initiated sources can't move the view mid-session. If a "random session jump" is ever reported, read `__navLog()` first — it names the writer.
+Raw `setState` writes to `currentSessionId`/`pendingNavigateId` are reverted by the view-motion guard (`packages/client-store/src/view-nav.ts`): every change of the visible conversation must declare a source, and machine-initiated sources can't move the view mid-session. If a "random session jump" is ever reported, read `__navLog()` first — it names the writer.
 
 ## Typing budget
 

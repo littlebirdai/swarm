@@ -1,12 +1,11 @@
-import type { MemoryReason } from "./epoch-ownership";
 import type { ConnectionState } from "./connection-machine";
+import type {
+  CacheError,
+  JournalError,
+} from "@codecast/client-store/store-persistence";
 
-export type CacheError = Exclude<MemoryReason, "opfs" | "panelNoOwner">;
-export type JournalError =
-  | "stalled"
-  | "blocked"
-  | "journalQuota"
-  | "idbUnavailable";
+export type { CacheError, JournalError };
+
 type Health = {
   cacheError: CacheError | null;
   journalError: JournalError | null;

@@ -60,8 +60,13 @@ function countServerImports(src: string): number {
 
 const result = checkRatchet({
   name: "web import of a convex module that defines functions",
-  root: WEB,
-  dirs: ["app", "components", "hooks", "lib", "store", "src"],
+  root: join(WEB, "..", ".."),
+  dirs: [
+    ...["app", "components", "hooks", "lib", "store", "src"].map(
+      (dir) => `apps/web/${dir}`,
+    ),
+    "packages/client-store/src",
+  ],
   ignoreDirs: ["__tests__"],
   exempt: (rel) => /\.test\.tsx?$/.test(rel),
   count: countServerImports,

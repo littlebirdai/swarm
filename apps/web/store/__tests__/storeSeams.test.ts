@@ -53,8 +53,9 @@ describe("store instances", () => {
 });
 
 describe("window slots", () => {
-  const INBOX = "store/inboxStore.ts";
-  const HELD = "store/inbox/state/held-overlay-facts.ts";
+  const INBOX = "../../packages/client-store/src/inbox-store.ts";
+  const HELD =
+    "../../packages/client-store/src/inbox/state/held-overlay-facts.ts";
   const gesture = __gestureBridgeSimSlots();
   const nav = __viewNavSimSlots();
 

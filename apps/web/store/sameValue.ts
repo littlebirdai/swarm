@@ -1,1 +1,1 @@
-export * from "@codecast/persistence/same-value";
+export * from "@codecast/client-store/same-value";

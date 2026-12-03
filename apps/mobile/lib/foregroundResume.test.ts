@@ -3,6 +3,7 @@
 // opened since launch), and a tap that lands before sign-in runs once the
 // token arrives.
 // Run: bun test lib/foregroundResume.test.ts
+import "@codecast/web/test-helpers/store-persistence";
 import { beforeAll, beforeEach, expect, mock, test } from "bun:test";
 
 (globalThis as any).__DEV__ = false;

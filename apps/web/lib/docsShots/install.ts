@@ -8,6 +8,7 @@
 //   ?shots-theme=dark      Fjord dark (default: Verdigris light), Modern style
 
 import "../store-runtime-web";
+import "../store-persistence-web";
 import { DEFAULT_COLOR_THEME } from "../theme/colorTheme";
 import { AUTH_JWT_STORAGE_KEY } from "../localAuth";
 import { durableAuthStorage } from "../durableAuthStorage";

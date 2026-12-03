@@ -53,22 +53,24 @@ function statePath(node: ts.Node): string[] {
 function allowedWrite(file: string, key: string, node: ts.Node) {
   if (key === "syncMeta") {
     return (
-      (file === "apps/web/store/inboxStore.ts" &&
+      (file === "packages/client-store/src/inbox-store.ts" &&
         owningMethod(node) === "clearProtectedInboxMemory") ||
-      (file === "apps/web/store/slices/sync-intake-slice.ts" &&
+      (file === "packages/client-store/src/slices/sync-intake-slice.ts" &&
         owningMethod(node) === "recordSyncMeta") ||
-      (file === "apps/web/store/slices/sync-cleanup-slice.ts" &&
+      (file === "packages/client-store/src/slices/sync-cleanup-slice.ts" &&
         owningMethod(node) === "clearSyncMetaInDraft") ||
-      (file === "apps/web/store/scope-replay-apply.ts" &&
+      (file === "packages/client-store/src/scope-replay-apply.ts" &&
         owningMethod(node) === "resetScopeCrawl") ||
       [
-        "apps/web/store/inbox-hydration.ts",
-        "apps/web/store/sync-replication.ts",
+        "packages/client-store/src/inbox-hydration.ts",
+        "packages/client-store/src/sync-replication.ts",
       ].includes(file)
     );
   }
   if (key === "scopeSubscriptions")
-    return file === "apps/web/store/slices/scope-subscription-slice.ts";
+    return (
+      file === "packages/client-store/src/slices/scope-subscription-slice.ts"
+    );
   if (
     key === "scopeMachine" ||
     key === "scopeRecords" ||
@@ -76,10 +78,13 @@ function allowedWrite(file: string, key: string, node: ts.Node) {
     key === "syncLogScopeStamps"
   )
     return [
-      "apps/web/store/scope-replay-apply.ts",
-      "apps/web/store/scope-replay-actions.ts",
+      "packages/client-store/src/scope-replay-apply.ts",
+      "packages/client-store/src/scope-replay-actions.ts",
     ].includes(file);
-  return key === "removedRows" && file === "apps/web/store/removed-rows.ts";
+  return (
+    key === "removedRows" &&
+    file === "packages/client-store/src/removed-rows.ts"
+  );
 }
 
 function violations(file: string, source: string): string[] {

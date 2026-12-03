@@ -309,6 +309,6 @@ All of these are local `useState` with `data-hero-live`, and none depend on real
 **Key files**
 
 - Existing hero: `/Users/ashot/src/codecast/apps/web/app/(marketing)/HeroFlythrough.tsx`, `/Users/ashot/src/codecast/apps/web/app/(marketing)/heroFly/{surfaces.tsx,timeline.ts,world.ts}`, `/Users/ashot/src/codecast/apps/web/app/(marketing)/heroFlythrough.spec.md`, `/Users/ashot/src/codecast/apps/web/app/(marketing)/productMocks.tsx`
-- Store: `/Users/ashot/src/codecast/apps/web/store/inboxStore.ts`
+- Store: `/Users/ashot/src/codecast/packages/client-store/src/inbox-store.ts`
 - Seams: `/Users/ashot/src/codecast/apps/web/lib/entityDisplay.ts`, `/Users/ashot/src/codecast/apps/web/hooks/usePersonifyAll.ts`, `/Users/ashot/src/codecast/apps/web/components/ThemeProvider.tsx`, `/Users/ashot/src/codecast/apps/web/components/force-light-mode.tsx`, `/Users/ashot/src/codecast/apps/web/src/layouts/MarketingLayout.tsx`
 - Prerender and tokens: `/Users/ashot/src/codecast/apps/web/src/prerender-entry.tsx`, `/Users/ashot/src/codecast/apps/web/app/globals.css`

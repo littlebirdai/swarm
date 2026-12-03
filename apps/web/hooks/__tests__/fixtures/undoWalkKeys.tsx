@@ -5,6 +5,7 @@
 //
 // jsdom's user agent names the platform (darwin, linux) but never "Mac", so
 // the catalog resolves its non-mac chords and the walk modifier is Control.
+import "../../../test-helpers/store-persistence";
 import { useWatchEffect } from "../../useWatchEffect";
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";

@@ -34,7 +34,15 @@ const MAP_MODULES = [
   "lib/markdownComponents.tsx",
 ];
 
-const DIRS = ["app", "components", "hooks", "lib", "store", "shortcuts"];
+const DIRS = [
+  "app",
+  "components",
+  "hooks",
+  "lib",
+  "store",
+  "shortcuts",
+  "../../packages/client-store/src",
+];
 const EXTS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
 
 function resolveImport(from: string, spec: string): string | null {

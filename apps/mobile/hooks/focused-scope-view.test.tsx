@@ -1,3 +1,4 @@
+import "@codecast/web/test-helpers/store-persistence";
 import { expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createContext, useContext, useEffect } from "react";

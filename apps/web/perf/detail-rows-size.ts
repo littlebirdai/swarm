@@ -9,6 +9,7 @@
 // median and in the tail. The script prints how close the synthetic set comes
 // to the measured bytes, then pushes it through the store's own sync path
 // (syncTable, as every feeder does) and prints what the collections hold.
+import "../lib/store-persistence-web";
 import { useInboxStore } from "../store/inboxStore";
 import { holdTaskThreads } from "../hooks/useSyncTasks";
 import { applyPullRequestAnswer } from "../hooks/useSyncTimeline";

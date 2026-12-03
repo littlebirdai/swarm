@@ -5,7 +5,7 @@ import type { Plugin } from "vite";
 /**
  * Lets an edit to a store action hot-swap instead of reloading the whole app.
  *
- * store/inboxStore.ts exports a hook and actions, never components, so React
+ * client-store/src/inbox-store.ts exports a hook and actions, never components, so React
  * Fast Refresh cannot make it an update boundary. Vite then walks its importers
  * looking for one and finds none: lib/sounds imports the store straight back (a
  * cycle), and lib/errorToast reaches src/boot.tsx, which is the entry and has no
@@ -19,7 +19,7 @@ import type { Plugin } from "vite";
  * only the web dev server sees it. The module handles the rest: it reuses the
  * surviving store instance across re-execution, so every importer's
  * `useInboxStore` reference stays valid and the data stays in memory, and
- * _hotReplaceConfig (store/mutativeMiddleware.ts) swaps in the new action bodies.
+ * _hotReplaceConfig (client-store/src/mutative-middleware.ts) swaps in the new action bodies.
  *
  * The catch, and why this plugin is more than one appended line: a self-accepting
  * module does NOT update its importers, so they keep their old copy of every
@@ -35,7 +35,7 @@ import type { Plugin } from "vite";
  */
 
 const PLUGIN_NAME = "codecast-store-hmr";
-export const STORE_FILE = "store/inboxStore.ts";
+export const STORE_FILE = "client-store/src/inbox-store.ts";
 
 // The action config, verbatim from the module. Everything between these two is
 // rebuilt on a hot swap; everything outside is held by importers.

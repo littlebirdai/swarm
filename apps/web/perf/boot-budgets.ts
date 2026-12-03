@@ -17,6 +17,7 @@ const sqlite = installBrowserSqliteWorker(sqliteDir);
 const { installSignedInPrincipal, TEST_PRINCIPAL } =
   await import("../store/__tests__/fixtures/signedInPrincipal");
 installSignedInPrincipal(TEST_PRINCIPAL);
+await import("../lib/store-persistence-web");
 const { db } = await import("../store/persistence/db");
 const { WEB_COLLECTION_KEYS } = await import("../store/clientSyncRegistry");
 const { cacheStorage } = await import("../store/idb-cache");

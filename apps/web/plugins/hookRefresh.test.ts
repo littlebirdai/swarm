@@ -94,7 +94,7 @@ describe("hookRefreshPlugin gate (pre)", () => {
     ).toBeNull();
     expect(
       runGate(
-        `${ROOT}/store/inboxStore.ts`,
+        "/repo/packages/client-store/src/inbox-store.ts",
         `export function useTrackedStore() {}`,
       ),
     ).toBeNull();
@@ -148,6 +148,8 @@ describe("hookRefreshPlugin sign (post)", () => {
     expect(runSign(`${ROOT}/hooks/useThing.ts`, wired)).toBeNull();
     expect(runSign(`${ROOT}/components/X.tsx`, wired)).toBeNull();
     expect(runSign(`${ROOT}/lib/util.ts`, `export const sum = 1;`)).toBeNull();
-    expect(runSign(`${ROOT}/store/inboxStore.ts`, SIGNED)).toBeNull();
+    expect(
+      runSign("/repo/packages/client-store/src/inbox-store.ts", SIGNED),
+    ).toBeNull();
   });
 });

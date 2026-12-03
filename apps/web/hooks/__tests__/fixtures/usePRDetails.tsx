@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

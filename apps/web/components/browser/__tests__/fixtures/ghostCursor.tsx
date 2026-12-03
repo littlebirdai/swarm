@@ -4,6 +4,7 @@
 // on a press, captions typing, hides while the human has the wheel, and the
 // nav frame reaches the host's report. Spawned by ghostCursor.mount.test.ts
 // so the module mocks stay in this process.
+import "../../../../test-helpers/store-persistence";
 import assert from "node:assert/strict";
 import { mock } from "bun:test";
 import { JSDOM } from "jsdom";

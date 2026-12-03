@@ -19,9 +19,9 @@ const CONVEX = join(WEB, "..", "..", "apps", "server", "convex");
 /** Files under the store machinery that own the keys themselves. */
 const OWNERS = new Set([
   "hooks/useSyncTrial.ts",
-  "store/clientSyncRegistry.ts",
-  "store/inboxStore.ts",
-  "store/trialSlice.ts",
+  "../../packages/client-store/src/client-sync-registry.ts",
+  "../../packages/client-store/src/inbox-store.ts",
+  "../../packages/client-store/src/trial-slice.ts",
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -40,7 +40,14 @@ describe("superseded work is read through its chokepoints", () => {
   test("no web file reads the trial store keys except through the trial hooks", () => {
     const raw =
       /\b(?:s|st|state)\.(trialCards|trialRuns)\b|["'](trialCards|trialRuns)["']/;
-    const offenders = ["app", "components", "lib", "hooks", "store"]
+    const offenders = [
+      "app",
+      "components",
+      "lib",
+      "hooks",
+      "store",
+      "../../packages/client-store/src",
+    ]
       .flatMap((d) => walk(join(WEB, d)))
       .map((p) => relative(WEB, p))
       .filter(

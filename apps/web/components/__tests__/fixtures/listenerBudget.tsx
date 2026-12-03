@@ -10,6 +10,7 @@
 // THE PINS MAY ONLY GO DOWN. A change that raises one is adding per-row
 // subscriptions to an always-mounted surface; fix the surface, don't raise the
 // number. A change that lowers one is a win: lower the pin with it.
+import "../../../test-helpers/store-persistence";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { afterAll, expect, mock, test } from "bun:test";
 import { JSDOM } from "jsdom";

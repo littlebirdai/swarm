@@ -1,4 +1,4 @@
-import { useInboxStore } from "./inboxStore";
+import { useInboxStore } from "./inbox-store";
 import { rowRevokedNow } from "./scope-revocation-gate";
 
 export function revokedOnDisk(key: string, row: unknown): boolean {

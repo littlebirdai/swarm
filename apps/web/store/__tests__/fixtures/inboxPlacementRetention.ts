@@ -3,6 +3,7 @@
 // because Bun.gc(true) walks the whole heap, and inside the suite that heap is
 // every earlier file's leftovers (over 500 MB), which made three collections
 // cost seconds on a CI runner. Prints the two survivor counts as JSON.
+import "../../../test-helpers/store-persistence";
 import { type InboxSession } from "../../inboxStore";
 import {
   __resetInboxPlacementCacheForTests,

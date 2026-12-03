@@ -5,6 +5,7 @@ import {
   installSignedInPrincipal,
   TEST_PRINCIPAL,
 } from "../store/__tests__/fixtures/signedInPrincipal";
+import "../lib/store-persistence-web";
 import { clearProtectedInboxMemory, useInboxStore } from "../store/inboxStore";
 import { cacheStorage, loadCache } from "../store/idb-cache";
 import { _reopenForTests, db } from "../store/persistence/db";

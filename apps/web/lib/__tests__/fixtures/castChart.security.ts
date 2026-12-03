@@ -1,3 +1,4 @@
+import "../../../test-helpers/store-persistence";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { sanitizeCanvasHtml } from "../../canvasSanitize";
