@@ -142,7 +142,7 @@ export async function executionBinding(
     .withIndex("by_conversation_epoch", (q: any) =>
       q.eq("conversation_id", conversationId).eq("epoch", epoch),
     )
-    .collect();
+    .take(2);
   if (rows.length > 1) {
     fail(
       "EXECUTION_PROTOCOL_INVARIANT",

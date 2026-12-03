@@ -41,13 +41,13 @@ const movedJobs = [
 ];
 const legacy = {
   complete: { counts: [8, 5, 10], state: { status: "completed" } },
-  activate: { counts: [8, 5, 9] },
+  activate: { counts: [8, 5, 10] },
   kill: {
     counts: [22, 10, 39],
     state: { commands: ["kill_session"], killed: true, status: "completed" },
   },
   "hide kill": {
-    counts: [32, 14, 48],
+    counts: [32, 14, 50],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -56,7 +56,7 @@ const legacy = {
     },
   },
   close: {
-    counts: [19, 9, 32],
+    counts: [19, 9, 34],
     state: { closed: true, dismissed: true, commands: ["kill_session"] },
   },
   stash: { counts: [14, 7, 17], state: { stashed: true, childStashed: true } },
@@ -66,7 +66,7 @@ const legacy = {
     state: { stashed: true, status: "completed" },
   },
   retire: {
-    counts: [32, 14, 56],
+    counts: [32, 14, 58],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -75,25 +75,25 @@ const legacy = {
     },
   },
   "blocked pin": {
-    counts: [15, 7, 20],
+    counts: [15, 7, 21],
     state: { ownerDeviceId: "restart-device", liveDeviceId: "restart-device" },
   },
   restart: {
-    counts: [14, 6, 25],
+    counts: [15, 6, 26],
     state: {
       ownerDeviceId: "restart-device",
       liveDeviceId: "restart-device",
     },
   },
   "restart twin": {
-    counts: [14, 6, 26],
+    counts: [15, 6, 27],
     state: {
       ownerDeviceId: "restart-device",
       liveDeviceId: "restart-device",
     },
   },
   "message fork": {
-    counts: [46, 17, 58],
+    counts: [47, 17, 60],
     state: {
       commands: [],
       ownerDeviceId: "fork-device",
@@ -107,7 +107,7 @@ const legacy = {
     state: { ownerDeviceId: "restart-device", status: "completed" },
   },
   "quick start": {
-    counts: [39, 17, 52],
+    counts: [40, 17, 54],
     jobs: movedJobs,
     state: {
       originalStatus: "active",
@@ -116,7 +116,7 @@ const legacy = {
     },
   },
   "web start": {
-    counts: [39, 17, 55],
+    counts: [40, 17, 57],
     jobs: movedJobs,
     state: {
       originalStatus: "active",

@@ -142,6 +142,48 @@ const same = (row: any, next: ReturnType<typeof sessionStartFields>) =>
   !!row.execution_held === !!next.execution_held &&
   sameCard(row.card, next.card);
 
+export function isExecutionIdleCard(
+  card: {
+    execution_stopped?: boolean;
+    execution_safety_blocked?: boolean;
+    execution_held?: boolean;
+  } | null,
+): boolean {
+  return (
+    !card ||
+    card.execution_stopped === true ||
+    card.execution_safety_blocked === true ||
+    card.execution_held === true
+  );
+}
+
+export async function syncExecutionHeadIdle(
+  db: any,
+  conversationId: Id<"conversations">,
+): Promise<void> {
+  await markExecutionHeadIdle(
+    db,
+    conversationId,
+    isExecutionIdleCard(await sessionStartOf(db, conversationId)),
+  );
+}
+
+async function markExecutionHeadIdle(
+  db: any,
+  conversationId: Id<"conversations">,
+  idle: boolean,
+): Promise<void> {
+  const heads = await db
+    .query("conversation_execution_heads")
+    .withIndex("by_conversation", (q: any) =>
+      q.eq("conversation_id", conversationId),
+    )
+    .take(2);
+  for (const head of heads)
+    if ((head.execution_idle === true) !== idle)
+      await db.patch(head._id, { execution_idle: idle ? true : undefined });
+}
+
 /** Re-derive one conversation's row from what it is now: write it, rewrite it, or drop it with the conversation. */
 export async function syncSessionStart(
   db: any,
@@ -150,12 +192,17 @@ export async function syncSessionStart(
   const conv = await db.get(conversationId);
   const row = await sessionStartOf(db, conversationId);
   if (!conv) {
-    if (row) await db.delete(row._id);
+    if (!row) return;
+    await db.delete(row._id);
+    await markExecutionHeadIdle(db, conversationId, true);
     return;
   }
   const next = sessionStartFields(conv);
   if (!row) await db.insert("session_starts", next);
   else if (!same(row, next)) await db.replace(row._id, next);
+  const idle = isExecutionIdleCard(next);
+  if (isExecutionIdleCard(row) !== idle)
+    await markExecutionHeadIdle(db, conversationId, idle);
 }
 
 /**
@@ -167,6 +214,8 @@ export function makeSessionStartsDb(db: any, rawDb: any): any {
   if (typeof rawDb?.normalizeId !== "function") return db;
   const isConversation = (id: any) =>
     !!rawDb.normalizeId("conversations", String(id));
+  const isExecutionHead = (id: any) =>
+    !!rawDb.normalizeId("conversation_execution_heads", String(id));
   return {
     ...db,
     get: (...args: any[]) => db.get(...args),
@@ -174,6 +223,15 @@ export function makeSessionStartsDb(db: any, rawDb: any): any {
     normalizeId: (...args: any[]) => db.normalizeId(...args),
     system: db.system,
     async insert(table: string, doc: any) {
+      if (table === "conversation_execution_heads") {
+        const idle = isExecutionIdleCard(
+          await sessionStartOf(rawDb, doc.conversation_id),
+        );
+        return db.insert(table, {
+          ...doc,
+          execution_idle: idle ? true : undefined,
+        });
+      }
       const id = await db.insert(table, doc);
       if (table === "conversations") await syncSessionStart(rawDb, id);
       return id;
@@ -187,6 +245,8 @@ export function makeSessionStartsDb(db: any, rawDb: any): any {
     async replace(id: any, doc: any) {
       const res = await db.replace(id, doc);
       if (isConversation(id)) await syncSessionStart(rawDb, id);
+      if (isExecutionHead(id))
+        await syncExecutionHeadIdle(rawDb, doc.conversation_id);
       return res;
     },
     async delete(id: any) {

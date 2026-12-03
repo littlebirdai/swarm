@@ -175,7 +175,7 @@ export async function markDaemonReconciled(
   await ctx.db.patch(row._id, { reconciled_at: now });
   const heads = await ctx.db
     .query("conversation_execution_heads")
-    .withIndex("by_owner_state", (q: any) =>
+    .withIndex("by_owner_state_idle", (q: any) =>
       q.eq("owner_user_id", userId).eq("protocol_state", "fenced"),
     )
     .collect();

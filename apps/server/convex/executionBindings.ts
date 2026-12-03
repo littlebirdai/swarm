@@ -1,7 +1,10 @@
 import { settleStartFailure } from "./fleetBlockers";
 import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
-import { isConversationExecutionStopped } from "./lib/sessionStarts";
+import {
+  isConversationExecutionStopped,
+  syncExecutionHeadIdle,
+} from "./lib/sessionStarts";
 import { endExecutionRun } from "./lib/edge/runEvents";
 import { startApprovalRun } from "./lib/approval-run.state";
 import { approvalLaunch } from "./lib/approval-run.validators";
@@ -15,7 +18,7 @@ import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
  * every legacy claim/status path fails closed; once fenced, only the CAS and
  * permit transitions below can authorize an external runtime side effect.
  */
-import { mutation, query } from "./functions";
+import { internalMutation, mutation, query } from "./functions";
 import { seedEventRun } from "./lib/edge/runEvents";
 import { hasNonterminalAtEpoch } from "./lib/execution-queue.reads";
 import {
@@ -34,6 +37,7 @@ import {
 import { isStashHidden } from "@codecast/inbox/inboxProjection";
 import type { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
+import { internal } from "./_generated/api";
 import {
   insertEnqueuedPendingMessage,
   insertRiskResendPendingMessage,
@@ -1916,5 +1920,23 @@ export const listExecutionWork = query({
       device,
     );
     return executionWorkFor(ctx, userId, device, deviceId === device, args);
+  },
+});
+
+export const markIdleExecutionHeads = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<{ scanned: number; done: boolean }> => {
+    const page = await ctx.db
+      .query("conversation_execution_heads")
+      .paginate({ cursor: args.cursor ?? null, numItems: 200 });
+    for (const head of page.page)
+      await syncExecutionHeadIdle(ctx.db, head.conversation_id);
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.executionBindings.markIdleExecutionHeads,
+        { cursor: page.continueCursor },
+      );
+    return { scanned: page.page.length, done: page.isDone };
   },
 });

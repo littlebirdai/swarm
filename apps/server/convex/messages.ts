@@ -140,6 +140,17 @@ export function normalizeMessageCoverageCommandIds(
   return [...new Set(commandIds.map(validateCommandId))].sort();
 }
 
+function sameJson(incoming: unknown, existing: unknown): boolean {
+  if (incoming === existing) return true;
+  if (
+    Array.isArray(incoming) &&
+    Array.isArray(existing) &&
+    incoming.length !== existing.length
+  )
+    return false;
+  return JSON.stringify(incoming) === JSON.stringify(existing ?? null);
+}
+
 export function buildExistingMessagePatch(
   existing: {
     role: string;
@@ -192,34 +203,26 @@ export function buildExistingMessagePatch(
     }
     if (
       incoming.tool_calls !== undefined &&
-      JSON.stringify(incoming.tool_calls) !==
-        JSON.stringify(existing.tool_calls ?? null)
+      !sameJson(incoming.tool_calls, existing.tool_calls)
     ) {
       patch.tool_calls = incoming.tool_calls;
     }
     if (
       incoming.tool_results !== undefined &&
-      JSON.stringify(incoming.tool_results) !==
-        JSON.stringify(existing.tool_results ?? null)
+      !sameJson(incoming.tool_results, existing.tool_results)
     ) {
       patch.tool_results = incoming.tool_results;
     }
   }
 
-  if (
-    incoming.images &&
-    JSON.stringify(incoming.images) !== JSON.stringify(existing.images ?? null)
-  ) {
+  if (incoming.images && !sameJson(incoming.images, existing.images)) {
     patch.images = incoming.images;
   }
 
   // A re-synced turn carries its sent files again, now with storage ids. The
   // first sync of a live turn can land before the upload finishes, so this is
   // what fills the card in rather than leaving it stuck on "preparing".
-  if (
-    incoming.files &&
-    JSON.stringify(incoming.files) !== JSON.stringify(existing.files ?? null)
-  ) {
+  if (incoming.files && !sameJson(incoming.files, existing.files)) {
     patch.files = incoming.files;
   }
 
@@ -2383,6 +2386,23 @@ export async function writeMessageBatch(
       ? await pendingRowsForEcho(ctx, args.conversation_id)
       : [];
   const consumedPendingIds = new Set<Id<"pending_messages">>();
+  const existingByUuid = (uuid: string) =>
+    ctx.db
+      .query("messages")
+      .withIndex("by_conversation_uuid", (q) =>
+        q.eq("conversation_id", args.conversation_id).eq("message_uuid", uuid),
+      )
+      .first();
+  const batchUuids = args.messages.flatMap((m) =>
+    m.message_uuid ? [m.message_uuid] : [],
+  );
+  const prefetchedByUuid = new Map(
+    await Promise.all(
+      [...new Set(batchUuids)].map(
+        async (uuid) => [uuid, await existingByUuid(uuid)] as const,
+      ),
+    ),
+  );
 
   for (const [batchIndex, msg] of args.messages.entries()) {
     const msgTimestamp = msg.timestamp || Date.now();
@@ -2431,14 +2451,12 @@ export async function writeMessageBatch(
     };
 
     if (msg.message_uuid) {
-      const existing = await ctx.db
-        .query("messages")
-        .withIndex("by_conversation_uuid", (q) =>
-          q
-            .eq("conversation_id", args.conversation_id)
-            .eq("message_uuid", msg.message_uuid),
-        )
-        .first();
+      const prefetched = prefetchedByUuid.get(msg.message_uuid);
+      prefetchedByUuid.delete(msg.message_uuid);
+      const existing =
+        prefetched === undefined
+          ? await existingByUuid(msg.message_uuid)
+          : prefetched;
 
       if (existing) {
         const patch = buildExistingMessagePatch(existing, {
@@ -2477,15 +2495,19 @@ export async function writeMessageBatch(
           }
         }
         const current = { ...existing, ...written };
-        await materializeConversationImages(
-          ctx,
-          args.conversation_id,
-          existing._id,
-          existing.timestamp,
-          current.content,
-          current.images,
-        );
-        if (safeToolCalls !== undefined || safeToolResults !== undefined) {
+        if (!patch || "content" in patch || "images" in patch)
+          await materializeConversationImages(
+            ctx,
+            args.conversation_id,
+            existing._id,
+            existing.timestamp,
+            current.content,
+            current.images,
+          );
+        if (
+          (safeToolCalls !== undefined || safeToolResults !== undefined) &&
+          (!patch || "tool_calls" in patch || "tool_results" in patch)
+        )
           await materializeFileChanges(
             ctx,
             args.conversation_id,
@@ -2495,8 +2517,12 @@ export async function writeMessageBatch(
             current.tool_results,
             extractFileChanges([existing]),
           );
-        }
-        await bumpSessionTallies(ctx, conversation, existing, current);
+        if (
+          (patch && "tool_results" in patch) ||
+          (conversation.session_tallies === undefined &&
+            conversation.message_count === 0)
+        )
+          await bumpSessionTallies(ctx, conversation, existing, current);
         if (hosted)
           await storeHostedReplay(
             ctx,
