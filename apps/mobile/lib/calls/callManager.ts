@@ -13,11 +13,7 @@
 //   LEGITIMATE on a phone; the 45s server lease covers a killed app).
 // - Camera flip and speakerphone toggle are first-class (phone ergonomics).
 import { Room, RoomEvent, Track, ConnectionState } from "livekit-client";
-import type {
-  Participant,
-  RemoteParticipant,
-  LocalParticipant,
-} from "livekit-client";
+import type { Participant } from "livekit-client";
 import {
   getLivekit,
   ensureLivekitGlobals,
@@ -29,180 +25,158 @@ const audioSession = () => getLivekit()?.AudioSession ?? null;
 import { api } from "@codecast/convex/convex/_generated/api";
 import { convex } from "../convex";
 import { CALL_HEARTBEAT_MS } from "@codecast/calls/callRoomKeys";
-import { isRoomMachineryKind } from "@codecast/calls/callGuests";
 import { localTranscribeLanguages } from "@codecast/calls/transcribeLanguage";
+import {
+  createCallSessionController,
+  type CallSessionPhase,
+  type CallSessionSnapshot,
+  type CallTrackSource,
+  isCallSessionActive,
+} from "@codecast/calls/call-session-controller";
 import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
 
-export type CallPhase = "idle" | "connecting" | "connected" | "error";
+export type CallPhase = CallSessionPhase;
 
-export type CallSnapshot = {
-  phase: CallPhase;
-  roomKey: string | null;
-  muted: boolean;
-  cameraOn: boolean;
+export type CallSnapshot = CallSessionSnapshot & {
   frontCamera: boolean;
   speakerOn: boolean;
-  speaking: string[];
-  error: string | null;
-  /** A permission-gated toggle in flight (the OS dialog may be up): the UI
-   *  shows an "asking…" look instead of flipping the label optimistically. */
-  pending: "mic" | "camera" | null;
-  /** Roster from the SFU (identity, name, flags) — the stage's truth. */
-  participants: Array<{
-    identity: string;
-    name: string;
-    image?: string;
-    isLocal: boolean;
-    micMuted: boolean;
-    hasCamera: boolean;
-    hasScreen: boolean;
-  }>;
 };
 
-const IDLE: CallSnapshot = {
-  phase: "idle",
-  roomKey: null,
-  muted: true,
-  cameraOn: false,
-  frontCamera: true,
-  speakerOn: true,
-  speaking: [],
-  error: null,
-  pending: null,
-  participants: [],
+const MIC_DENIED = "Microphone access is off — allow it in Settings › Codecast";
+const CAMERA_DENIED = "Camera access is off — allow it in Settings › Codecast";
+
+const TRACK_SOURCE: Record<CallTrackSource, Track.Source> = {
+  microphone: Track.Source.Microphone,
+  camera: Track.Source.Camera,
+  screen_share: Track.Source.ScreenShare,
 };
 
-let snap: CallSnapshot = IDLE;
-const subs = new Set<() => void>();
-function emit(patch: Partial<CallSnapshot>) {
-  snap = { ...snap, ...patch };
-  for (const cb of subs) cb();
-}
+const PARTICIPANT_EVENTS = [
+  RoomEvent.ParticipantConnected,
+  RoomEvent.ParticipantDisconnected,
+  RoomEvent.TrackSubscribed,
+  RoomEvent.TrackUnsubscribed,
+  RoomEvent.TrackUnpublished,
+  RoomEvent.TrackMuted,
+  RoomEvent.TrackUnmuted,
+  RoomEvent.LocalTrackPublished,
+  RoomEvent.LocalTrackUnpublished,
+] as const;
+
+const controller = createCallSessionController<
+  Room,
+  { frontCamera: boolean; speakerOn: boolean }
+>({
+  heartbeatMs: CALL_HEARTBEAT_MS,
+  extra: { frontCamera: true, speakerOn: true },
+  messages: {
+    micDenied: MIC_DENIED,
+    cameraDenied: CAMERA_DENIED,
+    joinFailed: (err: any) =>
+      err?.message?.includes("permission") || err?.name === "NotAllowedError"
+        ? MIC_DENIED
+        : humanizeConvexError(err, "Could not join the huddle").slice(0, 160),
+  },
+  control: {
+    joinRoom: ({ roomKey, muted }) =>
+      convex.mutation(api.calls.joinRoom, {
+        room_key: roomKey,
+        muted,
+        languages: localTranscribeLanguages(),
+      }),
+    mintAccessToken: (roomKey) =>
+      convex.action(api.calls.mintAccessToken, { room_key: roomKey }),
+    heartbeat: ({ roomKey, muted, camera, sharing }) =>
+      convex.mutation(api.calls.heartbeat, {
+        room_key: roomKey,
+        muted,
+        camera,
+        sharing,
+        languages: localTranscribeLanguages(),
+      }) as Promise<{ ok?: boolean } | null>,
+    leaveRoom: ({ roomKey, hangup }) =>
+      convex.mutation(api.calls.leaveRoom, {
+        room_key: roomKey,
+        ...(hangup ? { hangup: true } : {}),
+      }),
+  },
+  media: {
+    unavailableReason: () =>
+      callsNativeAvailable() && ensureLivekitGlobals()
+        ? null
+        : "Huddles need an app update — install the latest build to join.",
+    createRoom: () =>
+      new Room({
+        adaptiveStream: { pixelDensity: "screen" },
+        dynacast: true,
+      }),
+    listen(r, emit) {
+      r.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
+        emit({ type: "speakers", identities: speakers.map((s) => s.identity) });
+      });
+      for (const event of PARTICIPANT_EVENTS)
+        r.on(event, () => emit({ type: "participants" }));
+      r.on(RoomEvent.Disconnected, () => emit({ type: "disconnected" }));
+      r.on(RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
+        emit({
+          type: "connection",
+          state:
+            state === ConnectionState.Connected
+              ? "connected"
+              : state === ConnectionState.Reconnecting
+                ? "reconnecting"
+                : "other",
+        });
+      });
+    },
+    participants: (r) =>
+      [r.localParticipant, ...r.remoteParticipants.values()].map(
+        (p: Participant) => ({
+          identity: p.identity,
+          name: p.name,
+          metadata: p.metadata,
+          kind: p.kind,
+          isLocal: p === r.localParticipant,
+          publication: (source: CallTrackSource) =>
+            p.getTrackPublication(TRACK_SOURCE[source]),
+        }),
+      ),
+    setMicrophoneEnabled: async (r, on) => {
+      await r.localParticipant.setMicrophoneEnabled(on);
+    },
+    setCameraEnabled: async (r, on) => {
+      const pub = await r.localParticipant.setCameraEnabled(on, {
+        facingMode: controller.getSnapshot().frontCamera
+          ? "user"
+          : "environment",
+      });
+      return !!pub?.track;
+    },
+    startAudio: async () => {
+      await audioSession()!.startAudioSession();
+    },
+    stopAudio: async () => {
+      await audioSession()?.stopAudioSession();
+    },
+    afterConnect: () => {
+      // Speaker is the phone default for a huddle (people talk hands-free at a
+      // desk); the earpiece toggle re-routes the live session.
+      void applyAudioRoute(controller.getSnapshot().speakerOn);
+    },
+  },
+});
+
+const emit = (patch: Partial<CallSnapshot>) => controller.update(patch);
+
 export function subscribeCall(cb: () => void): () => void {
-  subs.add(cb);
-  return () => subs.delete(cb);
+  return controller.subscribe(cb);
 }
 export function getCallSnapshot(): CallSnapshot {
-  return snap;
+  return controller.getSnapshot();
 }
-
-let room: Room | null = null;
-let currentRoomKey: string | null = null;
-// True while CallKit (expo-callkit-telecom) owns the AVAudioSession for the
-// live call — see JoinOpts.callKitManaged.
-let callKitOwnsAudio = false;
-let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-// Join/leave generation guard — same race web hit: a continuation that
-// resumes after an await must abandon when a newer join/leave superseded it.
-let callGen = 0;
 
 export function getRoom(): Room | null {
-  return room;
-}
-
-// The avatar rides the LiveKit token: mintAccessToken stamps {image} into
-// participant metadata, so every seat carries its own picture and no roster
-// lookup is needed mid-call. Same contract web reads.
-function participantImage(p: Participant): string | undefined {
-  try {
-    return (p.metadata ? JSON.parse(p.metadata) : null)?.image ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function rebuildParticipants() {
-  if (!room) {
-    emit({ participants: [] });
-    return;
-  }
-  // The room's machinery (a recording's egress, the agent-face worker) is
-  // in the media room too, and is nobody to draw.
-  const all: Participant[] = [
-    room.localParticipant,
-    ...room.remoteParticipants.values(),
-  ].filter((p) => !isRoomMachineryKind(p.kind));
-  emit({
-    participants: all.map((p) => {
-      const mic = p.getTrackPublication(Track.Source.Microphone);
-      const cam = p.getTrackPublication(Track.Source.Camera);
-      const scr = p.getTrackPublication(Track.Source.ScreenShare);
-      const subscribed = (pub: any) =>
-        !!pub && (p.isLocal || pub.isSubscribed) && !!pub.track;
-      return {
-        identity: p.identity,
-        name: p.name || p.identity,
-        image: participantImage(p),
-        isLocal: p === room!.localParticipant,
-        micMuted: mic ? mic.isMuted : true,
-        hasCamera: subscribed(cam) && !cam!.isMuted,
-        hasScreen: subscribed(scr),
-      };
-    }),
-  });
-}
-
-function stopHeartbeat() {
-  if (heartbeatTimer) clearInterval(heartbeatTimer);
-  heartbeatTimer = null;
-}
-
-function startHeartbeat(roomKey: string) {
-  stopHeartbeat();
-  heartbeatTimer = setInterval(() => {
-    if (snap.roomKey !== roomKey) return;
-    convex
-      .mutation(api.calls.heartbeat, {
-        room_key: roomKey,
-        muted: snap.muted,
-        camera: snap.cameraOn,
-        sharing: false,
-        languages: localTranscribeLanguages(),
-      })
-      .then((res: any) => {
-        // Lease swept while we were backgrounded/asleep: retake the seat, or
-        // fall out honestly if authorization is gone.
-        if (
-          res?.ok === false &&
-          snap.roomKey === roomKey &&
-          snap.phase === "connected"
-        ) {
-          convex
-            .mutation(api.calls.joinRoom, {
-              room_key: roomKey,
-              muted: snap.muted,
-              languages: localTranscribeLanguages(),
-            })
-            .catch(() => void leaveCall({ hangup: false }));
-        }
-      })
-      .catch(() => {});
-  }, CALL_HEARTBEAT_MS);
-}
-
-async function teardownMedia() {
-  stopHeartbeat();
-  const gen = ++callGen;
-  if (room) {
-    room.removeAllListeners();
-    try {
-      await room.disconnect();
-    } catch {}
-    room = null;
-  }
-  currentRoomKey = null;
-  // A join that started while we awaited disconnect owns the audio session
-  // now — a trailing stop here would kill the NEW call's audio.
-  if (gen === callGen && !callKitOwnsAudio) {
-    try {
-      await audioSession()?.stopAudioSession();
-    } catch {}
-  }
-  callKitOwnsAudio = false;
-  // Callers use this to detect whether they still own the call state: if a
-  // newer join/leave bumped the gen during our awaits, their follow-up emit
-  // would stomp it.
-  return gen;
+  return controller.getRoom();
 }
 
 export type JoinOpts = {
@@ -220,123 +194,10 @@ export async function joinCall(
   roomKey: string,
   opts: JoinOpts = {},
 ): Promise<void> {
-  // The connecting-branch must also prove the live Room BELONGS to this key:
-  // accepting a ring while connected elsewhere paints {connecting, roomKey:B}
-  // while `room` is still call A's Room — without the currentRoomKey check
-  // this guard would return and wedge "connecting…" forever.
-  if (
-    snap.roomKey === roomKey &&
-    (snap.phase === "connected"
-      ? currentRoomKey === roomKey
-      : snap.phase === "connecting" &&
-        room !== null &&
-        currentRoomKey === roomKey)
-  ) {
-    return;
-  }
-  if (!callsNativeAvailable() || !ensureLivekitGlobals()) {
-    emit({
-      phase: "error",
-      roomKey,
-      error: "Huddles need an app update — install the latest build to join.",
-    });
-    return;
-  }
-  if (room) await teardownMedia();
-  const gen = ++callGen;
-  const superseded = (r?: Room) => {
-    if (gen === callGen) return false;
-    if (r && r !== room) void r.disconnect();
-    return true;
-  };
-  emit({
-    phase: "connecting",
-    roomKey,
-    error: null,
-    speaking: [],
-    cameraOn: false,
-    participants: [],
-    ...(opts.muted !== undefined ? { muted: opts.muted } : {}),
+  await controller.join(roomKey, {
+    muted: opts.muted,
+    audioManaged: opts.callKitManaged,
   });
-  try {
-    await convex.mutation(api.calls.joinRoom, {
-      room_key: roomKey,
-      muted: snap.muted,
-      languages: localTranscribeLanguages(),
-    });
-    if (superseded()) return;
-    const { url, token } = await convex.action(api.calls.mintAccessToken, {
-      room_key: roomKey,
-    });
-    if (superseded()) return;
-    if (!opts.callKitManaged) {
-      await audioSession()!.startAudioSession();
-      if (superseded()) return;
-    }
-    callKitOwnsAudio = !!opts.callKitManaged;
-
-    const r = new Room({
-      adaptiveStream: { pixelDensity: "screen" },
-      dynacast: true,
-    });
-    room = r;
-    currentRoomKey = roomKey;
-
-    r.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
-      emit({ speaking: speakers.map((s) => s.identity) });
-    });
-    r.on(RoomEvent.ParticipantConnected, rebuildParticipants);
-    r.on(RoomEvent.ParticipantDisconnected, rebuildParticipants);
-    r.on(RoomEvent.TrackSubscribed, rebuildParticipants);
-    r.on(RoomEvent.TrackUnsubscribed, rebuildParticipants);
-    r.on(RoomEvent.TrackUnpublished, rebuildParticipants);
-    r.on(RoomEvent.TrackMuted, rebuildParticipants);
-    r.on(RoomEvent.TrackUnmuted, rebuildParticipants);
-    r.on(RoomEvent.LocalTrackPublished, rebuildParticipants);
-    r.on(RoomEvent.LocalTrackUnpublished, rebuildParticipants);
-    r.on(RoomEvent.Disconnected, () => {
-      if (snap.roomKey === roomKey) void leaveCall({ hangup: false });
-    });
-    r.on(RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
-      if (snap.roomKey !== roomKey) return;
-      if (state === ConnectionState.Connected && snap.phase !== "connected") {
-        emit({ phase: "connected" });
-      } else if (state === ConnectionState.Reconnecting) {
-        emit({ phase: "connecting" });
-      }
-    });
-
-    await r.connect(url, token);
-    if (superseded(r)) return;
-    // Speaker is the phone default for a huddle (people talk hands-free at a
-    // desk); the earpiece toggle re-routes the live session.
-    void applyAudioRoute(snap.speakerOn);
-    // The shoulder-tap contract: join silent, one tap to speak.
-    await r.localParticipant.setMicrophoneEnabled(!snap.muted);
-    if (superseded(r)) return;
-    emit({ phase: "connected" });
-    startHeartbeat(roomKey);
-    rebuildParticipants();
-  } catch (err: any) {
-    if (gen !== callGen) return;
-    const tornGen = await teardownMedia();
-    // A newer join entered during the teardown awaits: the error belongs to a
-    // dead attempt — do not paint it over the new call's state.
-    if (tornGen === callGen) {
-      emit({
-        phase: "error",
-        error:
-          err?.message?.includes("permission") ||
-          err?.name === "NotAllowedError"
-            ? "Microphone access is off — allow it in Settings › Codecast"
-            : humanizeConvexError(err, "Could not join the huddle").slice(
-                0,
-                160,
-              ),
-      });
-    }
-    convex.mutation(api.calls.leaveRoom, { room_key: roomKey }).catch(() => {});
-  }
 }
 
 /** A leave is a hang-up (the person pressed End) unless `hangup: false`
@@ -344,85 +205,22 @@ export async function joinCall(
  *  moment the last teammate hangs up, and gives a fall-away the time to come
  *  back (calls.leaveRoom). */
 export async function leaveCall(opts?: { hangup?: boolean }): Promise<void> {
-  const hangup = opts?.hangup !== false;
-  const roomKey = currentRoomKey ?? snap.roomKey;
-  // Local-first: the UI shows "left" NOW. Emitting after the awaited teardown
-  // stomped a join that started during the ~1s disconnect window (idle over
-  // its 'connecting', roomKey null under its 'connected' — dead heartbeat,
-  // lease swept mid-call).
-  emit({ ...IDLE });
-  await teardownMedia();
-  if (roomKey) {
-    await convex
-      .mutation(api.calls.leaveRoom, {
-        room_key: roomKey,
-        ...(hangup ? { hangup: true } : {}),
-      })
-      .catch(() => {});
-  }
-}
-
-function pushFlags() {
-  if (!snap.roomKey) return;
-  convex
-    .mutation(api.calls.heartbeat, {
-      room_key: snap.roomKey,
-      muted: snap.muted,
-      camera: snap.cameraOn,
-      sharing: false,
-      languages: localTranscribeLanguages(),
-    })
-    .catch(() => {});
+  await controller.leave(opts);
 }
 
 export async function setMuted(muted: boolean): Promise<void> {
-  emit({ muted, pending: room && !muted ? "mic" : null });
-  if (room) {
-    try {
-      await room.localParticipant.setMicrophoneEnabled(!muted);
-      emit({ pending: null });
-    } catch (err: any) {
-      emit({
-        muted: true,
-        pending: null,
-        error: "Microphone access is off — allow it in Settings › Codecast",
-      });
-      return;
-    }
-  }
-  pushFlags();
+  await controller.setMuted(muted);
 }
 
 export async function setCamera(on: boolean): Promise<void> {
-  emit({ cameraOn: on, pending: room && on ? "camera" : null });
-  if (room) {
-    try {
-      const pub = await room.localParticipant.setCameraEnabled(on, {
-        facingMode: snap.frontCamera ? "user" : "environment",
-      });
-      const live = on ? !!pub?.track : false;
-      emit({ cameraOn: live, pending: null });
-      if (on && !live)
-        emit({
-          error: "Camera access is off — allow it in Settings › Codecast",
-        });
-    } catch {
-      emit({
-        cameraOn: false,
-        pending: null,
-        error: "Camera access is off — allow it in Settings › Codecast",
-      });
-      return;
-    }
-    rebuildParticipants();
-  }
-  pushFlags();
+  await controller.setCamera(on);
 }
 
 export async function flipCamera(): Promise<void> {
-  const next = !snap.frontCamera;
+  const next = !getCallSnapshot().frontCamera;
   emit({ frontCamera: next });
-  if (!room || !snap.cameraOn) return;
+  const room = controller.getRoom();
+  if (!room || !getCallSnapshot().cameraOn) return;
   // livekit-react-native camera tracks restart with new constraints.
   const pub = room.localParticipant.getTrackPublication(Track.Source.Camera);
   const track: any = pub?.track;
@@ -460,7 +258,7 @@ async function applyAudioRoute(speakerOn: boolean): Promise<void> {
 
 export async function setSpeaker(on: boolean): Promise<void> {
   emit({ speakerOn: on });
-  if (snap.phase === "connected" || snap.phase === "connecting") {
+  if (isCallSessionActive(getCallSnapshot().phase)) {
     await applyAudioRoute(on);
   }
 }
@@ -529,10 +327,9 @@ export async function acceptInvite(
   // failure: remember it, and restore it if the ring turns out expired — an
   // error banner over a still-flowing call would also kill its heartbeat
   // (the closure gates on snap.roomKey).
-  const prior = snap;
+  const prior = getCallSnapshot();
   const switching =
-    prior.roomKey !== roomKey &&
-    (prior.phase === "connected" || prior.phase === "connecting");
+    prior.roomKey !== roomKey && isCallSessionActive(prior.phase);
   emit({ phase: "connecting", roomKey, error: null });
   try {
     const res = await convex.mutation(api.calls.respondInvite, {

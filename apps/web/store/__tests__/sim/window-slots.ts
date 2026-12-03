@@ -443,10 +443,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "Record presses a person was told did not happen, written only by useRoomRecording; the sim presses no Record, so it stays empty",
   },
-  "lib/calls/ringStubs.ts:settledRings": {
-    shared:
-      "rings a Join or Decline press answered, written only by that press; the sim answers no ring, so it stays empty",
-  },
   "lib/chatViews.ts:knownAgents": {
     shared:
       "display-name fallback only; nothing an invariant compares reads it",

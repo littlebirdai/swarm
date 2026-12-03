@@ -29,6 +29,7 @@ import {
 } from "@codecast/calls/recordingAudio";
 import { startAsrCapture, type AsrCapture } from "./asrCapture";
 import { getCallSnapshot } from "./calls/callManager";
+import { isCallSessionActive } from "@codecast/calls/call-session-controller";
 import { uploadUriToStorage } from "./uploadToStorage";
 import {
   nativeLoadError,
@@ -203,8 +204,7 @@ function recordingOptions(a: NonNullable<typeof audio>): any {
  *  would pull it out from under LiveKit — the same rule that keeps the ring
  *  silent during a call (lib/calls/ringtone.ts). */
 function callOwnsAudio(): boolean {
-  const p = getCallSnapshot().phase;
-  return p === "connecting" || p === "connected";
+  return isCallSessionActive(getCallSnapshot().phase);
 }
 
 /**
