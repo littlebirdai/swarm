@@ -29,7 +29,7 @@ import { AccessRequestActions } from "@/components/access-request-actions";
 import {
   openAccessRequest,
   useParticipantRequest,
-} from "@codecast/web/hooks/use-participants";
+} from "@codecast/client-hooks/use-participants";
 import { cleanNotificationBody } from "@codecast/notifications/text";
 import {
   notificationActor,

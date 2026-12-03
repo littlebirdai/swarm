@@ -26,12 +26,12 @@ import {
   useRunWorkflow,
   useWorkflowRun,
   useWorkflowRuns,
-} from "@codecast/web/hooks/useSyncWorkflows";
+} from "@codecast/client-hooks/use-sync-workflows";
 import { useSyncRuns } from "@codecast/web/hooks/useSyncRuns";
 import {
   useDecisionDetail,
   useSyncDecisionDetail,
-} from "@codecast/web/hooks/useSyncDecisionDetail";
+} from "@codecast/client-hooks/use-sync-decision-detail";
 import { answererNameOf } from "@codecast/web/lib/decisionLinks";
 import {
   formatRunDuration,

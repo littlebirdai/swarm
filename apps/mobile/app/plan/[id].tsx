@@ -16,7 +16,7 @@ import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
-import { ingestPlanDetail } from "@codecast/web/hooks/useSyncPlans";
+import { ingestPlanDetail } from "@codecast/client-hooks/use-sync-plans";
 import { inActiveWorkspace } from "@codecast/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { PLAN_STATUS_CONFIG } from "@/components/PlanItem";

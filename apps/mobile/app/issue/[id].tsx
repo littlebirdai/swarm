@@ -52,7 +52,7 @@ import {
   useSyncOpsGroup,
   useSyncOpsReplay,
   useSyncOpsSources,
-} from "@codecast/web/hooks/useSyncOps";
+} from "@codecast/client-hooks/use-sync-ops";
 import { replayOffset } from "@codecast/ingest/issue-samples";
 import { replayRefId } from "@codecast/entities";
 import type { OpsGroup, OpsSample } from "@codecast/ingest/ops-types";

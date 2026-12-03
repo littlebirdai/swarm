@@ -4,7 +4,7 @@
 // the code that page shows back to the waiting CLI.
 import { useMutation } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
-import { useSettingsData } from "@codecast/web/hooks/useSyncSettings";
+import { useSettingsData } from "@codecast/client-hooks/use-sync-settings";
 import { LOGIN_FLOW_STALE_MS } from "@codecast/convex/convex/ccAccountsShared";
 
 export type AccountDevice = NonNullable<

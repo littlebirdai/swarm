@@ -89,7 +89,10 @@ describe("settings local cache", () => {
     expect(TEAM_SCOPED_SETTINGS.has("teamMembers")).toBe(false);
     const root = join(import.meta.dir, "../..");
     expect(
-      readFileSync(join(root, "hooks/useSyncSettings.ts"), "utf8"),
+      readFileSync(
+        join(root, "../../packages/client-hooks/src/use-sync-settings.ts"),
+        "utf8",
+      ),
     ).not.toContain("getTeamMembers");
     const { keep, drop } = COLLECTION_RETENTION.settingsData(
       [

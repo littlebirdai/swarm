@@ -49,7 +49,7 @@ import {
   useSyncPoolFlows,
   useTeamDefaultFlowSlug,
   useWorkflowRun,
-} from "@codecast/web/hooks/useSyncWorkflows";
+} from "@codecast/client-hooks/use-sync-workflows";
 import { useSyncRuns } from "@codecast/web/hooks/useSyncRuns";
 import { useSyncTeamShipFeeds } from "@codecast/web/hooks/useSessionShipState";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";

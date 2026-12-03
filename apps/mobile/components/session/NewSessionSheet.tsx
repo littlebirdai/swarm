@@ -58,7 +58,7 @@ import {
   useDefaultAgentType,
   useOnlyHostedAgent,
   usePinnedPickerOptions,
-} from "@codecast/web/hooks/usePinnedAgents";
+} from "@codecast/client-hooks/use-pinned-agents";
 import { startHostedConversation } from "@codecast/web/lib/startHostedConversation";
 import { AssistantStart } from "@/components/hosted/AssistantStart";
 import { RecentScreenshots } from "@/components/session/RecentScreenshots";
@@ -76,7 +76,7 @@ import {
 } from "@/components/session/MessageComposer";
 import { useComposerField, nativeComposerText } from "@/lib/composerField";
 import { GestureHandlerRootView } from "@/lib/gestureHandler";
-import { useScopedRecentProjects } from "@codecast/web/hooks/useScopedRecentProjects";
+import { useScopedRecentProjects } from "@codecast/client-hooks/use-scoped-recent-projects";
 import { labelHexColor } from "@/lib/labelColors";
 import { type Device, deviceDisplayName } from "@/components/DevicesSection";
 import { AgentGlyph } from "@/components/AgentLogo";

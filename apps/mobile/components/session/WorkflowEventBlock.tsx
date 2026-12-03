@@ -7,7 +7,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Text as RNText } from "@/components/Themed";
 import { Theme, themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore, isConvexId } from "@codecast/client-store/inbox-store";
-import { useWorkflowRun } from "@codecast/web/hooks/useSyncWorkflows";
+import { useWorkflowRun } from "@codecast/client-hooks/use-sync-workflows";
 
 // The server posts workflow lifecycle anchors as JSON message content
 // (convex/workflow_runs.ts). Fork/resume can round-trip them without the
