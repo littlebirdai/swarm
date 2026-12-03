@@ -709,7 +709,7 @@ describe("a cloud agent placed in a local checkout", () => {
 
   test("the daemon creates a mirror's conversation with those facts only (its branch comes from the provider)", () => {
     const daemon = fs.readFileSync(
-      path.join(import.meta.dir, "..", "daemon.ts"),
+      path.join(import.meta.dir, "..", "delta-transcript-pass.ts"),
       "utf8",
     );
     const start = daemon.indexOf(

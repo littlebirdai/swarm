@@ -13,11 +13,11 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
-  processSessionFile,
   shouldTreatClaudeFileAsStale,
-  subagentParentSessionFromPath,
   TEST_SCRATCH_DIRNAME,
 } from "./daemon.js";
+import { processSessionFile } from "./claude-transcript-pass.js";
+import { subagentParentSessionFromPath } from "./subagent-links.js";
 import type { SyncService, CreateConversationParams } from "./syncService.js";
 import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";

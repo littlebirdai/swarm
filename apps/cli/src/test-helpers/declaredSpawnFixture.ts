@@ -1,7 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startLaunch } from "../execCommand.js";
-import { resolveSpawnerConversation } from "../daemon.js";
+import { resolveSpawnerConversation } from "../spawn-links.js";
+import "../daemon.js";
 
 // `cast exec` starts a child it has named "child-session" from inside
 // "parent-session". The child leaves no process for the daemon to walk (here

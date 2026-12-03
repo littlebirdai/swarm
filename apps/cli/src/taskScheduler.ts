@@ -106,6 +106,12 @@ interface TrackedRun {
   // Claude session UUID assigned to this run via `--session-id`, so completion
   // can link the run's conversation back to the task. Undefined for codex runs.
   runSessionUuid?: string;
+  leaseToken?: number;
+}
+
+export function triggerLeaseToken(claimed: unknown): number | undefined {
+  const token = (claimed as { lease_token?: unknown } | null)?.lease_token;
+  return typeof token === "number" ? token : undefined;
 }
 
 interface RunningTask extends TrackedRun {
@@ -720,25 +726,16 @@ export class TaskScheduler {
       startedAt: Date.now(),
       maxRuntimeMs: task.max_runtime_ms || 10 * 60 * 1000,
       runSessionUuid,
+      leaseToken: triggerLeaseToken(claimed),
     });
     return true;
   }
 
   private track(run: TrackedRun): void {
-    const heartbeatTimer = setInterval(async () => {
-      const renewed = await this.syncService.renewTaskLease(
-        run.taskId,
-        this.daemonId,
-      );
-      if (!renewed) {
-        this.log(
-          `Lease renewal failed for task ${run.taskId}, stopping monitor`,
-        );
-        this.cleanupTask(run.taskId);
-      }
-
-      await this.checkTaskCompletion(run.taskId);
-    }, HEARTBEAT_INTERVAL_MS);
+    const heartbeatTimer = setInterval(
+      () => void this.heartbeat(run.taskId),
+      HEARTBEAT_INTERVAL_MS,
+    );
 
     this.running.set(run.taskId, { ...run, heartbeatTimer });
     // Link the run's conversation to the task as soon as it syncs (bounded
@@ -754,6 +751,22 @@ export class TaskScheduler {
       this.scheduleRunLink(run.taskId, run.runSessionUuid);
     }
     this.saveRuns();
+  }
+
+  private async heartbeat(taskId: string): Promise<void> {
+    const run = this.running.get(taskId);
+    if (!run) return;
+    const renewed = await this.syncService.renewTaskLease(
+      taskId,
+      this.daemonId,
+      run.leaseToken,
+    );
+    if (!renewed) {
+      this.log(`Lease renewal failed for task ${taskId}, stopping monitor`);
+      this.cleanupTask(taskId);
+    }
+
+    await this.checkTaskCompletion(taskId);
   }
 
   private saveRuns(): void {

@@ -11,7 +11,7 @@ import {
   codexResumeParams,
   persistedCodexTurnStart,
 } from "./codexTurnRecovery";
-import { isMissingAppServerThreadError } from "./daemon";
+import { isMissingAppServerThreadError } from "./resume-transcript-rules.js";
 import { CodexRecoveryQueue } from "./codexRecoveryQueue";
 import { functionBlock, sliceBetween } from "./test-helpers/sourceRegion";
 

@@ -3,12 +3,13 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { processCodexSession } from "./daemon.js";
+import { processCodexSession } from "./codex-transcript-pass.js";
 import { TaskScheduler } from "./taskScheduler.js";
 import { createHash } from "node:crypto";
 import type { CreateConversationParams, SyncService } from "./syncService.js";
 import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
+import "./daemon.js";
 
 const isolated = isolateCodecastDir("codex-subagent-prompt-");
 afterAll(() => isolated.restore());

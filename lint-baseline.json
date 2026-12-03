@@ -344,6 +344,12 @@
   "apps/cli/src/authServer.ts": {
     "swarm/no-comments": 2
   },
+  "apps/cli/src/auto-resume-inner.ts": {
+    "swarm/no-comments": 95
+  },
+  "apps/cli/src/auto-resume.ts": {
+    "swarm/no-comments": 5
+  },
   "apps/cli/src/backgroundPriority.test.ts": {
     "swarm/no-comments": 3
   },
@@ -1282,6 +1288,12 @@
   "apps/cli/src/claude-token-upkeep.ts": {
     "swarm/no-comments": 69
   },
+  "apps/cli/src/claude-transcript-pass.ts": {
+    "swarm/no-comments": 63
+  },
+  "apps/cli/src/claude-transcript-steps.ts": {
+    "swarm/no-comments": 28
+  },
   "apps/cli/src/claudeCloud.test.ts": {
     "swarm/no-comments": 2
   },
@@ -1772,6 +1784,9 @@
   "apps/cli/src/codex-app-server.ts": {
     "swarm/no-comments": 66
   },
+  "apps/cli/src/codex-transcript-pass.ts": {
+    "swarm/no-comments": 36
+  },
   "apps/cli/src/codexAccounts.test.ts": {
     "swarm/no-comments": 11
   },
@@ -1834,6 +1849,9 @@
   },
   "apps/cli/src/colors.ts": {
     "swarm/no-comments": 9
+  },
+  "apps/cli/src/command-claims.ts": {
+    "swarm/no-comments": 34
   },
   "apps/cli/src/commandGroupActivation.ts": {
     "swarm/no-comments": 11
@@ -2052,6 +2070,9 @@
   },
   "apps/cli/src/convexConnectionState.ts": {
     "swarm/no-comments": 1
+  },
+  "apps/cli/src/cursor-transcript-pass.ts": {
+    "swarm/no-comments": 6
   },
   "apps/cli/src/cursorChatParser.ts": {
     "swarm/no-comments": 3
@@ -2411,7 +2432,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 3886
+    "swarm/no-comments": 2790
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -2514,6 +2535,9 @@
   "apps/cli/src/deliveryEchoLedger.ts": {
     "swarm/no-comments": 58
   },
+  "apps/cli/src/delta-transcript-pass.ts": {
+    "swarm/no-comments": 108
+  },
   "apps/cli/src/deployCommand.ts": {
     "swarm/no-comments": 12
   },
@@ -2559,6 +2583,9 @@
   },
   "apps/cli/src/directoryTeam.ts": {
     "swarm/no-comments": 5
+  },
+  "apps/cli/src/disclaim-prefix.ts": {
+    "swarm/no-comments": 2
   },
   "apps/cli/src/disclaim.test.ts": {
     "swarm/no-comments": 1
@@ -2820,6 +2847,12 @@
   },
   "apps/cli/src/gatedSnippets.ts": {
     "swarm/no-comments": 15
+  },
+  "apps/cli/src/gemini-opencode-transcript-pass.ts": {
+    "swarm/no-comments": 37
+  },
+  "apps/cli/src/git-plane-sweeps.ts": {
+    "swarm/no-comments": 58
   },
   "apps/cli/src/gitActivity.test.ts": {
     "swarm/no-comments": 1
@@ -3784,6 +3817,9 @@
     "swarm/no-blocking-child-process-call": 2,
     "swarm/no-comments": 106
   },
+  "apps/cli/src/project-path-repair.ts": {
+    "swarm/no-comments": 46
+  },
   "apps/cli/src/projectPathResolver.test.ts": {
     "swarm/no-comments": 57
   },
@@ -3958,6 +3994,9 @@
   "apps/cli/src/replayCommand.ts": {
     "swarm/no-comments": 70
   },
+  "apps/cli/src/repo-mirror-publish.ts": {
+    "swarm/no-comments": 28
+  },
   "apps/cli/src/repoLine.test.ts": {
     "swarm/no-comments": 5
   },
@@ -3996,6 +4035,18 @@
   },
   "apps/cli/src/resourceProbe.ts": {
     "swarm/no-comments": 2
+  },
+  "apps/cli/src/resume-launch.ts": {
+    "swarm/no-comments": 85
+  },
+  "apps/cli/src/resume-live-target.ts": {
+    "swarm/no-comments": 62
+  },
+  "apps/cli/src/resume-state.ts": {
+    "swarm/no-comments": 45
+  },
+  "apps/cli/src/resume-transcript-rules.ts": {
+    "swarm/no-comments": 54
   },
   "apps/cli/src/resumeCommand.fork-artifact.test.ts": {
     "swarm/no-comments": 21
@@ -4161,6 +4212,9 @@
   },
   "apps/cli/src/session-file-index.ts": {
     "swarm/no-comments": 145
+  },
+  "apps/cli/src/session-repair.ts": {
+    "swarm/no-comments": 17
   },
   "apps/cli/src/session-transfer.test.ts": {
     "swarm/no-comments": 2
@@ -4337,6 +4391,9 @@
   "apps/cli/src/sourcesCommand.ts": {
     "swarm/no-comments": 28
   },
+  "apps/cli/src/spawn-links.ts": {
+    "swarm/no-comments": 70
+  },
   "apps/cli/src/spawnArgs.ts": {
     "swarm/no-comments": 10
   },
@@ -4376,6 +4433,9 @@
   "apps/cli/src/startDaemon.launchd.test.ts": {
     "swarm/no-comments": 28
   },
+  "apps/cli/src/started-stub-adoption.ts": {
+    "swarm/no-comments": 10
+  },
   "apps/cli/src/stateCommand.test.ts": {
     "swarm/no-comments": 3
   },
@@ -4414,6 +4474,9 @@
   },
   "apps/cli/src/stepTimer.ts": {
     "swarm/no-comments": 1
+  },
+  "apps/cli/src/subagent-links.ts": {
+    "swarm/no-comments": 23
   },
   "apps/cli/src/subagentFinish.test.ts": {
     "swarm/no-comments": 5
@@ -4813,6 +4876,15 @@
   "apps/cli/src/transcript-batches.ts": {
     "swarm/no-comments": 3
   },
+  "apps/cli/src/transcript-file-head.ts": {
+    "swarm/no-comments": 19
+  },
+  "apps/cli/src/transcript-pass-state.ts": {
+    "swarm/no-comments": 56
+  },
+  "apps/cli/src/transcript-pass-support.ts": {
+    "swarm/no-comments": 20
+  },
   "apps/cli/src/transcript-turn-status.ts": {
     "swarm/no-comments": 203
   },
@@ -4961,6 +5033,9 @@
   },
   "apps/cli/src/windowsSupport.ts": {
     "swarm/no-comments": 4
+  },
+  "apps/cli/src/wip-snapshots.ts": {
+    "swarm/no-comments": 89
   },
   "apps/cli/src/wipSnapshot.test.ts": {
     "swarm/no-comments": 75

@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { matchStartedConversation } from "./sessionProcessMatcher";
 import { functionBlock } from "./test-helpers/sourceRegion";
 
-const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const source = readFileSync(
+  new URL("./started-stub-adoption.ts", import.meta.url),
+  "utf8",
+);
 
 function fixture() {
   const startedSessionTmux = new Map([
@@ -54,9 +57,10 @@ function fixture() {
     registerManagedStartedSession: () => {},
     stopManagedSessionHeartbeat: () => {},
     deleteStartedSession: (id: string) => startedSessionTmux.delete(id),
+    passHost: (): unknown => deps,
   };
   const code = ["matchStartedStub", "adoptStartedStub"]
-    .map((name) => functionBlock(source, name).text)
+    .map((name) => functionBlock(source, name).text.replace(/^export /, ""))
     .join("\n");
   const api = new Function(
     ...Object.keys(deps),

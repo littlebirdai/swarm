@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resumeReuseCandidates } from "./daemon.js";
+import { resumeReuseCandidates } from "./resume-live-target.js";
 
 // Regression coverage for the split-brain bug: a force-resume (resume_session
 // command) of a session whose ORIGINAL started tmux (cc-<agent>-<convId>) is

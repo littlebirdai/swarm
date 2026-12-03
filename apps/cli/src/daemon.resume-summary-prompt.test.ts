@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AGENT_ENV_SCRUB, buildResumeEnvPrefix } from "./daemon.js";
+import { AGENT_ENV_SCRUB } from "./daemon.js";
+import { buildResumeEnvPrefix } from "./resume-live-target.js";
 import { mintLaunchToken } from "./agentEnv.js";
 
 // Regression coverage for the auto-resume wedge: `claude --resume` on an old/large

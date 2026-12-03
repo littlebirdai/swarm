@@ -116,8 +116,8 @@ async function trial(root: string, mode: Mode, profile: Profile) {
     throw new Error("offline worker benchmark attempted a network request");
   };
   globalThis.fetch = Object.assign(offline, { preconnect: offline });
-  const { processSessionFile, findStaleSessionFiles } =
-    await import("../daemon.js");
+  const { findStaleSessionFiles } = await import("../daemon.js");
+  const { processSessionFile } = await import("../claude-transcript-pass.js");
   const {
     configureDaemonWorkers,
     closeDaemonWorkers,

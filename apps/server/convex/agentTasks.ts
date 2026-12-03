@@ -1939,13 +1939,9 @@ export const claimTask = mutation({
     if (!task || task.user_id !== auth.userId) return null;
     // The lease holder claiming again inside its first lease is retrying a claim whose answer it never got (a bad
     // link): the claim landed, so hand it the firing it holds, unchanged (ct-92447).
-    if (
-      isUnansweredTriggerClaim(
-        await heldRunningLease(ctx, task, args.daemon_id),
-        Date.now(),
-      )
-    )
-      return { ...task };
+    const existingLease = await heldRunningLease(ctx, task, args.daemon_id);
+    if (isUnansweredTriggerClaim(existingLease, Date.now()))
+      return { ...task, lease_token: existingLease!.token };
     if (task.status !== "scheduled") return null;
     if (await cloudTriggerConversation(ctx, task)) return null;
     if (await roleTriggerHeld(ctx, task)) return null;
@@ -1963,7 +1959,12 @@ export const claimTask = mutation({
     // routes through the one restamping chokepoint; see the exhaustive test).
     // The parked session uuid rides out on the claimed task (the daemon
     // resumes it) and clears on the row: a run is resumed once.
-    await grantTriggerLease(ctx.db, task._id, args.daemon_id, now);
+    const lease = await grantTriggerLease(
+      ctx.db,
+      task._id,
+      args.daemon_id,
+      now,
+    );
     await patchTask(ctx, task, {
       status: "running",
       parked_run_session_uuid: undefined,
@@ -1986,6 +1987,7 @@ export const claimTask = mutation({
     return {
       ...task,
       status: "running" as const,
+      lease_token: lease.token,
       ...(continues ? {} : { precheck_message: undefined }),
       ...sourceFields,
     };

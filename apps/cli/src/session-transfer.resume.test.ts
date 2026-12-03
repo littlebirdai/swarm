@@ -1,10 +1,8 @@
 import "./test-helpers/isolatedTmuxServer.js";
 import { afterEach, expect, test } from "bun:test";
-import {
-  hibernationConcurrencyForTests as h,
-  RESUME_IN_FLIGHT_TIMEOUT_MS,
-  resumeOrRepair,
-} from "./daemon.js";
+import { hibernationConcurrencyForTests as h } from "./daemon.js";
+import { RESUME_IN_FLIGHT_TIMEOUT_MS } from "./resume-state.js";
+import { resumeOrRepair } from "./auto-resume.js";
 import { waitFor } from "./test-helpers/messagingHarness.js";
 
 const defer = () => {

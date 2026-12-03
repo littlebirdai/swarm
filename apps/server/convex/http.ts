@@ -3646,6 +3646,7 @@ http.route({
         api_token: body.api_token,
         task_id: body.task_id,
         daemon_id: body.daemon_id,
+        token: typeof body.token === "number" ? body.token : undefined,
       });
       return new Response(JSON.stringify({ success: result }), {
         status: 200,
@@ -6211,6 +6212,7 @@ cliRoute(
       device_id:
         typeof body.device_id === "string" ? body.device_id : undefined,
       release: body.release === true ? true : undefined,
+      token: typeof body.token === "number" ? body.token : undefined,
     }),
   { forwardDeviceId: true },
 );

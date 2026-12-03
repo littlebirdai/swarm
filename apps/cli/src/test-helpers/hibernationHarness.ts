@@ -40,11 +40,10 @@ const names = [
   "knownAgentStatus",
 ] as const;
 
-type PublicNames = Extract<
-  (typeof names)[number],
-  keyof typeof import("../daemon.js")
->;
-type HarnessApi = Pick<typeof import("../daemon.js"), PublicNames> & {
+type ProductionModules = typeof import("../daemon.js") &
+  typeof import("../subagent-links.js");
+type PublicNames = Extract<(typeof names)[number], keyof ProductionModules>;
+type HarnessApi = Pick<ProductionModules, PublicNames> & {
   reapOneTerminal(
     sessionId: string,
     tmux: string,
@@ -63,7 +62,9 @@ type HarnessApi = Pick<typeof import("../daemon.js"), PublicNames> & {
 };
 
 export function createHibernationHarness() {
-  const source = readFileSync(new URL("../daemon.ts", import.meta.url), "utf8");
+  const source = ["../daemon.ts", "../subagent-links.ts"]
+    .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+    .join("\n");
   const effects: Array<{ kind: string; args: unknown[] }> = [];
   const record =
     (kind: string) =>

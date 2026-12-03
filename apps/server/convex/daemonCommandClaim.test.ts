@@ -188,6 +188,19 @@ describe("the claim endpoint is a normal CLI route", () => {
     // The mutation takes the device as a real argument, so the edge must not
     // consume the field after the binding check.
     expect(block).toContain("{ forwardDeviceId: true }");
+    expect(block).toContain(
+      'token: typeof body.token === "number" ? body.token : undefined',
+    );
+  });
+
+  test("the task lease renewal route forwards the fencing token", () => {
+    const at = http.indexOf('path: "/cli/tasks/renew-lease"');
+    expect(at).toBeGreaterThan(-1);
+    const block = http.slice(at, at + 700);
+    expect(block).toContain("api.agentTasks.renewLease");
+    expect(block).toContain(
+      'token: typeof body.token === "number" ? body.token : undefined',
+    );
   });
 
   test("no hand rolled httpAction answers that path", () => {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { executeRetryOperation } from "./daemon.js";
+import { executeRetryOperation } from "./transcript-pass-support.js";
 import { finishPreparationMessage } from "./messagePreparation.js";
 import type {
   RetryOperation,

@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readFileHeadLines, transcriptStartedAt } from "./daemon.js";
+import { readFileHeadLines } from "./transcript-file-head.js";
+import { transcriptStartedAt } from "./spawn-links.js";
 import { extractCodexCwd } from "./codexSessionMeta.js";
 
 // Codex 0.153 writes session_meta with the full base_instructions text inline:

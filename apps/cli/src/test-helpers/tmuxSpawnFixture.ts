@@ -3,12 +3,13 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { resolveSpawnerConversation } from "../daemon.js";
+import { resolveSpawnerConversation } from "../spawn-links.js";
 import {
   registerAppServerSpawnTracking,
   TmuxSpawnRegistry,
 } from "../tmuxSpawns.js";
 import { tmuxRunAsync } from "../tmux.js";
+import "../daemon.js";
 
 async function verify() {
   const dir = process.argv[2];

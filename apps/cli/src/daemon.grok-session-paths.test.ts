@@ -5,7 +5,7 @@ import * as path from "path";
 import {
   grokSessionCwdFromTranscriptPath,
   isGrokInternalSessionDir,
-} from "./daemon.js";
+} from "./delta-transcript-pass.js";
 
 // processGrokSession's two path-level decisions, exercised against real dirs laid
 // out exactly like ~/.grok/sessions/<url-encoded-cwd>/<uuid>/: where a session's

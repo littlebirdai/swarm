@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resolvePendingSubagentLinks } from "./daemon.js";
+import { resolvePendingSubagentLinks } from "./subagent-links.js";
 
 describe("resolvePendingSubagentLinks", () => {
   test("parent created last: links a child that is already cached", () => {

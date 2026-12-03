@@ -119,7 +119,7 @@ describe("found on the live process table", () => {
 
 describe("the resume path checks before it touches the transcript or a pane", () => {
   const inner = functionBlock(
-    readFileSync(new URL("./daemon.ts", import.meta.url), "utf8"),
+    readFileSync(new URL("./auto-resume-inner.ts", import.meta.url), "utf8"),
     "autoResumeSessionInner",
   ).text;
   test("refused ahead of transcript repair and tmux", () => {

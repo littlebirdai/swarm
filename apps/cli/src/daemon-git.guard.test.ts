@@ -13,6 +13,7 @@ const DAEMON_WORKTREE_GIT_MODULES = [
   "hostDiskSweep.ts",
   "land/prune.ts",
   "gitPlane.ts",
+  "git-plane-sweeps.ts",
   "gitRepoProbe.ts",
   "mergeBack.ts",
   "repoMirror.ts",

@@ -12,14 +12,14 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
+import { setActiveConfigForTests } from "./daemon.js";
+import { repairProjectPaths } from "./project-path-repair.js";
+import { processCodexSession } from "./codex-transcript-pass.js";
 import {
-  processCodexSession,
   processGeminiSession,
   processOpencodeSession,
-  processTranscriptDeltaSession,
-  repairProjectPaths,
-  setActiveConfigForTests,
-} from "./daemon.js";
+} from "./gemini-opencode-transcript-pass.js";
+import { processTranscriptDeltaSession } from "./delta-transcript-pass.js";
 import { opencodeDbPath } from "./opencodeStorage.js";
 import { setPosition } from "./positionTracker.js";
 import type { Config } from "./config/types.js";

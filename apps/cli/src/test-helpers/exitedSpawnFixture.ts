@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawn } from "../proc.js";
-import { resolveSpawnerConversation } from "../daemon.js";
+import { resolveSpawnerConversation } from "../spawn-links.js";
+import "../daemon.js";
 
 // This process plays the spawning claude session: its pid registry names
 // "parent-session". The child plays a `codex exec` that writes its transcript

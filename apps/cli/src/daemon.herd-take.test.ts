@@ -13,14 +13,14 @@ import { join } from "node:path";
 import { launchAccountPrefix, ACCOUNT_LAUNCH_UNSET } from "./ccAccounts.js";
 import { HIBERNATE_SUBAGENT_QUIET_MS } from "./hibernation.js";
 import {
-  buildClaudeResumeCommand,
   herdTakeDeps,
   herdTakeForTests,
   hibernationConcurrencyForTests,
-  liveOutsideTmux,
-  resetSubagentActivityForTests,
   typedLaunchLine,
 } from "./daemon.js";
+import { buildClaudeResumeCommand } from "./resume-launch.js";
+import { liveOutsideTmux } from "./resume-live-target.js";
+import { resetSubagentActivityForTests } from "./subagent-links.js";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
 import { afterAll as restoreCodecastDirAfterAll } from "bun:test";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
@@ -46,7 +46,10 @@ describe("a live agent outside tmux is never given a second copy", () => {
   });
 
   test("both live probes in the shared resume path stop before anything starts a tmux", () => {
-    const inner = functionBlock(source, "autoResumeSessionInner").text;
+    const inner = functionBlock(
+      readFileSync(new URL("./auto-resume-inner.ts", import.meta.url), "utf8"),
+      "autoResumeSessionInner",
+    ).text;
     const fast = inner.indexOf("if (refuseSecondCopy(fastLive)) return false;");
     const full = inner.indexOf("if (refuseSecondCopy(live)) return false;");
     expect(fast).toBeGreaterThan(0);
@@ -59,7 +62,10 @@ describe("a live agent outside tmux is never given a second copy", () => {
 
 describe("the swap hold", () => {
   test("is checked first in autoResumeSession", () => {
-    const resume = functionBlock(source, "autoResumeSession").text;
+    const resume = functionBlock(
+      readFileSync(new URL("./auto-resume.ts", import.meta.url), "utf8"),
+      "autoResumeSession",
+    ).text;
     expect(resume.indexOf("swapHeld(sessionId)")).toBeGreaterThan(0);
     expect(resume.indexOf("swapHeld(sessionId)")).toBeLessThan(
       resume.indexOf("resumeInFlight.get(sessionId)"),
@@ -254,7 +260,12 @@ describe("a take launches on the keychain login", () => {
     const expected = launchAccountPrefix(undefined);
     expect(tmux.resumeAccountPrefix).toBe(expected.prefix);
     expect(tmux.resumeAccount).toBe(expected.account);
-    expect(functionBlock(source, "resumeLaunchLine").text).toContain(
+    expect(
+      functionBlock(
+        readFileSync(new URL("./resume-launch.ts", import.meta.url), "utf8"),
+        "resumeLaunchLine",
+      ).text,
+    ).toContain(
       '`${a.resumeAccountPrefix}${providerKeySourcePrefix(a.agentType, CONFIG_DIR)}${disclaimPrefix()}${env}${a.approvalEnv ?? ""} ${a.resumeCmd}`',
     );
   });

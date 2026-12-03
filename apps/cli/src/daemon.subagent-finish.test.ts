@@ -7,11 +7,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import {
-  processSessionFile,
-  subagentFinish,
-  TEST_SCRATCH_DIRNAME,
-} from "./daemon.js";
+import { TEST_SCRATCH_DIRNAME } from "./daemon.js";
+import { processSessionFile } from "./claude-transcript-pass.js";
+import { subagentFinish } from "./subagent-links.js";
 import type { SyncService } from "./syncService.js";
 import type { RetryQueue } from "@codecast/transcript-ingest/retry-queue";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";

@@ -8,11 +8,11 @@
 //
 // Imports daemon.ts directly to bypass the stale committed daemon.js bundle.
 import { test, expect } from "bun:test";
+import { resumeReadinessPollMs } from "./resume-transcript-rules.js";
 import {
-  resumeReadinessPollMs,
   MAX_RESUME_READINESS_POLL_MS,
   RESUME_IN_FLIGHT_TIMEOUT_MS,
-} from "./daemon.js";
+} from "./resume-state.js";
 import { extractTmuxLiveRegion } from "./pane-transcript-probes.js";
 import { classifyTmuxLiveState } from "./tmuxPaneState.js";
 

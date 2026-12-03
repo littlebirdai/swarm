@@ -17,8 +17,12 @@ describe("codex panes record the account they launched on", () => {
       new URL("./daemon-commands/launch-session.ts", import.meta.url),
       "utf8",
     );
-    const calls = codeLines([src, start].join("\n")).filter(({ line }) =>
-      line.includes("stampCodexPaneAccount("),
+    const resume = readFileSync(
+      new URL("./auto-resume-inner.ts", import.meta.url),
+      "utf8",
+    );
+    const calls = codeLines([src, start, resume].join("\n")).filter(
+      ({ line }) => line.includes("stampCodexPaneAccount("),
     );
     expect(calls.length).toBe(3);
     expect(start).toMatch(

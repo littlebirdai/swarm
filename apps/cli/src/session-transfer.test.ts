@@ -766,6 +766,10 @@ describe("daemon wiring", () => {
   });
 
   test("the resume hook maps the session before it lands and resumes the landed file itself", () => {
+    const src = fs.readFileSync(
+      path.join(import.meta.dir, "auto-resume-inner.ts"),
+      "utf-8",
+    );
     const hook = src.slice(
       src.indexOf("fetchSessionForResume({"),
       src.indexOf(
@@ -773,8 +777,8 @@ describe("daemon wiring", () => {
         src.indexOf("fetchSessionForResume({"),
       ),
     );
-    expect(hook).toContain(
-      "bind: () => mapSessionToConversation(sessionId, conversationId)",
+    expect(hook).toMatch(
+      /bind: \(\) =>\s*resumeHost\(\)\.mapSessionToConversation\(sessionId, conversationId\)/,
     );
     expect(hook).toContain(
       'sessionFile = { path: fetched.jsonl, agentType: "claude" }',

@@ -18,7 +18,7 @@ import {
   parseGrokSessionFile,
   type ParsedMessage,
 } from "./parser.js";
-import { computePiSyncDelta, messageSyncSig } from "./daemon.js";
+import { computePiSyncDelta, messageSyncSig } from "./delta-transcript-pass.js";
 
 const fixture = (name: string) =>
   fs.readFileSync(

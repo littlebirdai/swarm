@@ -3156,13 +3156,14 @@ export class SyncService {
     }
   }
 
-  async renewTaskLease(taskId: string, daemonId: string): Promise<boolean> {
+  async renewTaskLease(taskId: string, daemonId: string, token?: number) {
     if (!this.apiToken) return false;
     try {
       const result = await this.mutate("agentTasks:renewLease" as any, {
         api_token: this.apiToken,
         task_id: taskId,
         daemon_id: daemonId,
+        ...(token !== undefined ? { token } : {}),
       });
       return result as boolean;
     } catch {
