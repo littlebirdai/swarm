@@ -4,7 +4,7 @@ import { internalMutation, internalQuery, query } from "./functions";
 import {
   appendSyncAction,
   isLifecycleEntity,
-  makeSyncAckCollector,
+  reserveSyncPositions,
   syncLogDisabled,
 } from "./lib/sync-log.state";
 import type { Id } from "./_generated/dataModel";
@@ -24,31 +24,50 @@ export async function drainSyncOutbox(ctx: any, id: string) {
       q.eq("scope_key", first.scope_key).eq("pending", true),
     )
     .take(32);
-  for (const row of rows) {
+  const batch = rows.map((row: any) => ({
+    row,
+    events: isLifecycleEntity(row.entity_type)
+      ? (row.events ?? []).slice(0, 32)
+      : null,
+  }));
+  const reserved = batch.reduce(
+    (sum: number, { events }: { events: any[] | null }) =>
+      sum + (events ? events.length : 1),
+    0,
+  );
+  let nextPosition =
+    reserved > 0
+      ? await reserveSyncPositions(
+          ctx.db,
+          first.scope_key,
+          reserved,
+          Date.now(),
+        )
+      : 0;
+  for (const { row, events } of batch) {
     let deliveredRevision = row.revision;
     let remaining;
     let position = row.position;
-    if (isLifecycleEntity(row.entity_type)) {
-      const events = (row.events ?? []).slice(0, 32);
+    if (events) {
       for (const event of events) {
-        const ack = makeSyncAckCollector();
+        position = nextPosition++;
         await appendSyncAction(
           ctx.db,
-          ack,
+          null,
           row.scope_key,
           row.entity_type,
           row.entity_id,
           event.op,
+          { position },
         );
-        position = ack.positions.at(-1)!.position;
         deliveredRevision = event.revision;
       }
       remaining = row.events?.slice(events.length);
     } else {
-      const ack = makeSyncAckCollector();
+      position = nextPosition++;
       await appendSyncAction(
         ctx.db,
-        ack,
+        null,
         row.scope_key,
         row.entity_type,
         row.entity_id,
@@ -57,9 +76,9 @@ export async function drainSyncOutbox(ctx: any, id: string) {
           cargo: row.cargo,
           parent_id: row.parent_id,
           access: async () => row.access ?? null,
+          position,
         },
       );
-      position = ack.positions.at(-1)!.position;
     }
     const pending = !!remaining?.length;
     await ctx.db.patch(row._id, {

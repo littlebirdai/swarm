@@ -319,6 +319,7 @@ export type ActionExtra = {
   // for a hot row, not a permanent one.
   fullDoc?: () => Promise<any | null>;
   table?: string;
+  position?: number;
 };
 
 export function userScopeKey(userId: string): SyncScopeKey {
@@ -388,6 +389,25 @@ async function allocatePosition(
   return next.position;
 }
 
+export async function reserveSyncPositions(
+  db: any,
+  scopeKey: SyncScopeKey,
+  count: number,
+  ts: number,
+): Promise<number> {
+  if (count <= 0)
+    throw new Error(
+      `reserveSyncPositions needs a positive count, got ${count}`,
+    );
+  const next = await transitionSyncHead(
+    db,
+    scopeKey,
+    await headFor(db, scopeKey),
+    { type: "advance", now: ts, count },
+  );
+  return next.position - count + 1;
+}
+
 // Append one action in one scope. For upsert/delete of a tracked entity, the entity's
 // existing ACTIVE row in this scope (there is at most one, by this very rule) is moved
 // Lifecycle rows (a scope for a user, a member for a team) carry no cargo and
@@ -427,9 +447,9 @@ export async function appendSyncAction(
   const dedupeHit = !!collector && collector.seen.has(dedupeKey);
   collector?.seen.add(dedupeKey);
   const ts = Date.now();
-  const position = dedupeHit
-    ? null
-    : await allocatePosition(db, collector, scopeKey, ts);
+  const position =
+    extra.position ??
+    (dedupeHit ? null : await allocatePosition(db, collector, scopeKey, ts));
   if (!isLifecycleEntity(entityType)) {
     const existing = await db
       .query("sync_actions")

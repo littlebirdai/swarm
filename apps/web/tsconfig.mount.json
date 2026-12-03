@@ -26,6 +26,7 @@
     "hooks/__tests__/scope-subscriptions.mount.test.tsx",
     "hooks/__tests__/scope-view-targets.mount.test.tsx",
     "hooks/__tests__/scope-subscriptions-lifecycle.mount.test.tsx",
+    "hooks/__tests__/sync-change-feed-latency.mount.test.tsx",
     "components/conversation/HostedMadeLine.mount.test.tsx",
     "components/conversation/__tests__/fenced-prompt-answer.mount.test.tsx",
     "components/conversation/__tests__/approval-card-styles.mount.test.tsx",

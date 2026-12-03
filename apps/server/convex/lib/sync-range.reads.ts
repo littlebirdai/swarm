@@ -80,14 +80,15 @@ export async function readRangePage(
   from: number,
   limitArg?: number,
   viewer?: { userId: string; heldKeys: ReadonlySet<string> },
-  opts: { cargo?: boolean } = {},
+  opts: { cargo?: boolean; head?: { floor?: number } | null } = {},
 ): Promise<{
   actions: RangeAction[];
   nextFrom: number;
   hasMore: boolean;
   resync?: boolean;
 }> {
-  const head = await headFor(db, scopeKey);
+  const head =
+    opts.head !== undefined ? opts.head : await headFor(db, scopeKey);
   if ((head?.floor ?? 0) > from) {
     return { actions: [], nextFrom: from, hasMore: false, resync: true };
   }
@@ -103,16 +104,18 @@ export async function readRangePage(
   let hasMore = rows.length > limit;
   const actions: RangeAction[] = [];
   let bytes = 2;
+  const pendingByEntity = await pendingOutboxByEntity(
+    db,
+    scopeKey,
+    page
+      .filter((row: any) => !isLifecycleEntity(row.entity_type))
+      .map((row: any) => row.entity_id),
+  );
   for (let i = 0; i < page.length; i++) {
     const row = page[i];
     const pending = isLifecycleEntity(row.entity_type)
       ? null
-      : await db
-          .query("sync_outbox")
-          .withIndex("by_scope_entity", (q: any) =>
-            q.eq("scope_key", scopeKey).eq("entity_id", row.entity_id),
-          )
-          .unique();
+      : pendingByEntity.get(row.entity_id);
     const a = pending?.pending
       ? projectAction(
           {
@@ -141,6 +144,36 @@ export async function readRangePage(
     nextFrom: page.length > 0 ? page[page.length - 1].position : from,
     hasMore,
   };
+}
+
+export const PENDING_OUTBOX_BATCH_CAP = 128;
+
+async function pendingOutboxByEntity(
+  db: any,
+  scopeKey: SyncScopeKey,
+  entityIds: string[],
+) {
+  if (entityIds.length > 2) {
+    const rows = await db
+      .query("sync_outbox")
+      .withIndex("by_scope_pending", (q: any) =>
+        q.eq("scope_key", scopeKey).eq("pending", true),
+      )
+      .take(PENDING_OUTBOX_BATCH_CAP + 1);
+    if (rows.length <= PENDING_OUTBOX_BATCH_CAP)
+      return new Map<string, any>(rows.map((row: any) => [row.entity_id, row]));
+  }
+  const byEntity = new Map<string, any>();
+  for (const entityId of new Set(entityIds)) {
+    const row = await db
+      .query("sync_outbox")
+      .withIndex("by_scope_entity", (q: any) =>
+        q.eq("scope_key", scopeKey).eq("entity_id", entityId),
+      )
+      .unique();
+    if (row) byEntity.set(entityId, row);
+  }
+  return byEntity;
 }
 
 export const INLINE_RANGE_SPAN = 8;
@@ -172,7 +205,7 @@ export async function readInlineRange(
     from,
     INLINE_RANGE_SPAN,
     viewer,
-    { cargo: true },
+    { cargo: true, head },
   );
   if (page.resync || page.hasMore || page.actions.length === 0) return null;
   if (wireBytes(page.actions) > INLINE_RANGE_MAX_BYTES) return null;

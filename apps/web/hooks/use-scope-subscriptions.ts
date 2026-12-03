@@ -19,7 +19,11 @@ import { useIsSyncHost } from "./use-sync-role";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useWatchEffect } from "./useWatchEffect";
 
-import { readScopeHeads, type HeadsReply, type ScopeHead } from "./sync-heads";
+import {
+  readScopeHeads,
+  type HeadsReply,
+  type ScopeHeadsWake,
+} from "./sync-heads";
 
 function fnvMix(hash: number, str: string): number {
   for (let i = 0; i < str.length; i++) {
@@ -332,10 +336,7 @@ function startScopeProtection(follower: boolean, releaseHost?: () => void) {
 export function useScopeSubscriptions(opts?: {
   enabled?: boolean;
   releaseProtectedRows?: () => void;
-  onChunkWake?: (
-    scopes: readonly string[],
-    heads: readonly ScopeHead[],
-  ) => void;
+  onChunkWake?: (wake: ScopeHeadsWake) => void;
 }): {
   enabled: boolean;
   active: boolean;
@@ -401,10 +402,7 @@ export function useScopeSubscriptions(opts?: {
         prevChunkDataRef.current[i] = nextData;
         const chunkScopes = chunks[i];
         if (chunkScopes?.length) {
-          onChunkWake?.(
-            chunkScopes,
-            readScopeHeads(chunkScopes, nextData).heads,
-          );
+          onChunkWake?.(readScopeHeads(chunkScopes, nextData));
         }
       } else if (nextData === undefined) {
         prevChunkDataRef.current[i] = undefined;
@@ -484,6 +482,8 @@ export function useScopedSyncChangeFeed<
     wakeEdge?: () => void;
     setAuthenticated?: (value: boolean) => void;
     releaseProtectedRows?: () => void;
+    noteHeads?: (wake: ScopeHeadsWake) => void;
+    forgetHeads?: () => void;
   },
 >(
   makeRunner: (convex: any) => R,
@@ -498,21 +498,32 @@ export function useScopedSyncChangeFeed<
   const queue = useMemo(() => makeScopeRunQueue(), []);
   const run = useMemo(() => makeRunner(convex), [convex, makeRunner]);
 
-  const scheduleRun = useCallback(
-    (scopes?: readonly string[]) => {
-      queue.add(scopes);
-      if (debounceRef.current) return;
+  const trailingRef = useRef(false);
+  const scheduleRun = useMemo(() => {
+    const fire = () => {
+      trailingRef.current = false;
+      run(queue.take());
       debounceRef.current = setTimeout(() => {
         debounceRef.current = null;
-        run(queue.take());
+        if (trailingRef.current) fire();
       }, ticks.debounceMs);
-    },
-    [queue, run, ticks.debounceMs],
-  );
+    };
+    return (scopes?: readonly string[]) => {
+      queue.add(scopes);
+      if (debounceRef.current) {
+        trailingRef.current = true;
+        return;
+      }
+      fire();
+    };
+  }, [queue, run, ticks.debounceMs]);
 
   const onChunkWake = useCallback(
-    (chunkScopes: readonly string[]) => scheduleRun(chunkScopes),
-    [scheduleRun],
+    (wake: ScopeHeadsWake) => {
+      run.noteHeads?.(wake);
+      scheduleRun(wake.scopes);
+    },
+    [run, scheduleRun],
   );
   const { activeScopes, active } = useScopeSubscriptions({
     onChunkWake,
@@ -553,6 +564,13 @@ export function useScopedSyncChangeFeed<
     const offWake = onSyncWake(runAll);
     const offAccount = useInboxStore.subscribe((next, previous) => {
       if (next.currentUser?._id === previous.currentUser?._id) return;
+      run.forgetHeads?.();
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+      trailingRef.current = false;
+      queue.clear();
       onResetReplay(convex);
       useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
       if (next.currentUser?._id) onEdge();
@@ -565,6 +583,7 @@ export function useScopedSyncChangeFeed<
         clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
+      trailingRef.current = false;
       queue.clear();
       offWake();
       doc?.removeEventListener?.("visibilitychange", onVisible);

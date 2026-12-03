@@ -39,6 +39,7 @@ import {
   readScopeHeads,
   type InlineScopeRange,
   type ScopeHead,
+  type ScopeHeadsWake,
 } from "./sync-heads";
 import { createScopeReplay } from "./scope-replay";
 
@@ -452,7 +453,10 @@ export async function catchUpScope(
 export async function catchUp(
   convex: object,
   account = inboxReplaySignal(convex),
-  opts?: { scopes?: readonly string[] },
+  opts?: {
+    scopes?: readonly string[];
+    heads?: ReadonlyMap<string, ReactiveHead>;
+  },
 ): Promise<void> {
   const store = useInboxStore.getState();
   const scopeList = scopedCatchUpScopes(store, opts?.scopes);
@@ -465,8 +469,12 @@ export async function catchUp(
     for (const scope of session.replica.subscribed())
       if (!wanted.has(scope)) await session.replica.remove(scope, "EVICT");
   }
-  for (let first = 0; first < scopeList.length; first += MAX_SYNC_HEAD_SCOPES) {
-    const scopes = scopeList.slice(first, first + MAX_SYNC_HEAD_SCOPES);
+  const known = opts?.scopes ? opts.heads : undefined;
+  const dirtyList = known
+    ? scopeList.filter((scope) => !caughtUpTo(session, known.get(scope)))
+    : scopeList;
+  for (let first = 0; first < dirtyList.length; first += MAX_SYNC_HEAD_SCOPES) {
+    const scopes = dirtyList.slice(first, first + MAX_SYNC_HEAD_SCOPES);
     for (const scope of scopes)
       session.replica.transition(scope, {
         type: "SUBSCRIBE",
@@ -507,21 +515,54 @@ export async function catchUp(
   }
 }
 
+type ReactiveHead = ScopeHead & { v: number };
+
+function caughtUpTo(session: ReplaySession, head: ReactiveHead | undefined) {
+  if (!head) return false;
+  const entry = session.replica.entry(head.scope_key);
+  const cursor = session.replica.cursor(head.scope_key);
+  return (
+    entry.state === "live" &&
+    entry.v === head.v &&
+    cursor !== null &&
+    cursor === head.position &&
+    head.floor <= cursor
+  );
+}
+
 export function createCatchUpRunner(
   convex: object,
   opts: { onError?: (e: unknown) => void; onSettled?: () => void } = {},
 ) {
+  const reactiveHeads = new Map<string, ReactiveHead>();
   const runner = buildCatchUpRunner(
     convex,
     {
-      runCatchUp: catchUp,
+      runCatchUp: (client, account, scoped) =>
+        catchUp(
+          client,
+          account,
+          scoped ? { ...scoped, heads: reactiveHeads } : scoped,
+        ),
       beginInflight: () => beginSyncInflight("range"),
       replaySignal: inboxReplaySignal,
       resetLanes: resetInboxReplayLanes,
     },
     opts,
   );
+  const cancel = runner.cancel;
   return Object.assign(runner, {
+    cancel: () => {
+      reactiveHeads.clear();
+      cancel();
+    },
+    noteHeads: (wake: ScopeHeadsWake) => {
+      for (const scope of wake.scopes) reactiveHeads.delete(scope);
+      if (wake.authState !== "authenticated" || wake.v === null) return;
+      for (const head of wake.heads)
+        reactiveHeads.set(head.scope_key, { ...head, v: wake.v });
+    },
+    forgetHeads: () => reactiveHeads.clear(),
     wakeEdge: () => sessions.get(convex)?.wakeEdge(),
     setAuthenticated: (value: boolean) =>
       sessions.get(convex)?.authorize(value, false),
@@ -540,7 +581,7 @@ export function createCatchUpRunner(
 export function useSyncChangeFeed(): void {
   useRemovedScopeProbes();
   useScopedSyncChangeFeed(createCatchUpRunner, resetInboxReplayLanes, {
-    debounceMs: 1500,
+    debounceMs: 150,
     tickMs: 60_000,
   });
 }

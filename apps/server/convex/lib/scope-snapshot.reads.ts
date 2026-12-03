@@ -41,6 +41,29 @@ type Cursor = {
 };
 type Extra = Awaited<ReturnType<typeof chatExtraFor>>;
 type Page = { table: Table; rows: any[]; extra?: Extra };
+type Shaped = { row: any; extra?: Extra };
+type Scanned = {
+  raw: any;
+  key: number;
+  admitted: any;
+  startedEmpty: boolean;
+  failed: boolean;
+};
+const SHAPE_CHUNK = 16;
+
+function chatExtraOf(extra: Extra, row: any): Extra {
+  return {
+    reactions: extra.reactions.filter(
+      (reaction) => String(reaction.message_id) === String(row._id),
+    ),
+    authors: extra.authors.filter(
+      (author) => String(author._id) === String(row.user_id),
+    ),
+    threads: extra.threads.filter(
+      (thread) => String(thread.root_id) === String(row._id),
+    ),
+  };
+}
 
 function validCursor(value: unknown, kind: Kind): value is Cursor {
   if (!value || typeof value !== "object") return false;
@@ -190,44 +213,49 @@ export async function readScopeSnapshot(
       : null;
   };
 
-  const shape = async (table: Table, row: any) => {
+  const shapeAll = async (
+    table: Table,
+    rows: any[],
+  ): Promise<Map<string, Shaped>> => {
     const measured = budget.ctx;
-    if (table === "chat_timeline")
-      return { row, extra: await chatExtraFor(measured, [row]) };
-    if (table === "conversations" || table === "session_owners") {
-      const [session] = await enrichScopeSessions(measured, access.userId, [
-        row,
-      ]);
-      return session ? { row: session } : null;
+    const byId = (shaped: any[]) =>
+      new Map<string, Shaped>(shaped.map((row) => [String(row._id), { row }]));
+    if (table === "chat_timeline") {
+      const extra = await chatExtraFor(measured, rows);
+      return new Map(
+        rows.map((row) => [
+          String(row._id),
+          { row, extra: chatExtraOf(extra, row) },
+        ]),
+      );
     }
     switch (table) {
+      case "conversations":
+      case "session_owners":
+        return byId(await enrichScopeSessions(measured, access.userId, rows));
       case "tasks":
       case "assigned_tasks":
-        return {
-          row: (
-            await enrichTasks(measured, access.userId, [{ ...row }], {
-              includeComments: false,
-              heldKeys: access.heldKeys,
-            })
-          )[0],
-        };
+        return byId(
+          await enrichTasks(
+            measured,
+            access.userId,
+            rows.map((row) => ({ ...row })),
+            { includeComments: false, heldKeys: access.heldKeys },
+          ),
+        );
       case "docs":
-        return {
-          row: (
-            await enrichScopeDocs(
-              measured,
-              access.userId,
-              [{ ...row }],
-              access.heldKeys,
-            )
-          )[0],
-        };
+        return byId(
+          await enrichScopeDocs(
+            measured,
+            access.userId,
+            rows.map((row) => ({ ...row })),
+            access.heldKeys,
+          ),
+        );
       case "plans":
-        return {
-          row: (await plans([row]))[0],
-        };
+        return byId(await plans(rows));
       case "projects":
-        return { row };
+        return byId(rows);
     }
   };
 
@@ -237,6 +265,75 @@ export async function readScopeSnapshot(
     let page: Page = { table, rows: [] };
     const finish = (next: Cursor | null) =>
       reply(next, page.rows.length ? [...pages, page] : pages);
+    let chunk: Scanned[] = [];
+    let admittedInChunk = 0;
+    const flush = async () => {
+      const entries = chunk;
+      chunk = [];
+      admittedInChunk = 0;
+      const admittedRows = entries.flatMap((entry) =>
+        entry.admitted && !entry.failed ? [entry.admitted] : [],
+      );
+      const hitsBeforeShape = budget.hits();
+      const shapeHitLimit = () => budget.hits() > hitsBeforeShape;
+      let shapedById: Map<string, Shaped> | null;
+      try {
+        shapedById = admittedRows.length
+          ? await shapeAll(table, admittedRows)
+          : new Map();
+        if (shapeHitLimit()) throw new SnapshotScanLimit();
+      } catch (error) {
+        if (!(error instanceof SnapshotScanLimit)) throw error;
+        shapedById = null;
+      }
+      for (const entry of entries) {
+        const { raw, key, admitted } = entry;
+        let shaped: Shaped | null;
+        if (admitted && !entry.failed && shapedById)
+          shaped = shapedById.get(String(admitted._id)) ?? null;
+        else if (entry.failed || admitted) {
+          if (!entry.startedEmpty || !admitted) return finish(cursor);
+          shaped = { row: { _id: admitted._id, partial: true } };
+        } else shaped = null;
+        const n = cursor.n + Number(table === "chat_timeline" && !!shaped);
+        const next: Cursor = {
+          ...cursor,
+          c: key,
+          s: key === cursor.c ? [...cursor.s, raw._id] : [raw._id],
+          n,
+        };
+        if (shaped) {
+          const finalTimelineRow = n === CHANNEL_WINDOW;
+          const floor = finalTimelineRow ? key : windowFloor;
+          const continuation = finalTimelineRow ? null : next;
+          let prospective = withRow(page, shaped.row, shaped.extra);
+          if (
+            wireBytes(reply(continuation, [...pages, prospective], floor)) >
+            SNAPSHOT_MAX_BYTES
+          ) {
+            const single = withRow(
+              { table, rows: [] },
+              shaped.row,
+              shaped.extra,
+            );
+            if (
+              wireBytes(reply(continuation, [single], floor)) <=
+                SNAPSHOT_MAX_BYTES ||
+              page.rows.length ||
+              pages.length
+            )
+              return finish(cursor);
+            prospective = withRow(page, { _id: shaped.row._id, partial: true });
+          }
+          page = prospective;
+          windowFloor = floor;
+          if (finalTimelineRow) return finish(null);
+        }
+        cursor = next;
+        if (entry.failed || shapeHitLimit()) return finish(cursor);
+      }
+      return null;
+    };
     for await (const raw of source(
       ctx.db,
       table,
@@ -248,53 +345,35 @@ export async function readScopeSnapshot(
       const key =
         table === "chat_timeline" ? raw.created_at : raw._creationTime;
       if (key === cursor.c && cursor.s.includes(raw._id)) continue;
+      if (
+        page.rows.length + admittedInChunk >= limit ||
+        (table === "chat_timeline" &&
+          cursor.n + admittedInChunk >= CHANNEL_WINDOW)
+      ) {
+        const done = await flush();
+        if (done) return done;
+      }
       if (page.rows.length >= limit) return finish(cursor);
       const startedEmpty = budget.empty();
       let admitted;
-      let shaped: Awaited<ReturnType<typeof shape>>;
+      let failed = false;
       try {
         budget.charge(raw);
         admitted = await admit(table, raw);
-        shaped = admitted ? await shape(table, admitted) : null;
         if (budget.exhausted()) throw new SnapshotScanLimit();
       } catch (error) {
         if (!(error instanceof SnapshotScanLimit)) throw error;
-        if (!startedEmpty || !admitted) return finish(cursor);
-        shaped = { row: { _id: admitted._id, partial: true } };
+        failed = true;
       }
-      const n = cursor.n + Number(table === "chat_timeline" && !!shaped);
-      const next: Cursor = {
-        ...cursor,
-        c: key,
-        s: key === cursor.c ? [...cursor.s, raw._id] : [raw._id],
-        n,
-      };
-      if (shaped) {
-        const finalTimelineRow = n === CHANNEL_WINDOW;
-        const floor = finalTimelineRow ? key : windowFloor;
-        const continuation = finalTimelineRow ? null : next;
-        let prospective = withRow(page, shaped.row, shaped.extra);
-        if (
-          wireBytes(reply(continuation, [...pages, prospective], floor)) >
-          SNAPSHOT_MAX_BYTES
-        ) {
-          const single = withRow({ table, rows: [] }, shaped.row, shaped.extra);
-          if (
-            wireBytes(reply(continuation, [single], floor)) <=
-              SNAPSHOT_MAX_BYTES ||
-            page.rows.length ||
-            pages.length
-          )
-            return finish(cursor);
-          prospective = withRow(page, { _id: shaped.row._id, partial: true });
-        }
-        page = prospective;
-        windowFloor = floor;
-        if (finalTimelineRow) return finish(null);
+      chunk.push({ raw, key, admitted, startedEmpty, failed });
+      if (admitted) admittedInChunk++;
+      if (failed || startedEmpty || admittedInChunk >= SHAPE_CHUNK) {
+        const done = await flush();
+        if (done) return done;
       }
-      cursor = next;
-      if (budget.exhausted()) return finish(cursor);
     }
+    const done = await flush();
+    if (done) return done;
     if (page.rows.length) pages.push(page);
     cursor = { t: cursor.t + 1, c: null, s: [], n: 0, w: cursor.w };
   }

@@ -48,7 +48,7 @@ export async function readScopeSettle(
     from,
     200,
     viewer,
-    { cargo: true },
+    { cargo: true, head: head ?? null },
   );
   const reply = {
     status: "ok",

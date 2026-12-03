@@ -7,26 +7,31 @@ export type ScopeHead = { scope_key: string; position: number; floor: number };
 
 export type HeadsReply = FunctionReturnType<typeof api.syncLog.getHeads>;
 
+export type ScopeHeadsWake = {
+  scopes: readonly string[];
+  authState: "unknown" | "unauthenticated" | "authenticated";
+  v: number | null;
+  heads: ScopeHead[];
+};
+
 export function readScopeHeads(
   scopes: readonly string[],
   reply: HeadsReply | null | undefined,
-): {
-  authState: "unknown" | "unauthenticated" | "authenticated";
-  heads: ScopeHead[];
-} {
+): ScopeHeadsWake {
   if (!reply || !Number.isSafeInteger(reply.v) || reply.v < 1)
-    return { authState: "unknown", heads: [] };
-  if (reply.a === 0) return { authState: "unauthenticated", heads: [] };
+    return { scopes, authState: "unknown", v: null, heads: [] };
+  if (reply.a === 0)
+    return { scopes, authState: "unauthenticated", v: reply.v, heads: [] };
   if (
     reply.a !== 1 ||
     !Array.isArray(reply.h) ||
     reply.h.length !== scopes.length
   )
-    return { authState: "unknown", heads: [] };
+    return { scopes, authState: "unknown", v: reply.v, heads: [] };
   const heads = reply.h.flatMap((head, i) =>
     head ? [{ scope_key: scopes[i], position: head[0], floor: head[1] }] : [],
   );
-  return { authState: "authenticated", heads };
+  return { scopes, authState: "authenticated", v: reply.v, heads };
 }
 
 export type InlineScopeRange = NonNullable<
