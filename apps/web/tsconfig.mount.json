@@ -11,6 +11,7 @@
   ],
   "files": [
     "components/mods/__tests__/mod-grants-panel.mount.test.tsx",
+    "components/mods/__tests__/object-page-body.mount.test.tsx",
     "components/settings/AuditScreen.mount.test.tsx",
     "components/settings/McpBrokerSection.mount.test.tsx",
     "components/settings/SsoSettingsPanel.mount.test.tsx",

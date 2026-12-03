@@ -11,6 +11,7 @@ import { useSyncCollection } from "../../hooks/useSyncCollection";
 import { modHost, type ModRow, type ModRuntime } from "./host";
 import { externalObjectRef, objectByShortId } from "./objects";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
+import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 
 const api = _api as any;
 
@@ -199,4 +200,17 @@ export function useObjectRow(shortId: string): {
     loading: !!runtime && (res.loading || res.pass) && !row,
     error: res.error,
   };
+}
+
+export function useObjectBody(
+  row: { _id?: string; body?: string; external?: boolean } | undefined,
+): string | undefined {
+  const id = row?._id;
+  const needsBody =
+    !!id && !row?.external && row?.body === undefined && isConvexId(id);
+  const { data } = useQueryNoThrow(
+    api.extRows.getRow,
+    needsBody ? { id } : "skip",
+  );
+  return row?.body ?? (needsBody ? data?.body : undefined);
 }

@@ -21,6 +21,7 @@ import { ShareControl } from "../ShareControl";
 import {
   useModHostVersion,
   useModRows,
+  useObjectBody,
   useObjectRow,
   type ObjectRow,
 } from "../../lib/mods/useMods";
@@ -35,7 +36,13 @@ export function ObjectPage({ id }: { id: string }) {
   useModRows();
   useModHostVersion();
   const shortId = id.toLowerCase();
-  const { row, loading, error } = useObjectRow(shortId);
+  const { row: listed, loading, error } = useObjectRow(shortId);
+  const notes = useObjectBody(listed);
+  const row = useMemo(
+    () =>
+      listed && notes !== listed.body ? { ...listed, body: notes } : listed,
+    [listed, notes],
+  );
   const kind = objectKind(shortId.split("-")[0]);
   const update = useInboxStore((s) => s.updateModObject);
   const [title, setTitle] = useState(row?.title ?? "");

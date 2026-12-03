@@ -11,7 +11,7 @@ import { ChevronDown } from "lucide-react";
 import { DynamicIcon } from "./ModIcon";
 import { objectStatusIsDone, type ModObjectKind } from "@codecast/mods/mods";
 import { objectHref, objectKind, statusTone } from "../../lib/mods/objects";
-import { useObjectRow } from "../../lib/mods/useMods";
+import { useObjectBody, useObjectRow } from "../../lib/mods/useMods";
 import { useHoverCard } from "../../hooks/useHoverCard";
 import { useRevealRef } from "../../lib/revealHost";
 import { HoverCardClose } from "../../lib/hoverCardsOff";
@@ -160,7 +160,8 @@ function ObjectHoverContent({
         row.fields?.[name] !== "",
     )
     .slice(0, CARD_FIELDS);
-  const notes = row.body ? stripMarkdown(row.body).slice(0, 220) : "";
+  const body = useObjectBody(row);
+  const notes = body ? stripMarkdown(body).slice(0, 220) : "";
   return (
     <div className="space-y-2">
       <div className="flex items-start gap-2">
