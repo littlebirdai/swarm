@@ -12,3 +12,17 @@ declare module "bun:test" {
   export const afterAll: (fn: () => unknown) => void;
   export const expect: any;
 }
+declare module "bun:sqlite" {
+  export class Database {
+    constructor(filename?: string);
+    exec(sql: string): unknown;
+    prepare<Row>(sql: string): {
+      get(...params: Array<string | number | null>): Row | null;
+      all(...params: Array<string | number | null>): Row[];
+      run(...params: Array<string | number | null>): unknown;
+      finalize(): void;
+    };
+    transaction<Result>(body: () => Result): () => Result;
+    close(): void;
+  }
+}

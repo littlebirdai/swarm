@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { StorageTimingSamples } from "./timing-samples";
+import { StorageTimingSamples } from "../src/timing-samples";
 
 test("reports nearest-rank bucket percentiles and counts per write kind", () => {
   const samples = new StorageTimingSamples([]);

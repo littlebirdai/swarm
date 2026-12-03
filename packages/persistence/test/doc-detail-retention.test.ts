@@ -3,7 +3,7 @@ import {
   partitionDocDetailRetention,
   MAX_CACHED_DOC_DETAILS,
   DOC_DETAIL_CACHE_TTL_MS,
-} from "../cacheRetention";
+} from "../src/cache-retention";
 
 // Hydration-time retention for the persisted docDetails collection (doc
 // bodies). Rows enter only when a doc is opened or body-prefetched, and this

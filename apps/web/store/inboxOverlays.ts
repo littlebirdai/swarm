@@ -13,6 +13,7 @@
 // imports it), only types and pure helpers.
 import { TRIAGE_CONVERSATION_FIELDS } from "@codecast/sessions/conversationFields";
 import { isConvexId } from "../lib/entityLinks";
+import { isInterruptControlMessage } from "@codecast/persistence/interrupt-control";
 
 // The exact overlay alphabet, per the pinned contract:
 //
@@ -35,13 +36,7 @@ export const DECLARED_INBOX_OVERLAYS = [
 
 export type DeclaredInboxOverlay = (typeof DECLARED_INBOX_OVERLAYS)[number];
 
-export function isInterruptControlMessage(
-  raw: string | null | undefined,
-): boolean {
-  return /^(?:\[Request (?:interrupted|cancelled)|<turn_aborted>)/.test(
-    raw?.trimStart() ?? "",
-  );
-}
+export { isInterruptControlMessage };
 
 // How long a blocked-banner revive request keeps its sessions rendered as
 // WORKING before the (still-set) server blocked flag is allowed to resurface.

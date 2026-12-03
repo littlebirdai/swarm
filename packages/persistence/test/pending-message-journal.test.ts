@@ -10,7 +10,7 @@ import {
   type PendingMessageRecord,
   type PendingMessageWrite,
   type PendingMessages,
-} from "../pendingMessageJournal";
+} from "../src/pending-message-journal";
 
 const message = (id: string) => ({
   _id: id,
