@@ -32,7 +32,6 @@ import {
   fullCursorPatches,
 } from "./cursor-backing";
 import { createWriteBuffer, stagePatches } from "./write-buffer";
-import { encode } from "./schema";
 import { createResetCapture } from "./reset-capture";
 import { deleteInvalidatedDetails } from "./retry-detail-delete";
 import {
@@ -43,6 +42,7 @@ import {
   buildFlushPayload,
   journalKeys,
   recordKnownState,
+  type DocDetailWorkspaces,
   type PendingWriteBatch,
 } from "./patch-payload";
 import {
@@ -91,9 +91,7 @@ export function createSqliteWorkerClient(
   } = deps;
   const memory: MemoryCacheStorage = createMemoryCacheFallback(auth);
   const knownIds = new Map<string, Set<string>>();
-  const lastPersistedRows = new Map<string, Map<string, unknown>>();
-  const lastPersistedMeta = new Map<string, unknown>();
-  const docDetailWorkspaces = new Map<string, string | undefined>();
+  const docDetailWorkspaces: DocDetailWorkspaces = new Map();
   const inFlightWrites = new Set<Promise<void>>();
   const buffer = createWriteBuffer();
   journal.setRetryEligible?.(false);
@@ -123,16 +121,8 @@ export function createSqliteWorkerClient(
     !detached &&
     authEpoch === auth.epoch() &&
     auth.current() === principal;
-  const syncDocDetailWorkspacesFromShadow = () => {
-    for (const [id, row] of lastPersistedRows.get("docDetails") ?? []) {
-      const ws = (row as { workspace?: unknown } | undefined)?.workspace;
-      docDetailWorkspaces.set(id, typeof ws === "string" ? ws : undefined);
-    }
-  };
   const resetShadowState = () => {
     knownIds.clear();
-    lastPersistedRows.clear();
-    lastPersistedMeta.clear();
     docDetailWorkspaces.clear();
   };
   const clearPendingBatch = () => {
@@ -229,7 +219,6 @@ export function createSqliteWorkerClient(
         authEpoch,
         writeSyncMeta: Boolean(fullWrite) || sameEpoch(cursorFile, epoch),
       });
-      if (built) encode(built.payload, "flush batch");
     } catch {
       cursorFile = null;
       connection.handleEpochFailure(epoch);
@@ -245,8 +234,7 @@ export function createSqliteWorkerClient(
     return requests
       .send(epoch, principal, "flushBatch", built.payload)
       .then(() => {
-        built.commitShadow(knownIds, lastPersistedRows, lastPersistedMeta);
-        syncDocDetailWorkspacesFromShadow();
+        built.commitShadow(knownIds, docDetailWorkspaces);
         for (const key of built.dropKeys) clearSnapshotDrops(key);
         for (const [key, ids] of Object.entries(
           built.payload.authorizedDeletes ?? {},
@@ -267,6 +255,11 @@ export function createSqliteWorkerClient(
       .catch((error) => {
         if (sameEpoch(connection.activeEpoch(), epoch)) resetShadowState();
         if (isClientMemoryFallback(clientState)) return;
+        if (error instanceof WorkerRpcError && error.code === "unencodable") {
+          cursorFile = null;
+          connection.handleEpochFailure(epoch);
+          return;
+        }
         if (auth.current() === principal && buffer.holds(batch))
           buffer.requeue(batch);
         if (
@@ -524,13 +517,7 @@ export function createSqliteWorkerClient(
             cursorSource = "file";
             cursorFile = sent;
           }
-          recordKnownState(
-            knownIds,
-            lastPersistedRows,
-            lastPersistedMeta,
-            sqliteResult,
-          );
-          syncDocDetailWorkspacesFromShadow();
+          recordKnownState(knownIds, docDetailWorkspaces, sqliteResult);
         } catch (error) {
           if (isClientMemoryFallback(clientState)) {
             const memResult = await memory.loadCache(keys, context);
@@ -642,7 +629,6 @@ export function createSqliteWorkerClient(
         },
         onDeleted(id) {
           knownIds.get("docDetails")?.delete(id);
-          lastPersistedRows.get("docDetails")?.delete(id);
           docDetailWorkspaces.delete(id);
         },
       }),
@@ -693,28 +679,11 @@ export function createSqliteWorkerClient(
         return memory.persistedDocDetailWorkspace?.(id);
       const active = connection.activeEpoch();
       if (active && active.principal !== principal) return undefined;
-      const row = lastPersistedRows.get("docDetails")?.get(id) as
-        | { workspace?: unknown }
-        | undefined;
-      if (row)
-        return typeof row.workspace === "string" ? row.workspace : undefined;
       return docDetailWorkspaces.get(id);
     },
     compactPersistedDocDetails(ids) {
-      if (isClientMemoryFallback(clientState)) {
+      if (isClientMemoryFallback(clientState))
         memory.compactPersistedDocDetails?.(ids);
-        return;
-      }
-      const shadow = lastPersistedRows.get("docDetails");
-      for (const id of ids) {
-        const row = shadow?.get(id) as { workspace?: unknown } | undefined;
-        const workspace =
-          typeof row?.workspace === "string"
-            ? row.workspace
-            : docDetailWorkspaces.get(id);
-        if (row && shadow) shadow.set(id, { _id: id, workspace });
-        if (workspace !== undefined) docDetailWorkspaces.set(id, workspace);
-      }
     },
     async purgeLocalCache(options) {
       if (

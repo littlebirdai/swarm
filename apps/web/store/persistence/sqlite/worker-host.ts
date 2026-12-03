@@ -23,7 +23,7 @@ import {
   type SqliteWorkerRequest,
   type SqliteWorkerResponse,
 } from "./protocol";
-import type { SqliteDriver } from "./schema";
+import { UnencodableValueError, type SqliteDriver } from "./schema";
 import {
   INITIAL_WORKER_HOST_STATE,
   canWorkerHostServeQueued,
@@ -511,6 +511,10 @@ export function createSqliteWorkerHost(
         if (isQuotaError(error)) {
           respondErr("quota-exceeded", String(error));
           reportQuota();
+          return;
+        }
+        if (error instanceof UnencodableValueError) {
+          respondErr("unencodable", String(error));
           return;
         }
         const reason = String(error);

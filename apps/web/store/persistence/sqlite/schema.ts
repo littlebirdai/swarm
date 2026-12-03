@@ -50,9 +50,18 @@ export function openSchema(db: SqliteDriver, readOnly: boolean, version = 1) {
   })();
 }
 
+export class UnencodableValueError extends TypeError {}
+
 export function encode(value: unknown, scope: string): string {
-  const json = JSON.stringify(value);
+  let json: string | undefined;
+  try {
+    json = JSON.stringify(value);
+  } catch (error) {
+    throw new UnencodableValueError(
+      `Cannot encode SQLite ${scope} as JSON: ${String(error)}`,
+    );
+  }
   if (json === undefined)
-    throw new TypeError(`Cannot encode SQLite ${scope} as JSON`);
+    throw new UnencodableValueError(`Cannot encode SQLite ${scope} as JSON`);
   return json;
 }
