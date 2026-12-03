@@ -11,7 +11,8 @@ type Step =
   | "empty-json"
   | "null-json"
   | "bad-json"
-  | "number-id";
+  | "number-id"
+  | "empty-id";
 
 const realFetch = globalThis.fetch;
 const realSetTimeout = globalThis.setTimeout;
@@ -53,6 +54,8 @@ beforeEach(() => {
     if (step === "bad-json") return new Response("{broken", { status: 200 });
     if (step === "number-id")
       return new Response(JSON.stringify({ storageId: 7 }), { status: 200 });
+    if (step === "empty-id")
+      return new Response(JSON.stringify({ storageId: "" }), { status: 200 });
     if (step === 200)
       return new Response(
         JSON.stringify({ storageId: `sid-${posts.length}` }),
@@ -144,8 +147,13 @@ describe("uploadToStorage", () => {
     expect(posts).toHaveLength(0);
   });
 
-  test("returns null without retry when a 200 carries no string storage id", async () => {
-    for (const step of ["empty-json", "null-json", "number-id"] as const) {
+  test("returns null without retry when a 200 carries no non-empty string storage id", async () => {
+    for (const step of [
+      "empty-json",
+      "null-json",
+      "number-id",
+      "empty-id",
+    ] as const) {
       mints = 0;
       posts = [];
       steps = [step, 200];

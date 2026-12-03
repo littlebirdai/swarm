@@ -17,7 +17,9 @@ export function isRetryableUploadStatus(status: number): boolean {
 
 async function readStorageId(res: Response): Promise<string | null> {
   const body = (await res.json()) as { storageId?: unknown } | null;
-  return typeof body?.storageId === "string" ? body.storageId : null;
+  return typeof body?.storageId === "string" && body.storageId.length > 0
+    ? body.storageId
+    : null;
 }
 
 export async function uploadToStorage(

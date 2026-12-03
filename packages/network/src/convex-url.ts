@@ -2,7 +2,7 @@ import { isVideoSrc, MEDIA_ORIGIN } from "@codecast/pages/castPlayer";
 
 export const FALLBACK_CONVEX_URL = "https://convex.codecast.sh";
 
-const ABSOLUTE_HTTP_URL = /^https?:\/\/[^/\s]+/i;
+const ABSOLUTE_HTTP_URL = /^https?:\/\/[^/?#\s]+(?:[/?#]\S*)?$/i;
 const SRC_ORIGIN = /^(https?:\/\/[^/?#]+)(?:[/?#]|$)/i;
 
 export function resolveConvexUrl(raw: unknown): string {

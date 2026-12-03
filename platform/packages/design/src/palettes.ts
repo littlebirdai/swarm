@@ -1,16 +1,10 @@
-// Codecast's app palettes as plain hex objects: the Solarized classic look,
-// the derivation of the Modern look from a theme's tokens, and the label
-// hues. No DOM, no CSS: a native app (Hermes) reads these directly, and the
-// web maps the same keys onto its own literal class names.
 import type { Theme } from "./tokens";
 
 export type AppPalette = {
   bg: string;
   bgAlt: string;
-  /** Inset panel surface (tool output, code blocks): bg mixed 40% into bgAlt. */
   bgInset: string;
   bgHighlight: string;
-  /** Elevated card surface that lifts pills and cards off the page. */
   card: string;
   cardHover: string;
   border: string;
@@ -126,7 +120,6 @@ export const SOLARIZED: Record<Theme, AppPalette> = {
   },
 };
 
-/** `a` mixed with `b`, `pct` percent of `a`, as hex: CSS color-mix in srgb. */
 export function mixHex(a: string, pct: number, b: string): string {
   const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const [x, y] = [rgb(a), rgb(b)];
@@ -142,7 +135,6 @@ export function mixHex(a: string, pct: number, b: string): string {
   );
 }
 
-/** The theme tokens the Modern look is derived from (a codecast theme's palette). */
 export type ModernToken =
   | "bg"
   | "bg-alt"
@@ -167,13 +159,6 @@ function tokenReader(tokens: ModernTokens | undefined, fallback: string): (t: Mo
   return (t) => tokens?.[t] ?? fallback;
 }
 
-/**
- * The Modern look's palette, from one scheme's theme tokens. The derived
- * surfaces are the same color-mix values the web computes over those tokens.
- * `night` is the dark scheme's tokens: the call pill and the recording notice
- * sit on a dark surface in both schemes. A missing token falls back to a
- * neutral, so a partial theme never throws at boot.
- */
 export function modernPalette(scheme: Theme, tokens: ModernTokens | undefined, night: ModernTokens | undefined): AppPalette {
   const dark = scheme === "dark";
   const v = tokenReader(tokens, dark ? "#000000" : "#ffffff");
@@ -226,7 +211,6 @@ export function modernPalette(scheme: Theme, tokens: ModernTokens | undefined, n
   };
 }
 
-/** The hues a label can wear. Each is one Tailwind hue on the web. */
 export const LABEL_HUES = [
   "red",
   "blue",
@@ -249,7 +233,6 @@ export const LABEL_HUES = [
 
 export type LabelHue = (typeof LABEL_HUES)[number];
 
-/** A label's dot color as hex: Tailwind's 500 shade, and 600 for lime. */
 export const LABEL_HUE_HEX: Record<LabelHue, string> = {
   red: "#ef4444",
   blue: "#3b82f6",
@@ -270,7 +253,6 @@ export const LABEL_HUE_HEX: Record<LabelHue, string> = {
   violet: "#8b5cf6",
 };
 
-/** The labels with a fixed meaning, and the hue each one wears. */
 export const SEMANTIC_LABEL_HUES = {
   bug: "red",
   feature: "blue",
@@ -286,10 +268,6 @@ export const SEMANTIC_LABEL_HUES = {
   blocked: "neutral",
 } as const satisfies Record<string, LabelHue>;
 
-/**
- * The hues any other label name hashes onto, in slot order. Neighbors
- * contrast, so a collision that probes to the next slot gets a distinct hue.
- */
 export const HASH_LABEL_HUES = [
   "red",
   "teal",

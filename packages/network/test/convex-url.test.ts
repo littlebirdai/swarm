@@ -19,6 +19,12 @@ describe("resolveConvexUrl", () => {
     expect(resolveConvexUrl("http://127.0.0.1:3210")).toBe(
       "http://127.0.0.1:3210",
     );
+    expect(resolveConvexUrl("HTTPS://DEV.EXAMPLE.TEST:8443/")).toBe(
+      "HTTPS://DEV.EXAMPLE.TEST:8443/",
+    );
+    expect(resolveConvexUrl("https://dev.example.test/api?v=1#top")).toBe(
+      "https://dev.example.test/api?v=1#top",
+    );
   });
 
   test("falls back for a missing, empty, relative or non-http value", () => {
@@ -30,8 +36,13 @@ describe("resolveConvexUrl", () => {
       "convex.codecast.sh",
       "/api",
       "wss://convex.example.test",
+      "file:///tmp/convex",
       "https://",
       "https:// spaced",
+      "https://?foo",
+      "https://#bar",
+      "https://a.test bad",
+      "https://a.test/path with space",
     ])
       expect(resolveConvexUrl(raw)).toBe(FALLBACK_CONVEX_URL);
   });
