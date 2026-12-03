@@ -15,7 +15,7 @@ import {
   NOTICE_TONE,
   noticeMove,
   noticeWords,
-} from "@codecast/web/lib/hostedNotice";
+} from "@codecast/hosted-assistant/hosted-notice";
 import { sendToSession } from "@codecast/web/lib/sendToSession";
 import { useUpgradesOpen } from "@codecast/web/components/simple/billing";
 import { useThinkingAvailable } from "@codecast/web/components/simple/assistantPromise";

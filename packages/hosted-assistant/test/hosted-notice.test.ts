@@ -8,7 +8,7 @@ import {
   noticeWords,
   splitHostedStops,
   type RetryFoldRow,
-} from "./hostedNotice";
+} from "../src/hosted-notice";
 
 const ask = (
   id: string,

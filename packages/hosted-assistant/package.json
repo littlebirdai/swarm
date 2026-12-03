@@ -11,7 +11,10 @@
   "exports": {
     "./assistant": "./src/assistant.ts",
     "./made-line": "./src/made-line.ts",
-    "./default-agent": "./src/default-agent.ts"
+    "./default-agent": "./src/default-agent.ts",
+    "./hosted-notice": "./src/hosted-notice.ts",
+    "./hosted-offers": "./src/hosted-offers.ts",
+    "./hosted-receipt": "./src/hosted-receipt.ts"
   },
   "dependencies": {
     "@codecast/agent-clients": "workspace:*",

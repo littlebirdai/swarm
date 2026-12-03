@@ -3,7 +3,7 @@ import {
   imagePlaceholderToken,
   insertImagePlaceholder,
   dropImagePlaceholder,
-} from "./imagePlaceholder";
+} from "../src/image-placeholder";
 
 describe("insertImagePlaceholder", () => {
   it("inserts into an empty draft with no leading space", () => {

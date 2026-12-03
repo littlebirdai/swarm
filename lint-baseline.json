@@ -19716,9 +19716,6 @@
   "apps/web/components/org/orgDecisions.ts": {
     "swarm/no-comments": 8
   },
-  "apps/web/components/org/orgFixture.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/web/components/org/orgFlow.test.ts": {
     "swarm/no-comments": 5
   },
@@ -19914,9 +19911,6 @@
   },
   "apps/web/components/org/scope/roleOfferModel.ts": {
     "swarm/no-comments": 20
-  },
-  "apps/web/components/org/scope/scopeTypes.ts": {
-    "swarm/no-comments": 15
   },
   "apps/web/components/org/scope/seamModel.ts": {
     "swarm/no-comments": 6
@@ -24578,21 +24572,6 @@
   "apps/web/lib/hostedComposer.ts": {
     "swarm/no-comments": 7
   },
-  "apps/web/lib/hostedNotice.test.ts": {
-    "swarm/no-comments": 7
-  },
-  "apps/web/lib/hostedNotice.ts": {
-    "swarm/no-comments": 24
-  },
-  "apps/web/lib/hostedOffers.ts": {
-    "swarm/no-comments": 13
-  },
-  "apps/web/lib/hostedReceipt.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/lib/hostedReceipt.ts": {
-    "swarm/no-comments": 12
-  },
   "apps/web/lib/hostedRowTitle.ts": {
     "swarm/no-comments": 4
   },
@@ -24607,12 +24586,6 @@
   },
   "apps/web/lib/imageDims.ts": {
     "swarm/no-comments": 12
-  },
-  "apps/web/lib/imagePlaceholder.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/lib/imagePlaceholder.ts": {
-    "swarm/no-comments": 15
   },
   "apps/web/lib/inboxSelection.test.ts": {
     "swarm/no-comments": 2
@@ -25648,9 +25621,6 @@
   },
   "apps/web/lib/rewindFiles.ts": {
     "swarm/no-comments": 23
-  },
-  "apps/web/lib/richMarkdown.ts": {
-    "swarm/no-comments": 9
   },
   "apps/web/lib/roleInitiatives.ts": {
     "swarm/no-comments": 10
@@ -28940,11 +28910,26 @@
   "packages/hosted-assistant/src/default-agent.ts": {
     "swarm/no-comments": 17
   },
+  "packages/hosted-assistant/src/hosted-notice.ts": {
+    "swarm/no-comments": 24
+  },
+  "packages/hosted-assistant/src/hosted-offers.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/hosted-assistant/src/hosted-receipt.ts": {
+    "swarm/no-comments": 12
+  },
   "packages/hosted-assistant/src/made-line.ts": {
     "swarm/no-comments": 10
   },
   "packages/hosted-assistant/test/assistant.replyAsks.test.ts": {
     "swarm/no-comments": 2
+  },
+  "packages/hosted-assistant/test/hosted-notice.test.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/hosted-assistant/test/hosted-receipt.test.ts": {
+    "swarm/no-comments": 1
   },
   "packages/inbox/src/__fixtures__/inboxProjectionGen.ts": {
     "swarm/no-comments": 36
@@ -29399,6 +29384,9 @@
   "packages/org/src/live-entities.ts": {
     "swarm/no-comments": 26
   },
+  "packages/org/src/org-fixture.ts": {
+    "swarm/no-comments": 5
+  },
   "packages/org/src/org-staffing-types.ts": {
     "swarm/no-comments": 36
   },
@@ -29470,6 +29458,9 @@
   },
   "packages/org/src/rolePlaybook.ts": {
     "swarm/no-comments": 77
+  },
+  "packages/org/src/scope-types.ts": {
+    "swarm/no-comments": 15
   },
   "packages/org/src/sessionCharacter.ts": {
     "swarm/no-comments": 17
@@ -29651,6 +29642,9 @@
   "packages/render/src/format.ts": {
     "swarm/no-comments": 12
   },
+  "packages/render/src/image-placeholder.ts": {
+    "swarm/no-comments": 15
+  },
   "packages/render/src/index.ts": {
     "swarm/no-comments": 7
   },
@@ -29674,6 +29668,9 @@
   },
   "packages/render/src/permissionCardStyle.ts": {
     "swarm/no-comments": 5
+  },
+  "packages/render/src/rich-markdown.ts": {
+    "swarm/no-comments": 9
   },
   "packages/render/src/session-message.ts": {
     "swarm/no-comments": 140
@@ -29707,6 +29704,9 @@
   },
   "packages/render/test/conversation-processor-feed.test.ts": {
     "swarm/no-comments": 14
+  },
+  "packages/render/test/image-placeholder.test.ts": {
+    "swarm/no-comments": 1
   },
   "packages/render/test/pageTheme.test.ts": {
     "swarm/no-comments": 5

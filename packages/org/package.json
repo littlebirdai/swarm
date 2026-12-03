@@ -37,7 +37,10 @@
     "./headOfPeoplePrompt": "./src/headOfPeoplePrompt.ts",
     "./org-types": "./src/org-types.ts",
     "./org-staffing-types": "./src/org-staffing-types.ts",
-    "./live-entities": "./src/live-entities.ts"
+    "./live-entities": "./src/live-entities.ts",
+    "./org-fixture": "./src/org-fixture.ts",
+    "./scope-types": "./src/scope-types.ts",
+    "./initiative-colors": "./src/initiative-colors.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

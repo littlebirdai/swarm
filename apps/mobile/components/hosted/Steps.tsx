@@ -25,7 +25,7 @@ import {
   useConversationApprovals,
   useConversationWorking,
 } from "@codecast/web/components/simple/useLane";
-import { createdRefs, siteOf } from "@codecast/web/lib/hostedReceipt";
+import { createdRefs, siteOf } from "@codecast/hosted-assistant/hosted-receipt";
 import type { Source } from "@platform/assistant/sources";
 import { openWebPage } from "@/lib/links";
 import {

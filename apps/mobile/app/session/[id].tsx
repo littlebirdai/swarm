@@ -135,7 +135,7 @@ import {
 import { resolveMessageSender } from "@codecast/web/lib/messageSender";
 import { useSenderContext } from "@codecast/web/hooks/useSenderContext";
 import { resolveSessionTitle } from "@codecast/web/lib/sessionTitle";
-import { hasRichMarkdown } from "@codecast/web/lib/richMarkdown";
+import { hasRichMarkdown } from "@codecast/render/rich-markdown";
 import {
   formatModel,
   isCommandMessage,
@@ -246,13 +246,13 @@ import {
 } from "@codecast/web/lib/hostedApproval";
 import { HostedSources, HostedStep } from "@/components/hosted/Steps";
 import { ReplyChips } from "@/components/hosted/ReplyChips";
-import { searchedSources } from "@codecast/web/lib/hostedReceipt";
+import { searchedSources } from "@codecast/hosted-assistant/hosted-receipt";
 import { HostedNoticeRow } from "@/components/hosted/Notice";
 import {
   foldHostedRetries,
   hostedNoticeKind,
   lastAskOf,
-} from "@codecast/web/lib/hostedNotice";
+} from "@codecast/hosted-assistant/hosted-notice";
 import {
   hostedComposerWords,
   hostedLastExchange,

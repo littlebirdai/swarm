@@ -4,7 +4,8 @@ import {
   hostedReceipt,
   searchedSources,
   siteOf,
-} from "./hostedReceipt";
+} from "../src/hosted-receipt";
+import { madeLineParts } from "../src/made-line";
 
 const results: Record<string, { content: string; is_error?: boolean }> = {
   a: { content: JSON.stringify({ results: [1, 2, 3] }) },
@@ -20,7 +21,7 @@ const results: Record<string, { content: string; is_error?: boolean }> = {
 };
 /** Every call has come back fine unless `results` says otherwise; `open`
  *  has no result yet. */
-const resultFor = (call: { id?: string }) =>
+const resultFor = (call: { id?: string; name: string }) =>
   call.id === "open"
     ? undefined
     : (call.id && results[call.id]) || { content: "ok" };
@@ -121,9 +122,7 @@ describe("a hosted conversation's receipt", () => {
 });
 
 describe("one step that made one thing", () => {
-  it("counts its steps, and splits the line's words from the quoted name the link carries", async () => {
-    const { madeLineParts } =
-      await import("../components/conversation/HostedMadeLine");
+  it("counts its steps, and splits the line's words from the quoted name the link carries", () => {
     const call = {
       id: "c1",
       name: "schedule_routine",
