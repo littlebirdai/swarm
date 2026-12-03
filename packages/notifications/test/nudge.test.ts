@@ -1,8 +1,11 @@
 import { test, expect, describe } from "bun:test";
 import {
   decideNotificationNudge,
+  getLastNotificationMiss,
   NUDGE_MISS_OVERRIDE_AFTER_MS,
   NUDGE_SNOOZE_MS,
+  onNotificationMiss,
+  recordNotificationMiss,
   type NotificationMiss,
 } from "../src/nudge";
 
@@ -146,5 +149,33 @@ describe("decideNotificationNudge", () => {
         now: later,
       }).show,
     ).toBe(true);
+  });
+});
+
+describe("notification miss registry", () => {
+  test("notifies listeners without DOM, preserves person misses, and unsubscribes", () => {
+    let calls = 0;
+    const off = onNotificationMiss(() => {
+      calls++;
+    });
+    recordNotificationMiss({ fromPerson: true, actor: "Samvit" });
+    expect(calls).toBe(1);
+    expect(getLastNotificationMiss()).toMatchObject({
+      fromPerson: true,
+      actor: "Samvit",
+    });
+    recordNotificationMiss({ fromPerson: false });
+    expect(calls).toBe(2);
+    expect(getLastNotificationMiss()).toMatchObject({
+      fromPerson: true,
+      actor: "Samvit",
+    });
+    off();
+    recordNotificationMiss({ fromPerson: true, actor: "Alice" });
+    expect(calls).toBe(2);
+    expect(getLastNotificationMiss()).toMatchObject({
+      fromPerson: true,
+      actor: "Alice",
+    });
   });
 });

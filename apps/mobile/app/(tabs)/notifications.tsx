@@ -95,7 +95,7 @@ const toneTheme: Record<NotificationTone, string> = {
 };
 
 function typeColorNative(type: string): string {
-  const tone = typeTones[type];
+  const tone = Object.hasOwn(typeTones, type) ? typeTones[type] : undefined;
   return tone ? toneTheme[tone] : Theme.textMuted;
 }
 

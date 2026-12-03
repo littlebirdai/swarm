@@ -59,7 +59,7 @@ export function decideNotificationNudge(args: {
 // happened" signal, not state worth persisting.
 // ---------------------------------------------------------------------------
 
-const MISS_EVENT = "codecast-notification-miss";
+const missListeners = new Set<() => void>();
 let lastMiss: NotificationMiss | null = null;
 
 export function recordNotificationMiss(
@@ -72,8 +72,7 @@ export function recordNotificationMiss(
   } else {
     lastMiss = { ...miss, at: Date.now() };
   }
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new CustomEvent(MISS_EVENT));
+  for (const listener of [...missListeners]) listener();
 }
 
 export function getLastNotificationMiss(): NotificationMiss | null {
@@ -81,7 +80,8 @@ export function getLastNotificationMiss(): NotificationMiss | null {
 }
 
 export function onNotificationMiss(cb: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(MISS_EVENT, cb);
-  return () => window.removeEventListener(MISS_EVENT, cb);
+  missListeners.add(cb);
+  return () => {
+    missListeners.delete(cb);
+  };
 }
