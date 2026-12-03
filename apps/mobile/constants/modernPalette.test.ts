@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { DEFAULT_THEME } from "@codecast/web/lib/theme/builtinThemes";
 import { THEME_COLOR_TOKENS } from "@codecast/mods/theme";
 import { ModernPalettes } from "./modernPalette";
-import { mixHex } from "./colorMix";
+import { mixHex } from "@platform/design/palettes";
 
 test("Modern wears the web's default theme, imported, in both schemes", () => {
   expect(DEFAULT_THEME.id).toBe("verdigris-fjord");

@@ -29,7 +29,6 @@ mock.module("@/lib/convex", () => ({
   convex: {},
   CONVEX_URL: "https://example.test",
 }));
-mock.module("@/lib/socketStats", () => ({ socketStats: { lastConnectAt: 0 } }));
 mock.module("@/modules/codecast-push-prefetch", () => ({
   pushPrefetchNative: null,
 }));

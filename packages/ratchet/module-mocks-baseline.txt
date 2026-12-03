@@ -14,7 +14,7 @@ apps/mobile/constants/fonts.test.ts 1
 apps/mobile/lib/calls/fixtures/callKitSettle.mjs 6
 apps/mobile/lib/calls/fixtures/channelHuddle.mjs 9
 apps/mobile/lib/calls/recordingMark.test.ts 4
-apps/mobile/lib/foregroundResume.test.ts 7
+apps/mobile/lib/foregroundResume.test.ts 6
 apps/server/convex/checkoutAsk.test.ts 2
 apps/server/convex/droppedWork.test.ts 2
 apps/web/app/changes/gate.test.tsx 1

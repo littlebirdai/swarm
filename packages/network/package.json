@@ -10,7 +10,14 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./internalHost": "./src/internalHost.ts"
+    "./internalHost": "./src/internalHost.ts",
+    "./connection-copy": "./src/connection-copy.ts",
+    "./convex-url": "./src/convex-url.ts",
+    "./socket-stats": "./src/socket-stats.ts",
+    "./upload-to-storage": "./src/upload-to-storage.ts"
+  },
+  "dependencies": {
+    "@codecast/pages": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

@@ -20,7 +20,7 @@
 import { AppState, type AppStateStatus } from "react-native";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@codecast/convex/convex/_generated/api";
-import { socketStats } from "@/lib/socketStats";
+import { socketStats } from "@codecast/network/socket-stats";
 import { readForward } from "@codecast/web/hooks/inbox-warm";
 import {
   ensureHydrated,

@@ -1,16 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { FALLBACK_CONVEX_URL } from "@codecast/network/convex-url";
 import { DEFAULT_CONVEX_URL } from "./convexPreconnect";
 
 describe("Convex preconnect", () => {
   test("hints the deployment the app connects to when the build sets none", () => {
-    const source = readFileSync(
-      join(import.meta.dir, "../lib/convexUrl.ts"),
-      "utf8",
-    );
-    expect(source).toContain(
-      `const FALLBACK_CONVEX_URL = "${DEFAULT_CONVEX_URL}";`,
-    );
+    expect(DEFAULT_CONVEX_URL).toBe(FALLBACK_CONVEX_URL);
   });
 });
