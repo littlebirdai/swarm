@@ -403,6 +403,8 @@ export function openLegacySources(): OpenedLegacySources | null {
 export async function migrateLegacyStorageOnDevice(
   db: SqliteDriver,
 ): Promise<MigrationResult> {
+  prepareMobileCache(db);
+  if (migrated(db)) return { status: "already-migrated" };
   const sources = openLegacySources();
   if (!sources)
     return {
