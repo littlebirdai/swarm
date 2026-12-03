@@ -666,7 +666,11 @@ test.each(["elected", "follower", "solo"] as const)(
           updates: [],
           detailInvalidation: capability,
         };
-        peer.channel.post(skippedUpdate);
+        const addressed = new BroadcastChannel(
+          `${replicationChannelName(TEST_PRINCIPAL)}:scope:${getStatus().selfId}`,
+        );
+        addressed.postMessage(skippedUpdate);
+        addressed.close();
         await waitFor(() => hellos() === 2);
       } else {
         jest.advanceTimersByTime(8000);

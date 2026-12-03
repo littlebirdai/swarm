@@ -16,19 +16,21 @@ type Demand = { type: "demand"; from: string; keys: readonly string[] };
 export type DemandSnapshot = {
   type: "demandSnapshot";
   hostId: string;
-  seq: number;
   to: string;
   keys: readonly string[];
+  index: number;
+  done: boolean;
   updates: ReplicationUpdate[];
 };
 export type DemandSource = (
   keys: readonly string[],
-) => { seq: number; updates: ReplicationUpdate[] } | undefined;
+) => Iterator<ReplicationUpdate[], void> | undefined;
+type Presence = { type: "presence"; from: string; hostId: string };
 type ScopeSignal =
   | ScopedHello
   | Demand
   | Mut
-  | { type: "presence"; from: string; hostId: string }
+  | Presence
   | { type: "probe"; from: string; hostId: string }
   | { type: "rejoin"; to: string; hostId: string }
   | { type: "leave"; from: string }
@@ -38,6 +40,9 @@ const SCOPE_PULSE_MS = 2000;
 const SCOPE_LEASE_MS = SCOPE_PULSE_MS * 3;
 const SCOPE_PROBE_MS = 1000;
 const SCOPE_PEER_LEASE_MS = 30_000;
+const SCOPE_PRESENCE_MS = SCOPE_PEER_LEASE_MS / 3;
+
+const presenceChannelName = (name: string) => `${name}:scope:presence`;
 
 function postScope(
   channel: BroadcastChannel,
@@ -50,21 +55,50 @@ function postScope(
   }
 }
 
+function afterTurn(run: () => void): () => void {
+  if (typeof MessageChannel === "undefined") {
+    const timer = setTimeout(run, 0);
+    return () => clearTimeout(timer);
+  }
+  const { port1, port2 } = new MessageChannel();
+  let live = true;
+  const close = () => {
+    live = false;
+    port1.close();
+    port2.close();
+  };
+  port1.onmessage = () => {
+    const due = live;
+    close();
+    if (due) run();
+  };
+  port2.postMessage(0);
+  return close;
+}
+
+type ScopedPeer = {
+  keys: Set<string>;
+  seen: number;
+  channel: BroadcastChannel;
+  seq?: number;
+  cancelDemand?: () => void;
+};
+
 export function scopedHostChannel(
   name: string,
   hostId: string,
   legacy: ReplicationChannel,
 ) {
   let control: BroadcastChannel | undefined;
-  const peers = new Map<
-    string,
-    { keys: Set<string>; seen: number; channel: BroadcastChannel }
-  >();
+  let presence: BroadcastChannel | undefined;
+  const peers = new Map<string, ScopedPeer>();
+  const legacyPeers = new Set<string>();
 
   let deliver: ((message: ReplicationMessage) => void) | undefined;
   let serve: DemandSource | undefined;
   const forget = (id: string) => {
     const peer = peers.get(id);
+    peer?.cancelDemand?.();
     peer?.channel.close();
     peers.delete(id);
     if (peer)
@@ -77,12 +111,43 @@ export function scopedHostChannel(
     postScope(channel, { type: "host", hostId });
   };
   let heartbeat: ReturnType<typeof setInterval> | undefined;
+  const scopedUpdates = (peer: ScopedPeer, updates: ReplicationUpdate[]) =>
+    updates.filter(
+      ({ key }) => peer.keys.has(key) || isReplicationControlKey(key),
+    );
+  const streamDemand = (
+    peer: ScopedPeer,
+    to: string,
+    keys: readonly string[],
+    batches: Iterator<ReplicationUpdate[], void>,
+  ) => {
+    let index = 0;
+    let next = batches.next();
+    const send = () => {
+      peer.cancelDemand = undefined;
+      if (peers.get(to) !== peer) return;
+      const updates = next.done ? [] : next.value;
+      next = batches.next();
+      postScope(peer.channel, {
+        type: "demandSnapshot",
+        hostId,
+        to,
+        keys,
+        index: index++,
+        done: !!next.done,
+        updates,
+      });
+      if (!next.done) peer.cancelDemand = afterTurn(send);
+    };
+    send();
+  };
 
   return {
     activate() {
       if (control) return;
       const active = new BroadcastChannel(`${name}:scope`);
       control = active;
+      presence = new BroadcastChannel(presenceChannelName(name));
       heartbeat = setInterval(() => pulse(active), SCOPE_PULSE_MS);
       pulse(active);
     },
@@ -90,8 +155,11 @@ export function scopedHostChannel(
       onMessage(callback) {
         deliver = callback;
         const stop = legacy.onMessage((message) => {
-          if (message.type === "hello" && peers.has(message.from))
-            forget(message.from);
+          if (message.type === "hello" || message.type === "mut") {
+            if (message.type === "hello" && peers.has(message.from))
+              forget(message.from);
+            legacyPeers.add(message.from);
+          }
           callback(message);
         });
         const active = control;
@@ -103,6 +171,7 @@ export function scopedHostChannel(
           }
           if (data.type === "leave") {
             if (typeof data.from === "string" && data.from.length > 0) {
+              legacyPeers.delete(data.from);
               if (peers.has(data.from)) forget(data.from);
               else callback(data as unknown as ReplicationMessage);
             }
@@ -123,26 +192,22 @@ export function scopedHostChannel(
           if (data.type === "demand") {
             if (!Array.isArray(data.keys)) return;
             const added = data.keys.filter((key) => !peer?.keys.has(key));
-            const delta = peer && added.length ? serve?.(added) : undefined;
-            if (!peer || (added.length && !delta)) {
+            const batches = peer && added.length ? serve?.(added) : undefined;
+            if (!peer || (added.length && !batches)) {
               postScope(active, { type: "rejoin", to: data.from, hostId });
               return;
             }
             peer.keys = new Set(data.keys);
-            if (delta)
-              postScope(peer.channel, {
-                type: "demandSnapshot",
-                hostId,
-                to: data.from,
-                keys: added,
-                ...delta,
-              });
+            peer.cancelDemand?.();
+            peer.cancelDemand = undefined;
+            if (batches) streamDemand(peer, data.from, added, batches);
             return;
           }
           if (data.type !== "hello" || !Array.isArray(data.keys)) return;
-          const keys = new Set(data.keys);
+          peer?.cancelDemand?.();
+          legacyPeers.delete(data.from);
           peers.set(data.from, {
-            keys,
+            keys: new Set(data.keys),
             seen: Date.now(),
             channel:
               peer?.channel ??
@@ -151,10 +216,12 @@ export function scopedHostChannel(
           callback(data);
         };
         active?.addEventListener("message", onScopeSignal);
+        presence?.addEventListener("message", onScopeSignal);
         return () => {
           if (deliver === callback) deliver = undefined;
           stop();
           active?.removeEventListener("message", onScopeSignal);
+          presence?.removeEventListener("message", onScopeSignal);
         };
       },
       post(message) {
@@ -169,30 +236,27 @@ export function scopedHostChannel(
         if ("to" in message) {
           const peer = peers.get(message.to);
           if (peer) {
+            if (message.type === "snapshot") peer.seq = message.seq;
+            if (message.type === "snapshotChunk" && message.index === 0)
+              peer.seq = message.seq;
             postScope(
               peer.channel,
               message.type === "snapshotChunk"
-                ? {
-                    ...message,
-                    updates: message.updates.filter(
-                      ({ key }) =>
-                        peer.keys.has(key) || isReplicationControlKey(key),
-                    ),
-                  }
+                ? { ...message, updates: scopedUpdates(peer, message.updates) }
                 : message,
             );
             return;
           }
         }
-        legacy.post(message);
+        if (legacyPeers.size > 0) legacy.post(message);
         if (message.type !== "update") return;
-        for (const peer of peers.values())
-          postScope(peer.channel, {
-            ...message,
-            updates: message.updates.filter(
-              ({ key }) => peer.keys.has(key) || isReplicationControlKey(key),
-            ),
-          });
+        for (const peer of peers.values()) {
+          if (peer.seq === undefined) continue;
+          const updates = scopedUpdates(peer, message.updates);
+          if (!updates.length) continue;
+          peer.seq += 1;
+          postScope(peer.channel, { ...message, seq: peer.seq, updates });
+        }
       },
     } satisfies ReplicationChannel,
     serveDemand(source: DemandSource) {
@@ -201,6 +265,7 @@ export function scopedHostChannel(
     close() {
       clearInterval(heartbeat);
       control?.close();
+      presence?.close();
       for (const id of peers.keys()) forget(id);
     },
   };
@@ -221,6 +286,7 @@ export function scopedFollowerChannel(
   let modernHost: string | undefined;
   let receiver: ((message: ReplicationMessage) => void) | undefined;
   let closed = false;
+  let lastPresence = 0;
   const resetHost = (hostId: string) =>
     receiver?.({
       type: "update",
@@ -282,12 +348,15 @@ export function scopedFollowerChannel(
       const pending = hello;
       resetHost(data.hostId);
       if (pending && pending === hello) postScope(control, pending);
-    } else {
-      postScope(control, {
+    } else if (Date.now() - lastPresence >= SCOPE_PRESENCE_MS) {
+      lastPresence = Date.now();
+      const hostBound = new BroadcastChannel(presenceChannelName(name));
+      postScope(hostBound, {
         type: "presence",
         from: selfId,
         hostId: data.hostId,
       });
+      hostBound.close();
     }
   };
   const onAddressed = ({

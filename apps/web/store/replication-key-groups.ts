@@ -60,6 +60,7 @@ export const REPLICATION_KEY_GROUPS = {
     "teamDeploys",
     "anchors",
     "callList",
+    "opsRailBadge",
   ],
   conversation: [
     "sessionGoals",

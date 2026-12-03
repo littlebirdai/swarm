@@ -18,12 +18,12 @@ test("every replicated key belongs to exactly one key group", () => {
 });
 
 test("each full window joins with its route's keys, far below the whole slice", () => {
-  expect(REPLICATED_STORE_KEYS.length).toBe(169);
-  expect(keysForGroups([]).length).toBe(54);
-  expect(keysForGroups(routeKeyGroups("/conversation/abc")).length).toBe(86);
-  expect(keysForGroups(routeKeyGroups("/chat")).length).toBe(57);
-  expect(keysForGroups(routeKeyGroups("/tasks")).length).toBe(71);
-  expect(keysForGroups(routeKeyGroups("/an-unknown-route")).length).toBe(169);
+  expect(REPLICATED_STORE_KEYS.length).toBe(170);
+  expect(keysForGroups([]).length).toBe(55);
+  expect(keysForGroups(routeKeyGroups("/conversation/abc")).length).toBe(87);
+  expect(keysForGroups(routeKeyGroups("/chat")).length).toBe(58);
+  expect(keysForGroups(routeKeyGroups("/tasks")).length).toBe(72);
+  expect(keysForGroups(routeKeyGroups("/an-unknown-route")).length).toBe(170);
 });
 
 test("a claim adds its group at once and a release drops it after the grace period", () => {
@@ -40,22 +40,22 @@ test("a claim adds its group at once and a release drops it after the grace peri
   try {
     const stay = claimKeyGroups(routeKeyGroups("/conversation/abc"));
     demand.follow();
-    expect(demand.wanted().size).toBe(86);
+    expect(demand.wanted().size).toBe(87);
     expect(evicted).toEqual([
       REPLICATED_STORE_KEYS.filter((key) => !demand.wanted().has(key)),
     ]);
-    expect(demand.released().size).toBe(169 - 86);
+    expect(demand.released().size).toBe(170 - 87);
 
     const work = claimKeyGroups(["work", "docs"]);
-    expect(announced).toEqual([103]);
+    expect(announced).toEqual([104]);
     expect(demand.wanted().has("taskComments")).toBe(true);
     expect(demand.released().has("taskComments")).toBe(false);
 
     work();
     jest.advanceTimersByTime(999);
-    expect(announced).toEqual([103]);
+    expect(announced).toEqual([104]);
     jest.advanceTimersByTime(1);
-    expect(announced).toEqual([103, 87, 86]);
+    expect(announced).toEqual([104, 88, 87]);
     expect(demand.wanted().has("taskComments")).toBe(false);
     expect(evicted.at(-1)).toEqual(["docDetails"]);
     expect(demand.released().has("taskComments")).toBe(true);
@@ -104,7 +104,7 @@ test("a promotion holds eviction and forgets only the keys it restored", () => {
   });
   try {
     demand.follow();
-    expect(demand.released().size).toBe(169 - 54);
+    expect(demand.released().size).toBe(170 - 55);
     demand.hold();
     evicted.length = 0;
     claimKeyGroups(["ops"])();

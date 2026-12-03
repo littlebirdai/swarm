@@ -232,6 +232,10 @@ const CallSyncEffects = lazyNamed(
   "CallSyncEffects",
 );
 const CallDock = lazyNamed(() => import("./calls/CallDock"), "CallDock");
+const OpsRailBadgeFeeder = lazyNamed(
+  () => import("./sidebar/OpsRailCount"),
+  "OpsRailBadgeFeeder",
+);
 const RecordingPill = lazyNamed(
   () => import("./calls/RecordingPill"),
   "RecordingPill",
@@ -685,8 +689,8 @@ function HostFeeders() {
   useSyncMetricSeries();
   // And the 30 days a goal read over a window needs (@codecast/goals/metricStanding).
   useSyncMetricWindows();
-  // The workspace's Ops sources (a handful of rows): the sidebar's Ops count
-  // reads their health beside the alerting watches above, in every window.
+  // The workspace's Ops sources (a handful of rows): the host computes the
+  // sidebar's Ops count from their health and replicates the number.
   useSyncOpsSources();
   // Every session the viewer owns, small, for the palette to search on the device.
   useSyncSessionIndex();
@@ -724,6 +728,9 @@ function HostFeeders() {
       <MachineResourceFeeders />
       <SessionCardPullRequestsFeeder />
       <InboxRelayLivenessFeeder />
+      <Suspense fallback={null}>
+        <OpsRailBadgeFeeder />
+      </Suspense>
     </>
   );
 }

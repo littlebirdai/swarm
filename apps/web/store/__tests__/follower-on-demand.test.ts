@@ -65,7 +65,7 @@ function startHost(name: string, hostId: string, state: Record<string, any>) {
       }),
   };
   const host = replicationHostFor(hostId, channel, () => state);
-  scoped.serveDemand((keys) => demandSnapshotFor(host, state, keys));
+  scoped.serveDemand((keys) => demandSnapshotFor(host, () => state, keys));
   const stop = () => {
     host.stop();
     scoped.close();
@@ -145,7 +145,7 @@ test("a full follower joins with its route's keys and ignores updates to other k
   await until(() => follower.synced.value);
 
   expect(hellos).toHaveLength(1);
-  expect(hellos[0].length).toBe(86);
+  expect(hellos[0].length).toBe(87);
   expect(hellos[0].length).toBeLessThan(REPLICATED_STORE_KEYS.length);
   expect(new Set(follower.wire)).toEqual(new Set(["sessions"]));
   expect(useInboxStore.getState().sessions.s1?.title).toBe("Session");
@@ -262,4 +262,21 @@ test("a scoped follower takes live scope cursors and retires its acknowledged lo
   ]);
   await until(() => !(lock in useInboxStore.getState().pending));
   expect(follower.wire).toContain("scopeCursors");
+});
+
+test("a follower takes the host's Ops badge without holding the Ops keys", async () => {
+  const name = `on-demand-ops-badge-${crypto.randomUUID()}`;
+  startHost(name, "host", {
+    ...hostState(),
+    opsRailBadge: { n: 2, words: "2 failing" },
+  });
+  const follower = startFollower(name, "/conversation/one");
+  await until(() => follower.synced.value);
+  expect(useInboxStore.getState().opsRailBadge).toEqual({
+    n: 2,
+    words: "2 failing",
+  });
+  expect(follower.demand.wanted().has("opsEvents")).toBe(false);
+  expect(follower.wire).not.toContain("opsEvents");
+  expect(follower.wire).toContain("opsRailBadge");
 });

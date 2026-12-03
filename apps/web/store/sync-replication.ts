@@ -74,6 +74,7 @@ import {
   transportAvailable,
 } from "./storage-transport";
 import { syncTransaction } from "./syncTransaction";
+import type { OpsRailBadge } from "./slices/replication-slice";
 import { markInboxAuthoritative } from "./inbox-authority";
 export { applyBridgedGesture } from "./apply-bridged-gesture";
 import {
@@ -176,29 +177,58 @@ export function replicationHostFor(
   return trackScopeHost(getState()._dispatch, host);
 }
 
+const DEMAND_BATCH_ROWS = 256;
+
 export function demandSnapshotFor(
   host: ReplicationHost | null,
-  state: Record<string, any>,
+  getState: () => Record<string, any>,
   keys: readonly string[],
-): { seq: number; updates: ReplicationUpdate[] } | undefined {
+): Iterator<ReplicationUpdate[], void> | undefined {
   if (!host) return undefined;
-  const { snapshotOmit } = scopeSnapshotOptions(() => state);
-  const updates: ReplicationUpdate[] = [];
+  return demandBatches(
+    getState,
+    keys.filter((key) => REPLICATED_STORE_KEYS.includes(key)),
+  );
+}
+
+function* demandBatches(
+  getState: () => Record<string, any>,
+  keys: readonly string[],
+): Generator<ReplicationUpdate[], void> {
+  let batch: ReplicationUpdate[] = [];
+  let rows = 0;
+  const take = () => {
+    const full = batch;
+    batch = [];
+    rows = 0;
+    return full;
+  };
   for (const key of keys) {
-    if (!REPLICATED_STORE_KEYS.includes(key)) continue;
-    const value = state[key];
     if (!isReplicatedCollectionKey(key)) {
-      updates.push({ key, value, hasValue: true });
-      continue;
+      batch.push({ key, value: getState()[key], hasValue: true });
+      rows++;
+    } else {
+      const ids = Object.keys(getState()[key] ?? {});
+      if (!ids.length) batch.push({ key, upserts: [] });
+      for (let start = 0; start < ids.length; ) {
+        const slice = ids.slice(start, start + DEMAND_BATCH_ROWS - rows);
+        const state = getState();
+        const table = state[key] ?? {};
+        const { snapshotOmit } = scopeSnapshotOptions(() => state);
+        batch.push({
+          key,
+          upserts: slice
+            .filter((id) => Object.hasOwn(table, id) && !snapshotOmit?.(key, id))
+            .map((id) => table[id]),
+        });
+        start += slice.length;
+        rows += slice.length;
+        if (rows >= DEMAND_BATCH_ROWS) yield take();
+      }
     }
-    updates.push({
-      key,
-      upserts: Object.entries(value ?? {})
-        .filter(([id]) => !snapshotOmit?.(key, id))
-        .map(([, row]) => row),
-    });
+    if (rows >= DEMAND_BATCH_ROWS) yield take();
   }
-  return { seq: host.seq(), updates };
+  if (batch.length) yield take();
 }
 
 /** The follower runtime. The host's rows land through applyUpdatesToStore, authoritative for this window. */
@@ -327,6 +357,10 @@ function applyUpdatesToStoreInner(
       if (u.key === "liveInboxIdList") {
         if (Array.isArray(u.value) && u.value.length > 0)
           state.setLiveInboxIds(u.value);
+        continue;
+      }
+      if (u.key === "opsRailBadge") {
+        state.setOpsRailBadge(u.value as OpsRailBadge);
         continue;
       }
       if (u.key === "teamInboxIdSnapshot") {
@@ -674,7 +708,7 @@ export function startSyncReplication(opts: {
       },
       start: () => {
         transport.activateHost((added) =>
-          demandSnapshotFor(host, useInboxStore.getState(), added),
+          demandSnapshotFor(host, useInboxStore.getState, added),
         );
         scopeView?.startHost();
         host = replicationHostFor(selfId, channel, () =>

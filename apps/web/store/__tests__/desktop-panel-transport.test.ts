@@ -2,6 +2,8 @@ import { expect, jest, test } from "bun:test";
 import {
   createReplicationFollower,
   createReplicationHost,
+  type ReplicationChannel,
+  type ReplicationMessage,
   type ReplicationUpdate,
 } from "@platform/engine";
 import {
@@ -241,3 +243,156 @@ test.each(["legacy", "scoped"] as const)(
     }
   },
 );
+
+const settle = async (ms = 20) => {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+};
+
+function fakeLegacy() {
+  const posted: ReplicationMessage[] = [];
+  let receive: ((message: ReplicationMessage) => void) | undefined;
+  const channel: ReplicationChannel = {
+    post: (message) => posted.push(message),
+    onMessage(callback) {
+      receive = callback;
+      return () => {
+        receive = undefined;
+      };
+    },
+  };
+  return { channel, posted, receive: (message: ReplicationMessage) => receive?.(message) };
+}
+
+function scopedPeer(name: string, id: string, keys: readonly string[]) {
+  const control = new BroadcastChannel(`${name}:scope`);
+  const addressed = new BroadcastChannel(`${name}:scope:${id}`);
+  const received: Array<Record<string, any>> = [];
+  addressed.addEventListener("message", ({ data }) => received.push(data));
+  control.postMessage({ type: "hello", from: id, keys, snapshotRequest: `${id}:1` });
+  return {
+    control,
+    received,
+    close() {
+      control.close();
+      addressed.close();
+    },
+  };
+}
+
+test("a scoped peer gets only its updates, numbered without gaps, and no legacy post without a legacy peer", async () => {
+  const name = `test-seq-${crypto.randomUUID()}`;
+  const legacy = fakeLegacy();
+  const scoped = scopedHostChannel(name, "host", legacy.channel);
+  scoped.activate();
+  scoped.channel.onMessage(() => {});
+  const peer = scopedPeer(name, "peer", ["docs"]);
+  try {
+    await settle();
+    const update = (seq: number, key: string): ReplicationMessage => ({
+      type: "update",
+      hostId: "host",
+      seq,
+      origin: "host",
+      updates: [{ key, upserts: [{ _id: `${key}-${seq}` }] }],
+    });
+    scoped.channel.post(update(4, "docs"));
+    scoped.channel.post({
+      type: "snapshotChunk",
+      hostId: "host",
+      seq: 5,
+      to: "peer",
+      request: "peer:1",
+      index: 0,
+      done: true,
+      updates: [],
+    });
+    scoped.channel.post(update(6, "tasks"));
+    scoped.channel.post(update(7, "docs"));
+    scoped.channel.post(update(8, "tasks"));
+    scoped.channel.post(update(9, "docs"));
+    await settle();
+    const updates = peer.received.filter(({ type }) => type === "update");
+    expect(updates.map(({ seq }) => seq)).toEqual([6, 7]);
+    expect(updates.every(({ updates }) => updates.length > 0)).toBe(true);
+    expect(
+      updates.flatMap(({ updates }) =>
+        updates.map(({ upserts }: ReplicationUpdate) => upserts?.[0]?._id),
+      ),
+    ).toEqual(["docs-7", "docs-9"]);
+    expect(legacy.posted).toEqual([]);
+
+    legacy.receive({ type: "hello", from: "old-window" });
+    scoped.channel.post(update(10, "tasks"));
+    expect(legacy.posted.map(({ type }) => type)).toEqual(["update"]);
+  } finally {
+    peer.close();
+    scoped.close();
+  }
+});
+
+test("a demanded snapshot streams in chunks across turns", async () => {
+  const name = `test-demand-${crypto.randomUUID()}`;
+  const scoped = scopedHostChannel(name, "host", fakeLegacy().channel);
+  scoped.activate();
+  scoped.channel.onMessage(() => {});
+  const pulled: number[] = [];
+  scoped.serveDemand(function* () {
+    for (let i = 0; i < 3; i++) {
+      pulled.push(i);
+      yield [{ key: "tasks", upserts: [{ _id: `t${i}` }] }];
+    }
+  });
+  const peer = scopedPeer(name, "peer", ["docs"]);
+  try {
+    await settle();
+    peer.control.postMessage({
+      type: "demand",
+      from: "peer",
+      keys: ["docs", "tasks"],
+    });
+    await settle(50);
+    const chunks = peer.received.filter(
+      ({ type }) => type === "demandSnapshot",
+    );
+    expect(chunks.map(({ index, done }) => [index, done])).toEqual([
+      [0, false],
+      [1, false],
+      [2, true],
+    ]);
+    expect(chunks.every(({ keys }) => keys.join() === "tasks")).toBe(true);
+    expect(pulled).toEqual([0, 1, 2]);
+  } finally {
+    peer.close();
+    scoped.close();
+  }
+});
+
+test("a follower answers the host pulse on the host-bound channel, at most once per lease third", async () => {
+  const name = `test-presence-${crypto.randomUUID()}`;
+  const host = new BroadcastChannel(`${name}:scope`);
+  const hostBound = new BroadcastChannel(`${name}:scope:presence`);
+  const shared: Array<Record<string, any>> = [];
+  const bound: Array<Record<string, any>> = [];
+  host.addEventListener("message", ({ data }) => shared.push(data));
+  hostBound.addEventListener("message", ({ data }) => bound.push(data));
+  const follower = scopedFollowerChannel(
+    name,
+    "panel",
+    () => ["docs"],
+    () => replicationTransport(name, "panel"),
+  );
+  try {
+    for (let i = 0; i < 4; i++) {
+      host.postMessage({ type: "host", hostId: "host" });
+      await settle();
+    }
+    expect(shared.filter(({ type }) => type === "presence")).toEqual([]);
+    expect(bound).toEqual([
+      { type: "presence", from: "panel", hostId: "host" },
+    ]);
+  } finally {
+    follower.close();
+    host.close();
+    hostBound.close();
+  }
+});
