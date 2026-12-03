@@ -27,7 +27,9 @@ export function configureWebStoreRuntime(): void {
     cancelDraftWrite,
     noteFreshDoc,
     toastError: (message) => {
-      void import("sonner").then(({ toast }) => toast.error(message));
+      void import("sonner")
+        .then(({ toast }) => toast.error(message))
+        .catch(() => {});
     },
   });
 }

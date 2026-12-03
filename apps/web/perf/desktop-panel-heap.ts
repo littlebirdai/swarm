@@ -1,3 +1,4 @@
+import "../lib/store-runtime-web";
 import assert from "node:assert/strict";
 import type { ReplicationChannel } from "@platform/engine";
 import { heapStats } from "bun:jsc";

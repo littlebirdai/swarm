@@ -6,7 +6,7 @@
 // teammate (or the agent) chats in.
 
 import { agentDisplayName } from "@codecast/agent-clients/agentClients";
-import type { CodeAnchorText } from "@codecast/comments";
+import type { CodeAnchorText } from "./codeAnchor";
 
 // The server's thread identity (thread_reads root keys) and the one normalizer
 // from its anchor key to this file's thread key, shared with the Threads page.
@@ -15,7 +15,7 @@ export {
   commentThreadRootKey,
   parseCommentThreadRootKey,
   webThreadKeyFromAnchor,
-} from "@codecast/comments";
+} from "./anchorKey";
 
 export type CommentUser = {
   _id?: string;

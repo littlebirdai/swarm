@@ -1,3 +1,4 @@
+import "../lib/store-runtime-web";
 import assert from "node:assert/strict";
 import type { Database } from "bun:sqlite";
 import type { ReplicationChannel } from "@platform/engine";
