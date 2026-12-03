@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { walkSources } from "./sourceWalk";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 // NO-THROW ENRICHMENT GUARD.
 //
@@ -68,7 +68,7 @@ const CACHED_ENRICHMENT_QUERIES = [
 const FORBIDDEN_LIVE_SCANS = ["conversationReads.getConversationToolStats"];
 
 const ROOT = join(import.meta.dir, "..", "..");
-const DIRS = ["app", "components", "hooks"];
+const DIRS = ["app", "components", "hooks", "../../packages/client-hooks/src"];
 
 describe("cached enrichment queries never subscribe through plain useQuery", () => {
   test("every subscription to a cached enrichment query goes through useQueryNoThrow", () => {
@@ -83,7 +83,7 @@ describe("cached enrichment queries never subscribe through plain useQuery", () 
     const offenders: string[] = [];
     for (const dir of DIRS) {
       for (const file of walkSources(join(ROOT, dir))) {
-        const rel = file.slice(ROOT.length + 1);
+        const rel = relative(ROOT, file);
         const src = readFileSync(file, "utf8");
         // Collapse whitespace so a multi-line `useQuery(\n  api.x.y,` still matches.
         const flat = src.replace(/\s+/g, " ");
@@ -110,7 +110,7 @@ describe("full-tool-call scans are never live-subscribed", () => {
     const offenders: string[] = [];
     for (const dir of DIRS) {
       for (const file of walkSources(join(ROOT, dir))) {
-        const rel = file.slice(ROOT.length + 1);
+        const rel = relative(ROOT, file);
         const flat = readFileSync(file, "utf8").replace(/\s+/g, " ");
         for (const { query, re } of patterns) {
           if (re.test(flat))
