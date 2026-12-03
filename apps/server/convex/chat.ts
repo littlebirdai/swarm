@@ -1610,7 +1610,8 @@ async function sessionVoice(
 
 /** The DM room of `speaker` and the people named by id or handle, found or
  *  made; with a `session`, that session's own room with them, unless it named
- *  the speaker too. Rate limited on `limitedUser`, the human whose token asked. */
+ *  the speaker too. Making a new room is rate limited on `limitedUser`, the
+ *  human whose token asked. */
 async function openPeopleRoom(
   ctx: MutationCtx,
   opts: {
@@ -1634,25 +1635,27 @@ async function openPeopleRoom(
     opts.ids,
     opts.handles,
   );
-  await chatRateLimit(
-    ctx,
-    opts.limitedUser,
-    "chat.channel_create",
-    CHANNEL_CREATE_LIMIT,
-  );
+  const beforeCreate = () =>
+    chatRateLimit(
+      ctx,
+      opts.limitedUser,
+      "chat.channel_create",
+      CHANNEL_CREATE_LIMIT,
+    );
   const session = namedSelf ? null : (opts.session ?? null);
   const sessionRoom = !!session;
   const room = session
     ? await ensureDmRoom(ctx, opts.teamId, others, opts.speaker, {
         client_id: opts.clientId,
         session,
+        beforeCreate,
       })
     : await ensureDmRoom(
         ctx,
         opts.teamId,
         [opts.speaker, ...others],
         opts.speaker,
-        { client_id: opts.clientId },
+        { client_id: opts.clientId, beforeCreate },
       );
   return { room, others, sessionRoom };
 }
@@ -1757,7 +1760,11 @@ export async function ensureDmRoom(
   teamId: Id<"teams">,
   memberIds: Id<"users">[],
   createdBy: Id<"users">,
-  opts: { client_id?: string; session?: Doc<"conversations"> } = {},
+  opts: {
+    client_id?: string;
+    session?: Doc<"conversations">;
+    beforeCreate?: () => Promise<void>;
+  } = {},
 ): Promise<{ channel: Doc<"chat_channels">; created: boolean }> {
   const dmKey = opts.session
     ? sessionDmKeyFor(
@@ -1779,6 +1786,7 @@ export async function ensureDmRoom(
     }
     return { channel: existing, created: false };
   }
+  await opts.beforeCreate?.();
   const now = Date.now();
   const session = opts.session;
   const sessionShortId = session
