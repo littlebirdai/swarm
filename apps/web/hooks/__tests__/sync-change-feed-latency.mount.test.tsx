@@ -176,7 +176,7 @@ test("a revoked slot or a signed-out reply clears the cached head so getHeads ru
     });
     await step(liveAt(5));
     expect(headCalls()).toBe(before + 1);
-    backend.set(api.syncLog.getHeads, { a: 0 as const, v: 1 });
+    backend.set(api.syncLog.getHeads, { a: 0 as const, v: 1, h: [] });
     await step({ ...liveAt(5), authState: "unauthenticated", heads: [] });
     expect(headCalls()).toBe(before + 2);
   } finally {
