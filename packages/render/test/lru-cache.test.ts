@@ -1,3 +1,4 @@
+import { describe, expect, it } from "bun:test";
 import { LRUCache } from "../src/lru-cache";
 
 describe("LRUCache", () => {
