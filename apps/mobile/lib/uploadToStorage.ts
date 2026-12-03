@@ -22,7 +22,9 @@ export type UploadRetryOptions = {
 
 async function readLocalBlob(uri: string): Promise<Blob | null> {
   try {
-    return await (await fetch(uri)).blob();
+    const res = await fetch(uri);
+    if (!res.ok) return null;
+    return await res.blob();
   } catch {
     return null;
   }
@@ -43,10 +45,11 @@ export async function uploadUriToStorage(
   opts: UploadRetryOptions = {},
 ): Promise<string | null> {
   const attempts = opts.attempts ?? UPLOAD_ATTEMPTS;
+  if (!(attempts > 0)) return null;
   const backoffMs = opts.backoffMs ?? UPLOAD_BACKOFF_MS;
   const blob = await readLocalBlob(uri);
   if (!blob) return null;
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const uploadUrl = await convex.mutation(api.images.generateUploadUrl, {});
       const res = await fetch(uploadUrl, {
@@ -55,12 +58,16 @@ export async function uploadUriToStorage(
         body: blob,
       });
       if (res.ok) {
-        const { storageId } = await res.json();
-        return (storageId as string) ?? null;
+        const body = (await res.json()) as { storageId?: unknown } | null;
+        return typeof body?.storageId === "string" ? body.storageId : null;
       }
       if (!retryable(res.status)) return null;
     } catch {}
     if (attempt >= attempts) return null;
-    await new Promise((resolve) => setTimeout(resolve, backoffMs * attempt));
+    const delayMs = backoffMs * attempt;
+    if (delayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
   }
+  return null;
 }
