@@ -7256,7 +7256,7 @@
     "swarm/no-comments": 3
   },
   "apps/mobile/lib/calls/callManager.ts": {
-    "swarm/no-comments": 86
+    "swarm/no-comments": 57
   },
   "apps/mobile/lib/calls/fixtures/callKitSettle.mjs": {
     "swarm/no-comments": 12
@@ -16398,9 +16398,6 @@
     "react/immutability": 2,
     "swarm/no-comments": 5
   },
-  "apps/web/components/calls/__tests__/speakers.test.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/components/calls/__tests__/stageLattice.test.ts": {
     "swarm/no-comments": 3
   },
@@ -16421,9 +16418,6 @@
   },
   "apps/web/components/calls/roomThreadModel.ts": {
     "swarm/no-comments": 35
-  },
-  "apps/web/components/calls/speakers.ts": {
-    "swarm/no-comments": 4
   },
   "apps/web/components/calls/stageHost.ts": {
     "swarm/no-comments": 26
@@ -23076,9 +23070,6 @@
   "apps/web/lib/__tests__/authRefreshOverload.test.ts": {
     "swarm/no-comments": 27
   },
-  "apps/web/lib/__tests__/autoScribe.test.ts": {
-    "swarm/no-comments": 7
-  },
   "apps/web/lib/__tests__/avatarInitials.test.ts": {
     "swarm/no-comments": 2
   },
@@ -23950,14 +23941,8 @@
   "apps/web/lib/cadence.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/lib/calls/__tests__/followThrough.test.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/lib/calls/asrPipe.ts": {
     "swarm/no-comments": 126
-  },
-  "apps/web/lib/calls/autoScribe.ts": {
-    "swarm/no-comments": 42
   },
   "apps/web/lib/calls/callCursors.ts": {
     "swarm/no-comments": 44
@@ -23983,29 +23968,14 @@
   "apps/web/lib/calls/callStage.ts": {
     "swarm/no-comments": 12
   },
-  "apps/web/lib/calls/callStatus.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/lib/calls/callVideo.test.ts": {
-    "swarm/no-comments": 8
-  },
-  "apps/web/lib/calls/callVideo.ts": {
-    "swarm/no-comments": 43
-  },
   "apps/web/lib/calls/deviceRank.ts": {
     "swarm/no-comments": 28
-  },
-  "apps/web/lib/calls/excerptLabel.ts": {
-    "swarm/no-comments": 2
   },
   "apps/web/lib/calls/faceCrop.ts": {
     "swarm/no-comments": 53
   },
   "apps/web/lib/calls/findSessionRow.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/lib/calls/followThrough.ts": {
-    "swarm/no-comments": 18
   },
   "apps/web/lib/calls/guestDoorActions.ts": {
     "swarm/no-comments": 22
@@ -24016,9 +23986,6 @@
   "apps/web/lib/calls/guestRoom.ts": {
     "swarm/no-comments": 70
   },
-  "apps/web/lib/calls/huddlePresence.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/lib/calls/huddleStart.test.ts": {
     "swarm/no-comments": 3
   },
@@ -24027,9 +23994,6 @@
   },
   "apps/web/lib/calls/huddleWindow.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/lib/calls/joinAnnounce.ts": {
-    "swarm/no-comments": 26
   },
   "apps/web/lib/calls/joinPrefs.ts": {
     "swarm/no-comments": 43
@@ -24046,14 +24010,8 @@
   "apps/web/lib/calls/livekitMedia.ts": {
     "swarm/no-comments": 22
   },
-  "apps/web/lib/calls/mediaDenial.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/web/lib/calls/meetingOffers.tsx": {
     "swarm/no-comments": 24
-  },
-  "apps/web/lib/calls/meterCurve.ts": {
-    "swarm/no-comments": 18
   },
   "apps/web/lib/calls/micMeter.ts": {
     "swarm/no-comments": 21
@@ -24077,9 +24035,6 @@
     "react/purity": 1,
     "swarm/no-comments": 72
   },
-  "apps/web/lib/calls/ringStubs.ts": {
-    "swarm/no-comments": 20
-  },
   "apps/web/lib/calls/roomGuests.test.ts": {
     "swarm/no-comments": 6
   },
@@ -24097,9 +24052,6 @@
   },
   "apps/web/lib/calls/roomRecordingEnd.ts": {
     "swarm/no-comments": 55
-  },
-  "apps/web/lib/calls/roomRecordingFields.ts": {
-    "swarm/no-comments": 11
   },
   "apps/web/lib/calls/roomThreadSeen.ts": {
     "swarm/no-comments": 18
@@ -28584,6 +28536,15 @@
   "packages/browser/src/browserStream.ts": {
     "swarm/no-comments": 44
   },
+  "packages/calls/src/auto-scribe.ts": {
+    "swarm/no-comments": 42
+  },
+  "packages/calls/src/call-status.ts": {
+    "swarm/no-comments": 1
+  },
+  "packages/calls/src/call-video.ts": {
+    "swarm/no-comments": 43
+  },
   "packages/calls/src/callGuests.ts": {
     "swarm/no-comments": 124
   },
@@ -28599,14 +28560,41 @@
   "packages/calls/src/callRoomKeys.ts": {
     "swarm/no-comments": 85
   },
+  "packages/calls/src/excerpt-label.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/calls/src/follow-through.ts": {
+    "swarm/no-comments": 18
+  },
+  "packages/calls/src/huddle-presence.ts": {
+    "swarm/no-comments": 2
+  },
   "packages/calls/src/huddleDigest.ts": {
     "swarm/no-comments": 44
+  },
+  "packages/calls/src/join-announce.ts": {
+    "swarm/no-comments": 26
+  },
+  "packages/calls/src/media-denial.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/calls/src/meter-curve.ts": {
+    "swarm/no-comments": 18
   },
   "packages/calls/src/recordingAudio.ts": {
     "swarm/no-comments": 29
   },
+  "packages/calls/src/ring-stubs.ts": {
+    "swarm/no-comments": 20
+  },
+  "packages/calls/src/room-recording-fields.ts": {
+    "swarm/no-comments": 11
+  },
   "packages/calls/src/screenRecording.ts": {
     "swarm/no-comments": 28
+  },
+  "packages/calls/src/speakers.ts": {
+    "swarm/no-comments": 4
   },
   "packages/calls/src/stagePins.ts": {
     "swarm/no-comments": 15
@@ -28616,6 +28604,12 @@
   },
   "packages/calls/src/transcriptChunk.ts": {
     "swarm/no-comments": 80
+  },
+  "packages/calls/test/auto-scribe.test.ts": {
+    "swarm/no-comments": 7
+  },
+  "packages/calls/test/call-video.test.ts": {
+    "swarm/no-comments": 8
   },
   "packages/calls/test/callGuests.test.ts": {
     "swarm/no-comments": 9
@@ -28629,11 +28623,17 @@
   "packages/calls/test/callRoomKeys.test.ts": {
     "swarm/no-comments": 2
   },
+  "packages/calls/test/follow-through.test.ts": {
+    "swarm/no-comments": 1
+  },
   "packages/calls/test/huddleDigest.test.ts": {
     "swarm/no-comments": 6
   },
   "packages/calls/test/recordingAudio.test.ts": {
     "swarm/no-comments": 20
+  },
+  "packages/calls/test/speakers.test.ts": {
+    "swarm/no-comments": 2
   },
   "packages/capabilities/src/agentAccess.ts": {
     "swarm/no-comments": 22

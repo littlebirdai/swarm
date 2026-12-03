@@ -21,7 +21,7 @@ import { useInboxStore, useMyUserId } from "@codecast/web/store/inboxStore";
 import {
   roomRecordingLive,
   type RoomRecordingFields,
-} from "@codecast/web/lib/calls/roomRecordingFields";
+} from "@codecast/calls/room-recording-fields";
 import {
   owedStopNotice,
   RECORD_ASK,
@@ -383,7 +383,7 @@ export default function CallScreen() {
           <View style={styles.audioStage}>
             {call.participants.length <= 1 && (
               <Text style={styles.dimNote}>
-                {call.phase === "connecting"
+                {call.phase === "connecting" || call.phase === "reconnecting"
                   ? "connecting…"
                   : ringingNames.length > 0
                     ? `ringing ${ringingNames.join(", ")}…`

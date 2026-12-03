@@ -15,7 +15,7 @@ import { formatCallTime } from "@codecast/calls/callRecordings";
 import { type ParsedScreenRecording } from "@codecast/calls/screenRecording";
 import { useCallDetail } from "@codecast/web/hooks/useSyncCalls";
 import { useCallRecordings } from "@codecast/web/lib/calls/callRecordingsFeed";
-import { playableFiles } from "@codecast/web/lib/calls/callVideo";
+import { playableFiles } from "@codecast/calls/call-video";
 
 export function ScreenRecordingCard({
   recording,

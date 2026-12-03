@@ -25,6 +25,7 @@ import {
   setMuted,
   subscribeCall,
 } from "@/lib/calls/callManager";
+import { isCallSessionActive } from "@codecast/calls/call-session-controller";
 import { startRinging, stopRinging } from "@/lib/calls/ringtone";
 import { callKitAvailable } from "@/lib/calls/callKit";
 import { useRoomRecordingMark } from "@/lib/calls/recordingMark";
@@ -174,8 +175,7 @@ export function CallOverlay() {
   // but no sound and no haptic.
   const quiet = useInboxStore((s) => (s.currentUser as any)?.status === "busy");
   // A call that owns the audio session silences the ring (see ringtone.ts).
-  const callOwnsAudio =
-    call.phase === "connecting" || call.phase === "connected";
+  const callOwnsAudio = isCallSessionActive(call.phase);
 
   // One haptic per distinct ring; the ringtone loops for as long as ANY ring
   // is live and stops the moment the subscription drops it (answered anywhere,
@@ -296,7 +296,7 @@ export function CallOverlay() {
               />
             )}
             <Text style={styles.pillText} numberOfLines={1}>
-              {call.phase === "connecting"
+              {call.phase === "connecting" || call.phase === "reconnecting"
                 ? "connecting…"
                 : call.phase === "error"
                   ? "huddle failed"

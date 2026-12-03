@@ -14,7 +14,7 @@ import {
   videoAt,
   videoStretches,
   type CallVideoFile,
-} from "./callVideo";
+} from "../src/call-video";
 
 // A call that started at wall 1_000_000. One run pressed 65s in: the room's
 // file from 65s to 125s, Ann's screen from 80s to 110s. A second run from

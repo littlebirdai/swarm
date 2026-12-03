@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decideAutoScribe, type AutoScribeInput } from "../calls/autoScribe";
+import { decideAutoScribe, type AutoScribeInput } from "../src/auto-scribe";
 
 // Every huddle transcribes. These pin down WHEN a window asks to scribe: only
 // a person who joined on purpose, only once there is a huddle (two seats),

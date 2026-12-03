@@ -9,7 +9,7 @@
 // its own, and a server that predates recording simply has no fields.
 import * as Haptics from "expo-haptics";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
-import type { RoomRecordingFields } from "@codecast/web/lib/calls/roomRecordingFields";
+import type { RoomRecordingFields } from "@codecast/calls/room-recording-fields";
 import { STOP_RECORDING_ASK } from "@codecast/web/lib/calls/roomRecordingEnd";
 import { pressRoomRecording } from "@codecast/web/lib/calls/recordingPress";
 import { appAlert } from "@/lib/popups";

@@ -5,7 +5,7 @@ import {
   splitAsk,
   sweepCallNumbers,
   taskForItem,
-} from "../followThrough";
+} from "../src/follow-through";
 
 describe("followThrough", () => {
   test("only the same words count an ask as filed; a reworded title is a guess", () => {

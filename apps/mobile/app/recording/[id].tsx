@@ -26,15 +26,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useCallDetail, useCallPlaces } from "@codecast/web/hooks/useSyncCalls";
-import { isCallLive } from "@codecast/web/lib/calls/callStatus";
+import { isCallLive } from "@codecast/calls/call-status";
 import { callTitle } from "@codecast/web/lib/calls/roomLabels";
-import {
-  speakerColor,
-  speakerShortName,
-} from "@codecast/web/components/calls/speakers";
+import { speakerColor, speakerShortName } from "@codecast/calls/speakers";
 import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
 import { useCallRecordings } from "@codecast/web/lib/calls/callRecordingsFeed";
-import { playableFiles, videoAt } from "@codecast/web/lib/calls/callVideo";
+import { playableFiles, videoAt } from "@codecast/calls/call-video";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { isRecRoomKey } from "@codecast/calls/callRoomKeys";
 import {

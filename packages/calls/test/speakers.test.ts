@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { agentFaceIdentity } from "@codecast/calls/callRoomKeys";
-import { guestIdentity } from "@codecast/calls/callGuests";
-import { speakerShortName } from "../speakers";
+import { agentFaceIdentity } from "../src/callRoomKeys";
+import { guestIdentity } from "../src/callGuests";
+import { speakerShortName } from "../src/speakers";
 
 // A speaker's name in plain text carries the same mark the phone and the
 // badge use: a guest and an agent's face never read as a teammate.
