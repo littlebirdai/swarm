@@ -195,7 +195,8 @@ export function createCallSessionController<
   const listeners = new Set<() => void>();
   let room: R | null = null;
   let roomKeyOfRoom: string | null = null;
-  let audioManaged = false;
+  let audioOwner: number | null = null;
+  let audioQueue: Promise<void> = Promise.resolve();
   let heartbeat: unknown = null;
   let generation = 0;
 
@@ -212,6 +213,28 @@ export function createCallSessionController<
     });
   };
 
+  const runAudio = (step: () => Promise<void> | undefined): Promise<void> => {
+    const run = audioQueue.then(step);
+    audioQueue = run.catch(() => {});
+    return run;
+  };
+
+  const releaseAudio = (after?: Promise<unknown>): Promise<void> => {
+    if (audioOwner === null) return Promise.resolve();
+    audioOwner = null;
+    return runAudio(async () => {
+      await after;
+      await media.stopAudio?.();
+    }).catch(() => {});
+  };
+
+  const disconnectRoom = async (r: R): Promise<void> => {
+    r.removeAllListeners();
+    try {
+      await r.disconnect();
+    } catch {}
+  };
+
   const stopHeartbeat = () => {
     if (heartbeat !== null) timers.clearInterval(heartbeat);
     heartbeat = null;
@@ -226,6 +249,7 @@ export function createCallSessionController<
 
   const startHeartbeat = (roomKey: string) => {
     stopHeartbeat();
+    const gen = generation;
     heartbeat = timers.setInterval(() => {
       if (snap.roomKey !== roomKey) return;
       control
@@ -233,37 +257,28 @@ export function createCallSessionController<
         .then((answer) => {
           if (
             answer?.ok === false &&
+            gen === generation &&
             snap.roomKey === roomKey &&
             snap.phase === "connected"
           ) {
-            control
-              .joinRoom({ roomKey, muted: snap.muted })
-              .catch(() => void leave({ hangup: false }));
+            control.joinRoom({ roomKey, muted: snap.muted }).catch(() => {
+              if (gen === generation && snap.roomKey === roomKey) {
+                void leave({ hangup: false });
+              }
+            });
           }
         })
         .catch(() => {});
     }, deps.heartbeatMs);
   };
 
-  const teardown = async (): Promise<number> => {
+  const teardown = async (): Promise<void> => {
     stopHeartbeat();
-    const gen = ++generation;
-    if (room) {
-      const old = room;
-      room = null;
-      old.removeAllListeners();
-      try {
-        await old.disconnect();
-      } catch {}
-    }
+    const old = room;
+    room = null;
     roomKeyOfRoom = null;
-    if (gen === generation && !audioManaged) {
-      try {
-        await media.stopAudio?.();
-      } catch {}
-    }
-    audioManaged = false;
-    return gen;
+    const disconnected = old ? disconnectRoom(old) : Promise.resolve();
+    await Promise.all([disconnected, releaseAudio(disconnected)]);
   };
 
   const alreadyJoining = (roomKey: string) =>
@@ -273,7 +288,8 @@ export function createCallSessionController<
       ((snap.phase === "connecting" || snap.phase === "reconnecting") &&
         room !== null));
 
-  const onRoomEvent = (roomKey: string) => (event: CallRoomEvent) => {
+  const onRoomEvent = (r: R, roomKey: string) => (event: CallRoomEvent) => {
+    if (room !== r || snap.roomKey !== roomKey) return;
     if (event.type === "participants") {
       rebuildParticipants();
       return;
@@ -282,12 +298,11 @@ export function createCallSessionController<
       set({ speaking: event.identities });
       return;
     }
-    if (snap.roomKey !== roomKey) return;
     if (event.type === "disconnected") {
       void leave({ hangup: false });
       return;
     }
-    if (event.state === "connected" && snap.phase !== "connected") {
+    if (event.state === "connected" && snap.phase === "reconnecting") {
       set({ phase: "connected" });
     } else if (event.state === "reconnecting") {
       set({ phase: "reconnecting" });
@@ -304,36 +319,41 @@ export function createCallSessionController<
       set({ phase: "error", roomKey, error: unavailable });
       return;
     }
-    if (room) await teardown();
     const gen = ++generation;
     const superseded = (r?: R) => {
       if (gen === generation) return false;
-      if (r && r !== room) void r.disconnect().catch(() => {});
+      if (r && r !== room) void disconnectRoom(r);
+      if (audioOwner === gen) void releaseAudio();
       return true;
     };
+    stopHeartbeat();
     set({
       phase: "connecting",
       roomKey,
       error: null,
+      pending: null,
       speaking: [],
       cameraOn: false,
       participants: [],
       ...(opts.muted !== undefined ? { muted: opts.muted } : {}),
     });
+    if (room) await teardown();
+    if (superseded()) return;
     try {
       await control.joinRoom({ roomKey, muted: snap.muted });
       if (superseded()) return;
       const { url, token } = await control.mintAccessToken(roomKey);
       if (superseded()) return;
-      if (!opts.audioManaged && media.startAudio) {
-        await media.startAudio();
+      const startAudio = media.startAudio;
+      if (!opts.audioManaged && startAudio) {
+        audioOwner = gen;
+        await runAudio(() => startAudio());
         if (superseded()) return;
       }
-      audioManaged = !!opts.audioManaged;
       const r = media.createRoom();
       room = r;
       roomKeyOfRoom = roomKey;
-      media.listen(r, onRoomEvent(roomKey));
+      media.listen(r, onRoomEvent(r, roomKey));
       await r.connect(url, token);
       if (superseded(r)) return;
       media.afterConnect?.(r);
@@ -343,21 +363,24 @@ export function createCallSessionController<
       startHeartbeat(roomKey);
       rebuildParticipants();
     } catch (err) {
-      if (gen !== generation) return;
-      const tornGen = await teardown();
-      if (tornGen === generation) {
+      if (superseded()) return;
+      await teardown();
+      if (gen === generation) {
         set({
           phase: "error",
           error: messages.joinFailed(err),
         });
       }
-      control.leaveRoom({ roomKey }).catch(() => {});
+      if (gen === generation || snap.roomKey !== roomKey) {
+        control.leaveRoom({ roomKey }).catch(() => {});
+      }
     }
   };
 
   const leave = async (opts?: { hangup?: boolean }): Promise<void> => {
     const hangup = opts?.hangup !== false;
     const roomKey = roomKeyOfRoom ?? snap.roomKey;
+    generation++;
     update({ ...idle });
     await teardown();
     if (roomKey) {
@@ -373,12 +396,17 @@ export function createCallSessionController<
   };
 
   const setMuted = async (muted: boolean): Promise<void> => {
-    set({ muted, pending: room && !muted ? "mic" : null });
-    if (room) {
+    const targetRoom = room;
+    const targetGen = generation;
+    set({ muted, pending: targetRoom && !muted ? "mic" : null });
+    if (targetRoom) {
+      const stale = () => room !== targetRoom || generation !== targetGen;
       try {
-        await media.setMicrophoneEnabled(room, !muted);
+        await media.setMicrophoneEnabled(targetRoom, !muted);
+        if (stale()) return;
         set({ pending: null });
       } catch {
+        if (stale()) return;
         set({
           muted: true,
           pending: null,
@@ -391,16 +419,21 @@ export function createCallSessionController<
   };
 
   const setCamera = async (on: boolean): Promise<void> => {
-    set({ cameraOn: on, pending: room && on ? "camera" : null });
-    if (room) {
+    const targetRoom = room;
+    const targetGen = generation;
+    set({ cameraOn: on, pending: targetRoom && on ? "camera" : null });
+    if (targetRoom) {
+      const stale = () => room !== targetRoom || generation !== targetGen;
       try {
-        const live = (await media.setCameraEnabled(room, on)) && on;
+        const live = (await media.setCameraEnabled(targetRoom, on)) && on;
+        if (stale()) return;
         set({
           cameraOn: live,
           pending: null,
           ...(on && !live ? { error: messages.cameraDenied } : {}),
         });
       } catch {
+        if (stale()) return;
         set({
           cameraOn: false,
           pending: null,
