@@ -6,7 +6,7 @@ import {
   MOVE_VERBS,
   moveAgentOptions,
   sessionMoveVerbs,
-} from "@codecast/web/lib/sessionControl";
+} from "@codecast/sessions/session-control";
 import {
   forkSessionAsAgent,
   sessionRowFor,
@@ -87,7 +87,7 @@ import {
   mergeSessionImages,
   type SessionImageEntry,
 } from "@codecast/web/lib/sessionImages";
-import { isResentCopyOfSentMessage } from "@codecast/web/lib/staleDraft";
+import { isResentCopyOfSentMessage } from "@codecast/sessions/stale-draft";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useMobileApprovalQuestion } from "@/lib/use-mobile-approval-question";
 import {
@@ -96,7 +96,7 @@ import {
   typedPollAnswerTexts,
   pollDeadline,
   POLL_TIMED_OUT,
-} from "@codecast/web/lib/pollPayload";
+} from "@codecast/messages/poll-payload";
 import { useComposerField, nativeComposerText } from "@/lib/composerField";
 import { ImageGallery } from "@/components/ImageGallery";
 import { isTrustedImageSrc } from "@/lib/convex";
@@ -107,7 +107,10 @@ import {
   arriveEntering,
   sendEntering,
 } from "@/lib/transcriptMotion";
-import { messageRowKey, uniqueRowKeys } from "@codecast/web/lib/messageRowKey";
+import {
+  messageRowKey,
+  uniqueRowKeys,
+} from "@codecast/messages/message-row-key";
 import Reanimated, {
   Easing as ReEasing,
   FadeIn,
@@ -132,7 +135,7 @@ import {
   resolveNavigatorAuthors,
   type NavigatorRow,
 } from "@codecast/web/lib/messageNavigator";
-import { resolveMessageSender } from "@codecast/web/lib/messageSender";
+import { resolveMessageSender } from "@codecast/messages/message-sender";
 import { useSenderContext } from "@codecast/web/hooks/useSenderContext";
 import { resolveSessionTitle } from "@codecast/web/lib/sessionTitle";
 import { hasRichMarkdown } from "@codecast/web/lib/richMarkdown";
@@ -166,7 +169,7 @@ import {
   usePendingMessageStatus,
   usePendingPermissions,
 } from "@codecast/web/hooks/useSyncPendingPermissions";
-import { pendingMessageHoldReason } from "@codecast/web/lib/pendingBanner";
+import { pendingMessageHoldReason } from "@codecast/messages/pending-banner";
 import { HeldSendRow } from "@/components/HeldSendRow";
 import { TerminalOfferBar } from "@/components/terminal/TerminalOfferBar";
 import { terminalAvailable } from "@/components/terminal/PaneTerminal";

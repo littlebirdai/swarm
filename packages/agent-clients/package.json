@@ -24,7 +24,8 @@
     "./modelOptions": "./src/modelOptions.ts",
     "./slashCommand": "./src/slashCommand.ts",
     "./subagentFleet": "./src/subagentFleet.ts",
-    "./testArtifacts": "./src/testArtifacts.ts"
+    "./testArtifacts": "./src/testArtifacts.ts",
+    "./api-error-badge": "./src/api-error-badge.ts"
   },
   "dependencies": {
     "@codecast/capabilities": "workspace:*"

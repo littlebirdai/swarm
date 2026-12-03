@@ -1,4 +1,4 @@
-import { DEFAULT_THEME } from "@codecast/web/lib/theme/builtinThemes";
+import { DEFAULT_THEME } from "@codecast/inbox/builtin-themes";
 import { modernPalette } from "@platform/design/palettes";
 import type { ColorScheme, Palette } from "./Theme";
 

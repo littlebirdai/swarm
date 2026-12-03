@@ -38,7 +38,7 @@ import {
   usePlanFigures,
   usePlanMeter,
 } from "@codecast/web/components/simple/usePlanFigures";
-import { supportMailto } from "@codecast/web/lib/siteLinks";
+import { supportMailto } from "@codecast/inbox/site-links";
 import { Callout, HostedButton, HostedRow, Pill } from "./HostedUI";
 import { HOSTED_RADIUS_SM, useHostedTheme } from "./hostedTheme";
 

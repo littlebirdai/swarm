@@ -6,7 +6,9 @@ import {
   feedActorId,
   sessionOwnsTask,
   taskOwnerOf,
+  mergeLiveTasks,
 } from "./liveEntities";
+import type { TaskWait } from "@codecast/tasks/graph";
 
 // Regression for "dismiss doesn't stick on a session assigned to me": the
 // resolver ignored the owner signals, so hideSessionInDraft treated an
@@ -280,5 +282,40 @@ describe("a task's one owning session", () => {
   test("the snapshot flag stands in only for a session the store does not hold", () => {
     expect(taskOwnerOf(linked, {}, "t1")?._id).toBe("a");
     expect(taskOwnerOf([{ _id: "b" }], {}, "t1")).toBeNull();
+  });
+});
+
+describe("mergeLiveTasks and the task graph", () => {
+  test("a plan snapshot shows the store's blockers and waits, and keeps its row when they match", () => {
+    const snap = {
+      _id: "a",
+      short_id: "ct-1",
+      status: "open",
+      blocked_by: ["ct-2"],
+      waits: [] as TaskWait[],
+    };
+    expect(
+      mergeLiveTasks([snap], {
+        a: { ...snap, blocked_by: ["ct-2"], waits: [] },
+      })[0],
+    ).toBe(snap);
+    const merged = mergeLiveTasks([snap], {
+      a: {
+        ...snap,
+        blocked_by: ["ct-2", "ct-3"],
+        waits: [
+          {
+            id: "w-waiting",
+            kind: "pr_merged",
+            repository: "o/r",
+            pr_number: 42,
+            state: "waiting",
+            created_at: 0,
+          } as TaskWait,
+        ],
+      },
+    })[0];
+    expect(merged.blocked_by).toEqual(["ct-2", "ct-3"]);
+    expect(merged.waits.map((w: TaskWait) => w.state)).toEqual(["waiting"]);
   });
 });

@@ -73,7 +73,7 @@ import { ImageViewer } from "@/components/chat/ImageViewer";
 import { TypingRow } from "@/components/chat/TypingRow";
 import type { ChatAttachmentArg } from "@/components/chat/chatUpload";
 import { appAlert } from "@/lib/popups";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 // One channel. An inverted FlatList (the only scroll model that keeps a chat
 // pinned to the newest message on mobile without fighting the keyboard), the

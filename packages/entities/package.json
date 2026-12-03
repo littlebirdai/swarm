@@ -10,7 +10,9 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./appSurfaces": "./src/appSurfaces.ts"
+    "./appSurfaces": "./src/appSurfaces.ts",
+    "./short-id-lookup": "./src/short-id-lookup.ts",
+    "./entity-links": "./src/entity-links.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

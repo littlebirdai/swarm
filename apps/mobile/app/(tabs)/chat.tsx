@@ -28,7 +28,7 @@ import { useCallsOn, useLiveRooms } from "@/components/calls/LiveRooms";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";
 import { getCallSnapshot, subscribeCall } from "@/lib/calls/callManager";
 import { showActionSheet } from "@/lib/popups";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 const TEAM_ICON_EMOJI: Record<string, string> = {
   rocket: "🚀",

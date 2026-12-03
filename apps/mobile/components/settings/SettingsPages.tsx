@@ -18,7 +18,7 @@ import { useInboxStore } from "@codecast/web/store/inboxStore";
 import {
   resolveImageThumbs,
   resolveShowCharacters,
-} from "@codecast/web/lib/uiPrefDefaults";
+} from "@codecast/inbox/ui-pref-defaults";
 import { useSettingsData } from "@codecast/web/hooks/useSyncSettings";
 import { LANE_COPY } from "@codecast/web/components/simple/lane";
 import { PlanPage } from "@/components/hosted/PlanPage";

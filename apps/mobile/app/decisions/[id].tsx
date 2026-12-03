@@ -47,7 +47,7 @@ import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";
 import { DecisionThread } from "@/components/decisions/DecisionThread";
 import { useDecisionAnswer } from "@/components/decisions/DecisionCard";
 import { pageShareUrl } from "@codecast/entities";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 // One `cast decide` at a time. The queue (useDecisionQueue) is the same model
 // web's stepper walks; this screen shows the decision named in the route and,

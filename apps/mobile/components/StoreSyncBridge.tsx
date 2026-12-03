@@ -17,7 +17,7 @@ import { useChatChannelsSync } from "@codecast/web/hooks/useChatSync";
 import { ChatPrefetchFeeder } from "@codecast/web/hooks/useChatPrefetch";
 import { useCallBaseFeeds } from "@codecast/web/hooks/useCallBaseFeeds";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { activeTeamIdOf } from "@codecast/web/lib/activeTeam";
+import { activeTeamIdOf } from "@codecast/team/active-team";
 import { useSyncWorkspaceData } from "@/hooks/useSyncWorkspaceData";
 import { useSyncSecrets } from "@codecast/web/hooks/useSyncSecrets";
 import { useFetchUserSkillsOnce } from "@codecast/web/hooks/useSyncUserSkills";

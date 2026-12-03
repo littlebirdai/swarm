@@ -24,7 +24,7 @@ import {
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { type ProjectItem } from "@codecast/web/store/slices/plans-projects-slice";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   useInitiatives,
@@ -41,7 +41,7 @@ import {
   initiativeEnded,
   initiativeProgress,
   subInitiatives,
-} from "@codecast/web/lib/initiatives";
+} from "@codecast/inbox/initiatives";
 import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
 import type { OrgTree } from "@codecast/org/org-types";
 import { agoOf } from "@codecast/sessions/thread-state-view";

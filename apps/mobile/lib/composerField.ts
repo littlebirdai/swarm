@@ -9,7 +9,7 @@ import type { TextInput } from "react-native";
 import {
   composerTextAfterSend,
   isResurrectedComposerText,
-} from "@codecast/web/lib/staleDraft";
+} from "@codecast/sessions/stale-draft";
 
 const RESURRECT_WINDOW_MS = 800;
 

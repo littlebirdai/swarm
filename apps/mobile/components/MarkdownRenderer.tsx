@@ -33,7 +33,7 @@ import {
   FlowPipelineCard,
   FlowRunCard,
 } from "./session/FlowCard";
-import { CONVERSATION_FENCE_LANG } from "@codecast/web/lib/conversationFence";
+import { CONVERSATION_FENCE_LANG } from "@codecast/sessions/conversation-fence";
 import { ConversationFence } from "./ConversationFence";
 import { EntityPill } from "./EntityPill";
 import { MentionedCode } from "./ChangeText";
@@ -62,7 +62,7 @@ import {
 // which silently missed most real-world insight forms — one parser, one truth.
 import { parseInsightBlocks } from "@codecast/render/insight-blocks";
 import { replaceShortcodes } from "@codecast/chat";
-import { resolveDateDisplay } from "@codecast/web/lib/dateMention";
+import { resolveDateDisplay } from "@codecast/messages/date-mention";
 
 import { LinkText, HighlightedCodeText, useLinkLongPress } from "./CodeText";
 import { OutsideMessage, useMessageLongPress } from "./MessageLongPress";

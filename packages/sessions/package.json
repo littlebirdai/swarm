@@ -38,9 +38,16 @@
     "./workState": "./src/workState.ts",
     "./session-retirement": "./src/session-retirement.ts",
     "./session-map-model": "./src/session-map-model.ts",
-    "./follow-view": "./src/follow-view.ts"
+    "./follow-view": "./src/follow-view.ts",
+    "./conversation-fence": "./src/conversation-fence.ts",
+    "./session-control": "./src/session-control.ts",
+    "./share-token-scope": "./src/share-token-scope.ts",
+    "./stale-draft": "./src/stale-draft.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
+  },
+  "dependencies": {
+    "@codecast/agent-clients": "workspace:*"
   }
 }

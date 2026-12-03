@@ -30,12 +30,15 @@ import {
   type EntityType,
 } from "@codecast/entities";
 import { docRelatesToTask } from "@codecast/tasks/relatedDocs";
+import { lookup } from "@codecast/entities/short-id-lookup";
 import { isForeignSession, type Member } from "@codecast/org/live-entities";
 import type { AvatarKey } from "@codecast/org/orgAvatars";
 import { roleAuthorOf, type IdentityPrefs } from "./sessionIdentity";
 import { deployMatchesRef } from "./deploys/deployPill";
 import { teamMembersOf } from "./activeTeam";
 import type { SessionRoleSnapshot } from "../store/inboxStore";
+
+export { lookup };
 
 export * from "@codecast/org/live-entities";
 
@@ -455,38 +458,6 @@ export type StoreEntitySeed = {
   short_id?: string;
   status?: string;
 };
-
-// short_id → row, memoized on the COLLECTION's identity. The store is a
-// mutative draft, so a collection keeps its reference until one of its rows
-// changes; the index is therefore built once per version and shared by every
-// pill on screen, instead of each one scanning thousands of rows.
-const shortIdIndexes = new WeakMap<object, Map<string, any>>();
-
-function byShortId(
-  collection: Record<string, any> | undefined | null,
-): Map<string, any> | null {
-  if (!collection) return null;
-  const cached = shortIdIndexes.get(collection);
-  if (cached) return cached;
-  const index = new Map<string, any>();
-  for (const id in collection) {
-    if (!Object.hasOwn(collection, id)) continue;
-    const row = collection[id];
-    const sid = (row as any)?.short_id;
-    if (typeof sid === "string") index.set(sid.toLowerCase(), row);
-  }
-  shortIdIndexes.set(collection, index);
-  return index;
-}
-
-/** Look an id up in a collection by Convex id first, then by short id. */
-export function lookup(
-  collection: Record<string, any> | undefined | null,
-  rawId: string,
-): any {
-  if (!collection) return undefined;
-  return collection[rawId] ?? byShortId(collection)?.get(rawId.toLowerCase());
-}
 
 // Which collection holds a bare Convex id, when the client already has the
 // row: a reference to it can name its type (and its title) on the first frame

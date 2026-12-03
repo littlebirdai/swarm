@@ -45,7 +45,7 @@ import {
   useOffloadReview,
 } from "@codecast/web/components/resources/offloadReviewState";
 import { fmtAgo, fmtBytes, fmtCpu } from "@codecast/machines/resource-model";
-import { SPREAD_CEILING, loadShift } from "@codecast/web/lib/resourceOffload";
+import { SPREAD_CEILING, loadShift } from "@codecast/machines/resource-offload";
 import {
   ROW_STATUS_LABEL,
   isRowActive,

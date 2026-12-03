@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { markPhrases, readConversationFence } from "../conversationFence";
+import { markPhrases, readConversationFence } from "../src/conversation-fence";
 
 describe("conversation fence", () => {
   test("reads the thread, places the agent's messages, and drops emphasis markers", () => {

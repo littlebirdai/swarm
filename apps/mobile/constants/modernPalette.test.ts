@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DEFAULT_THEME } from "@codecast/web/lib/theme/builtinThemes";
+import { DEFAULT_THEME } from "@codecast/inbox/builtin-themes";
 import { THEME_COLOR_TOKENS } from "@codecast/mods/theme";
 import { ModernPalettes } from "./modernPalette";
 import { mixHex } from "@platform/design/palettes";

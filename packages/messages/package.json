@@ -19,7 +19,12 @@
     "./sendArrival": "./src/sendArrival.ts",
     "./sessionEscalation": "./src/sessionEscalation.ts",
     "./sessionGoal": "./src/sessionGoal.ts",
-    "./pending-banner": "./src/pending-banner.ts"
+    "./pending-banner": "./src/pending-banner.ts",
+    "./session-handoff": "./src/session-handoff.ts",
+    "./message-row-key": "./src/message-row-key.ts",
+    "./message-sender": "./src/message-sender.ts",
+    "./date-mention": "./src/date-mention.ts",
+    "./poll-payload": "./src/poll-payload.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

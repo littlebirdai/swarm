@@ -17,7 +17,7 @@ import {
   type SessionData,
 } from "@/components/session-item";
 import { SessionListSkeleton } from "@/components/SkeletonLoader";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 /** The team's sessions, newest first: the web's team Activity feed on the
  *  phone. Rows come from the shared store (useTeamFeed), so a cached feed

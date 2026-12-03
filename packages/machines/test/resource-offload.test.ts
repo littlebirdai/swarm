@@ -9,12 +9,9 @@ import {
   sliceForPercent,
   SPREAD_CEILING,
   type OffloadPlanInput,
-} from "./resourceOffload";
-import type {
-  OffloadCandidate,
-  OffloadPlan,
-} from "../components/resources/types";
-import type { ResourcePoint } from "@codecast/machines/systemResources";
+} from "../src/resource-offload";
+import type { OffloadCandidate, OffloadPlan } from "../src/resource-types";
+import type { ResourcePoint } from "../src/systemResources";
 const point = (at: number): ResourcePoint => ({
   at,
   cpuPercent: 95,

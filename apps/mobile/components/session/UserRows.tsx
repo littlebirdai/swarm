@@ -14,7 +14,7 @@ import { codeFont } from "@/constants/fonts";
 import { EntityPill } from "@/components/EntityPill";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { mobileRelativeTime } from "@codecast/render/mobileSessionStyle";
-import type { SessionHandoffPrompt } from "@codecast/web/lib/sessionHandoff";
+import type { SessionHandoffPrompt } from "@codecast/messages/session-handoff";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
 

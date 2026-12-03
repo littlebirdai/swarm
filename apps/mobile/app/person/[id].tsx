@@ -31,8 +31,8 @@ import {
   fleetCountedSessions,
   fleetSessionsWakeSig,
 } from "@codecast/web/components/fleetBands";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
-import { filterToWorkspace } from "@codecast/web/lib/workspaceScope";
+import { teamMembersOf } from "@codecast/team/active-team";
+import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import {
   memberDisplayName,
   memberAvatarUrl,

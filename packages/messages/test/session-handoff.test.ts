@@ -3,12 +3,12 @@ import {
   composeContextRecoveryPrompt,
   composeContextRebuildPrompt,
   composeHandoffPrompt,
-} from "@codecast/messages/handoffPrompt";
+} from "../src/handoffPrompt";
 import {
   isHandoffFrom,
   parseContextRecovery,
   parseSessionHandoff,
-} from "../sessionHandoff";
+} from "../src/session-handoff";
 
 const source = {
   short_id: "jx7fchg",

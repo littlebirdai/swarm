@@ -45,7 +45,7 @@ import {
   type Device,
 } from "./DevicesSection";
 import { isPerson } from "@codecast/team/memberKind";
-import { teamMembersOf } from "@codecast/web/lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 /**
  * The unified assignment control for a session — mobile twin of the web's

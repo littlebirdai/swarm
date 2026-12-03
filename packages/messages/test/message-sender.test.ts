@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { resolveMessageSender, type SenderContext } from "../messageSender";
+import {
+  resolveMessageSender,
+  type SenderContext,
+} from "../src/message-sender";
 
 const people: Record<string, { name: string; image?: string }> = {
   u_owner: { name: "Jason Benn", image: "https://x/j.png" },
