@@ -9,7 +9,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useMutation, useQuery } from "convex/react";
-import { captureError } from "./analytics";
+import { captureError } from "@codecast/analytics/track";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import {

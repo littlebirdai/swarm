@@ -35,7 +35,7 @@ import {
   runReconcileCrawl,
   syncMetaKey,
 } from "./reconcileCrawl";
-import { track } from "../lib/analytics";
+import { track } from "@codecast/analytics/track";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
 import {
   useWorkspaceArgs,

@@ -16,7 +16,8 @@ import {
 } from "./useSyncInboxSessions";
 import { batchGet } from "./use-sync-change-feed";
 import { subscribeCoarseTick } from "./useCoarseNow";
-import { getPlatform, track } from "../lib/analytics";
+import { track } from "@codecast/analytics/track";
+import { getClientHooksRuntime } from "@codecast/client-hooks/runtime";
 
 // The anti-entropy loop's mount (sync-convergence C6/C7): one comparer per
 // replica, ticking on the SHARED coarse clock (useCoarseNow's fan-out — no
@@ -27,9 +28,9 @@ import { getPlatform, track } from "../lib/analytics";
 // getInboxSessionsByIds) for missing bodies, applied through the one heal
 // applier, and one sessionsLiveness `_probe` applied through the one overlay
 // applier — never a working-set refetch, never a store write outside
-// syncTable's pending filter. `track` / `getPlatform` are the analytics
-// channel every other sync metric uses (lib/analytics; the native twin stamps
-// "mobile"). `io` overrides any part of that surface; the simulator's legacy
+// syncTable's pending filter. `track` is the analytics sink every other sync
+// metric uses, and the client runtime names the platform ("mobile" on the
+// phone). `io` overrides any part of that surface; the simulator's legacy
 // suites use it to collect telemetry and run heals by hand.
 export function startInboxDigestCompare(
   convex: { query: (fn: any, args: any) => Promise<any> },
@@ -43,7 +44,7 @@ export function startInboxDigestCompare(
     meId ? syncMetaKey("sessions", inboxCrawlWsKey(meId)) : null;
   const subscriptionHealthy = io.subscriptionHealthy ?? (() => true);
   const comparer = createInboxDigestComparer({
-    platform: getPlatform(),
+    platform: getClientHooksRuntime().analyticsPlatform(),
     track,
     crawlMetaKeyFor,
     fetchByIds: async (ids) => {

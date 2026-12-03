@@ -21,13 +21,13 @@ import { activeTeamIdOf } from "@codecast/team/active-team";
 import { useSyncWorkspaceData } from "@/hooks/useSyncWorkspaceData";
 import { useSyncSecrets } from "@codecast/web/hooks/useSyncSecrets";
 import { useFetchUserSkillsOnce } from "@codecast/web/hooks/useSyncUserSkills";
-import { emitSyncWake } from "@codecast/web/hooks/syncWake";
+import { emitSyncWake } from "@codecast/client-hooks/sync-wake";
 import {
   flushPersistence,
   loadSplitRows,
   persistSplitRows,
 } from "@/lib/store-persistence-mobile";
-import { setSplitPersistence } from "@codecast/web/hooks/useSplitQuery";
+import { setSplitPersistence } from "@codecast/client-hooks/use-split-query";
 import { bootMark } from "@/lib/bootProfile";
 
 // The split inbox queries keep their rows in the SQLite cache across launches

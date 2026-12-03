@@ -64,7 +64,7 @@ import {
   usePipelineModels,
   usePipelineWorkspace,
 } from "@codecast/web/hooks/usePipelines";
-import { useActiveWorkspaceKey } from "@codecast/web/hooks/useWorkspaceCollection";
+import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
 import {
   repoName,
   spanWords,

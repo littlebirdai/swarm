@@ -1,4 +1,4 @@
-import { captureError } from "./analytics";
+import { captureError } from "@codecast/analytics/track";
 import type { ConvexAgentType } from "@codecast/agent-clients/agentClients";
 import {
   isConvexId,

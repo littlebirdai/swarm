@@ -21556,9 +21556,6 @@
   "apps/web/hooks/ghostSweep.ts": {
     "swarm/no-comments": 35
   },
-  "apps/web/hooks/inbox-warm.ts": {
-    "swarm/no-comments": 78
-  },
   "apps/web/hooks/incrementalSync.test.ts": {
     "swarm/no-comments": 24
   },
@@ -21589,9 +21586,6 @@
   "apps/web/hooks/rootAgentOf.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/hooks/syncWake.ts": {
-    "swarm/no-comments": 13
-  },
   "apps/web/hooks/toolCallMemo.ts": {
     "swarm/no-comments": 13
   },
@@ -21605,9 +21599,6 @@
   "apps/web/hooks/use-sync-docs.ts": {
     "react/immutability": 1,
     "swarm/no-comments": 72
-  },
-  "apps/web/hooks/use-sync-role.ts": {
-    "swarm/no-comments": 2
   },
   "apps/web/hooks/useAccountRecoveryToggles.ts": {
     "swarm/no-comments": 9
@@ -21633,11 +21624,6 @@
   },
   "apps/web/hooks/useAttachCopy.ts": {
     "swarm/no-comments": 11
-  },
-  "apps/web/hooks/useBootstrapCollection.ts": {
-    "react/refs": 1,
-    "swarm/no-comments": 42,
-    "swarm/no-direct-use-effect": 1
   },
   "apps/web/hooks/useBottomAnchoredList.ts": {
     "react-hooks/exhaustive-deps": 2,
@@ -21717,10 +21703,6 @@
   "apps/web/hooks/useCodecastSignOut.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useCollectionRows.ts": {
-    "react-hooks/exhaustive-deps": 2,
-    "swarm/no-comments": 18
-  },
   "apps/web/hooks/useColorThemes.ts": {
     "swarm/no-comments": 4
   },
@@ -21763,11 +21745,6 @@
     "react/preserve-manual-memoization": 1,
     "react/set-state-in-effect": 1,
     "swarm/no-comments": 4,
-    "swarm/no-direct-use-effect": 2
-  },
-  "apps/web/hooks/useConvexSync.ts": {
-    "react/refs": 4,
-    "swarm/no-comments": 13,
     "swarm/no-direct-use-effect": 2
   },
   "apps/web/hooks/useCopy.ts": {
@@ -22444,10 +22421,6 @@
   "apps/web/hooks/useSenderContext.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useServerAuthSettled.ts": {
-    "react/refs": 4,
-    "swarm/no-comments": 51
-  },
   "apps/web/hooks/useSessionCanvas.ts": {
     "react-hooks/exhaustive-deps": 2,
     "react/preserve-manual-memoization": 1,
@@ -22538,9 +22511,6 @@
   "apps/web/hooks/useSlackConnect.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/useSplitQuery.ts": {
-    "swarm/no-comments": 24
-  },
   "apps/web/hooks/useSqueezeToFit.ts": {
     "react/immutability": 1,
     "swarm/no-comments": 12,
@@ -22567,13 +22537,6 @@
   },
   "apps/web/hooks/useStatusNotice.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/web/hooks/useStorageImageUrl.ts": {
-    "react/immutability": 1,
-    "swarm/no-comments": 54
-  },
-  "apps/web/hooks/useSwitchWorkspace.ts": {
-    "swarm/no-comments": 19
   },
   "apps/web/hooks/useSyncAccountPool.ts": {
     "swarm/no-comments": 8
@@ -22612,9 +22575,6 @@
   },
   "apps/web/hooks/useSyncCodeComments.ts": {
     "swarm/no-comments": 11
-  },
-  "apps/web/hooks/useSyncCollection.ts": {
-    "swarm/no-comments": 40
   },
   "apps/web/hooks/useSyncCore.ts": {
     "swarm/no-comments": 32,
@@ -22891,16 +22851,6 @@
   "apps/web/hooks/useWorkflowLaunch.ts": {
     "react/preserve-manual-memoization": 1,
     "swarm/no-comments": 1
-  },
-  "apps/web/hooks/useWorkspaceArgs.ts": {
-    "swarm/no-comments": 11
-  },
-  "apps/web/hooks/useWorkspaceCollection.ts": {
-    "react-hooks/exhaustive-deps": 3,
-    "swarm/no-comments": 43
-  },
-  "apps/web/hooks/useWorkspaceScope.tsx": {
-    "swarm/no-comments": 7
   },
   "apps/web/hooks/useWorkspaceSelection.ts": {
     "react/refs": 1,
@@ -23591,9 +23541,6 @@
   },
   "apps/web/lib/agentToolSetupSteps.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/web/lib/analytics.native.ts": {
-    "swarm/no-comments": 9
   },
   "apps/web/lib/analytics.ts": {
     "swarm/no-comments": 120
@@ -24388,9 +24335,6 @@
   },
   "apps/web/lib/idleAnimationPause.ts": {
     "swarm/no-comments": 21
-  },
-  "apps/web/lib/imageByteCache.ts": {
-    "swarm/no-comments": 66
   },
   "apps/web/lib/imageDims.ts": {
     "swarm/no-comments": 12
@@ -26084,9 +26028,6 @@
   "apps/web/lib/workflowLaunch.ts": {
     "swarm/no-comments": 3
   },
-  "apps/web/lib/workspaceScope.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/perf/budgets.ts": {
     "swarm/no-comments": 40
   },
@@ -27303,9 +27244,6 @@
   "apps/web/store/principalBoundary.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/store/simSlot.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/store/stageSplit.wide.test.ts": {
     "swarm/no-comments": 5
   },
@@ -28044,11 +27982,65 @@
   "packages/chat/test/timeline.test.ts": {
     "swarm/no-comments": 21
   },
+  "packages/client-hooks/src/image-byte-cache.ts": {
+    "swarm/no-comments": 66
+  },
+  "packages/client-hooks/src/inbox-warm.ts": {
+    "swarm/no-comments": 78
+  },
+  "packages/client-hooks/src/sim-slot.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/client-hooks/src/sync-wake.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/client-hooks/src/use-bootstrap-collection.ts": {
+    "react/refs": 1,
+    "swarm/no-comments": 42
+  },
   "packages/client-hooks/src/use-coarse-now.ts": {
     "react/purity": 1
   },
+  "packages/client-hooks/src/use-collection-rows.ts": {
+    "react-hooks/exhaustive-deps": 2,
+    "swarm/no-comments": 18
+  },
+  "packages/client-hooks/src/use-convex-sync.ts": {
+    "react/refs": 4,
+    "swarm/no-comments": 13
+  },
   "packages/client-hooks/src/use-now-when.ts": {
     "react/refs": 2
+  },
+  "packages/client-hooks/src/use-server-auth-settled.ts": {
+    "react/refs": 4,
+    "swarm/no-comments": 51
+  },
+  "packages/client-hooks/src/use-split-query.ts": {
+    "swarm/no-comments": 24
+  },
+  "packages/client-hooks/src/use-storage-image-url.ts": {
+    "react/immutability": 1,
+    "swarm/no-comments": 54
+  },
+  "packages/client-hooks/src/use-switch-workspace.ts": {
+    "swarm/no-comments": 19
+  },
+  "packages/client-hooks/src/use-sync-collection.ts": {
+    "swarm/no-comments": 40
+  },
+  "packages/client-hooks/src/use-workspace-args.ts": {
+    "swarm/no-comments": 11
+  },
+  "packages/client-hooks/src/use-workspace-collection.ts": {
+    "react-hooks/exhaustive-deps": 3,
+    "swarm/no-comments": 43
+  },
+  "packages/client-hooks/src/use-workspace-scope.tsx": {
+    "swarm/no-comments": 7
+  },
+  "packages/client-hooks/src/workspace-scope.ts": {
+    "swarm/no-comments": 1
   },
   "packages/client-store/src/agent-connections-slice.ts": {
     "swarm/no-comments": 5

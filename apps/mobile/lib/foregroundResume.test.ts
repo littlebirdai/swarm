@@ -33,7 +33,7 @@ mock.module("@/lib/convex", () => ({
 mock.module("@/modules/codecast-push-prefetch", () => ({
   pushPrefetchNative: null,
 }));
-mock.module("@codecast/web/hooks/inbox-warm", () => ({
+mock.module("@codecast/client-hooks/inbox-warm", () => ({
   readForward: async (_http: unknown, convId: string, after: number) => {
     reads.push({ convId, after });
     return 1;

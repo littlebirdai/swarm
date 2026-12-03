@@ -1,10 +1,10 @@
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { useSyncCollection } from "@codecast/web/hooks/useSyncCollection";
-import { useBootstrapCollection } from "@codecast/web/hooks/useBootstrapCollection";
+import { useSyncCollection } from "@codecast/client-hooks/use-sync-collection";
+import { useBootstrapCollection } from "@codecast/client-hooks/use-bootstrap-collection";
 import { useSyncOrgTreeFeeder } from "@codecast/web/hooks/useSyncOrgTree";
 import { useSyncViewerRoles } from "@codecast/web/hooks/useSyncViewerRoles";
-import { workspaceStamp } from "@codecast/web/hooks/useWorkspaceArgs";
+import { workspaceStamp } from "@codecast/client-hooks/use-workspace-args";
 import { useSyncTasks } from "./useSyncTasks";
 import { useSyncPlans } from "./useSyncPlans";
 import { useSyncDocs } from "./useSyncDocs";

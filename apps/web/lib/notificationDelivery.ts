@@ -1,10 +1,11 @@
+import { captureError } from "@codecast/analytics/track";
 import { isAgentDrivenTab } from "./desktopHandoff";
 
 export const AGENT_ALERTS_OVERRIDE = "codecast-agent-alerts";
 const CLAIMS_KEY = "codecast-notification-claims";
 
 export function reportAlertError(error: Error): void {
-  void import("./analytics").then(({ captureError }) => captureError(error));
+  captureError(error);
 }
 
 export function agentAlertsSuppressed(): boolean {

@@ -176,7 +176,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the docs shots mode's offline Convex client; the sim never installs it, so it stays null",
   },
-  "hooks/inbox-warm.ts:renderedMemo": {
+  "../../packages/client-hooks/src/inbox-warm.ts:renderedMemo": {
     shared:
       "keyed on the placements ref and the view inputs it was built from; another window's state has its own refs, so it misses and rebuilds",
   },
@@ -348,21 +348,21 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "../../packages/client-store/src/workspace.ts:PERSISTABLE_KINDS": CONSTANT,
 
   // hooks/
-  "hooks/useSplitQuery.ts:held": {
+  "../../packages/client-hooks/src/use-split-query.ts:held": {
     shared:
       "split-query transport cache, filled only by React feeders and recovery polls; the sim mounts neither",
   },
-  "hooks/useSplitQuery.ts:persistence": {
+  "../../packages/client-hooks/src/use-split-query.ts:persistence": {
     shared:
       "the process's disk store for held split rows, set once at boot by the native app; web and the sim never set it",
   },
-  "hooks/useSplitQuery.ts:unsupported": {
+  "../../packages/client-hooks/src/use-split-query.ts:unsupported": {
     shared:
       "split-query transport memory of a server that rejects the split form; set only by React feeders, which the sim does not mount",
   },
   "hooks/reconcileCrawl.ts:states": "window",
-  "hooks/useBootstrapCollection.ts:done": "window",
-  "hooks/syncWake.ts:listeners": NO_REACT,
+  "../../packages/client-hooks/src/use-bootstrap-collection.ts:done": "window",
+  "../../packages/client-hooks/src/sync-wake.ts:listeners": NO_REACT,
   "../../packages/client-hooks/src/runtime.tsx:configuredRuntime": {
     shared:
       "platform adapters configured once at boot; every sim window runs on the same platform",
@@ -371,15 +371,21 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "shared coarse-tick subscribers; sim windows tick their digest comparer by hand and subscribe none",
   },
-  "hooks/inbox-warm.ts:lastPass": NO_WARM,
-  "hooks/inbox-warm.ts:loopRefs": NO_WARM,
-  "hooks/inbox-warm.ts:stopLoop": NO_WARM,
-  "hooks/useStorageImageUrl.ts:urlCache": IMAGE_URLS,
-  "hooks/useStorageImageUrl.ts:loadedSrcs": IMAGE_URLS,
-  "hooks/useStorageImageUrl.ts:persistScheduled": IMAGE_URLS,
-  "hooks/useStorageImageUrl.ts:pendingIds": IMAGE_URLS,
-  "hooks/useStorageImageUrl.ts:waiters": IMAGE_URLS,
-  "hooks/useStorageImageUrl.ts:flushScheduled": IMAGE_URLS,
+  "../../packages/client-hooks/src/inbox-warm.ts:lastPass": NO_WARM,
+  "../../packages/client-hooks/src/inbox-warm.ts:loopRefs": NO_WARM,
+  "../../packages/client-hooks/src/inbox-warm.ts:stopLoop": NO_WARM,
+  "../../packages/client-hooks/src/use-storage-image-url.ts:urlCache":
+    IMAGE_URLS,
+  "../../packages/client-hooks/src/use-storage-image-url.ts:loadedSrcs":
+    IMAGE_URLS,
+  "../../packages/client-hooks/src/use-storage-image-url.ts:persistScheduled":
+    IMAGE_URLS,
+  "../../packages/client-hooks/src/use-storage-image-url.ts:pendingIds":
+    IMAGE_URLS,
+  "../../packages/client-hooks/src/use-storage-image-url.ts:waiters":
+    IMAGE_URLS,
+  "../../packages/client-hooks/src/use-storage-image-url.ts:flushScheduled":
+    IMAGE_URLS,
   "hooks/conversation-wake-signature.ts:LIVENESS_ONLY_CONV_FIELDS": CONSTANT,
   "hooks/use-conversation-messages.ts:navIndexRequested": {
     shared:
@@ -469,7 +475,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "lib/desktopHandoff.ts:IN_SHELL_ROOT_SEGMENTS": CONSTANT,
   "lib/dispatch-binding.ts:CALLER_REPORTED_ACTIONS": CONSTANT,
   "lib/dispatch-binding.ts:QUIET_ACTIONS": CONSTANT,
-  "lib/imageByteCache.ts:opaqueOrigins": IMAGE_URLS,
+  "../../packages/client-hooks/src/image-byte-cache.ts:opaqueOrigins":
+    IMAGE_URLS,
   "lib/inboxViewHistory.ts:applying": {
     shared:
       "true only inside a synchronous popstate re-apply, which the sim never drives",
@@ -629,9 +636,9 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("../../inbox-authority")>(
       "../../inbox-authority",
     ).__inboxAuthoritySimSlots() as SlotSeam,
-  "hooks/useBootstrapCollection.ts": () =>
-    load<typeof import("../../../hooks/useBootstrapCollection")>(
-      "../../../hooks/useBootstrapCollection",
+  "../../packages/client-hooks/src/use-bootstrap-collection.ts": () =>
+    load<typeof import("@codecast/client-hooks/use-bootstrap-collection")>(
+      "@codecast/client-hooks/use-bootstrap-collection",
     ).__bootstrapSimSlots() as SlotSeam,
   "hooks/use-sync-change-feed.ts": () =>
     load<typeof import("../../../hooks/use-sync-change-feed")>(
