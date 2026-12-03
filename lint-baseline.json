@@ -24053,9 +24053,6 @@
   "apps/web/lib/changes/examples.ts": {
     "swarm/no-comments": 2
   },
-  "apps/web/lib/changes/lifecycle.ts": {
-    "swarm/no-comments": 43
-  },
   "apps/web/lib/changes/pullRequest.ts": {
     "swarm/no-comments": 13
   },
@@ -24270,9 +24267,6 @@
   "apps/web/lib/decisions/decisionSet.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/lib/deploys/__tests__/deployPill.test.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/lib/deploys/__tests__/focus.test.ts": {
     "swarm/no-comments": 2
   },
@@ -24284,9 +24278,6 @@
   },
   "apps/web/lib/deploys/deployLook.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/lib/deploys/deployPill.ts": {
-    "swarm/no-comments": 22
   },
   "apps/web/lib/deploys/focus.ts": {
     "swarm/no-comments": 32
@@ -24955,17 +24946,11 @@
   "apps/web/lib/line/flowBar.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/lib/line/flowCommandOutput.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/web/lib/line/flowDiagram.ts": {
     "swarm/no-comments": 43
   },
   "apps/web/lib/line/flowEditCard.ts": {
     "swarm/no-comments": 22
-  },
-  "apps/web/lib/line/flowEditFence.ts": {
-    "swarm/no-comments": 6
   },
   "apps/web/lib/line/flowFence.ts": {
     "swarm/no-comments": 7
@@ -25601,9 +25586,6 @@
   "apps/web/lib/repoNavigation.ts": {
     "swarm/no-comments": 3
   },
-  "apps/web/lib/repoObjects.ts": {
-    "swarm/no-comments": 6
-  },
   "apps/web/lib/repoTransport.tsx": {
     "swarm/no-comments": 30
   },
@@ -25822,9 +25804,6 @@
   },
   "apps/web/lib/ship/__tests__/sessionShip.test.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/lib/ship/journey.ts": {
-    "swarm/no-comments": 101
   },
   "apps/web/lib/ship/journeyFixtures.ts": {
     "swarm/no-comments": 16
@@ -29090,6 +29069,9 @@
   "packages/line/src/causeHistory.ts": {
     "swarm/no-comments": 146
   },
+  "packages/line/src/change-lifecycle.ts": {
+    "swarm/no-comments": 43
+  },
   "packages/line/src/changeCard.ts": {
     "swarm/no-comments": 122
   },
@@ -29098,6 +29080,9 @@
   },
   "packages/line/src/ciFailures.ts": {
     "swarm/no-comments": 15
+  },
+  "packages/line/src/deploy-pill.ts": {
+    "swarm/no-comments": 22
   },
   "packages/line/src/deploy-record.ts": {
     "swarm/no-comments": 9
@@ -29116,6 +29101,12 @@
   },
   "packages/line/src/expectations.ts": {
     "swarm/no-comments": 61
+  },
+  "packages/line/src/flow-command-output.ts": {
+    "swarm/no-comments": 10
+  },
+  "packages/line/src/flow-edit-fence.ts": {
+    "swarm/no-comments": 6
   },
   "packages/line/src/flowMap.ts": {
     "swarm/no-comments": 49
@@ -29170,6 +29161,9 @@
   },
   "packages/line/test/changeCard.test.ts": {
     "swarm/no-comments": 6
+  },
+  "packages/line/test/deploy-pill.test.ts": {
+    "swarm/no-comments": 1
   },
   "packages/line/test/deploy-record.test.ts": {
     "swarm/no-comments": 1
@@ -29618,6 +29612,9 @@
   "packages/pull-requests/src/prRefs.ts": {
     "swarm/no-comments": 29
   },
+  "packages/pull-requests/src/repo-objects.ts": {
+    "swarm/no-comments": 6
+  },
   "packages/pull-requests/test/prRefs.test.ts": {
     "swarm/no-comments": 2
   },
@@ -29941,6 +29938,9 @@
   },
   "packages/ship/src/changeGuide.ts": {
     "swarm/no-comments": 40
+  },
+  "packages/ship/src/journey.ts": {
+    "swarm/no-comments": 101
   },
   "packages/ship/src/shipPlan.ts": {
     "swarm/no-comments": 30

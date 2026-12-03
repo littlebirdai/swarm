@@ -20,7 +20,7 @@ import {
   type ChangeTone,
   type Lifecycle,
   type LifecycleStage,
-} from "@codecast/web/lib/changes/lifecycle";
+} from "@codecast/line/change-lifecycle";
 
 const FAILED_TINT = "33";
 

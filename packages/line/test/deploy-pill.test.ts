@@ -13,8 +13,8 @@ import {
   replacedLine,
   runRefKey,
   DEPLOY_PILL_TONE,
-} from "../deployPill";
-import { deployTitle } from "../../line/deployWords";
+} from "../src/deploy-pill";
+import { deployTitle } from "../src/deploy-words";
 
 const MIN = 60_000;
 const now = 1_790_000_000_000;

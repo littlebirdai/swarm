@@ -55,7 +55,7 @@ import { useDeployReach } from "@codecast/web/hooks/useDeployReach";
 import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { repoObjectId } from "@codecast/web/lib/entityLinks";
-import { REACH_LOOK, deployAgo } from "@codecast/web/lib/deploys/deployPill";
+import { REACH_LOOK, deployAgo } from "@codecast/line/deploy-pill";
 import {
   prDeployRows,
   prReachHeadline,
