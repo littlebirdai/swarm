@@ -503,10 +503,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   },
   "lib/pendingDraftWrites.ts:exitHooked": DRAFTS,
   "lib/pendingDraftWrites.ts:pending": DRAFTS,
-  "lib/shareTokenScope.ts:tokensByConversation": {
-    shared:
-      "share tokens a guest presented on a page; sim windows are signed in and present none",
-  },
   "lib/sounds.ts:ctx": AUDIO,
   "lib/sounds.ts:soundedAt": {
     shared: "arrival sound de-dupe; affects only whether a sound plays",

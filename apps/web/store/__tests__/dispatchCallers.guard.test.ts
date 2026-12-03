@@ -76,7 +76,10 @@ describe("durable dispatch call-site guards", () => {
       new URL("../../lib/sessionAgentActions.ts", import.meta.url),
     ).text();
     const controls = await Bun.file(
-      new URL("../../lib/sessionControl.ts", import.meta.url),
+      new URL(
+        "../../../../packages/sessions/src/session-control.ts",
+        import.meta.url,
+      ),
     ).text();
 
     expect(controls).toContain("Switch agent");
