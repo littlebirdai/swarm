@@ -476,8 +476,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "true only inside a synchronous popstate re-apply, which the sim never drives",
   },
-  "lib/migrationPlan.ts:CLAUDE_TYPES": CONSTANT,
-  "lib/migrationPlan.ts:MID_TURN_STATUSES": CONSTANT,
   "lib/notificationDelivery.ts:current": {
     shared: "browser notifications; the sim installs no delivery",
   },
