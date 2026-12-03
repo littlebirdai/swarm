@@ -8,7 +8,9 @@ import {
 } from "./keystrokeInference.js";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
 
-const source = fs.readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const source = ["./daemon.ts", "./orphan-reaper.ts"]
+  .map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 function daemonReader(name: string) {
   const reads: string[] = [];
   const stat = (file: string) => {

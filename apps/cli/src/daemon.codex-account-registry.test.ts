@@ -9,7 +9,9 @@ import { readFileSync } from "node:fs";
 import { codeLines } from "@codecast/test-helpers/codeLines";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
 
-const src = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const src = ["./daemon.ts", "./account-usage-maintenance.ts"]
+  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 
 describe("codex panes record the account they launched on", () => {
   it("stamps at every path that starts a codex process", () => {
@@ -34,7 +36,7 @@ describe("codex panes record the account they launched on", () => {
     const body = functionBlock(src, "stampCodexPaneAccount").text;
     expect(body).toContain('if (agentType !== "codex") return;');
     expect(body).toContain(
-      'setTmuxSessionOption(\n      tmuxSession,\n      "@codecast_codex_account",\n      account,\n    )',
+      'setTmuxSessionOption(tmuxSession, "@codecast_codex_account", account)',
     );
     expect(body).toContain(
       "markCodexPaneLive(tmuxSession, { account, conversationId })",

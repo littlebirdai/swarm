@@ -11,14 +11,18 @@ test("the supervisor is absent from the CLI startup graph and loads once after t
   const load = 'import("@codecast/edge-supervisor").then(';
   expect(daemon.split(load)).toHaveLength(1);
   expect(opener.split(load)).toHaveLength(2);
-  const beat = daemon.slice(
-    daemon.indexOf("async function sendHeartbeat("),
-    daemon.indexOf(
+  const heartbeat = await Bun.file(
+    new URL("./daemon-heartbeat.ts", import.meta.url),
+  ).text();
+  expect(heartbeat.split(load)).toHaveLength(1);
+  const beat = heartbeat.slice(
+    heartbeat.indexOf("async function sendHeartbeat("),
+    heartbeat.indexOf(
       "resetAuthFailureCount();",
-      daemon.indexOf("async function sendHeartbeat("),
+      heartbeat.indexOf("async function sendHeartbeat("),
     ),
   );
-  expect(beat).toContain("heartbeatSupervisor.connect({");
+  expect(beat).toContain("heartbeatSupervisor().connect({");
   const main = daemon.slice(daemon.indexOf("async function main("));
   const firstOpen = Math.min(
     ...["sharedSupervisorBus(", "loadSupervisor("]

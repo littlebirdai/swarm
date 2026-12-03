@@ -12,12 +12,17 @@ import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleStatusLinePost, sweepStatusLineStamps } from "./daemon.js";
+import "./daemon.js";
+import { sweepStatusLineStamps } from "./watchdog-reconciliation.js";
+import { handleStatusLinePost } from "./hook-status-ingress.js";
 import { readUsageCache } from "./ccAccounts.js";
 import { STATUSLINE_STAMP_DIR } from "./statuslineHook.js";
 
 const src = fs.readFileSync(
-  path.join(path.dirname(fileURLToPath(import.meta.url)), "daemon.ts"),
+  path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "hook-status-ingress.ts",
+  ),
   "utf8",
 );
 

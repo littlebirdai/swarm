@@ -14,6 +14,7 @@ const commandFiles = readdirSync(
 ).filter((file) => file.endsWith(".ts"));
 const daemonSource = [
   "./daemon.ts",
+  "./daemon-heartbeat.ts",
   "./claude-sign-in.ts",
   "./claude-token-upkeep.ts",
 ]

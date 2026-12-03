@@ -22,9 +22,18 @@ import {
   awaitingResume,
   MAX_TURN_RESUME_ATTEMPTS,
 } from "./turnClaims.js";
+import { fakeHost } from "./test-helpers/fake-host.js";
 import { recentRevives, stationHandsFirst } from "./midWorkRevive.js";
 
-const source = fs.readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const source = [
+  "./daemon.ts",
+  "./stale-session-revive.ts",
+  "./conversation-teardown.ts",
+  "./watchdog-reconciliation.ts",
+  "./daemon-watchdog.ts",
+]
+  .map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 const code = new Bun.Transpiler({ loader: "ts" }).transformSync(
   [
     "paneStaleEnough",
@@ -138,10 +147,11 @@ function world(
       calls.push(`cancel:${id}`);
     },
   };
+  const lifted = { ...deps, watchdogHost: () => fakeHost(deps) };
   const make = new Function(
-    ...Object.keys(deps),
+    ...Object.keys(lifted),
     `${code}; return makeTurnClaimRecovery;`,
-  )(...Object.values(deps));
+  )(...Object.values(lifted));
   const recovery = make(syncService) as TurnClaimRecovery;
   return { ledger, recovery, calls, deps };
 }

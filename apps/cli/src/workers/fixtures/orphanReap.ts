@@ -14,8 +14,8 @@ import {
   resetSessionFileIndexForTests,
   orphanReaperForTests,
   hibernationConcurrencyForTests,
-  trackSessionPaneForTests,
 } from "../../daemon.js";
+import { trackSessionPaneForTests } from "../../hibernation-park.js";
 import { ensureSessionFileIndex } from "../../session-file-index.js";
 
 const run = promisify(execFile);

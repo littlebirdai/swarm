@@ -6,22 +6,26 @@ import path from "path";
 import { loopHoldBoundMs, measureLoopHold } from "./test-helpers/loopHold.js";
 import { blockAt, functionBlock } from "./test-helpers/sourceRegion.js";
 import {
-  extractPendingToolUseFromTail,
-  extractPendingToolUseFromTranscriptAsync,
-  latestTurnStartTs,
-  markTurnCompleted,
-  markTurnStarted,
   parseProcessTable,
   readCompleteLinesSync,
   reconcileStatusFromTranscript,
   registerManagedStartedSession,
   resetSessionFileIndexForTests,
   scanOpenBackgroundTasks,
-  statusFlipStartsTurn,
-  trackSessionPaneForTests,
-  turnCompletedAtFor,
   type OpenTaskInfo,
 } from "./daemon.js";
+import { trackSessionPaneForTests } from "./hibernation-park.js";
+import {
+  extractPendingToolUseFromTail,
+  extractPendingToolUseFromTranscriptAsync,
+} from "./hook-server.js";
+import {
+  latestTurnStartTs,
+  markTurnCompleted,
+  markTurnStarted,
+  statusFlipStartsTurn,
+  turnCompletedAtFor,
+} from "./turn-markers.js";
 import {
   SCAN_CHUNK_BYTES,
   openBackgroundTaskIds,
@@ -1576,7 +1580,14 @@ describe("hook path off the loop: async readers and the persist chain", () => {
       from: main,
     }).text;
     expect(persist).toContain("queueAgentStatusWrite(");
-    const queue = functionBlock(src, "queueAgentStatusWrite").text;
+    const ingress = fs.readFileSync(
+      path.join(
+        path.dirname(new URL(import.meta.url).pathname),
+        "hook-status-ingress.ts",
+      ),
+      "utf8",
+    );
+    const queue = functionBlock(ingress, "queueAgentStatusWrite").text;
     expect(queue).toContain("agentStatusWriteChain = agentStatusWriteChain");
     expect(queue).toContain("fs.promises.writeFile(");
     expect(queue).not.toContain("writeFileSync");

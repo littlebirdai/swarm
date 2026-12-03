@@ -10,17 +10,20 @@ import { spawn, type ChildProcess } from "node:child_process";
 import {
   clearHibernationPark,
   flushHibernationStamps,
-  hibernateSessionNow,
   hibernationConcurrencyForTests as internals,
-  inspectHibernationTarget,
-  publishHookStatus,
-  runHibernationPass,
-  sessionParkStateForTests,
   acquireSessionProcessOwnership,
-  setSyncServiceForTests,
-  trackSessionPaneForTests,
   type HibernationPassIo,
 } from "./daemon.js";
+import { hibernateSessionNow, runHibernationPass } from "./hibernation-pass.js";
+import {
+  inspectHibernationTarget,
+  publishHookStatus,
+} from "./hibernation-target.js";
+import {
+  sessionParkStateForTests,
+  setSyncServiceForTests,
+  trackSessionPaneForTests,
+} from "./hibernation-park.js";
 import {
   noteSubagentActivity,
   resetSubagentActivityForTests,

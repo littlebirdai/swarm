@@ -8,12 +8,17 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isSafeStatusSessionId, normalizeHookStatus } from "./daemon.js";
+import { isSafeStatusSessionId } from "./daemon.js";
+import { normalizeHookStatus } from "./hook-status-ingress.js";
 
-const src = fs.readFileSync(
-  path.join(path.dirname(fileURLToPath(import.meta.url)), "daemon.ts"),
-  "utf8",
-);
+const src = ["daemon.ts", "hook-server.ts", "hook-status-ingress.ts"]
+  .map((file) =>
+    fs.readFileSync(
+      path.join(path.dirname(fileURLToPath(import.meta.url)), file),
+      "utf8",
+    ),
+  )
+  .join("\n");
 
 describe("hook status session ids", () => {
   test("accepts the ids real callers send", () => {

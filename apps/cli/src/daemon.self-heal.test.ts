@@ -4,8 +4,8 @@ import {
   buildLaunchdKickstartCommand,
   buildLaunchdPlistReloadCommand,
   parseLaunchdPrintPid,
-  summarizeSamplingTraces,
 } from "./daemon.js";
+import { summarizeSamplingTraces } from "./loop-freeze-probe.js";
 
 const THRESHOLD = 5 * 60 * 1000;
 

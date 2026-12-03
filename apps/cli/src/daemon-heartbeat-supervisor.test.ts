@@ -7,12 +7,14 @@ import {
   edgeSupervisorForTests,
   ensureManagedSessionHeartbeat,
   heartbeatFlushHostForTests,
-  parkHibernationTerminalForTests,
   runHeartbeatFlush,
-  setSyncServiceForTests,
   stopManagedSessionHeartbeat,
-  trackSessionPaneForTests,
 } from "./daemon.js";
+import {
+  parkHibernationTerminalForTests,
+  setSyncServiceForTests,
+  trackSessionPaneForTests,
+} from "./hibernation-park.js";
 import type { SyncService } from "./syncService.js";
 import { pollUntil } from "./test-helpers/pollUntil.js";
 

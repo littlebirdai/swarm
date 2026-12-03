@@ -23,12 +23,10 @@ assert.ok(
   dir.startsWith(tmpdir()),
   `scratch CODECAST_DIR expected, got ${dir}`,
 );
-const {
-  cacheSessionProcess,
-  getCachedSessionProcess,
-  reconcileSessionLiveness,
-  setSyncServiceForTests,
-} = await import("../daemon.js");
+const { cacheSessionProcess, getCachedSessionProcess } =
+  await import("../daemon.js");
+const { reconcileSessionLiveness } = await import("../resource-governor.js");
+const { setSyncServiceForTests } = await import("../hibernation-park.js");
 
 const sessionId = randomUUID();
 // Agent-shaped by comm (bun), and declaring the session by argv the way a

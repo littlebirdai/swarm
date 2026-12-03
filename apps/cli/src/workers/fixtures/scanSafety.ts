@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { configureDaemonWorkers, closeDaemonWorkers } from "../bridge.js";
-import {
-  resetSessionFileIndexForTests,
-  inspectHibernationTarget,
-} from "../../daemon.js";
+import { resetSessionFileIndexForTests } from "../../daemon.js";
+import { inspectHibernationTarget } from "../../hibernation-target.js";
 import {
   ensureSessionFileIndex,
   findSessionFile,

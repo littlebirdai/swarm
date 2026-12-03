@@ -12,12 +12,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { launchAccountPrefix, ACCOUNT_LAUNCH_UNSET } from "./ccAccounts.js";
 import { HIBERNATE_SUBAGENT_QUIET_MS } from "./hibernation.js";
-import {
-  herdTakeDeps,
-  herdTakeForTests,
-  hibernationConcurrencyForTests,
-  typedLaunchLine,
-} from "./daemon.js";
+import { hibernationConcurrencyForTests, typedLaunchLine } from "./daemon.js";
+import { herdTakeDeps, herdTakeForTests } from "./hook-server.js";
 import { buildClaudeResumeCommand } from "./resume-launch.js";
 import { liveOutsideTmux } from "./resume-live-target.js";
 import { resetSubagentActivityForTests } from "./subagent-links.js";
@@ -29,7 +25,9 @@ import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 const codecastDir = isolateCodecastDir();
 restoreCodecastDirAfterAll(() => codecastDir.restore());
 
-const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const source = ["./daemon.ts", "./hook-server.ts"]
+  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 
 afterEach(() => resetSubagentActivityForTests());
 

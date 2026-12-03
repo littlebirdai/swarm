@@ -10,10 +10,10 @@ import {
   acquireSessionProcessOwnership,
   classifySharedPidSessions,
   resetSessionFileIndexForTests,
-  inspectHibernationTarget,
   sessionProcessOwnership,
   refreshRecentSessionFileForTests,
 } from "../../daemon.js";
+import { inspectHibernationTarget } from "../../hibernation-target.js";
 import {
   ensureSessionFileIndex,
   refreshSessionFileIndex,

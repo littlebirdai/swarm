@@ -10,8 +10,8 @@ import {
   resumeShortId,
   registerManagedStartedSession,
   isSessionPaneTracked,
-  trackSessionPaneForTests,
 } from "./daemon.js";
+import { trackSessionPaneForTests } from "./hibernation-park.js";
 import {
   classifyCodexTranscriptTail,
   classifyTranscriptTail,

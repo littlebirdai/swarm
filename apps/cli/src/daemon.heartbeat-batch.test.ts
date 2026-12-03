@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { heartbeatHealthCheckBucket } from "./daemon.js";
+import "./daemon.js";
+import { heartbeatHealthCheckBucket } from "./heartbeat-maintenance.js";
 
 // The batched heartbeat flush sends the whole fleet's liveness in one
 // transaction per tick (collapsing N inbox invalidations into 1), but the

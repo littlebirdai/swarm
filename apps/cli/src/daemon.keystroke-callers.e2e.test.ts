@@ -10,8 +10,11 @@ import * as inference from "./keystrokeInference.js";
 import { isSafeStatusSessionId } from "./statusSpool.js";
 import { blockAt, functionBlock } from "./test-helpers/sourceRegion.js";
 import { decideEscape, turnLooksActive } from "./escapeInterrupt.js";
+import { fakeHost } from "./test-helpers/fake-host.js";
 
-const source = fs.readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const source = ["./daemon.ts", "./agent-status-send.ts", "./hook-server.ts"]
+  .map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 const turnStatusSource = fs.readFileSync(
   new URL("./transcript-turn-status.ts", import.meta.url),
   "utf8",
@@ -127,11 +130,13 @@ function fixture(writeSucceeded = true) {
     .text.trim()
     .replace(/^write: /, "")
     .replace(/,$/, "");
+  const localHost = `const host = Object.assign(Object.create(depsHost), { keystrokeInference: () => keystrokeInference, observePaneInput });\nconst hookServerHost = () => host;\n`;
   const api = compile(
     code +
+      localHost +
       hook +
       `\nreturn { receiveHook, keystrokeInference, terminalServerOptions, observePaneInput, observeSessionInput, remoteWrite: ${write}, realStatus: status => sendAgentStatus(syncServiceRef, "conv", "sid", status) };`,
-    deps,
+    { ...deps, depsHost: fakeHost(deps) },
   );
   return {
     ...api,

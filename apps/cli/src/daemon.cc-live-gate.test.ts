@@ -4,7 +4,8 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
-import { parseLiveClaudeSessions } from "./daemon.js";
+import "./daemon.js";
+import { parseLiveClaudeSessions } from "./heartbeat-fields.js";
 
 describe("parseLiveClaudeSessions", () => {
   it("takes the claude panes and their account stamps", () => {

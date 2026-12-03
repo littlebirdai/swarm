@@ -12,7 +12,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { readAvailableSkills } from "./daemon.js";
+import "./daemon.js";
+import { readAvailableSkills } from "./agent-status-send.js";
 
 const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skills-invocable-"));
 const defaultSkill = `${path.basename(projectRoot)}-default`;

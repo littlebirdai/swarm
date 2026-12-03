@@ -40,8 +40,27 @@ const names = [
   "knownAgentStatus",
 ] as const;
 
+const sourceFiles = [
+  "../daemon.ts",
+  "../subagent-links.ts",
+  "../hibernation-pass.ts",
+  "../hibernation-park.ts",
+  "../hibernation-target.ts",
+  "../orphan-reaper.ts",
+  "../agent-status-send.ts",
+  "../turn-markers.ts",
+  "../hook-status-ingress.ts",
+];
+
 type ProductionModules = typeof import("../daemon.js") &
-  typeof import("../subagent-links.js");
+  typeof import("../subagent-links.js") &
+  typeof import("../hibernation-pass.js") &
+  typeof import("../hibernation-park.js") &
+  typeof import("../hibernation-target.js") &
+  typeof import("../orphan-reaper.js") &
+  typeof import("../agent-status-send.js") &
+  typeof import("../turn-markers.js") &
+  typeof import("../hook-status-ingress.js");
 type PublicNames = Extract<(typeof names)[number], keyof ProductionModules>;
 type HarnessApi = Pick<ProductionModules, PublicNames> & {
   reapOneTerminal(
@@ -62,7 +81,7 @@ type HarnessApi = Pick<ProductionModules, PublicNames> & {
 };
 
 export function createHibernationHarness() {
-  const source = ["../daemon.ts", "../subagent-links.ts"]
+  const source = sourceFiles
     .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
     .join("\n");
   const effects: Array<{ kind: string; args: unknown[] }> = [];
@@ -158,6 +177,28 @@ export function createHibernationHarness() {
   const body = names
     .map((name) => functionBlock(source, name).text.replace(/^export /, ""))
     .join("\n");
+  const hostAccessors = new Set<string>();
+  const hostMembers = new Set<string>();
+  for (const [, accessor, member] of body.matchAll(
+    /\b(\w+Host)\(\)\s*\.(\w+)/g,
+  )) {
+    hostAccessors.add(accessor!);
+    hostMembers.add(member!);
+  }
+  const hostEntries = [...hostMembers].map((member) => {
+    const setterOf = /^set([A-Z]\w*)$/.exec(member)?.[1];
+    if (setterOf) {
+      const name = setterOf[0]!.toLowerCase() + setterOf.slice(1);
+      return `${member}: (value) => { ${name} = value; }`;
+    }
+    return `${member}: typeof ${member} === "function" ? ${member} : () => ${member}`;
+  });
+  const hosts = [
+    `const fakeHost = { ${hostEntries.join(", ")} };`,
+    ...[...hostAccessors].map(
+      (accessor) => `const ${accessor} = () => fakeHost;`,
+    ),
+  ].join("\n");
   const code = new Bun.Transpiler({ loader: "ts" }).transformSync(`
     ${maps}
     ${sets}
@@ -170,6 +211,7 @@ export function createHibernationHarness() {
     const SETTLE_STATUSES_WITH_TASKS = new Set(["idle", "waiting", "dormant", "done"]);
     const stopManagedSessionHeartbeat = (id) => managedHeartbeatSessions.delete(id);
     ${body}
+    ${hosts}
     return { ${names.join(",")}, state: { resumeInFlight, resumeSessionCache, lastSentAgentStatus, managedHeartbeatSessions, tmuxTargetLocks } };
   `);
   const api = new Function(...Object.keys(deps), code)(

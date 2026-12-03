@@ -14,12 +14,19 @@ import {
 import { isMissingAppServerThreadError } from "./resume-transcript-rules.js";
 import { CodexRecoveryQueue } from "./codexRecoveryQueue";
 import { functionBlock, sliceBetween } from "./test-helpers/sourceRegion";
+import { fakeHost } from "./test-helpers/fake-host.js";
 
-const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const source = [
+  "./daemon.ts",
+  "./app-server-registry.ts",
+  "./app-server-persistence.ts",
+]
+  .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 const code = new Bun.Transpiler({ loader: "ts" }).transformSync(
   [
     ...["readyCodexAppServer", "rehydratePersistedAppServerThreads"].map(
-      (name) => functionBlock(source, name).text,
+      (name) => functionBlock(source, name).text.replace(/^export /, ""),
     ),
     ...["turnStarted", "itemCompleted"].map(
       (event) =>
@@ -163,11 +170,12 @@ function fixture() {
     retryQueue: {},
     logError: (_message: string, error: unknown) => errors.push(error),
   };
+  const lifted = { ...deps, heartbeatHost: () => fakeHost(deps) };
   functions = new Function(
-    ...Object.keys(deps),
+    ...Object.keys(lifted),
     code +
       "\nreturn { ready: readyCodexAppServer, recover: rehydratePersistedAppServerThreads };",
-  )(...Object.values(deps));
+  )(...Object.values(lifted));
   return {
     ...functions,
     saved,

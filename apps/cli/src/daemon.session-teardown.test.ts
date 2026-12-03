@@ -5,27 +5,28 @@ import path from "node:path";
 import { LOCAL_AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
 import { derivedPaneNamesFromAgentIds } from "@codecast/session-process";
 import {
-  agentStatusOnDisk,
-  askUserQuestionStillPending,
   clearSessionTrackingForKill,
   conversationForbidsResurrection,
-  danglingUserTurnIsReapable,
   isConversationRetired,
   killLocalPanesForConversation,
+  registerManagedStartedSession,
+  resumeOwnerVerdict,
+  sessionKillTrackingSnapshot,
+} from "./daemon.js";
+import {
+  askUserQuestionStillPending,
+  danglingUserTurnIsReapable,
   parseReapCandidateRow,
   paneAgentExited,
   deadPaneReapBlock,
   DEAD_PANE_QUIET_MS,
   reapSkipBucket,
-  registerManagedStartedSession,
-  resumeOwnerVerdict,
-  sessionKillTrackingSnapshot,
   reapPaneEligibility,
   summarizeReapSkips,
-  tmuxSessionIsSinglePane,
-  transcriptIdleMs,
-  trackSessionPaneForTests,
-} from "./daemon.js";
+} from "./orphan-reap-policy.js";
+import { tmuxSessionIsSinglePane, transcriptIdleMs } from "./orphan-reaper.js";
+import { trackSessionPaneForTests } from "./hibernation-park.js";
+import { agentStatusOnDisk } from "./hook-status-ingress.js";
 import { transcriptTailLastRealTimestamp } from "./transcript-turn-status.js";
 import { HIBERNATE_RESUME_GRACE_MS } from "./hibernation.js";
 import {

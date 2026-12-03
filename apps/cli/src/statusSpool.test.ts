@@ -345,9 +345,16 @@ describe("the boot gate's deferral", () => {
     );
     // The gate's defer writes both files: the spool for the order, the legacy
     // single-status file for a daemon from before the spool.
-    const defer = src.slice(
-      src.indexOf("new HookStatusGate<HookStatusData>"),
-      src.indexOf("export function setHookStatusSink"),
+    const ingress = fs.readFileSync(
+      path.join(
+        path.dirname(new URL(import.meta.url).pathname),
+        "hook-status-ingress.ts",
+      ),
+      "utf8",
+    );
+    const defer = ingress.slice(
+      ingress.indexOf("new HookStatusGate<HookStatusData>"),
+      ingress.indexOf("export function setHookStatusSink"),
     );
     expect(defer).toContain("queueAgentStatusWrite(");
     expect(defer).toContain("queueAgentStatusSpoolAppend(");

@@ -1,23 +1,27 @@
 import { expect, mock, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { runHeartbeatFlush } from "../daemon.js";
+import { currentHeartbeatSessions } from "../app-server-registry.js";
 import {
-  currentHeartbeatSessions,
-  runHeartbeatFlush,
   setSyncServiceForTests,
   trackSessionPaneForTests,
-} from "../daemon.js";
+} from "../hibernation-park.js";
 import { startTestHeartbeatSupervisor } from "../test-helpers/heartbeat-supervisor.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import type { SyncService } from "../syncService.js";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { functionBlock } from "../test-helpers/sourceRegion.js";
+import { fakeHost } from "../test-helpers/fake-host.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
 
 const maintenance = new Bun.Transpiler({ loader: "ts" }).transformSync(
   functionBlock(
-    readFileSync(new URL("../daemon.ts", import.meta.url), "utf8"),
+    readFileSync(
+      new URL("../heartbeat-maintenance.ts", import.meta.url),
+      "utf8",
+    ),
     "runHeartbeatMaintenance",
-  ).text,
+  ).text.replace(/^export /, ""),
 );
 
 function heartbeatFixture(
@@ -60,10 +64,11 @@ function heartbeatFixture(
     GIT_PLANE_EVERY_N_FLUSHES: Infinity,
     pollGitActivity: async () => {},
   };
+  const lifted = { ...deps, heartbeatHost: () => fakeHost(deps) };
   const run = new Function(
-    ...Object.keys(deps),
+    ...Object.keys(lifted),
     maintenance + "\nreturn runHeartbeatMaintenance",
-  )(...Object.values(deps)) as () => Promise<void>;
+  )(...Object.values(lifted)) as () => Promise<void>;
   return { run, probe, reconcile };
 }
 

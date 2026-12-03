@@ -6,15 +6,16 @@ import {
 import {
   clearHibernationPark,
   flushHibernationStamps,
-  hibernateSessionNow,
   registerManagedStartedSession,
   runHeartbeatFlush,
-  runHibernationPass,
+  type HibernationPassIo,
+} from "./daemon.js";
+import { hibernateSessionNow, runHibernationPass } from "./hibernation-pass.js";
+import {
   sessionParkStateForTests,
   setSyncServiceForTests,
   trackSessionPaneForTests,
-  type HibernationPassIo,
-} from "./daemon.js";
+} from "./hibernation-park.js";
 import { withTestHeartbeatSupervisor } from "./test-helpers/heartbeat-supervisor.js";
 import { SyncService, type ConversationLifecycle } from "./syncService.js";
 

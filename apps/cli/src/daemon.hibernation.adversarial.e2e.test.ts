@@ -9,17 +9,20 @@ import path from "node:path";
 import {
   clearHibernationPark,
   flushHibernationStamps,
-  hibernateSessionNow,
-  inspectHibernationTarget,
-  runHibernationPass,
-  takeTargetRefusal,
-  sessionParkStateForTests,
   acquireSessionProcessOwnership,
-  setSyncServiceForTests,
   tmuxSessionReapPlan,
-  trackSessionPaneForTests,
   type HibernationPassIo,
 } from "./daemon.js";
+import { hibernateSessionNow, runHibernationPass } from "./hibernation-pass.js";
+import {
+  inspectHibernationTarget,
+  takeTargetRefusal,
+} from "./hibernation-target.js";
+import {
+  sessionParkStateForTests,
+  setSyncServiceForTests,
+  trackSessionPaneForTests,
+} from "./hibernation-park.js";
 import {
   noteSubagentActivity,
   resetSubagentActivityForTests,

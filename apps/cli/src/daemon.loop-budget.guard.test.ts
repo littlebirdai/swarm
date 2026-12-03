@@ -119,7 +119,7 @@ const ROWS: Row[] = [
     mustContain: "await readTranscriptIngest",
   })),
   {
-    file: D,
+    file: "daemon-heartbeat.ts",
     name: "sendHeartbeat",
     kind: "function",
     minLines: 40,
@@ -127,7 +127,7 @@ const ROWS: Row[] = [
   },
   // The `cast herd` mirror tick.
   {
-    file: D,
+    file: "daemon-watchdog.ts",
     name: "tickHerd",
     kind: "function",
     minLines: 10,
@@ -162,14 +162,14 @@ const ROWS: Row[] = [
     mustContain: "execFileAsync",
   },
   {
-    file: D,
+    file: "resource-governor.ts",
     name: "collectResourceSnapshotNow",
     kind: "function",
     minLines: 30,
     mustContain: "classifySharedPidSessions",
   },
   {
-    file: D,
+    file: "heartbeat-maintenance.ts",
     name: "runHeartbeatMaintenance",
     kind: "function",
     minLines: 20,
@@ -280,7 +280,7 @@ const ROWS: Row[] = [
     mustContain: "fs.promises.readFile",
   },
   {
-    file: D,
+    file: "daemon-watchdog.ts",
     name: "startWatchdog",
     kind: "function",
     minLines: 40,
@@ -301,7 +301,7 @@ const ROWS: Row[] = [
     mustContain: "watchdogSupervisionAction",
   },
   {
-    file: D,
+    file: "hook-server.ts",
     name: "startHookServer",
     kind: "function",
     minLines: 40,
@@ -310,7 +310,7 @@ const ROWS: Row[] = [
   // /hook/statusline: a live usage post per turn per session, so its whole
   // read-modify-write of the usage cache has to stay off the loop.
   {
-    file: D,
+    file: "hook-status-ingress.ts",
     name: "handleStatusLinePost",
     kind: "function",
     minLines: 20,
@@ -347,28 +347,28 @@ const ROWS: Row[] = [
     mustContain: "rename",
   },
   {
-    file: D,
+    file: "loop-freeze-probe.ts",
     name: "startEventLoopMonitor",
     kind: "function",
     minLines: 10,
     mustContain: "saveDaemonState",
   },
   {
-    file: D,
+    file: "loop-freeze-probe.ts",
     name: "startLoopFreezeProbe",
     kind: "function",
     minLines: 10,
     mustContain: "loopFreezes.record",
   },
   {
-    file: D,
+    file: "loop-freeze-probe.ts",
     name: "startVersionChecker",
     kind: "function",
     minLines: 8,
     mustContain: "checkForForcedUpdate",
   },
   {
-    file: D,
+    file: "watchdog-reconciliation.ts",
     name: "startReconciliation",
     kind: "function",
     minLines: 10,
@@ -405,14 +405,14 @@ const ROWS: Row[] = [
     mustContain: "list-panes",
   },
   {
-    file: D,
+    file: "watchdog-reconciliation.ts",
     name: "prewarmRecentlyActiveSessions",
     kind: "function",
     minLines: 20,
     mustContain: "readAgentStatusFiles",
   },
   {
-    file: D,
+    file: "daemon-version-check.ts",
     name: "checkDiskVersionMismatch",
     kind: "function",
     minLines: 10,
@@ -440,21 +440,21 @@ const ROWS: Row[] = [
     mustContain: "declaredSettleVerdict",
   },
   {
-    file: D,
+    file: "hibernation-park.ts",
     name: "attemptHibernation",
     kind: "function",
     minLines: 35,
     mustContain: "inspectTarget",
   },
   {
-    file: D,
+    file: "hibernation-target.ts",
     name: "inspectHibernationTarget",
     kind: "function",
     minLines: 20,
     mustContain: "snapshotProcessTableAsync",
   },
   {
-    file: D,
+    file: "hibernation-park.ts",
     name: "parkHibernationTerminal",
     kind: "function",
     minLines: 25,
@@ -484,7 +484,7 @@ const ROWS: Row[] = [
     mustContain: "sendBatch",
   },
   {
-    file: D,
+    file: "hibernation-pass.ts",
     name: "runHibernationPass",
     kind: "function",
     minLines: 15,
@@ -498,14 +498,14 @@ const ROWS: Row[] = [
     mustContain: "selectHibernationCandidates",
   },
   {
-    file: D,
+    file: "hibernation-pass.ts",
     name: "collectHibernationCandidates",
     kind: "function",
     minLines: 20,
     mustContain: "resumeSessionCache",
   },
   {
-    file: D,
+    file: "hibernation-pass.ts",
     name: "hibernationRefusalReason",
     kind: "function",
     minLines: 20,
@@ -517,7 +517,7 @@ const ROWS: Row[] = [
   // (readConversationCache, findReapTranscript) are memoized single stats and
   // are shared with the reaper, which runs on the same tick.
   {
-    file: D,
+    file: "hibernation-park.ts",
     name: "productionHibernationIo",
     find: "const productionHibernationIo",
     kind: "call",
@@ -557,14 +557,14 @@ const ROWS: Row[] = [
     mustContain: "drainStatusSpool",
   },
   {
-    file: D,
+    file: "hook-status-ingress.ts",
     name: "queueAgentStatusWrite",
     kind: "function",
     minLines: 5,
     mustContain: "AGENT_STATUS_DIR",
   },
   {
-    file: D,
+    file: "hook-status-ingress.ts",
     name: "queueAgentStatusSpoolAppend",
     kind: "function",
     minLines: 5,

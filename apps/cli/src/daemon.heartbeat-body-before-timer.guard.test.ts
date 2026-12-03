@@ -10,7 +10,9 @@ import * as path from "path";
 // half hour (2026-09-15). The body is a prebuilt value; no await may sit
 // between the timer and the fetch.
 describe("heartbeat body is built before the abort timer starts", () => {
-  const src = fs.readFileSync(path.join(import.meta.dir, "daemon.ts"), "utf8");
+  const src = ["daemon.ts", "daemon-heartbeat.ts", "watchdog-runner.ts"]
+    .map((file) => fs.readFileSync(path.join(import.meta.dir, file), "utf8"))
+    .join("\n");
   const calls = [
     ...src.matchAll(/fetch\(`\$\{siteUrl\}\/cli\/heartbeat`, \{/g),
   ];

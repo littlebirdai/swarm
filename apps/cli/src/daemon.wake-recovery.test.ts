@@ -239,7 +239,8 @@ test("a window holding both a sleep and a stall reports the stall AND still reco
 // clock; the first real wake then read "recovered after 1701s" and restarted a
 // healthy daemon in the middle of deliveries. Only time unreachable while AWAKE
 // may count, so a detected suspend clears the clock.
-import { BackendOutageClock } from "./daemon.js";
+import "./daemon.js";
+import { BackendOutageClock } from "./heartbeat-fields.js";
 
 test("an outage spanning a suspend does not count the sleep", () => {
   const clock = new BackendOutageClock();
@@ -268,7 +269,8 @@ test("an awake outage is measured from its first failure", () => {
 // LoopFreezeLedger feeds the heartbeat's loop_freeze_ms: how much of the last
 // minute the daemon was blocked. The web shows "under load" from it and stops
 // blaming the session for a late message.
-import { LoopFreezeLedger } from "./daemon.js";
+import "./daemon.js";
+import { LoopFreezeLedger } from "./loop-freeze-probe.js";
 
 test("freeze ledger sums freezes inside the trailing window and drops older ones", () => {
   const ledger = new LoopFreezeLedger(60_000);
@@ -281,7 +283,8 @@ test("freeze ledger sums freezes inside the trailing window and drops older ones
 
 // A probe tick that lands minutes late with ~no CPU burned is a suspend, not
 // load. Counting it lit "daemon under load" for a minute after every wake.
-import { isSuspendGap } from "./daemon.js";
+import "./daemon.js";
+import { isSuspendGap } from "./loop-freeze-probe.js";
 
 test("a long gap with almost no CPU is a suspend; a busy or short gap is a freeze", () => {
   // Lid closed for 15 minutes: 6ms of CPU.
@@ -298,7 +301,8 @@ test("a long gap with almost no CPU is a suspend; a busy or short gap is a freez
 // loop truly failed to run is the smaller of the wall gap and the loop gap.
 // That is what separates a hibernate from a freeze, and what measures a freeze
 // that straddles a wake at its real length.
-import { classifyLoopGap } from "./daemon.js";
+import "./daemon.js";
+import { classifyLoopGap } from "./loop-freeze-probe.js";
 
 test("the loop clock separates a freeze from a suspend and measures it honestly", () => {
   // A real freeze: both clocks agree, CPU churned.
@@ -390,7 +394,8 @@ test("the attribution string is capped and stripped of the roster separators", (
 // changed, and every viewer's roster re-renders with it. A raw millisecond hour
 // total would therefore churn the roster on every 30s beat while the number a
 // person reads never moved.
-import { freezeBeatFields } from "./daemon.js";
+import "./daemon.js";
+import { freezeBeatFields } from "./heartbeat-fields.js";
 
 test("a drifting hour total sends the same number until it moves a whole step", () => {
   const ledger = new LoopFreezeLedger(60_000);

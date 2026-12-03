@@ -464,7 +464,7 @@ describe("exit 78: do not restart", () => {
     expect(bin).toContain("_watchdog");
     expect(bin).not.toContain("launchctl kickstart");
     const source = readFileSync(
-      new URL("./daemon.ts", import.meta.url),
+      new URL("./watchdog-runner.ts", import.meta.url),
       "utf-8",
     );
     const restartAt = source.indexOf(

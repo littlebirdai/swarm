@@ -237,11 +237,17 @@
   "apps/cli/scripts/vault-dev-server.ts": {
     "swarm/no-comments": 6
   },
+  "apps/cli/src/account-usage-maintenance.ts": {
+    "swarm/no-comments": 47
+  },
   "apps/cli/src/accountPoolCommand.test.ts": {
     "swarm/no-comments": 3
   },
   "apps/cli/src/accountPoolCommand.ts": {
     "swarm/no-comments": 11
+  },
+  "apps/cli/src/agent-status-send.ts": {
+    "swarm/no-comments": 49
   },
   "apps/cli/src/agentCommand.ts": {
     "swarm/no-comments": 12
@@ -318,6 +324,12 @@
   },
   "apps/cli/src/antigravityTranscript.ts": {
     "swarm/no-comments": 10
+  },
+  "apps/cli/src/app-server-persistence.ts": {
+    "swarm/no-comments": 11
+  },
+  "apps/cli/src/app-server-registry.ts": {
+    "swarm/no-comments": 26
   },
   "apps/cli/src/app/cli.ts": {
     "swarm/no-blocking-child-process-call": 2,
@@ -2062,6 +2074,9 @@
   "apps/cli/src/connectorCommand.ts": {
     "swarm/no-comments": 22
   },
+  "apps/cli/src/conversation-teardown.ts": {
+    "swarm/no-comments": 39
+  },
   "apps/cli/src/conversationRef.test.ts": {
     "swarm/no-comments": 3
   },
@@ -2139,11 +2154,20 @@
   "apps/cli/src/daemon-commands/workflows.ts": {
     "swarm/no-comments": 27
   },
+  "apps/cli/src/daemon-heartbeat.ts": {
+    "swarm/no-comments": 113
+  },
   "apps/cli/src/daemon-log.ts": {
     "swarm/no-comments": 23
   },
   "apps/cli/src/daemon-restart-gating.test.ts": {
     "swarm/no-comments": 72
+  },
+  "apps/cli/src/daemon-version-check.ts": {
+    "swarm/no-comments": 19
+  },
+  "apps/cli/src/daemon-watchdog.ts": {
+    "swarm/no-comments": 52
   },
   "apps/cli/src/daemon.agent-status-files.test.ts": {
     "swarm/no-comments": 2
@@ -2432,7 +2456,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 2790
+    "swarm/no-comments": 1514
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -2914,6 +2938,12 @@
   "apps/cli/src/headlessRuns.ts": {
     "swarm/no-comments": 13
   },
+  "apps/cli/src/heartbeat-fields.ts": {
+    "swarm/no-comments": 49
+  },
+  "apps/cli/src/heartbeat-maintenance.ts": {
+    "swarm/no-comments": 29
+  },
   "apps/cli/src/heicImage.test.ts": {
     "swarm/no-comments": 2
   },
@@ -2941,6 +2971,15 @@
   "apps/cli/src/hibernation-io.ts": {
     "swarm/no-comments": 8
   },
+  "apps/cli/src/hibernation-park.ts": {
+    "swarm/no-comments": 25
+  },
+  "apps/cli/src/hibernation-pass.ts": {
+    "swarm/no-comments": 31
+  },
+  "apps/cli/src/hibernation-target.ts": {
+    "swarm/no-comments": 45
+  },
   "apps/cli/src/hibernation.test.ts": {
     "swarm/no-comments": 22
   },
@@ -2952,6 +2991,12 @@
   },
   "apps/cli/src/hiddenSecret.ts": {
     "swarm/no-comments": 10
+  },
+  "apps/cli/src/hook-server.ts": {
+    "swarm/no-comments": 59
+  },
+  "apps/cli/src/hook-status-ingress.ts": {
+    "swarm/no-comments": 108
   },
   "apps/cli/src/hookAdmission.test.ts": {
     "swarm/no-comments": 15
@@ -3422,6 +3467,9 @@
     "swarm/no-blocking-child-process-call": 1,
     "swarm/no-comments": 14
   },
+  "apps/cli/src/loop-freeze-probe.ts": {
+    "swarm/no-comments": 92
+  },
   "apps/cli/src/loopCommand.ts": {
     "swarm/no-comments": 6
   },
@@ -3662,6 +3710,12 @@
   "apps/cli/src/orgUnplacedLines.ts": {
     "swarm/no-comments": 6
   },
+  "apps/cli/src/orphan-reap-policy.ts": {
+    "swarm/no-comments": 138
+  },
+  "apps/cli/src/orphan-reaper.ts": {
+    "swarm/no-comments": 67
+  },
   "apps/cli/src/ownArgs.test.ts": {
     "swarm/no-comments": 28
   },
@@ -3706,6 +3760,9 @@
   },
   "apps/cli/src/peer/pull.ts": {
     "swarm/no-comments": 5
+  },
+  "apps/cli/src/permission-mode-step.ts": {
+    "swarm/no-comments": 15
   },
   "apps/cli/src/permissionPromptWatch.test.ts": {
     "swarm/no-comments": 1
@@ -4020,6 +4077,9 @@
   },
   "apps/cli/src/resolveWorkspace.ts": {
     "swarm/no-comments": 33
+  },
+  "apps/cli/src/resource-governor.ts": {
+    "swarm/no-comments": 66
   },
   "apps/cli/src/resourceMonitor.parseEtime.test.ts": {
     "swarm/no-comments": 12
@@ -4429,6 +4489,9 @@
   },
   "apps/cli/src/stackCommand.ts": {
     "swarm/no-comments": 30
+  },
+  "apps/cli/src/stale-session-revive.ts": {
+    "swarm/no-comments": 91
   },
   "apps/cli/src/startDaemon.launchd.test.ts": {
     "swarm/no-comments": 28
@@ -4924,6 +4987,9 @@
   "apps/cli/src/turn-claims.test.ts": {
     "swarm/no-comments": 80
   },
+  "apps/cli/src/turn-markers.ts": {
+    "swarm/no-comments": 26
+  },
   "apps/cli/src/turnClaims.ts": {
     "swarm/no-comments": 119
   },
@@ -5014,6 +5080,12 @@
   },
   "apps/cli/src/verbHelp.ts": {
     "swarm/no-comments": 12
+  },
+  "apps/cli/src/watchdog-reconciliation.ts": {
+    "swarm/no-comments": 45
+  },
+  "apps/cli/src/watchdog-runner.ts": {
+    "swarm/no-comments": 34
   },
   "apps/cli/src/watchdogKill.test.ts": {
     "swarm/no-comments": 24

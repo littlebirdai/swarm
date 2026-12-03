@@ -899,7 +899,10 @@ describe("releaseSessionMadeWorktrees", () => {
   }, 60_000);
 
   test("both kill paths release the made trees before the session's own, whose release can take its cwd away", () => {
-    const source = fs.readFileSync(import.meta.dir + "/daemon.ts", "utf8");
+    const source = fs.readFileSync(
+      import.meta.dir + "/orphan-reaper.ts",
+      "utf8",
+    );
     const reap = source.slice(
       source.indexOf("const gcCwd = opts.gcWorktree"),
       source.indexOf("async function reapOrphanEngines("),

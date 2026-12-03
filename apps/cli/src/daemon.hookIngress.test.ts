@@ -8,7 +8,8 @@
 
 import { describe, expect, test } from "bun:test";
 import * as http from "node:http";
-import { handleHookIngressHttp } from "./daemon.js";
+import "./daemon.js";
+import { handleHookIngressHttp } from "./hook-status-ingress.js";
 import { type HookStatusData } from "./transcript-pass-state.js";
 import { admitHookRequest } from "./hookAdmission.js";
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { shouldMarkSessionCompleted } from "./daemon.js";
+import "./daemon.js";
+import { shouldMarkSessionCompleted } from "./stale-session-revive.js";
 
 const IDLE = 10 * 60 * 1000;
 const ACTIVE = 30 * 60 * 1000;
