@@ -115,14 +115,10 @@ import {
   releaseStrandedCommandClaims,
   takePrimedClaim,
 } from "./command-claims.js";
-import { createConversationCacheFile } from "./conversation-cache-file.js";
-import { createDaemonStateFile } from "./daemon-state-file.js";
 import {
-  changedPlanModeTranscripts,
-  readBackfillWatermark,
-  readTranscriptPlan,
-  writeBackfillWatermark,
-} from "./plan-mode-backfill.js";
+  createConversationCacheFile,
+  createDaemonStateFile,
+} from "./daemon-state-files.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
@@ -7811,6 +7807,12 @@ const PLAN_MODE_BACKFILL_FILE = path.join(
 async function backfillPlanModeFromJSONL(
   syncService: SyncService,
 ): Promise<void> {
+  const {
+    changedPlanModeTranscripts,
+    readBackfillWatermark,
+    readTranscriptPlan,
+    writeBackfillWatermark,
+  } = await import("./plan-mode-backfill.js");
   const home = process.env.HOME || "";
   const startedAt = Date.now();
   const since = await readBackfillWatermark(PLAN_MODE_BACKFILL_FILE);
@@ -8290,7 +8292,13 @@ function restartDaemonProcess(reason: string): void {
   else finishDaemonRestart(reason);
 }
 
+function flushStateFilesSync(): void {
+  daemonStateFile.flushSync();
+  conversationCacheFile.flushSync();
+}
+
 function finishDaemonRestart(reason: string): void {
+  flushStateFilesSync();
   const job = readLaunchdDaemonJob();
   const managed = job.pid !== null && job.pid === process.pid;
   log(
@@ -9124,8 +9132,7 @@ async function main(): Promise<void> {
   const underLaunchd = isManagedByLaunchd();
   process.on("exit", (code) => {
     exitDaemonWorkersSync();
-    daemonStateFile.flushSync();
-    conversationCacheFile.flushSync();
+    flushStateFilesSync();
     // Reap the opencode serve sidecar on EVERY exit path (crash, self-update respawn,
     // fatal, hard-exit timer) — it isn't spawned detached, but process.exit doesn't
     // kill it either, so without this a dying daemon orphans a live unauthenticated

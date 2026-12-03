@@ -433,14 +433,14 @@ const ROWS: Row[] = [
     mustContain: "restartDaemonProcess",
   },
   {
-    file: "daemon-state-file.ts",
+    file: "daemon-state-files.ts",
     name: "saveDaemonState",
     kind: "function",
     minLines: 5,
     mustContain: "readDaemonStateFileAsync",
   },
   {
-    file: "daemon-state-file.ts",
+    file: "daemon-state-files.ts",
     name: "readDaemonStateFile",
     kind: "function",
     minLines: 5,
@@ -933,7 +933,7 @@ const LOOP_OPENER = /\b(for|while)\s*\(|\.(forEach|map)\s*\(/;
 // key: `file:block:token:lineSubstring`; value: why the loop cannot avoid it.
 const ALLOWLIST = new Map<string, string>([
   [
-    "daemon-state-file.ts:readDaemonStateFile:readFileSync:readFileSync(file",
+    "daemon-state-files.ts:readDaemonStateFile:readFileSync:readFileSync(file",
     "Sync callers read a file under 1KB through a one second memo; saves use an async read and a coalesced async write.",
   ],
   [

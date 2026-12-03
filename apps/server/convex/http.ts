@@ -76,7 +76,7 @@ import {
 } from "./repoPublicHttp";
 import { registerEdgeRoutes } from "./lib/edge/routes";
 import { registerMcpBrokerRoutes } from "./lib/mcpBrokerRoutes";
-import { registerDaemonCommandPollRoute } from "./lib/daemon-command-poll-route";
+import { registerDaemonCommandPollRoute } from "./lib/daemonCommandPollRoute";
 import {
   EMAIL_UNSUBSCRIBE_PATH,
   emailUnsubscribe,

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { serverTest } from "../../test-helpers/database.testkit";
 import { fixtureRows } from "../../test-helpers/rows.testkit";
 import { hashToken } from "../apiTokens";
-import { DAEMON_COMMAND_POLL_PATH } from "./daemon-command-poll-route";
+import { DAEMON_COMMAND_POLL_PATH } from "./daemonCommandPollRoute";
 
 const TOKEN = "daemon-command-poll-token";
 const DEVICE = "poll-mac";

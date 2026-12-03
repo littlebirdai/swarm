@@ -13,16 +13,22 @@ describe("heartbeat body is built before the abort timer starts", () => {
   const src = ["daemon.ts", "daemon-heartbeat.ts", "watchdog-runner.ts"]
     .map((file) => fs.readFileSync(path.join(import.meta.dir, file), "utf8"))
     .join("\n");
-  const calls = [
+  const heartbeatCalls = [
     ...src.matchAll(/fetch\(`\$\{siteUrl\}\/cli\/heartbeat`, \{/g),
   ];
+  const commandPollCalls = [
+    ...src.matchAll(
+      /fetch\(`\$\{resolveSiteUrl\(config\)\}\/cli\/commands`, \{/g,
+    ),
+  ];
 
-  test("every heartbeat post is found", () => {
-    expect(calls.length).toBeGreaterThanOrEqual(3);
+  test("every heartbeat post and command poll is found", () => {
+    expect(heartbeatCalls.length).toBe(2);
+    expect(commandPollCalls.length).toBe(1);
   });
 
-  test("no await inside the fetch options of a heartbeat post", () => {
-    for (const call of calls) {
+  test("no await inside the fetch options of a heartbeat post or command poll", () => {
+    for (const call of [...heartbeatCalls, ...commandPollCalls]) {
       const start = call.index!;
       const end = src.indexOf("});", start);
       const options = src.slice(start, end);
