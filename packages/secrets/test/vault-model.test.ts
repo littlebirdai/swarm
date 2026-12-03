@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { SECRET_VERSION_TTL_MS, type SecretMeta } from "../src/secrets";
+import {
+  SECRET_VERSION_TTL_MS,
+  type SecretMeta,
+  type SecretVersionMeta,
+} from "../src/secrets";
 import { findSecrets } from "../src/secretShapes";
 import {
   classifyPaste,
@@ -521,7 +525,7 @@ describe("stagedSwap", () => {
     ]);
   });
   test("a rotate counts one more kept value; Previous waits until it has loaded", () => {
-    const out = stagedSwap(
+    const out = stagedSwap<{ kind: string }, SecretVersionMeta>(
       row,
       { kind: "rotated", fingerprint: "fp-new" },
       { me: "Ada", now: 100 },
