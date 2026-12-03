@@ -1082,6 +1082,7 @@ http.route({
         state,
         label,
         all_teams,
+        if_none_match,
       } = body;
 
       if (!api_token) {
@@ -1118,6 +1119,8 @@ http.route({
         state,
         label,
         all_teams: all_teams === true ? true : undefined,
+        if_none_match:
+          typeof if_none_match === "string" ? if_none_match : undefined,
       });
 
       if (result.error) {
@@ -1148,6 +1151,15 @@ http.route({
 });
 
 registerCliPreflight(http, "/cli/feed");
+
+cliRoute("/cli/team-feed", async (ctx, body) => {
+  const result = await ctx.runQuery(api.cliFeed.teamFeedForCLI, body);
+  if (!result.error) return result;
+  throw new ConvexError({
+    code: result.error === "Unauthorized" ? "UNAUTHENTICATED" : "INVALID",
+    message: result.error,
+  });
+});
 
 // Record the stable-context feed a session was started with (posted by
 // `cast stable-context` / the daemon's Codex launch). Body: { api_token,
@@ -4732,6 +4744,9 @@ cliRoute("/cli/chat/create-channel", async (ctx, body) => {
 });
 cliRoute("/cli/chat/read", async (ctx, body) => {
   return await ctx.runQuery(api.chat.listMessages, body);
+});
+cliRoute("/cli/chat/read-many", async (ctx, body) => {
+  return await ctx.runQuery(api.chat.listMessagesMany, body);
 });
 cliRoute("/cli/chat/thread", async (ctx, body) => {
   return await ctx.runQuery(

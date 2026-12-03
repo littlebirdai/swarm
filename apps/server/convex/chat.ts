@@ -175,6 +175,15 @@ import { onRoomLine, roomTakesTurns, type RoundResult } from "./chatRounds";
 import { openaiFetch } from "./lib/openai";
 import { upsertRead, touchThreadReads } from "./lib/chatReadState";
 import { notifyChat, channelAudience } from "./lib/chatNotify";
+import { answerWithEtag, etagOf } from "./lib/cli-etag";
+import {
+  channelDeltaArgs,
+  type ChannelReadAnswer,
+  type ChatAuthor,
+  listMessagesManyArgs,
+  readChannelPage,
+  readManyChannels,
+} from "./lib/chat-channel-page.reads";
 
 type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 
@@ -564,6 +573,7 @@ export const listChannels = query({
   args: {
     api_token: v.optional(v.string()),
     team_id: v.optional(v.id("teams")),
+    if_none_match: v.optional(v.string()),
     ...chatReadOriginArgs,
   },
   handler: async (ctx, args) => {
@@ -621,7 +631,7 @@ export const listChannels = query({
         .withIndex("by_team", (q: any) => q.eq("team_id", teamId))
         .collect()
     ).filter((l) => visibleIds.has(l.chat_channel_id.toString()));
-    return {
+    const payload = {
       team_id: teamId,
       channels,
       reads,
@@ -629,6 +639,19 @@ export const listChannels = query({
       unread_dm_messages,
       slack_links: await slackLinksWithSendAuth(ctx, slack_links, userId),
     };
+    const etag = etagOf(payload);
+    if (args.if_none_match === etag)
+      return {
+        ...payload,
+        channels: [],
+        reads: [],
+        rail: [],
+        unread_dm_messages: [],
+        slack_links: [],
+        unchanged: true as const,
+        etag,
+      };
+    return { ...payload, etag };
   },
 });
 
@@ -902,14 +925,15 @@ export const listMessages = query({
     // The previous page's `next_cursor`. Opaque: it is an index position.
     cursor: v.optional(v.string()),
     limit: v.optional(v.number()),
+    ...channelDeltaArgs,
     ...chatReadOriginArgs,
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<ChannelReadAnswer> => {
     const empty = {
       messages: [] as Doc<"chat_messages">[],
       reactions: [] as Doc<"chat_reactions">[],
       threads: [] as ThreadSummary[],
-      authors: [] as Array<{ _id: Id<"users">; name: string; is_bot: boolean }>,
+      authors: [] as ChatAuthor[],
       has_more: false,
       next_cursor: null as string | null,
     };
@@ -922,7 +946,8 @@ export const listMessages = query({
     // nobody has posted in: without it the page invites a post that
     // sendMessage then refuses. One flag for missing and for forbidden, on the
     // same terms as loadChannel.
-    if (!channel) return { ...empty, unavailable: true };
+    if (!channel)
+      return { ...empty, unavailable: true, cursor: args.after ?? 0 };
     await requireSessionMayRead(
       ctx,
       userId,
@@ -931,43 +956,30 @@ export const listMessages = query({
       `cast chat read --channel ${channel._id}${args.limit ? ` -n ${args.limit}` : ""}`,
     );
 
-    const limit = Math.min(Math.max(args.limit ?? 50, 1), 100);
-    const page = await ctx.db
-      .query("chat_messages")
-      .withIndex("by_channel_created", (q: any) => {
-        const scoped = q.eq("channel_id", args.channel_id);
-        return args.before === undefined
-          ? scoped
-          : scoped.lt("created_at", args.before);
-      })
-      .order("desc")
-      // Thread replies live in the thread panel, like Slack: the channel shows
-      // roots only — plus replies the author chose to ALSO send to the channel.
-      .filter((q) =>
-        q.or(
-          q.eq(q.field("thread_root_id"), undefined),
-          q.eq(q.field("broadcast"), true),
-        ),
-      )
-      .paginate({ numItems: limit, cursor: args.cursor ?? null });
+    return answerWithEtag(
+      await readChannelPage(ctx, channel, args, { paginate: true }),
+      args.if_none_match,
+      (page) => ({ ...empty, unavailable: false, cursor: page.cursor }),
+    );
+  },
+});
 
-    // A silent placeholder at room level (an inline DM turn the anchor passed
-    // on) never reaches a reader.
-    const messages = [...page.page]
-      .reverse()
-      .filter((r) => !isSilentAgentRow(r) || isClosedAgentPlaceholder(r));
-    const reactions = await reactionsFor(ctx, messages);
-    const threads = await threadSummariesFor(ctx, messages);
-    const authors = await authorsFor(ctx, messages);
-    return {
-      messages,
-      reactions,
-      threads,
-      authors,
-      has_more: !page.isDone,
-      next_cursor: page.isDone ? null : page.continueCursor,
-      unavailable: false,
-    };
+export const listMessagesMany = query({
+  args: { ...listMessagesManyArgs, ...chatReadOriginArgs },
+  handler: async (ctx, args) => {
+    const userId = await getAuthenticatedUserId(ctx as any, args.api_token);
+    const scope =
+      userId && args.origin === "agent"
+        ? await sessionChatScope(ctx, userId, args)
+        : null;
+    return readManyChannels(ctx, args, async (channelId) => {
+      const channel = await readChannel(ctx, userId, channelId);
+      if (!channel || !scope || channel.kind !== "dm") return channel;
+      const deep = { deep: true };
+      return (await sessionMayReadChannel(ctx, scope, channel, deep))
+        ? channel
+        : null;
+    });
   },
 });
 

@@ -1,8 +1,8 @@
-import { cliSessionClassifier, type RecencyRank } from "./cliSessionClassifier";
+import { cliSessionClassifier } from "./cliSessionClassifier";
 import { query } from "./functions";
 import { v } from "convex/values";
-import { Id } from "./_generated/dataModel";
-import { normalizeWorkStateFilter, type WorkState } from "./inboxFilters";
+import { Doc, Id } from "./_generated/dataModel";
+import { normalizeWorkStateFilter } from "./inboxFilters";
 import { resolveLabelConvIds } from "./buckets";
 import { projectOverlaps } from "./projectPaths";
 import {
@@ -10,11 +10,20 @@ import {
   rankConversationsByCoverage,
   groupMessagesByConversation,
 } from "./searchCore";
-import { formatSlugAsTitle } from "./lib/conversationBasics";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import { fetchMessageSearchPool } from "./lib/sessionSearchPool";
-import { resolveReadScope, scopeLabels } from "./lib/sessionSearchScope";
-import { remoteInputFields } from "./lib/watch-adopt.state";
+import {
+  resolveReadScope,
+  scopeLabels,
+  type ReadScope,
+} from "./lib/sessionSearchScope";
+import { clampInt, etagOf } from "./lib/cli-etag";
+import {
+  buildFeedRows,
+  sessionEtagParts,
+  type FeedConversation,
+  type FeedRow,
+} from "./lib/cli-feed-rows";
 
 export const feedForCLI = query({
   args: {
@@ -38,6 +47,7 @@ export const feedForCLI = query({
     // Unset, the feed reads one workspace: the named or mapped team, else the
     // active team, else personal.
     all_teams: v.optional(v.boolean()),
+    if_none_match: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
@@ -397,264 +407,169 @@ export const feedForCLI = query({
       offset + Math.min(limit, 100),
     );
 
-    // Rows are classified as they are built below (cached if a state filter
-    // above already classified the full set). Keeps the no-filter feed —
-    // including the daemon's stable-context build — bounded to ~limit
-    // awaiting_input reads.
-
-    const results: Array<{
-      id: string;
-      session_id: string;
-      title: string;
-      subtitle: string | null;
-      project_path: string | null;
-      updated_at: string;
-      message_count: number;
-      agent_type?: string;
-      is_live?: boolean;
-      agent_status?: string;
-      work_state?: WorkState;
-      is_killed?: boolean;
-      is_completed?: boolean;
-      recency_rank?: RecencyRank;
-      is_pinned?: boolean;
-      user?: { name: string | null; email: string | null };
-      // Second-party owner (the member responsible for steering), when set.
-      owner?: { name: string | null; email: string | null };
-      owned_by_me?: boolean;
-      preview: Array<{
-        line: number;
-        role: string;
-        content: string;
-        tool_calls_count?: number;
-        tool_results_count?: number;
-      }>;
-      // Last few real prose messages — what the session is doing NOW. The head
-      // preview alone misrepresents long sessions by their founding prompt.
-      tail?: Array<{ line: number; role: string; content: string }>;
-      idle_summary?: string;
-      recent_files?: string[];
-      worktree?: string;
-      git_branch?: string;
-      machine?: string;
-      last_activity_at?: string;
-      workspace?: string;
-      team?: string;
-      can_tell: boolean;
-      watch_only: boolean;
-      execution_protocol_state?: string;
-      watch_adopt_phase?: string;
-    }> = [];
-
-    const remoteInputRows = await Promise.all(
-      allConversations.map((conv) => remoteInputFields(ctx, conv)),
-    );
-
-    // Machine label per unique (runner, device) pair, so a card names the
-    // machine a session runs on. A session on another machine cannot be the
-    // author of local working-tree edits — without this line agents guess.
-    const deviceLabels = new Map<string, string>();
-    for (const conv of allConversations) {
-      const devId = (conv as any).owner_device_id as string | undefined;
-      if (!devId) continue;
-      const key = `${conv.user_id.toString()}:${devId}`;
-      if (deviceLabels.has(key)) continue;
-      const device = await ctx.db
-        .query("devices")
-        .withIndex("by_user_device", (q: any) =>
-          q.eq("user_id", conv.user_id).eq("device_id", devId),
-        )
-        .first();
-      if (device?.label) deviceLabels.set(key, device.label);
+    const etag = etagOf({
+      scope: projectPath || "global",
+      sessions: allConversations.map((conv) =>
+        sessionEtagParts(conv, managedMap.get(conv._id.toString())),
+      ),
+    });
+    if (args.if_none_match !== undefined && args.if_none_match === etag) {
+      return { unchanged: true as const, etag };
     }
 
-    // Only load messages for conversations in the final result set, and only
-    // for sessions whose content the caller may read: a teammate's session
-    // shared as a summary shows its title and summary, never its messages.
-    for (const [rowIndex, conv] of allConversations.entries()) {
-      const readsContent = scope.contentVisible(conv);
-      const messages = readsContent
-        ? await ctx.db
-            .query("messages")
-            .withIndex("by_conversation_id", (q) =>
-              q.eq("conversation_id", conv._id),
-            )
-            .order("asc")
-            .take(6)
-        : [];
-
-      let firstUserMessage = "";
-      for (const msg of messages) {
-        const hasToolResults = msg.tool_results && msg.tool_results.length > 0;
-        if (msg.role === "user" && !hasToolResults) {
-          const text = msg.content?.trim();
-          if (text) {
-            firstUserMessage = text.slice(0, 120);
-            if (text.length > 120) firstUserMessage += "...";
-            break;
-          }
-        }
-      }
-
-      const title =
-        conv.title ||
-        firstUserMessage ||
-        (conv.slug ? formatSlugAsTitle(conv.slug) : null) ||
-        "New Session";
-
-      const preview: Array<{
-        line: number;
-        role: string;
-        content: string;
-        tool_calls_count?: number;
-        tool_results_count?: number;
-      }> = [];
-
-      let lineNum = 0;
-      for (const msg of messages) {
-        lineNum++;
-        if (msg.role === "user") {
-          const hasToolResults =
-            msg.tool_results && msg.tool_results.length > 0;
-          if (!hasToolResults && msg.content?.trim()) {
-            let content = msg.content.trim();
-            if (content.length > 200) content = content.slice(0, 200) + "...";
-            preview.push({
-              line: lineNum,
-              role: "user",
-              content,
-            });
-          }
-        } else if (msg.role === "assistant" && preview.length > 0) {
-          let content = msg.content?.trim() || "";
-          if (!content) continue;
-          if (content.length > 60) content = content.slice(0, 60) + "...";
-          preview.push({
-            line: lineNum,
-            role: "assistant",
-            content,
-            tool_calls_count: msg.tool_calls?.length,
-            tool_results_count: msg.tool_results?.length,
-          });
-          if (preview.length >= 6) break;
-        }
-      }
-
-      // Activity tail: newest real prose (user text or assistant text), with
-      // ordinals that line up with `cast read <id> <line>`. Skipped for rows
-      // short enough that the head preview already covers them.
-      const headPreview = preview.slice(0, 2);
-      const headMaxLine =
-        headPreview.length > 0 ? headPreview[headPreview.length - 1].line : 0;
-      const totalMessages = conv.message_count || 0;
-      const recentMsgs = readsContent
-        ? await ctx.db
-            .query("messages")
-            .withIndex("by_conversation_id", (q) =>
-              q.eq("conversation_id", conv._id),
-            )
-            .order("desc")
-            .take(12)
-        : [];
-      const lastActivityAt = recentMsgs[0]?.timestamp;
-      const tail: Array<{ line: number; role: string; content: string }> = [];
-      for (let i = 0; i < recentMsgs.length && tail.length < 2; i++) {
-        const msg = recentMsgs[i];
-        const line = Math.max(1, totalMessages - i);
-        if (line <= headMaxLine) break;
-        if (msg.role !== "user" && msg.role !== "assistant") continue;
-        if (msg.tool_results && msg.tool_results.length > 0) continue;
-        const text = msg.content?.trim();
-        if (!text) continue;
-        // Collapse whitespace: the tail is a one-line snippet on a card, and
-        // raw newlines from long assistant turns would break the card layout.
-        const flat = text.replace(/\s+/g, " ");
-        tail.unshift({
-          line,
-          role: msg.role,
-          content: flat.length > 200 ? flat.slice(0, 200) + "..." : flat,
-        });
-      }
-
-      const owner =
-        teamUserMap.get(conv.user_id.toString()) ||
-        (conv.user_id.toString() === authUserId.toString() ? user : null);
-      const isOwnConv = conv.user_id.toString() === authUserId.toString();
-
-      // Second-party owner display (distinct from `owner` above, which is the
-      // RUNNER — historical local name). Owner docs are usually teammates and
-      // already loaded; fall back to a direct get for cross-team edge cases.
-      const sessionOwnerId = (conv as any).owner_user_id?.toString();
-      let sessionOwner:
-        | { name: string | null; email: string | null }
-        | undefined;
-      if (sessionOwnerId) {
-        const ownerDoc =
-          teamUserMap.get(sessionOwnerId) ||
-          (sessionOwnerId === authUserId.toString()
-            ? user
-            : await ctx.db.get((conv as any).owner_user_id as Id<"users">));
-        if (ownerDoc)
-          sessionOwner = {
-            name: ownerDoc.name || null,
-            email: ownerDoc.email || null,
-          };
-      }
-
-      results.push({
-        id: conv._id,
-        session_id: conv.session_id,
-        title,
-        subtitle: conv.subtitle || null,
-        project_path: conv.project_path || null,
-        updated_at: new Date(conv.updated_at).toISOString(),
-        message_count: conv.message_count || 0,
-        agent_type: conv.agent_type,
-        ...(await classifier.rowFields(conv)),
-        is_pinned: !!conv.inbox_pinned_at,
-        user:
-          !isOwnConv && owner
-            ? { name: owner.name || null, email: owner.email || null }
-            : undefined,
-        ...(sessionOwner ? { owner: sessionOwner } : {}),
-        ...(sessionOwnerId === authUserId.toString()
-          ? { owned_by_me: true }
-          : {}),
-        // With a tail present the head shrinks to the goal + first reply; a
-        // short row (no tail beyond the head) keeps the old 4-message preview.
-        preview: tail.length > 0 ? headPreview : preview.slice(0, 4),
-        ...(tail.length > 0 ? { tail } : {}),
-        ...(conv.idle_summary ? { idle_summary: conv.idle_summary } : {}),
-        ...(readsContent && conv.recent_files && conv.recent_files.length > 0
-          ? { recent_files: conv.recent_files }
-          : {}),
-        ...((conv as any).worktree_name &&
-        (conv as any).worktree_status !== "merged" &&
-        (conv as any).worktree_status !== "archived"
-          ? { worktree: (conv as any).worktree_name }
-          : {}),
-        ...(conv.git_branch ? { git_branch: conv.git_branch } : {}),
-        ...((conv as any).owner_device_id &&
-        deviceLabels.get(
-          `${conv.user_id.toString()}:${(conv as any).owner_device_id}`,
-        )
-          ? {
-              machine: deviceLabels.get(
-                `${conv.user_id.toString()}:${(conv as any).owner_device_id}`,
-              ),
-            }
-          : {}),
-        ...(lastActivityAt
-          ? { last_activity_at: new Date(lastActivityAt).toISOString() }
-          : {}),
-        ...scopeLabels(scope, conv),
-        ...remoteInputRows[rowIndex],
-      });
-    }
+    const results = await buildFeedRows(ctx, {
+      scope,
+      user,
+      authUserId,
+      classifier,
+      conversations: allConversations,
+    });
 
     return {
       conversations: results,
       scope: projectPath || "global",
+      etag,
     };
+  },
+});
+
+const TEAM_FEED_SCAN_FACTOR = 3;
+const TEAM_FEED_SCAN_MAX = 150;
+
+export const teamFeedForCLI = query({
+  args: {
+    api_token: v.optional(v.string()),
+    team_id: v.optional(v.id("teams")),
+    all_teams: v.optional(v.boolean()),
+    per_member_limit: v.optional(v.number()),
+    member_names: v.optional(v.array(v.string())),
+    live_only: v.optional(v.boolean()),
+    if_none_match: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
+    if (!authUserId) {
+      return { error: "Unauthorized" };
+    }
+    const user = await ctx.db.get(authUserId);
+    if (!user) {
+      return { error: "User not found" };
+    }
+
+    const scope = await resolveReadScope(ctx, authUserId, user, {
+      teamId: args.team_id,
+      allTeams: args.all_teams,
+    });
+    if ("error" in scope) return { error: scope.error };
+
+    const perMemberLimit = clampInt(args.per_member_limit, 1, 50, 20);
+    const effectiveTeamIdSet = new Set(
+      scope.teamIds.map((id) => id.toString()),
+    );
+    const meKey = authUserId.toString();
+
+    const candidates = [
+      user,
+      ...scope.teamUsers.filter(
+        (u) =>
+          u._id.toString() !== meKey &&
+          (u.activity_visibility || "detailed") !== "hidden",
+      ),
+    ];
+    let members = candidates;
+    if (args.member_names && args.member_names.length > 0) {
+      const matches = (u: Doc<"users">, needle: string) =>
+        (u.name?.toLowerCase() || "").includes(needle) ||
+        (u.email?.toLowerCase() || "").includes(needle);
+      const picked = new Map<string, Doc<"users">>();
+      for (const raw of args.member_names) {
+        const needle = raw.trim().toLowerCase();
+        if (!needle) continue;
+        const hits = candidates.filter((u) => matches(u, needle));
+        if (hits.length === 0) {
+          return { error: `No team member found matching "${raw}"` };
+        }
+        for (const hit of hits) picked.set(hit._id.toString(), hit);
+      }
+      members = candidates.filter((u) => picked.has(u._id.toString()));
+    }
+
+    const ownInScope = (conv: FeedConversation) => {
+      if (!scope.ownTeamId) return true;
+      const convTeamId = conv.team_id?.toString();
+      return !!convTeamId && effectiveTeamIdSet.has(convTeamId);
+    };
+    const inScope = (member: Doc<"users">, conv: FeedConversation) =>
+      member._id.toString() === meKey
+        ? ownInScope(conv)
+        : scope.isVisible(conv);
+
+    const classifier = cliSessionClassifier(ctx, Date.now());
+    const scanSize = Math.min(
+      perMemberLimit * TEAM_FEED_SCAN_FACTOR,
+      TEAM_FEED_SCAN_MAX,
+    );
+    const grouped: Array<{
+      member: Doc<"users">;
+      conversations: FeedConversation[];
+      statuses: Array<string | undefined>;
+    }> = [];
+    for (const member of members) {
+      const recent = await ctx.db
+        .query("conversations")
+        .withIndex("by_user_updated", (q) => q.eq("user_id", member._id))
+        .order("desc")
+        .take(scanSize);
+      const conversations: FeedConversation[] = [];
+      const statuses: Array<string | undefined> = [];
+      for (const conv of recent) {
+        if (conversations.length >= perMemberLimit) break;
+        if (!inScope(member, conv)) continue;
+        const facts = await classifier.managedFor(conv);
+        if (args.live_only && !classifier.isLiveManaged(facts)) continue;
+        conversations.push(conv);
+        statuses.push(facts.session?.agent_status);
+      }
+      grouped.push({ member, conversations, statuses });
+    }
+
+    const etag = etagOf({
+      me: meKey,
+      members: grouped.map(({ member, conversations, statuses }) => [
+        member._id,
+        member.name ?? member.email ?? null,
+        conversations.map((conv, i) =>
+          sessionEtagParts(conv, { agent_status: statuses[i] }),
+        ),
+      ]),
+    });
+    if (args.if_none_match !== undefined && args.if_none_match === etag) {
+      return { unchanged: true as const, etag, me_user_id: meKey };
+    }
+
+    const flat = grouped.flatMap((group) => group.conversations);
+    const rows = await buildFeedRows(ctx, {
+      scope,
+      user,
+      authUserId,
+      classifier,
+      conversations: flat,
+    });
+    const by_member: Record<
+      string,
+      { user_id: string; name: string; sessions: FeedRow[] }
+    > = {};
+    let offset = 0;
+    for (const { member, conversations } of grouped) {
+      const key = member._id.toString();
+      by_member[key] = {
+        user_id: key,
+        name: member.name || member.email || "",
+        sessions: rows.slice(offset, offset + conversations.length),
+      };
+      offset += conversations.length;
+    }
+
+    return { unchanged: false as const, etag, me_user_id: meKey, by_member };
   },
 });
