@@ -60,6 +60,59 @@ test("every local module reachable from main.js and preload.js is packaged", () 
   );
 });
 
+function packageRequires(file) {
+  const src = readFileSync(join(HERE, file), "utf8");
+  const out = new Set();
+  for (const m of src.matchAll(
+    /require\(["']((?:@[^/"']+\/)?[^./"'][^/"']*)/g,
+  )) {
+    out.add(m[1]);
+  }
+  return [...out];
+}
+
+test("every package the shell requires is a dependency, so the build packs it", () => {
+  const { builtinModules } = require("node:module");
+  const builtins = new Set(builtinModules);
+  const provided = new Set(["electron", ...Object.keys(pkg.dependencies)]);
+  const missing = [];
+  for (const file of reachableRequires(["main.js", "preload.js"]).keys()) {
+    if (!file.endsWith(".js")) continue;
+    for (const name of packageRequires(file)) {
+      if (name.startsWith("node:") || builtins.has(name)) continue;
+      if (!provided.has(name)) missing.push(`${file} requires ${name}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+  assert.ok(provided.has("@codecast/desktop-contract"));
+});
+
+test("a repository package the shell requires is a file dependency, never a workspace link", () => {
+  const linked = Object.entries(pkg.dependencies).filter(([, spec]) =>
+    spec.startsWith("workspace:"),
+  );
+  assert.deepEqual(linked, []);
+  assert.equal(
+    pkg.dependencies["@codecast/desktop-contract"],
+    "file:../../packages/desktop-contract",
+  );
+});
+
+test("the shared desktop contract resolves from the shell", () => {
+  for (const entry of [
+    "app-windows",
+    "banner-gate",
+    "call-window-policy",
+    "channels",
+    "meeting-detector",
+    "os-permissions",
+    "shortcuts",
+  ]) {
+    const mod = require(`@codecast/desktop-contract/${entry}`);
+    assert.ok(Object.keys(mod).length > 0, entry);
+  }
+});
+
 test("native addons are unpacked from the asar", () => {
   // A .node inside the asar can't be dlopen'd; electron-builder must leave it
   // on disk (app.asar.unpacked) for require() to reach it.

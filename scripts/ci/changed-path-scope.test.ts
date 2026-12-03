@@ -282,6 +282,14 @@ describe("classifyChangedPaths", () => {
     ).toBe(false);
   });
 
+  test("the electron tests rerun for the desktop contract the shell requires", () => {
+    const result = flags(["packages/desktop-contract/src/app-windows.mjs"]);
+    expect(result.electron).toBe(true);
+    expect(result.run_test_electron).toBe(true);
+    expect(result.run_test_web).toBe(true);
+    expect(result.run_typecheck).toBe(true);
+  });
+
   test("an empty diff runs everything", () => {
     const result = flags([]);
     for (const area of AREAS) expect(result[area]).toBe(true);

@@ -654,7 +654,7 @@ apps/web/lib/calls/callManager.ts 2050
 apps/web/lib/calls/guestRoom.ts 900
 apps/web/lib/calls/walkie.ts 2000
 apps/web/lib/desktop.test.ts 1500
-apps/web/lib/desktop.ts 2150
+apps/web/lib/desktop.ts 1750
 apps/web/lib/desktopHandoff.ts 850
 apps/web/lib/entityLinks.test.ts 950
 apps/web/lib/faces/face-row.test.ts 1300

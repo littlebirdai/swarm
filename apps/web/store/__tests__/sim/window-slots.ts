@@ -482,7 +482,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "lib/notificationDelivery.ts:resyncFocusHold": {
     shared: "browser notifications; the sim installs no delivery",
   },
-  "lib/notificationGate.ts:COMPLETION_KINDS": CONSTANT,
   "lib/openIntent.ts:splitOpener": NO_REACT,
   "lib/openIntent.ts:intent": OPEN_INTENT,
   "lib/openIntent.ts:clearTimer": OPEN_INTENT,

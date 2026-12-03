@@ -37,13 +37,14 @@
 const PANE_PARTITION = "persist:browser-pane";
 
 // The one channel name, in both directions: the renderer invokes it with a
-// command, and main sends pane events back on it. Different IPC mechanisms
-// (invoke/handle vs send/on), so one name carries both without collision.
-const CHANNEL = "browser-pane";
-// A probe with no side effects: the renderer asks whether this build has the
-// native view at all, and an older shell answers by rejecting the invoke (no
-// handler registered), which is exactly the "not available" it needs.
-const CAPABILITIES_CHANNEL = "browser-pane-capabilities";
+// command, and main sends pane events back on it. The capabilities channel is
+// a probe with no side effects: an older shell answers it by rejecting the
+// invoke (no handler registered), which is the "not available" it needs.
+const {
+  BROWSER_PANE_CHANNEL: CHANNEL,
+  BROWSER_PANE_CAPABILITIES_CHANNEL: CAPABILITIES_CHANNEL,
+  appChannel,
+} = require("@codecast/desktop-contract/channels");
 
 // The keys a page inside the view never gets to keep: they belong to the app
 // around it. Everything else — Cmd+C, Cmd+F, Cmd+Z, the page's own chords —
@@ -284,7 +285,7 @@ function createBrowserPanes({
 
   function emit(host, payload) {
     if (!host || host.isDestroyed()) return;
-    host.send(`app:${CHANNEL}`, payload);
+    host.send(appChannel(CHANNEL), payload);
   }
 
   /**
@@ -670,8 +671,8 @@ function createBrowserPanes({
   }
 
   function install() {
-    ipcMain.handle(`app:${CHANNEL}`, handle);
-    ipcMain.handle(`app:${CAPABILITIES_CHANNEL}`, (event) => ({
+    ipcMain.handle(appChannel(CHANNEL), handle);
+    ipcMain.handle(appChannel(CAPABILITIES_CHANNEL), (event) => ({
       available: isTrusted(event.sender),
       partition: PANE_PARTITION,
       // What the renderer may ask for. A build that grows a command says so

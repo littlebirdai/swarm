@@ -65,5 +65,5 @@ after = ["backend"]
 
 [[target]]
 name = "desktop"
-when = ["apps/desktop/**"]
+when = ["apps/desktop/**", "packages/desktop-contract/**"]
 run = "apps/desktop/scripts/release.sh patch --no-floor"

@@ -85,7 +85,7 @@ export function MeetingDetectSection() {
         </p>
 
         {/* The privacy line. It is the whole of what detection reads, and
-            meetingDetector.js is what makes it true. */}
+            meeting-detector.mjs is what makes it true. */}
         <p className="text-xs text-sol-text-dim border-t border-sol-border/60 pt-3">
           Codecast reads the names of running apps to notice meetings. It never
           reads window contents. It watches for{" "}

@@ -1,7 +1,6 @@
-// Run: node --test apps/desktop/meetingDetector.test.js
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const {
+import { test } from "bun:test";
+import assert from "node:assert/strict";
+import {
   DEFAULT_MEETING_DETECT,
   mergeMeetingDetect,
   meetingAppList,
@@ -10,7 +9,7 @@ const {
   detectMeetingApps,
   startedApps,
   decideOffer,
-} = require("./meetingDetector");
+} from "@codecast/desktop-contract/meeting-detector";
 
 // A slice of real `ps -Ao comm=` output from a mac, kept verbatim in shape:
 // full paths, helper processes, and the FaceTime XPC services that run whether
@@ -150,7 +149,7 @@ test("an app open before the baseline never fires while it stays open", () => {
 });
 
 test("quitting and reopening fires again — that is a second meeting", () => {
-  let prev = [];
+  let prev: string[] = [];
   const fired = [];
   for (const observed of [["zoom"], [], ["zoom"]]) {
     fired.push(...startedApps(prev, observed));
@@ -226,13 +225,17 @@ test("the app table the settings UI reads names every app the matcher knows", ()
 // the shell; ct-46038's live run covers that.
 // ---------------------------------------------------------------------------
 
-const ps = (...paths) => paths.join("\n");
+const ps = (...paths: string[]) => paths.join("\n");
 const ZOOM = "/Applications/zoom.us.app/Contents/MacOS/zoom.us";
 const TEAMS = "/Applications/Microsoft Teams.app/Contents/MacOS/MSTeams";
 const IDLE = "/usr/sbin/distnoted";
 
 // One tick: what main.js does between reading ps and sending the event.
-function tick(state, psOutput, settings) {
+function tick(
+  state: { running: string[] | null },
+  psOutput: string,
+  settings: unknown,
+) {
   const observed = detectMeetingApps(psOutput);
   const started = startedApps(state.running, observed);
   state.running = observed;

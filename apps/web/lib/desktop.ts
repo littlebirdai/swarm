@@ -9,7 +9,6 @@ import { useSyncExternalStore } from "react";
 import { naturalTier, type FaceTier, type FacesMode } from "./calls/faceCrop";
 import { BrowserBannerGate, bannerEntity } from "./notificationGate";
 import { PANE_EMBED } from "./browserPane";
-import type { DesktopMenuKeys } from "@codecast/keyboard/keyBindings";
 import {
   extractDeepLinkIntent,
   parseDesktopDeepLinkPath,
@@ -22,269 +21,56 @@ import {
   focusedWindowShows,
   installFocusHold,
 } from "./notificationDelivery";
-import type { GuestMedia } from "./calls/callMedia";
 import { whenInputQuiet } from "./inputQuiet";
 import type {
-  MeetingDetectConfig,
-  MeetingDetectMode,
-  MeetingOffer,
-} from "./desktopMeetings";
+  CodecastDesktopBridge,
+  DaemonSetupState,
+  DesktopDisplaySource,
+  DesktopShortcutConfig,
+  DesktopWindowRole,
+  DesktopWindowState,
+  NotifyNativeData,
+  ShellProcessGone,
+  VoiceMirror,
+  VoiceOpenPayload,
+} from "@codecast/desktop-contract/bridge";
+import {
+  normalizeCallWindowSize,
+  type CallSize,
+  type CallWindowSizeRequest,
+  type LegacyFloatSize,
+  type VoiceWindowShape,
+} from "@codecast/desktop-contract/call-window-policy";
+import type { ShortcutKey } from "@codecast/desktop-contract/shortcuts";
+import {
+  BROWSER_PANE_CAPABILITIES_CHANNEL,
+  BROWSER_PANE_CHANNEL,
+  SHARE_CURSORS_CHANNEL,
+} from "@codecast/desktop-contract/channels";
 import { followWindowIdle } from "./idleAnimationPause";
 
 declare global {
   interface Window {
-    __CODECAST_ELECTRON__?: {
-      getVersion: () => Promise<string>;
-      setBadgeCount: (count: number) => Promise<void>;
-      onDeepLink: (cb: (url: string) => void) => void;
-      onUpdateStatus: (
-        cb: (status: {
-          status: string;
-          version?: string;
-          percent?: number;
-        }) => void,
-      ) => void;
-      restartForUpdate: () => Promise<void>;
-      checkForUpdate: (opts?: { manual?: boolean }) => Promise<void>;
-      // Resolves { shown } on builds with multi-window routing (undefined on
-      // older builds, which always showed the banner).
-      showNotification: (
-        title: string,
-        body: string,
-        data?: NotifyNativeData,
-      ) => Promise<{ shown: boolean; reason?: string } | void>;
-      // OS-level permissions (System Settings, not the in-app prefs) — see
-      // lib/osPermissions.ts for the vocabulary. All absent on older builds —
-      // gate on them; readiness is then "unknown" and nothing nags.
-      getOsPermissions?: () => Promise<Record<string, string>>;
-      requestOsPermission?: (kind: string) => Promise<string>;
-      openOsPermissionSettings?: (kind: string) => Promise<void>;
-      // The grants that belong to the codecast computer helper, read through
-      // the cast CLI (the shell never asks macOS for them itself). Slow — it
-      // launches that helper — so it is its own call, not part of the map
-      // above. Absent on older builds; readiness is then "unknown".
-      getComputerPermissions?: () => Promise<Record<string, string>>;
-      // The CLI and daemon on this machine, set up from the app (the shell's
-      // daemonSetup.js): whether they are here, and the installer run with a
-      // setup token this page minted. Absent on older builds; the page then
-      // offers the terminal command.
-      getDaemonSetup?: () => Promise<DaemonSetupState>;
-      runDaemonSetup?: (
-        token: string,
-      ) => Promise<{ ok: boolean; error?: string; detail?: string }>;
-      // Multi-window notification routing (see main.js). Absent on older
-      // builds — gate on them; without them this window behaves as the only one.
-      reportWindowState?: (state: DesktopWindowState) => void;
-      onWindowRole?: (cb: (role: DesktopWindowRole) => void) => void;
-      getShortcuts: () => Promise<Record<string, string>>;
-      getShortcutConfig: () => Promise<DesktopShortcutConfig>;
-      setShortcut: (
-        key: string,
-        accelerator: string,
-      ) => Promise<Record<string, string>>;
-      paletteNavigate: (path: string) => void;
-      paletteHide: () => void;
-      paletteReady: (mode: "compose" | "search") => void;
-      onPaletteShow: (cb: () => void) => () => void;
-      // Compose popup (floating new-session window):
-      onComposeShow: (cb: () => void) => () => void;
-      composeSubmit: (data: {
-        conversationId?: string;
-        navigate: boolean;
-      }) => void;
-      // Open an https URL in the system default browser (used by the
-      // browser-based desktop sign-in). Absent on older builds — gate on it.
-      openExternal: (url: string) => Promise<void>;
-      // Machine-wide seconds since last user input (Electron powerMonitor).
-      // Absent on older builds — gate on it.
-      getSystemIdleSeconds: () => Promise<number>;
-      // Detached tab windows: a dashboard tab broken out into its own OS
-      // window. All absent on older builds — gate on them.
-      isTabWindow?: boolean;
-      isWarmSpare?: boolean;
-      detachTab: (path: string) => Promise<void>;
-      attachTab: (path: string) => Promise<void>;
-      onAdoptTab: (cb: (path: string) => void) => void;
-      // The app windows (Chat, Work): `appWindow` names the app THIS renderer
-      // is (null in the main window and a plain breakout). `openAppWindow`
-      // opens or raises one, on a path when given; `routeNavigate` hands a
-      // path to the shell to land in whichever window owns it (lib/desktopApps).
-      // All absent on older builds — gate on them.
-      appWindow?: string | null;
-      openAppWindow?: (app: string, path?: string | null) => Promise<boolean>;
-      routeNavigate?: (path: string) => Promise<boolean>;
-      // Brings another app to the front by pid; only the active app may on
-      // macOS 14+. Absent on older builds.
-      raiseApp?: (pid: number) => Promise<boolean>;
-      // The people window (the floating buddy list at /people). A singleton:
-      // openPeopleWindow focuses the one that exists. setAlwaysOnTop resolves
-      // the pin the shell actually applied — it is honored only from the people
-      // window, so any other window gets false back. Absent on older builds —
-      // gate on them (isPeopleWindow is then undefined, i.e. not one).
-      isPeopleWindow?: boolean;
-      isPaletteWindow?: boolean;
-      isAgentDockWindow?: boolean;
-      openPeopleWindow?: () => Promise<void>;
-      // With a voice host the buddy list is the WALL, a shape of that window;
-      // this puts it away. Absent on older builds — gate on it.
-      closePeopleWindow?: () => Promise<void>;
-      setAlwaysOnTop?: (on: boolean) => Promise<boolean>;
-      getAlwaysOnTop?: () => Promise<boolean>;
-      // The call panel (a huddle in a window of its own, at /call-panel). One
-      // window, because one call: opening it for a second room moves the one
-      // that exists. `closeCallPanel({ended})` hangs up; without ended the
-      // shell hides the window (the huddle stays there). Absent on older
-      // builds — gate on them.
-      isCallPanelWindow?: boolean;
-      openCallPanel?: (
-        roomKey: string,
-        opts?: {
-          mic?: boolean;
-          camera?: boolean;
-          scribe?: boolean;
-          size?: CallWindowSize;
-        },
-      ) => Promise<void>;
-      showCallPanel?: () => Promise<boolean>;
-      closeCallPanel?: (opts?: { ended?: boolean }) => Promise<void>;
-      // The panel keeps the shell told what it is hosting, so the shell can
-      // hand the same room, mic and camera back when the window closes by any
-      // route — the panel's own button or the OS close box.
-      reportCallPanelState?: (state: {
-        room: string | null;
-        mic: boolean;
-        camera: boolean;
-        scribe: boolean;
-      }) => void;
-      // The voice host. The shell keeps ONE persistent see-through window
-      // (this route) that holds the walkie's ear and every call; it hands the
-      // window rooms as commands, relays commands from every other window to
-      // it, and relays its mirror back. All absent on older shells — gate on
-      // them; without them the call panel is the per-call window it used to
-      // be and every other window keeps its own microphone.
-      voiceHostReady?: () => void;
-      onCallPanelOpen?: (cb: (payload: VoiceOpenPayload) => void) => void;
-      onCallPanelShow?: (cb: () => void) => void;
-      voiceCommand?: (cmd: string, args?: unknown[]) => Promise<boolean>;
-      onVoiceCommand?: (
-        cb: (payload: { cmd: string; args: unknown[] }) => void,
-      ) => void;
-      voiceMirror?: (payload: VoiceMirror) => void;
-      onVoiceMirror?: (cb: (payload: VoiceMirror) => void) => void;
-      getVoiceWindowState?: () => Promise<{
-        size: VoiceWindowShape;
-        callSize: CallWindowSize;
-      } | null>;
-      // The voice window's shapes: the float (the face row over the work),
-      // the stage, the wall and idle. ONE window: `transparent` and `frame`
-      // are construction-time options, so the window is born see-through and
-      // frameless and the stage paints its own card inside that glass. A
-      // shape change therefore never moves the call between windows.
-      //
-      // The last three are what the float needs and the stage does not:
-      // `setCallWindowInteractive` is the click-through switch (the window
-      // ignores the mouse except over a face or the card),
-      // `setCallWindowContentSize` keeps the window the size of its row, and
-      // `setCallWindowDragging` has the shell follow the cursor while a face
-      // is held. Absent on older builds; gate on them.
-      // An older shell still answers the legacy circle sizes, which is why
-      // the setter takes both: the legacy panel asks it for those.
-      setCallWindowSize?: (
-        size: VoiceWindowShape | CallWindowSize,
-      ) => Promise<VoiceWindowShape | CallWindowSize | null>;
-      getCallWindowSize?: () => Promise<
-        VoiceWindowShape | CallWindowSize | null
-      >;
-      setCallWindowInteractive?: (on: boolean) => void;
-      setCallWindowContentSize?: (size: {
-        width: number;
-        height: number;
-        pinY?: number;
-      }) => void;
-      setCallWindowDragging?: (on: boolean) => void;
-      // The host has a ring up: the dock bounces until the app is activated.
-      setRingAttention?: (on: boolean) => void;
-      // The face row popped out of the header into the float. A standing
-      // arrangement the shell persists; the host reads it off the window
-      // role (`facesOverlay`). Absent on older builds; gate on them.
-      openFacesWindow?: () => Promise<void>;
-      closeFacesWindow?: () => Promise<void>;
-      // Screen-share primitives (huddles). The shell lists capturable
-      // screens/windows and lets the web pre-select one for the NEXT
-      // getDisplayMedia; the picker UI itself is web-owned. Absent on older
-      // builds — gate on them (a missing selectDisplaySource means the shell
-      // captures the primary screen on its own).
-      getDisplaySources?: (opts?: {
-        types?: Array<"screen" | "window">;
-      }) => Promise<DesktopDisplaySource[]>;
-      selectDisplaySource?: (id: string | null) => Promise<boolean>;
-      // Read (no arg) or additively extend (patch) the shell's capability
-      // grant table. Persisted in the shell's settings; lets the web layer
-      // light up a new permission-gated feature without a desktop release.
-      // Absent on older builds — gate on it.
-      hostPolicy?: (patch?: {
-        permissions?: string[];
-        hosts?: string[];
-      }) => Promise<{
-        permissions: string[];
-        hosts: string[];
-        version: string;
-      } | null>;
-      // Meeting detection. The shell polls the NAMES of running programs while
-      // the setting is on and pushes an offer when a meeting app starts; the
-      // answer and the recording are the web layer's. All absent on older
-      // builds — gate on them, and the feature simply does not exist there.
-      onMeetingDetected?: (cb: (offer: MeetingOffer) => void) => void;
-      // A process of this app died (main window only). Absent on older builds.
-      onShellProcessGone?: (cb: (report: ShellProcessGone) => void) => void;
-      // Edit > Undo/Redo (or its ⌘Z) with focus outside a text field: the
-      // menu takes the key before the page, so the shell hands the press to
-      // the app's undo (apps/desktop/editUndo.js). Absent on older builds.
-      onAppEditCommand?: (cb: (command: "undo" | "redo") => void) => () => void;
-      // The menu bar's accelerators, following the person's key bindings.
-      setMenuKeys?: (keys: DesktopMenuKeys | null) => void;
-      getMeetingDetect?: () => Promise<MeetingDetectConfig>;
-      setMeetingDetect?: (patch: {
-        mode?: MeetingDetectMode;
-        never?: string[];
-      }) => Promise<{ mode: MeetingDetectMode; never: string[] }>;
-      // The meeting-offer window (route /meeting-offer): the offer as a small
-      // chromeless corner window. The renderer reports its content size — the
-      // shell reshapes the window around it, and the first report is the
-      // reveal signal; hide puts it away; openCall lands the transcript in
-      // the main window. All absent on older shells, which route offers to an
-      // app window's toasts instead.
-      isMeetingOfferWindow?: boolean;
-      meetingOfferSize?: (size: { width: number; height: number }) => void;
-      meetingOfferHide?: () => void;
-      meetingOfferOpenCall?: (transcriptId: string) => void;
-      // The ring window: an incoming huddle as a small chromeless corner card
-      // (route /call-ring). `callRingAnswer` hands the room to the CALL window
-      // — the media plane is per-renderer, so a ring card must never join.
-      isCallRingWindow?: boolean;
-      // A see-through window: loading paints nothing in it.
-      isTransparentWindow?: boolean;
-      openCallRingWindow?: () => Promise<boolean>;
-      callRingSize?: (size: { width: number; height: number }) => void;
-      callRingHide?: () => void;
-      callRingAnswer?: (inviteId: string, roomKey: string) => void;
-      // Call window only: the ring window answered, accept the invite here —
-      // this is the renderer that will hold the media.
-      onCallRingAccept?: (
-        cb: (payload: { inviteId: string; roomKey: string }) => void,
-      ) => void;
-      // App-defined IPC (@platform/desktop's bridge, the generic half): invoke
-      // a handler main registered as "app:<name>", or subscribe to what main
-      // pushes on that name. This is how a web feature grows a shell half
-      // without a new preload surface — the browser pane's native view is the
-      // first one. Absent on older builds; a name main never registered
-      // rejects, which is the answer a capability probe wants.
-      call?: <T = unknown>(name: string, ...args: unknown[]) => Promise<T>;
-      subscribe?: (name: string, cb: (payload: unknown) => void) => () => void;
-      platform: string;
-    };
+    __CODECAST_ELECTRON__?: CodecastDesktopBridge;
   }
 }
+
+export type {
+  CallSize,
+  CallWindowSizeRequest,
+  CodecastDesktopBridge,
+  DaemonSetupState,
+  DesktopDisplaySource,
+  DesktopShortcutConfig,
+  DesktopWindowRole,
+  DesktopWindowState,
+  NotifyNativeData,
+  ShellProcessGone,
+  ShortcutKey,
+  VoiceMirror,
+  VoiceOpenPayload,
+  VoiceWindowShape,
+};
 
 // ── Share cursors ─────────────────────────────────────────────────────────
 //
@@ -292,17 +78,6 @@ declare global {
 // shell (electron shareCursors.js), which knows what the capture covers.
 // Rides the generic app IPC, so a shell without the handler just rejects:
 // the first rejection turns the forwarder off for this renderer.
-
-/** authFailed: the daemon's sign-in is refused (absent on older shells).
- *  removedBy: the team whose admins removed this machine. */
-export type DaemonSetupState = {
-  supported: boolean;
-  installed: boolean;
-  linked: boolean;
-  authFailed?: boolean;
-  removedBy?: string;
-  running: boolean;
-};
 
 export type ShareCursor = { id: string; name: string; nx: number; ny: number };
 
@@ -316,7 +91,7 @@ export function sendShareCursors(cursors: ShareCursor[]): void {
     shareCursorsUnsupported = true;
     return;
   }
-  call("share-cursors", cursors).catch(() => {
+  call(SHARE_CURSORS_CHANNEL, cursors).catch(() => {
     shareCursorsUnsupported = true;
   });
 }
@@ -327,7 +102,7 @@ export function onShareCursors(
 ): () => void {
   const subscribe = bridge("subscribe");
   if (!subscribe) return () => {};
-  return subscribe("share-cursors", (payload) =>
+  return subscribe(SHARE_CURSORS_CHANNEL, (payload) =>
     cb(Array.isArray(payload) ? (payload as ShareCursor[]) : []),
   );
 }
@@ -399,124 +174,6 @@ export function isCallRingWindow(): boolean {
     window.__CODECAST_ELECTRON__?.isCallRingWindow === true
   );
 }
-
-// What a banner carries besides its text. `key` is a stable id for the event
-// (a notification row id, `ring:<invite>`) so every window reporting the same
-// event collapses to one banner; `kind` hints the click target for banners
-// with no route ("call" → the window hosting the call / the calls page).
-export type NotifyNativeData = {
-  conversationId?: string;
-  route?: string;
-  key?: string;
-  kind?: string;
-  /** Show it whatever is focused. A ring is for a person who is not looking
-   *  at the app, and "the app is in front" does not mean they are. */
-  force?: boolean;
-};
-
-// What this window shows, reported to the desktop shell so a banner click can
-// land in the best window: the active surface path, every surface it could
-// switch to (the main window's tabs), and whether it hosts a connected call.
-export type DesktopWindowState = {
-  active: string | null;
-  open: Array<{ id: string | null; path: string }>;
-  inCall: boolean;
-};
-
-// This window's role among the desktop's windows, pushed by the shell.
-//   leader:       the ONE window that may play notification sounds
-//   appFocused:   a window the person works in (any app window but the
-//                 voice window) has OS focus. The voice host shows the float
-//                 for a ring or a burst only while this is false
-//   anyInCall:    some window hosts a connected call
-//   peopleWindow: a people window exists somewhere in the app. The window that
-//                 IS it (isPeopleWindow) owns the roster, the call and walkie
-//                 pumps and their sounds; the others stand down from them.
-//   callPanel:    the call has a window of its own — whichever of its three
-//                 sizes it is in. The call lives THERE, so no other window
-//                 draws a dock for it; they show the elsewhere pill.
-export type DesktopWindowRole = {
-  leader: boolean;
-  appFocused: boolean;
-  anyInCall: boolean;
-  peopleWindow: boolean;
-  callPanel: boolean;
-  /** A VOICE HOST exists: the persistent window that holds the walkie's ear
-   *  and every call, and takes presses and joins as commands. Every other
-   *  window sends its gestures there instead of opening a microphone of its
-   *  own. False on an older shell, where each window keeps its own. */
-  voiceWindow: boolean;
-  /** The person popped the face row out of the header into the float. The
-   *  voice host keeps the float up off this; the header shows a chip that
-   *  brings the row back (useFacesFloating). */
-  facesOverlay: boolean;
-  /** The person wants the buddy list up, as the WALL shape of the voice host.
-   *  Exclusive with the float: they are two sizes of one glance at the team. */
-  peopleWall: boolean;
-  /** Which of the Chat and Work windows exist right now (lib/desktopApps):
-   *  the sidebar marks their sections as popped out, and every navigation
-   *  to their routes is handed to them. Null on a shell from before app
-   *  windows, which cannot say; the windows then say it for themselves
-   *  (lib/appWindowRegistry). */
-  apps: Partial<Record<string, boolean>> | null;
-  /** The app THIS window is, when the shell made it one out of a warm spare
-   *  window: a spare's preload arguments were fixed before anyone knew what
-   *  it would become, so its identity arrives here instead. */
-  app: string | null;
-  /** Whether this window is on screen (shown, not minimized; never the warm
-   *  spare). Null from a shell that does not say: the document's own
-   *  visibility then stands (lib/windowRole applyShellVisibility). */
-  shown: boolean | null;
-  spare?: boolean;
-};
-
-/** A room handed to the voice host, with the state the person is already in. */
-export type VoiceOpenPayload = {
-  room: string;
-  mic: boolean;
-  camera: boolean;
-  scribe: boolean;
-  /** Opened by an answered ring: the accept follows on its own channel and is
-   *  what joins; a takeover racing it would join a room this person has not
-   *  been admitted to yet. */
-  ring: boolean;
-  size: CallWindowSize | null;
-};
-
-/** What the host mirrors to every other window: the walkie's status as the
- *  engine holds it, and the call facts a talk key reads beside it. Plain data
- *  on purpose — it crosses a process boundary. */
-export type VoiceMirror = {
-  walkie: unknown;
-  /** `speaking` is the host's active speaker list: a remote's face row draws
-   *  the speaking ring from it, and my own camera face from `camera`.
-   *  `cameras` is who has a camera up in the host's room, by identity: the
-   *  header's circles draw those people as video (the relayed frames), the
-   *  same as the float does from the tracks. Absent from an older host. */
-  call: {
-    roomKey: string | null;
-    phase: string;
-    muted: boolean;
-    micDenied: boolean;
-    camera: boolean;
-    speaking: string[];
-    cameras?: string[];
-    /** The room's guests in the host's media, with their microphones
-     *  (callMedia.guestMediaOf): a guest has no seat to say either. Absent
-     *  from an older host. */
-    guests?: GuestMedia[];
-  };
-};
-
-export type DesktopDisplaySource = {
-  id: string;
-  name: string;
-  kind: "screen" | "window";
-  /** data: URL thumbnail, ~320px wide. */
-  thumbnail: string;
-  /** data: URL of the owning app's icon, windows only. Absent on older shells. */
-  appIcon?: string;
-};
 
 export function isElectron(): boolean {
   return typeof window !== "undefined" && !!window.__CODECAST_ELECTRON__;
@@ -827,26 +484,14 @@ export function onCallRingAccept(
  * host, CallFaces, the stage's shrink menu); a voice host lands every one
  * of them that is not the stage on the float.
  */
-export type CallWindowSize = "panel" | "circles" | "speaker" | "tiny";
-
-/**
- * Every shape the voice window takes. Presence, a burst, a ring and a call
- * are the same row of faces in different states, so they are ONE shape at
- * ONE anchor, and a burst becoming a call is the float drawing something
- * else in a window that does not move.
- *
- *   float   the face row and its card, always on top, click through except
- *           the faces and the card, anchored to one remembered corner
- *   panel   the stage: the expanded call, opened on an explicit expand
- *   wall    the buddy list, in the people window's own rectangle
- *   idle    nothing to show: the window is hidden and waits
- */
-export type VoiceWindowShape = "float" | "panel" | "wall" | "idle";
+export type CallWindowSize =
+  | "panel"
+  | Extract<LegacyFloatSize, "circles" | "speaker" | "tiny">;
 
 /** The shape the host gives a legacy call size: the stage stays the stage,
  *  every circle size is the float. */
-export function voiceShapeForCallSize(size: CallWindowSize): "panel" | "float" {
-  return size === "panel" ? "panel" : "float";
+export function voiceShapeForCallSize(size: CallWindowSizeRequest): CallSize {
+  return normalizeCallWindowSize(size) === "panel" ? "panel" : "float";
 }
 
 export const CALL_WINDOW_SIZES: readonly CallWindowSize[] = [
@@ -911,17 +556,15 @@ export function canResizeCallWindow(): boolean {
  * null if this build cannot do it; the caller says so rather than pretending.
  */
 export async function setCallWindowSize(
-  size: VoiceWindowShape | CallWindowSize,
-): Promise<VoiceWindowShape | CallWindowSize | null> {
+  size: CallWindowSizeRequest,
+): Promise<CallWindowSizeRequest | null> {
   const set = bridge("setCallWindowSize");
   if (!set) return null;
   return (await set(size)) ?? null;
 }
 
 /** Which shape the shell has this window in. Null on a build without shapes. */
-export async function getCallWindowSize(): Promise<
-  VoiceWindowShape | CallWindowSize | null
-> {
+export async function getCallWindowSize(): Promise<CallWindowSizeRequest | null> {
   const get = bridge("getCallWindowSize");
   if (!get) return null;
   return (await get()) ?? null;
@@ -1010,15 +653,6 @@ export function onVoiceMirror(cb: (payload: VoiceMirror) => void): void {
   bridge("onVoiceMirror")?.(cb);
 }
 
-/** One dead process of the desktop app, as the shell reports it. */
-export type ShellProcessGone = {
-  process: string;
-  reason: string;
-  exit_code: number;
-  window: string;
-  visible: boolean;
-};
-
 /** Main window: each process of the app that died, including before this page loaded. */
 export function onShellProcessGone(
   cb: (report: ShellProcessGone) => void,
@@ -1034,7 +668,7 @@ export function setRingAttention(on: boolean): void {
 /** Host: the shape the shell has it in, and the call size the person chose. */
 export async function getVoiceWindowState(): Promise<{
   size: VoiceWindowShape;
-  callSize: CallWindowSize;
+  callSize: CallSize;
 } | null> {
   const get = bridge("getVoiceWindowState");
   if (!get) return null;
@@ -1214,7 +848,7 @@ export function navigateMainWindow(path: string): boolean {
 export const AGENT_DOCK_RELEASED = false;
 
 export const DESKTOP_SHORTCUTS: {
-  key: string;
+  key: ShortcutKey;
   label: string;
   description: string;
 }[] = [
@@ -1241,7 +875,7 @@ export const DESKTOP_SHORTCUTS: {
   ...(AGENT_DOCK_RELEASED
     ? [
         {
-          key: "toggleAgentDock",
+          key: "toggleAgentDock" as const,
           label: "Agent Dock",
           description:
             "Open the agent dock's card from any app (only while the dock is on)",
@@ -1249,15 +883,6 @@ export const DESKTOP_SHORTCUTS: {
       ]
     : []),
 ];
-
-export type DesktopShortcutConfig = {
-  shortcuts: Record<string, string>;
-  // null on older desktop builds whose preload predates get-shortcut-config —
-  // callers hide default-dependent affordances (reset) rather than guessing.
-  defaults: Record<string, string> | null;
-  // Bindings that failed to register (another app owns the accelerator).
-  issues: Record<string, string>;
-};
 
 export async function getDesktopShortcutConfig(): Promise<DesktopShortcutConfig | null> {
   if (!isElectron()) return null;
@@ -2033,9 +1658,11 @@ export function browserPaneBridge(): BrowserPaneBridge | null {
   const subscribe = bridge("subscribe");
   if (!call || !subscribe) return null;
   return {
-    send: (cmd, payload) => call("browser-pane", cmd, payload ?? {}),
+    send: (cmd, payload) => call(BROWSER_PANE_CHANNEL, cmd, payload ?? {}),
     on: (cb) =>
-      subscribe("browser-pane", (payload) => cb(payload as BrowserPaneEvent)),
+      subscribe(BROWSER_PANE_CHANNEL, (payload) =>
+        cb(payload as BrowserPaneEvent),
+      ),
   };
 }
 
@@ -2061,7 +1688,7 @@ export function probeNativeBrowserPane(): Promise<boolean> {
     return Promise.resolve(false);
   }
   paneProbe = call<{ available?: boolean; commands?: string[] }>(
-    "browser-pane-capabilities",
+    BROWSER_PANE_CAPABILITIES_CHANNEL,
   )
     .then((caps) => ({
       available: caps?.available === true,

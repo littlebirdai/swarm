@@ -19,24 +19,11 @@
 // The API answers only the bundle's main executable, hence an addon in the
 // main process rather than a helper binary.
 
-const KINDS = ["notifications", "microphone", "camera", "screen"];
-
-// UNAuthorizationStatus → readiness. -1 is the addon's "no answer" (outside
-// an app bundle, or Notification Center didn't reply in time).
-function authorizationStatusToReadiness(status) {
-  switch (status) {
-    case 0:
-      return "ask"; // notDetermined
-    case 1:
-      return "off"; // denied
-    case 2: // authorized
-    case 3: // provisional
-    case 4:
-      return "granted"; // ephemeral
-    default:
-      return "unknown";
-  }
-}
+const {
+  OS_PERMISSION_KINDS: KINDS,
+  authorizationStatusToReadiness,
+  mediaStatusToReadiness,
+} = require("@codecast/desktop-contract/os-permissions");
 
 // A missing binary (a non-mac host, a build that skipped it) reads as
 // unknown — never nag on unknown — rather than a boot crash.
@@ -45,21 +32,6 @@ function loadNotificationsAddon() {
     return require("./native/notifications.node");
   } catch {
     return null;
-  }
-}
-
-// systemPreferences.getMediaAccessStatus vocabulary → readiness.
-function mediaStatusToReadiness(status) {
-  switch (status) {
-    case "granted":
-      return "granted";
-    case "not-determined":
-      return "ask";
-    case "denied":
-    case "restricted":
-      return "off";
-    default:
-      return "unknown";
   }
 }
 

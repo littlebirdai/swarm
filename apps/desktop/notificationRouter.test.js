@@ -424,9 +424,9 @@ test("the cooldown remembers at most 50 conversations", async () => {
     );
   }
   assert.equal(shown.length, 60);
-  assert.equal(gate.cooldown.seen.size, 50);
-  assert.equal(gate.cooldown.seen.has("conversation:c0"), false);
-  assert.equal(gate.cooldown.seen.has("conversation:c59"), true);
+  assert.equal(gate.cooldown.size, 50);
+  assert.equal(gate.cooldown.has("conversation:c0"), false);
+  assert.equal(gate.cooldown.has("conversation:c59"), true);
 });
 
 test("a completion arriving with a permission request is the one that fires", async () => {

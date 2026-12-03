@@ -1,12 +1,12 @@
-const { test } = require("node:test");
-const assert = require("node:assert/strict");
-const {
+import { test } from "bun:test";
+import assert from "node:assert/strict";
+import {
   appForRoute,
   placeRoute,
   sectionForRoute,
   DESKTOP_APPS,
   isDesktopApp,
-} = require("./appWindows.mjs");
+} from "@codecast/desktop-contract/app-windows";
 
 test("appForRoute names the app by route prefix and ignores the query", () => {
   assert.equal(appForRoute("/chat"), "chat");
@@ -39,12 +39,12 @@ test("every app's home and sections belong to that app", () => {
 });
 
 test("sectionForRoute lights the tab the path sits under", () => {
-  assert.equal(sectionForRoute("work", "/tasks/ct-1").label, "Tasks");
-  assert.equal(sectionForRoute("chat", "/calls").label, "Calls");
-  assert.equal(sectionForRoute("chat", "/chat/ch1").label, "Messages");
+  assert.equal(sectionForRoute("work", "/tasks/ct-1")?.label, "Tasks");
+  assert.equal(sectionForRoute("chat", "/calls")?.label, "Calls");
+  assert.equal(sectionForRoute("chat", "/chat/ch1")?.label, "Messages");
   assert.equal(sectionForRoute("chat", "/community/room"), null);
   // Plans read as documents: the Docs tab stays lit on a plan.
-  assert.equal(sectionForRoute("work", "/plans/pl-1").label, "Docs");
+  assert.equal(sectionForRoute("work", "/plans/pl-1")?.label, "Docs");
   assert.equal(sectionForRoute("nope", "/tasks"), null);
 });
 

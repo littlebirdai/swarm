@@ -56,7 +56,7 @@ import {
   setRingAttention,
   showCallPanel,
   voiceShapeForCallSize,
-  type CallWindowSize,
+  type CallWindowSizeRequest,
   type VoiceWindowShape,
   DOCK_FACES_TITLE,
   navigateMainWindow,
@@ -170,7 +170,7 @@ export function VoiceHostPanel({
   }, [floating]);
   // An opener's size still speaks the legacy call sizes; the stage stays the
   // stage and every other size is the float.
-  const applySize = useCallback((size: CallWindowSize) => {
+  const applySize = useCallback((size: CallWindowSizeRequest) => {
     setExpanded(voiceShapeForCallSize(size) === "panel");
   }, []);
 

@@ -1,7 +1,12 @@
+import type {
+  MeetingDetectConfig,
+  MeetingOffer,
+} from "@codecast/desktop-contract/bridge";
+import type { MeetingDetectMode } from "@codecast/desktop-contract/meeting-detector";
 import { bridge, isElectron } from "./desktop";
 
 // ---------------------------------------------------------------------------
-// Meeting detection (the desktop shell — main.js, meetingDetector.js).
+// Meeting detection (the desktop shell — main.js, meeting-detector.mjs).
 //
 // The setting is PER MACHINE, kept in the shell's settings.json rather than in
 // the roaming client prefs, and that is a decision rather than an accident.
@@ -11,28 +16,7 @@ import { bridge, isElectron } from "./desktop";
 // with no renderer awake at all.
 // ---------------------------------------------------------------------------
 
-/** off: no poller runs. ask: a card offers. auto: recording starts by itself. */
-export type MeetingDetectMode = "off" | "ask" | "auto";
-
-/** What the shell says when a meeting app starts. `decision` is the setting's
- *  answer already applied — "ask" means offer, "auto" means start. */
-export type MeetingOffer = {
-  app: string;
-  name: string;
-  decision: "ask" | "auto";
-  at: number;
-};
-
-export type MeetingDetectConfig = {
-  mode: MeetingDetectMode;
-  /** App ids answered "never for this app". */
-  never: string[];
-  /** Every app the shell can recognize, so the settings UI holds no second
-   *  copy of the table. */
-  apps: Array<{ id: string; name: string }>;
-  /** macOS only today. False means don't offer the setting at all. */
-  supported: boolean;
-};
+export type { MeetingDetectConfig, MeetingDetectMode, MeetingOffer };
 
 /** Whether this build can detect meetings — false in a browser and on desktop
  *  builds older than this feature. */

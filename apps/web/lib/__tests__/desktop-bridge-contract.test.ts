@@ -5,6 +5,10 @@ import { join } from "node:path";
 
 const REPO = join(import.meta.dir, "../../../..");
 const WEB_BRIDGE = readFileSync(join(REPO, "apps/web/lib/desktop.ts"), "utf8");
+const BRIDGE_CONTRACT = readFileSync(
+  join(REPO, "packages/desktop-contract/src/bridge.d.ts"),
+  "utf8",
+);
 const PRELOAD = readFileSync(join(REPO, "apps/desktop/preload.js"), "utf8");
 
 function linesAfter(source: string, marker: string): string[] {
@@ -15,9 +19,12 @@ function linesAfter(source: string, marker: string): string[] {
 
 function declaredByWeb(): string[] {
   const names: string[] = [];
-  for (const line of linesAfter(WEB_BRIDGE, "__CODECAST_ELECTRON__?: {")) {
-    if (/^ {4}\};/.test(line)) break;
-    const member = line.match(/^ {6}(\w+)\??:/);
+  for (const line of linesAfter(
+    BRIDGE_CONTRACT,
+    "export interface CodecastDesktopBridge {",
+  )) {
+    if (/^\};?/.test(line)) break;
+    const member = line.match(/^ {2}(\w+)\??:/);
     if (member) names.push(member[1]);
   }
   return names;
@@ -66,6 +73,13 @@ function exposedByPreload(): Set<string> {
 }
 
 describe("desktop bridge contract", () => {
+  test("the web window global is the shared bridge contract", () => {
+    expect(WEB_BRIDGE).toContain(
+      "__CODECAST_ELECTRON__?: CodecastDesktopBridge;",
+    );
+    expect(WEB_BRIDGE).toContain('from "@codecast/desktop-contract/bridge"');
+  });
+
   test("the web declares only members the desktop preload exposes", () => {
     const declared = declaredByWeb();
     expect(declared.length).toBeGreaterThan(50);
