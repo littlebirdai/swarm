@@ -28,7 +28,6 @@ import {
   isSatelliteWindow,
   isPaletteWindow,
   navigateFromHere,
-  onCallPanelHandback,
   onVoiceMirror,
   onShellProcessGone,
 } from "../lib/desktop";
@@ -352,32 +351,6 @@ export function DesktopProvider() {
 
     // A dead window or GPU process leaves no other trace off the machine.
     onShellProcessGone((report) => track("desktop_process_gone", report));
-
-    // The call panel closing hands its huddle back here.
-    //
-    // Taking it is an ordinary deliberate join — the seat in `call_members` is
-    // already ours, so there is no ring and no permission to re-ask. It carries
-    // the mic, camera and scribe state the panel was in, because a handback
-    // that muted you would be a bug you could only discover by being talked
-    // over. The panel is STILL CONNECTED as this arrives (the shell sends it on
-    // the window's close, not after), so this join is what ends the panel's
-    // participation, in that order, and the audio has no hole in it.
-    onCallPanelHandback(async (payload) => {
-      if (!payload?.room) return;
-      // Closing the panel is a request to keep the call HERE. Without this
-      // the auto-pop would reopen the panel on the same room forever.
-      const [{ suppressAutoPopOut }, { takeOverCall }] = await Promise.all([
-        import("../lib/calls/popOutCall"),
-        import("../lib/calls/callManager"),
-      ]);
-      suppressAutoPopOut(payload.room);
-      void takeOverCall({
-        roomKey: payload.room,
-        mic: !!payload.mic,
-        camera: !!payload.camera,
-        scribe: !!payload.scribe,
-      });
-    });
 
     // Single in-app navigation path, shared by codecast:// deep links (from the
     // native layer) and the codecast-navigate event (tray/menus/notifications).

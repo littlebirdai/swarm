@@ -84,7 +84,6 @@ declare global {
       ) => Promise<Record<string, string>>;
       paletteNavigate: (path: string) => void;
       paletteHide: () => void;
-      paletteNewSession: () => void;
       paletteReady: (mode: "compose" | "search") => void;
       onPaletteShow: (cb: () => void) => () => void;
       // Compose popup (floating new-session window):
@@ -113,7 +112,6 @@ declare global {
       // All absent on older builds — gate on them.
       appWindow?: string | null;
       openAppWindow?: (app: string, path?: string | null) => Promise<boolean>;
-      closeAppWindow?: (app: string) => Promise<void>;
       routeNavigate?: (path: string) => Promise<boolean>;
       // Brings another app to the front by pid; only the active app may on
       // macOS 14+. Absent on older builds.
@@ -158,15 +156,6 @@ declare global {
         camera: boolean;
         scribe: boolean;
       }) => void;
-      // Main window only: the call is coming back, take it.
-      onCallPanelHandback?: (
-        cb: (payload: {
-          room: string;
-          mic: boolean;
-          camera: boolean;
-          scribe: boolean;
-        }) => void,
-      ) => void;
       // The voice host. The shell keeps ONE persistent see-through window
       // (this route) that holds the walkie's ear and every call; it hands the
       // window rooms as commands, relays commands from every other window to
@@ -811,18 +800,6 @@ export function onCallRingAccept(
   cb: (payload: { inviteId: string; roomKey: string }) => void,
 ): void {
   bridge("onCallRingAccept")?.(cb);
-}
-
-/** Main window: the panel is closing, take the call back. */
-export function onCallPanelHandback(
-  cb: (payload: {
-    room: string;
-    mic: boolean;
-    camera: boolean;
-    scribe: boolean;
-  }) => void,
-): void {
-  bridge("onCallPanelHandback")?.(cb);
 }
 
 // ---------------------------------------------------------------------------
