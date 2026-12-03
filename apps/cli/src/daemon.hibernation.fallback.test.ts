@@ -5,7 +5,9 @@ import { createHibernationHarness } from "./test-helpers/hibernationHarness.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { functionBlock } from "./test-helpers/sourceRegion.js";
-import { parkPlanRefusal, resolveAgentPid } from "./daemon.js";
+import "./daemon.js";
+import { parkPlanRefusal } from "./hibernation-park.js";
+import { resolveAgentPid } from "./hibernation-target.js";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -332,10 +334,19 @@ describe("dry run reports without parking", () => {
 // is `return true` — it turns every refusal into an approval. Nothing in the
 // type system catches it, so the shape is banned outright.
 test("a recorded refusal never reads as an approval", () => {
-  const src = fs.readFileSync(
-    path.join(path.dirname(new URL(import.meta.url).pathname), "daemon.ts"),
-    "utf8",
-  );
+  const src = [
+    "daemon.ts",
+    "hibernation-target.ts",
+    "hibernation-park.ts",
+    "hibernation-pass.ts",
+  ]
+    .map((file) =>
+      fs.readFileSync(
+        path.join(path.dirname(new URL(import.meta.url).pathname), file),
+        "utf8",
+      ),
+    )
+    .join("\n");
   expect(src).not.toContain("!refuseTarget(");
   const clear = functionBlock(src, "hibernationChildHistoryIsClear").text;
   expect(clear).toContain("refuseTarget(");

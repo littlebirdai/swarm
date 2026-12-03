@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { teardownConversationBackends } from "./daemon.js";
+import "./daemon.js";
+import { teardownConversationBackends } from "./conversation-teardown.js";
 
 // Regression test for the cross-agent split-brain (ct-33497): a conversation was
 // started as BOTH Codex (app-server thread) and Claude (tmux) ~13s apart because

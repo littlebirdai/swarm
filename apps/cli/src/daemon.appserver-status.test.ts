@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import "./daemon.js";
 import {
   currentHeartbeatSessions,
   isSupersededAppServerSession,
-  mapCodexAppServerThreadStatusToAgentStatus,
-} from "./daemon.js";
+} from "./app-server-registry.js";
+import { mapCodexAppServerThreadStatusToAgentStatus } from "./hook-status-ingress.js";
 
 test("fleet heartbeat scans the historical cache once and observes remaps on the next pass", () => {
   const rows = Object.fromEntries(

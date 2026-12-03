@@ -16,13 +16,15 @@ import {
   sessionProcessOwnership,
   findStaleSessionFiles,
   findStaleCodexSessionFiles,
-  findStaleCursorTranscriptFiles,
   computeLocalProjectRoots,
   refreshLocalProjectRoots,
   invalidateLocalProjectRoots,
+} from "../daemon.js";
+import { findStaleCursorTranscriptFiles } from "../stale-session-revive.js";
+import {
   readAvailableSkills,
   resetSkillsScanMemoForTests,
-} from "../daemon.js";
+} from "../agent-status-send.js";
 import {
   findSessionFile,
   ensureSessionFileIndex,
@@ -348,7 +350,8 @@ test("capability heartbeat discards delayed old-HOME and reset results", async (
 
 test("Cursor workspace stale observations run in worker and preserve position comparison", async () => {
   const { Database } = await import("bun:sqlite");
-  const { findStaleCursorSessions } = await import("../daemon.js");
+  const { findStaleCursorSessions } =
+    await import("../stale-session-revive.js");
   const home = temp();
   useHome(home);
   const dir = path.join(defaultCursorPath(), "User/workspaceStorage/hash");
@@ -373,7 +376,7 @@ test("Cursor workspace stale observations run in worker and preserve position co
 });
 
 test("hibernation retains the E1 refusal for old indexed Codex rollouts before any process probe", async () => {
-  const { inspectHibernationTarget } = await import("../daemon.js");
+  const { inspectHibernationTarget } = await import("../hibernation-target.js");
   const home = temp();
   useHome(home);
   const id = "99999999-1111-4111-8111-111111111111";

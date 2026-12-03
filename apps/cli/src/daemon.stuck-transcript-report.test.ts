@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { stuckTranscriptLines } from "./daemon.js";
+import "./daemon.js";
+import { stuckTranscriptLines } from "./watchdog-reconciliation.js";
 
 // 2026-11-05: one 6,900-message transcript sat unsynced for three hours while
 // the hourly report said only "Health: 1 pending files", and the reason its

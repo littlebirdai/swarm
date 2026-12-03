@@ -10,15 +10,17 @@ import {
   flushHibernationStamps,
   getCachedSessionProcess,
   hibernationConcurrencyForTests as internals,
-  inspectHibernationTarget,
-  reconcileSessionLiveness,
-  runHibernationPass,
-  sessionParkStateForTests,
   setActiveConfigForTests,
-  setSyncServiceForTests,
-  trackSessionPaneForTests,
   type HibernationPassIo,
 } from "./daemon.js";
+import { reconcileSessionLiveness } from "./resource-governor.js";
+import { inspectHibernationTarget } from "./hibernation-target.js";
+import { runHibernationPass } from "./hibernation-pass.js";
+import {
+  sessionParkStateForTests,
+  setSyncServiceForTests,
+  trackSessionPaneForTests,
+} from "./hibernation-park.js";
 import type { MachineSupervisor } from "@codecast/edge-supervisor";
 import { sampleParkingMemory } from "./memory-parking.js";
 import { buildShimScript } from "./test-helpers/fakeClaudeShim.js";

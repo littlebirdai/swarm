@@ -12,7 +12,9 @@ import {
   type PersistedCodexThread,
 } from "./codexTurnRecovery.js";
 
-const source = fs.readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const source = ["./conversation-teardown.ts", "./app-server-persistence.ts"]
+  .map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8"))
+  .join("\n");
 const teardownSource = fs.readFileSync(
   new URL("../../../packages/session-process/src/teardown.ts", import.meta.url),
   "utf8",
@@ -31,7 +33,10 @@ test("kill tears down with the Codex record kept", () => {
 
 test("settling keeps the thread and drops only the in-flight turn", () => {
   const code = new Bun.Transpiler({ loader: "ts" }).transformSync(
-    functionBlock(source, "settlePersistedAppServerConversation").text,
+    functionBlock(source, "settlePersistedAppServerConversation").text.replace(
+      /^export /,
+      "",
+    ),
   );
   const persistedAppServerThreads = new Map<string, PersistedCodexThread>();
   const appServerRecoveryRetryAt = new Map<string, number>([["conv", 1]]);

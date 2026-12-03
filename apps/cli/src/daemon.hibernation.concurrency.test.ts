@@ -11,9 +11,11 @@ import {
   flushHibernationStamps,
   hibernationConcurrencyForTests as h,
   runHeartbeatFlush,
+} from "./daemon.js";
+import {
   setSyncServiceForTests,
   trackSessionPaneForTests,
-} from "./daemon.js";
+} from "./hibernation-park.js";
 import { startTestHeartbeatSupervisor } from "./test-helpers/heartbeat-supervisor.js";
 import type { SyncService } from "./syncService.js";
 import { waitFor } from "./test-helpers/messagingHarness.js";

@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { isTitledRule } from "./interactivePrompt.js";
 import {
   classifyStartedPane,
-  parsePermissionModeFooter,
-  stepPermissionMode,
   limitDialogOnPane,
   parseInteractivePrompt,
 } from "./daemon.js";
+import {
+  parsePermissionModeFooter,
+  stepPermissionMode,
+} from "./permission-mode-step.js";
 import {
   inputGuard,
   planHighlightStep,

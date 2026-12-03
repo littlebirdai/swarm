@@ -6,12 +6,12 @@ import * as os from "os";
 import * as path from "path";
 import { Database } from "bun:sqlite";
 import {
-  runBounded,
   findStaleSessionFiles,
-  findStaleCursorSessions,
   isAppServerManagedCodexSessionHead,
   shouldTreatClaudeFileAsStale,
 } from "./daemon.js";
+import { runBounded } from "./heartbeat-maintenance.js";
+import { findStaleCursorSessions } from "./stale-session-revive.js";
 import { updateSyncRecord } from "./syncLedger.js";
 import { clearPosition, setPosition } from "./positionTracker.js";
 import { setSlowSyncFsThresholdForTests, setSlowSyncSink } from "./slowSync.js";

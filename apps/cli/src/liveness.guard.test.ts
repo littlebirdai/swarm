@@ -39,10 +39,11 @@ import {
   authorizesTeardown,
   confineToOwningDevice,
 } from "@codecast/sessions/liveness";
+import "./daemon.js";
 import {
   shouldMarkSessionCompleted,
   staleSessionVerdictFromProbe,
-} from "./daemon.js";
+} from "./stale-session-revive.js";
 import { livenessFromTmuxState } from "./tmuxPaneState.js";
 // The managed browser's readers, held to the same rule below (ct-49625).
 import {

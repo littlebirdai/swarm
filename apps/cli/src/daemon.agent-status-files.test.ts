@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readAgentStatusFiles } from "./daemon.js";
+import "./daemon.js";
+import { readAgentStatusFiles } from "./watchdog-reconciliation.js";
 
 // The watchdog's stale sweep, the warm pool and the hourly cleanup all read
 // the hook status directory through this one async reader.

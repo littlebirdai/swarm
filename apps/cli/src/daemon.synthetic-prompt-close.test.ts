@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import {
-  closeSyntheticPrompt,
-  nextSyntheticPromptUuid,
-  syntheticPromptTestSeam,
-} from "./daemon.js";
+import { closeSyntheticPrompt, nextSyntheticPromptUuid } from "./daemon.js";
+import { syntheticPromptTestSeam } from "./hook-status-ingress.js";
 
 // Regression coverage for the eternal open question (2026-08-21, "Product
 // aggregation super page"): a scraped TUI menu (a /model confirmation) has no

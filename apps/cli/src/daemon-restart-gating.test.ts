@@ -192,22 +192,24 @@ describe("daemon restart gating", () => {
           fs,
           path,
           fixtureModuleDir: moduleDir,
-          daemonVersion: "1.1.124",
           daemonBuildUnchanged,
           DAEMON_BUILD_ID: "abc123abc123",
           readDiskBuildId: async () => build,
           processExecutionHasWorkInFlight: () => ownedBusy,
           vetoedDiskVersion: null,
           log: () => {},
-          logLifecycle: () => {},
-          flushRemoteLogs: async () => {},
-          restartDaemonProcess: (reason: string) => restarted.push(reason),
+          watchdogHost: () => ({
+            daemonVersion: () => "1.1.124",
+            logLifecycle: () => {},
+            flushRemoteLogs: async () => {},
+            restartDaemonProcess: (reason: string) => restarted.push(reason),
+          }),
         };
         const code = new Bun.Transpiler({
           loader: "ts",
           define: { __dirname: "fixtureModuleDir" },
         }).transformSync(
-          `async function diskPoll() ${functionBody(src("daemon.ts"), "checkDiskVersionMismatch")}`,
+          `async function diskPoll() ${functionBody(src("daemon-version-check.ts"), "checkDiskVersionMismatch")}`,
         );
         const poll = new Function(
           ...Object.keys(deps),
@@ -233,14 +235,14 @@ describe("daemon restart gating", () => {
   // One predicate, three gates. Inlining the rule again in any of them is how
   // the three drifted apart before it existed.
   test("every gate asks the shared predicate", () => {
-    const daemon = src("daemon.ts");
+    const versionCheck = src("daemon-version-check.ts");
     expect(functionBody(index, "ensureDaemonRunning")).toContain(
       "daemonBuildUnchanged(",
     );
     expect(functionBody(index, "bounceDaemonIfBuildChanged")).toContain(
       "daemonBuildUnchanged(",
     );
-    expect(functionBody(daemon, "checkDiskVersionMismatch")).toContain(
+    expect(functionBody(versionCheck, "checkDiskVersionMismatch")).toContain(
       "daemonBuildUnchanged(",
     );
   });
@@ -398,9 +400,12 @@ describe("daemon restart gating", () => {
   // before the first command ran.
   test("all three delivery paths run one batch executor that claims up front", () => {
     const daemon = src("daemon.ts");
+    const paths = daemon + src("daemon-heartbeat.ts");
     for (const source of ["SUBSCRIPTION", "POLL", "HEARTBEAT"]) {
-      expect(daemon).toContain(`executeCommandBatch(`);
-      expect(daemon).toContain(`, config, "${source}");`);
+      expect(paths).toContain(`executeCommandBatch(`);
+      expect(paths).toMatch(
+        new RegExp(`,\\s*config,\\s*"${source}",?\\s*\\);`),
+      );
     }
     const at = daemon.indexOf("async function executeCommandBatch(");
     expect(at).toBeGreaterThan(-1);
@@ -486,7 +491,10 @@ describe("daemon restart gating", () => {
   });
 
   test("checkDiskVersionMismatch keeps restarting when the disk build id is unknown", () => {
-    const body = functionBody(src("daemon.ts"), "checkDiskVersionMismatch");
+    const body = functionBody(
+      src("daemon-version-check.ts"),
+      "checkDiskVersionMismatch",
+    );
     // The only early return is the case where the ids match. A null id falls
     // through and still restarts.
     expect(body).toContain(
@@ -499,7 +507,10 @@ describe("daemon restart gating", () => {
   // stand down line has to be said once per disk version. Otherwise it repeats
   // forever in the file operators read for freeze and delivery evidence.
   test("the build id veto logs once per disk version", () => {
-    const body = functionBody(src("daemon.ts"), "checkDiskVersionMismatch");
+    const body = functionBody(
+      src("daemon-version-check.ts"),
+      "checkDiskVersionMismatch",
+    );
     const guardAt = body.indexOf("if (vetoedDiskVersion !== diskVersion) {");
     const logAt = body.indexOf("but the daemon build id is unchanged");
     expect(guardAt).toBeGreaterThan(-1);
@@ -533,16 +544,18 @@ test("T34: a settled source upgrade waits for the owned turn before building and
         actions.push("build");
       },
       log: () => {},
-      logLifecycle: () => {},
-      flushRemoteLogs: async () => {},
-      restartDaemonProcess: () => {
-        actions.push("restart");
-      },
+      watchdogHost: () => ({
+        logLifecycle: () => {},
+        flushRemoteLogs: async () => {},
+        restartDaemonProcess: () => {
+          actions.push("restart");
+        },
+      }),
     };
     const code = new Bun.Transpiler({ loader: "ts" }).transformSync(
       `let sourceCheckInFlight = false;
       let sourceRestartState = { bootId: "original", pendingId: "updated", pendingSince: 1 };
-      async function poll() ${functionBody(src("daemon.ts"), "checkSourceChanged")}`,
+      async function poll() ${functionBody(src("daemon-version-check.ts"), "checkSourceChanged")}`,
     );
     const poll = new Function(...Object.keys(deps), `${code}\nreturn poll;`)(
       ...Object.values(deps),

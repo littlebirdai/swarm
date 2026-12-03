@@ -30,15 +30,14 @@ import path from "node:path";
 // autoResumeSession to calling it.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { clearHibernationPark, flushHibernationStamps } from "./daemon.js";
+import { inspectHibernationTarget } from "./hibernation-target.js";
+import { runHibernationPass } from "./hibernation-pass.js";
 import {
-  clearHibernationPark,
-  flushHibernationStamps,
-  inspectHibernationTarget,
-  runHibernationPass,
   sessionParkStateForTests,
   setSyncServiceForTests,
   trackSessionPaneForTests,
-} from "./daemon.js";
+} from "./hibernation-park.js";
 import {
   cleanupShimScript,
   writeShimScript,

@@ -2,13 +2,15 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import {
   agentSwitchConversationId,
+  isTmuxSessionMetadataMatch,
+} from "./daemon.js";
+import {
   codexForkParentIdFromHead,
   isAppServerOwnedCodexTranscript,
   isImportBornCodexRolloutFirstSight,
-  isTmuxSessionMetadataMatch,
   removeAppServerThreadRegistration,
   upsertAppServerThreadRegistration,
-} from "./daemon.js";
+} from "./app-server-registry.js";
 import {
   isMissingAppServerThreadError,
   conversationUsesCodexAppServer,
@@ -221,7 +223,7 @@ describe("one conversation, one agent", () => {
     expect(sessionFileStaleForAgent(undefined, "grok")).toBe(false);
 
     const source = fs.readFileSync(
-      new URL("./daemon.ts", import.meta.url),
+      new URL("./app-server-persistence.ts", import.meta.url),
       "utf8",
     );
     const rehydrate = source.slice(

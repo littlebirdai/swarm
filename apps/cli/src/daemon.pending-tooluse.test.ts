@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { extractPendingToolUseFromTail } from "./daemon.js";
+import "./daemon.js";
+import { extractPendingToolUseFromTail } from "./hook-server.js";
 
 // Regression: a completed tool must never be reported as a pending permission.
 //

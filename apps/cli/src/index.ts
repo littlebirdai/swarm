@@ -32532,7 +32532,8 @@ program
   .command("_watchdog", { hidden: true })
   .description("Watchdog health check (internal use)")
   .action(async () => {
-    const { runWatchdog } = await import("./daemon.js");
+    await import("./daemon.js");
+    const { runWatchdog } = await import("./watchdog-runner.js");
     let code = 0;
     try {
       await runWatchdog();

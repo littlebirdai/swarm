@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ensureWatchdogSupervised, runWatchdog } from "../daemon.js";
+import { ensureWatchdogSupervised } from "../daemon.js";
+import { runWatchdog } from "../watchdog-runner.js";
 
 if (process.argv[2] === "supervise") {
   fs.writeFileSync(

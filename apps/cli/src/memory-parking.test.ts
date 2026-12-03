@@ -230,7 +230,9 @@ test("reports process probe failures and measures again on the next pass", async
 });
 
 test("the maintenance tick runs a memory-only pass between scheduled reaps", async () => {
-  const daemon = await Bun.file(new URL("./daemon.ts", import.meta.url)).text();
+  const daemon = await Bun.file(
+    new URL("./heartbeat-maintenance.ts", import.meta.url),
+  ).text();
   const maintenance = daemon.slice(
     daemon.indexOf("async function runHeartbeatMaintenance("),
     daemon.indexOf("async function runHeartbeatMaintenance(") + 4000,

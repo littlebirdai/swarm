@@ -24,7 +24,8 @@ import {
   CODECAST_STATUSLINE_HOOK,
   STATUSLINE_HOOK_FILE,
 } from "./statuslineHook.js";
-import { handleStatusLinePost } from "./daemon.js";
+import "./daemon.js";
+import { handleStatusLinePost } from "./hook-status-ingress.js";
 import {
   readUsageCache,
   readProfileStoreCredentials,

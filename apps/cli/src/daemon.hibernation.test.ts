@@ -18,14 +18,15 @@ import {
   flushHibernationStamps,
   registerManagedStartedSession,
   clearSessionTrackingForKill,
-  hibernateSessionNow,
-  runHibernationPass,
-  sessionParkStateForTests,
-  setSyncServiceForTests,
-  trackSessionPaneForTests,
   wakeStatusAfterPark,
   type HibernationPassIo,
 } from "./daemon.js";
+import { hibernateSessionNow, runHibernationPass } from "./hibernation-pass.js";
+import {
+  sessionParkStateForTests,
+  setSyncServiceForTests,
+  trackSessionPaneForTests,
+} from "./hibernation-park.js";
 import {
   noteSubagentActivity,
   resetSubagentActivityForTests,

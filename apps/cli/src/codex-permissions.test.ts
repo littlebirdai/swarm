@@ -55,7 +55,9 @@ describe("configured Codex permissions", () => {
       for (const call of source.matchAll(/\.threadResume\s*\(\s*([^\n]*)/g))
         calls.push(`${file}:${call[1]}`);
     }
-    expect(calls).toEqual(["daemon.ts:codexResumeParams(record),"]);
+    expect(calls).toEqual([
+      "app-server-persistence.ts:codexResumeParams(record),",
+    ]);
   });
 
   test.each(["-sread-only", "-anever", "--sandbox read-only", "--yolo"])(

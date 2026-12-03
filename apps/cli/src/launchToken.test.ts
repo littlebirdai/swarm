@@ -268,10 +268,14 @@ describe("registry claims carry the launch", () => {
 // lives inside the daemon's main(), out of reach of a test. The wiring is
 // asserted the same way the route's id check is (daemon.hookStatusRoute.test.ts).
 describe("the daemon fences hook posts where both transports land", () => {
-  const src = fs.readFileSync(
-    path.join(path.dirname(fileURLToPath(import.meta.url)), "daemon.ts"),
-    "utf8",
-  );
+  const src = ["daemon.ts", "hook-server.ts", "hook-status-ingress.ts"]
+    .map((file) =>
+      fs.readFileSync(
+        path.join(path.dirname(fileURLToPath(import.meta.url)), file),
+        "utf8",
+      ),
+    )
+    .join("\n");
 
   test("the route forwards the token onto the status record", () => {
     const routeAt = src.indexOf('req.url?.startsWith("/hook/status")');
@@ -296,12 +300,12 @@ describe("the daemon fences hook posts where both transports land", () => {
   });
 
   test("a tokenless post is judged against the session's own SessionStart claim", () => {
-    const admitAt = src.indexOf("function admitHookPost(sessionId: string");
+    const admitAt = src.search(/function admitHookPost\(\s*sessionId: string/);
     expect(admitAt).toBeGreaterThan(-1);
     const end = src.indexOf("\n}\n", admitAt);
     const body = src.slice(admitAt, end);
-    expect(body).toContain(
-      "handStartedAt: handStartedAt(registryRegistrationFor(sessionId))",
+    expect(body).toMatch(
+      /handStartedAt: handStartedAt\(\s*hookServerHost\(\)\.registryRegistrationFor\(sessionId\),?\s*\)/,
     );
   });
 
