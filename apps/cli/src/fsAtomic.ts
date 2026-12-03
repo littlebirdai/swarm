@@ -45,3 +45,26 @@ export function writeFileAtomic(
     }
   }
 }
+
+export async function writeFileAtomicAsync(
+  file: string,
+  text: string,
+  opts: { mode?: number; commitIf?: () => boolean } = {},
+): Promise<boolean> {
+  const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  try {
+    await fs.promises.writeFile(tmp, text, {
+      flag: "wx",
+      mode: opts.mode ?? 0o600,
+    });
+    if (opts.commitIf && !opts.commitIf()) {
+      await fs.promises.rm(tmp, { force: true });
+      return false;
+    }
+    await fs.promises.rename(tmp, file);
+    return true;
+  } catch (err) {
+    await fs.promises.rm(tmp, { force: true });
+    throw err;
+  }
+}

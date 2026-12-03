@@ -388,7 +388,21 @@ const ROWS: Row[] = [
     name: "pollDaemonCommands",
     kind: "function",
     minLines: 20,
-    mustContain: "syncHealthFields",
+    mustContain: "/cli/commands",
+  },
+  {
+    file: "orphan-reaper.ts",
+    name: "reapBlockReason",
+    kind: "function",
+    minLines: 20,
+    mustContain: "readFileTailAsync",
+  },
+  {
+    file: "plan-mode-backfill.ts",
+    name: "readTranscriptPlan",
+    kind: "function",
+    minLines: 20,
+    mustContain: "fh.read",
   },
   {
     file: "terminal/daemon-bridge.ts",
@@ -419,18 +433,18 @@ const ROWS: Row[] = [
     mustContain: "restartDaemonProcess",
   },
   {
-    file: D,
+    file: "daemon-state-files.ts",
     name: "saveDaemonState",
     kind: "function",
     minLines: 5,
-    mustContain: "STATE_FILE",
+    mustContain: "readDaemonStateFileAsync",
   },
   {
-    file: D,
-    name: "readDaemonState",
+    file: "daemon-state-files.ts",
+    name: "readDaemonStateFile",
     kind: "function",
     minLines: 5,
-    mustContain: "STATE_FILE",
+    mustContain: "readFileSync",
   },
   {
     file: "transcript-turn-status.ts",
@@ -919,10 +933,8 @@ const LOOP_OPENER = /\b(for|while)\s*\(|\.(forEach|map)\s*\(/;
 // key: `file:block:token:lineSubstring`; value: why the loop cannot avoid it.
 const ALLOWLIST = new Map<string, string>([
   [
-    "daemon.ts:readDaemonState:readFileSync:STATE_FILE",
-    "The event loop monitor's tick stamp is what the launchd watchdog reads (supervision.ts daemonTickStale). " +
-      "The merge must read the current file and land in the same tick even when the loop is starved; the file is under 1KB. " +
-      "Every other reader takes a one second memo, so a burst of watcher events pays this read once.",
+    "daemon-state-files.ts:readDaemonStateFile:readFileSync:readFileSync(file",
+    "Sync callers read a file under 1KB through a one second memo; saves use an async read and a coalesced async write.",
   ],
   [
     "daemon.ts:createTranscriptHandoffHost:statSync:fs.statSync(dirPath)",

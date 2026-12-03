@@ -115,6 +115,10 @@ import {
   releaseStrandedCommandClaims,
   takePrimedClaim,
 } from "./command-claims.js";
+import {
+  createConversationCacheFile,
+  createDaemonStateFile,
+} from "./daemon-state-files.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
@@ -269,11 +273,7 @@ import {
   teardownConversationBackendsLive,
   tmuxSessionsCreatedBy,
 } from "./conversation-teardown.js";
-import {
-  backendOutage,
-  reconcileLiveClaudeGate,
-  syncHealthFields,
-} from "./heartbeat-fields.js";
+import { backendOutage, reconcileLiveClaudeGate } from "./heartbeat-fields.js";
 import { runSelfUpdate, sendHeartbeat } from "./daemon-heartbeat.js";
 import {
   appServerRecoveringThreads,
@@ -420,7 +420,6 @@ import { startCapabilitySourceWatcher } from "./capabilities/heartbeat.js";
 
 import {
   deviceId,
-  deviceLabel,
   isRemoteDevice,
   recordRemoteLaunch,
 } from "./remote/device.js";
@@ -1937,6 +1936,11 @@ function touchHostActivity(): void {
 }
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 const STATE_FILE = path.join(CONFIG_DIR, "daemon.state");
+const daemonStateFile = createDaemonStateFile(STATE_FILE, log);
+const conversationCacheFile = createConversationCacheFile(
+  path.join(CONFIG_DIR, "conversations.json"),
+  log,
+);
 const PID_FILE = path.join(CONFIG_DIR, "daemon.pid");
 const VERSION_FILE = path.join(CONFIG_DIR, "daemon.version");
 // The build id of the code this daemon is running, written beside the version
@@ -3283,7 +3287,7 @@ function notePollFailure(reason: string): void {
   const now = Date.now();
   if (now - lastPollFailureLogAt < 60_000) return;
   lastPollFailureLogAt = now;
-  log(`[POLL] heartbeat poll failed: ${reason}`);
+  log(`[POLL] command poll failed: ${reason}`);
 }
 
 async function pollDaemonCommands(): Promise<void> {
@@ -3293,30 +3297,15 @@ async function pollDaemonCommands(): Promise<void> {
   daemonCommandPollInFlight = true;
   let data: { commands?: Parameters<typeof executeCommandBatch>[0] };
   try {
-    const siteUrl = resolveSiteUrl(config);
-    // Body first, timer second: this poll feeds the outage clock, so a slow
-    // sync-health read must never count as a backend failure (see sendHeartbeat).
-    const body = JSON.stringify({
-      api_token: config.auth_token,
-      version: daemonVersion || "unknown",
-      platform,
-      pid: process.pid,
-      autostart_enabled: isAutostartEnabled(),
-      has_tmux: hasTmux(),
-      // Identify the device on this path too: it hits the same heartbeat
-      // mutation as sendHeartbeat, and a device-less beat is a legacy writer
-      // there (per-machine user fields, command visibility). Label rides
-      // along (cached, no I/O) so this beat never reads as label-less.
-      device_id: deviceId(),
-      device_label: deviceLabel(),
-      boot_id: BOOT_ID,
-      ...(await syncHealthFields()),
-    });
-    const response = await fetch(`${siteUrl}/cli/heartbeat`, {
+    const response = await fetch(`${resolveSiteUrl(config)}/cli/commands`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: AbortSignal.timeout(15_000),
-      body,
+      body: JSON.stringify({
+        api_token: config.auth_token,
+        device_id: deviceId(),
+        boot_id: BOOT_ID,
+      }),
     });
     if (!response.ok) {
       notePollFailure(`HTTP ${response.status}`);
@@ -4588,58 +4577,12 @@ function patchConfig(updates: Partial<Config>): void {
   writeStoredConfig(CONFIG_FILE, config);
 }
 
-// conversations.json is >1MB on a busy machine, and hot paths (heartbeat
-// maintenance, delivery, sweeps) read it per session — parsing it fresh each
-// call cost ~85ms a call and was a top contributor to the loop freezes behind
-// the "daemon under load" badge. Memoize the parse, validated by stat so a
-// write from anywhere (including another process) invalidates it. Callers
-// mutate the returned object then saveConversationCache it, so the memo shares
-// the object and save refreshes the stamp.
-let conversationCacheMemo: {
-  data: ConversationCache;
-  mtimeMs: number;
-  size: number;
-} | null = null;
-
 function readConversationCache(): ConversationCache {
-  const cacheFile = path.join(CONFIG_DIR, "conversations.json");
-  let stat: fs.Stats;
-  try {
-    stat = fs.statSync(cacheFile);
-  } catch {
-    return {};
-  }
-  if (
-    conversationCacheMemo &&
-    conversationCacheMemo.mtimeMs === stat.mtimeMs &&
-    conversationCacheMemo.size === stat.size
-  ) {
-    return conversationCacheMemo.data;
-  }
-  try {
-    const data = JSON.parse(
-      fs.readFileSync(cacheFile, "utf-8"),
-    ) as ConversationCache;
-    conversationCacheMemo = { data, mtimeMs: stat.mtimeMs, size: stat.size };
-    return data;
-  } catch {
-    return {};
-  }
+  return conversationCacheFile.read();
 }
 
 function saveConversationCache(cache: ConversationCache): void {
-  const cacheFile = path.join(CONFIG_DIR, "conversations.json");
-  fs.writeFileSync(cacheFile, JSON.stringify(cache, null, 2));
-  try {
-    const stat = fs.statSync(cacheFile);
-    conversationCacheMemo = {
-      data: cache,
-      mtimeMs: stat.mtimeMs,
-      size: stat.size,
-    };
-  } catch {
-    conversationCacheMemo = null;
-  }
+  conversationCacheFile.save(cache);
 }
 
 let projectMapCache: Record<string, string> | null = null;
@@ -4688,44 +4631,12 @@ export {
   classifyPiTranscriptTail,
 };
 
-// Every watcher event, the command poll and the sweeps read the state file
-// first; on a 200 session fleet that is one sync read per transcript append.
-// A short memo makes a burst pay one read. The CLI writes the file too (auth
-// expiry, sync pause), so the memo expires instead of trusting this process's
-// last write, and saveDaemonState reads fresh so a merge never drops another
-// writer's fields.
-let daemonStateMemo: { state: DaemonState; at: number } | null = null;
-const DAEMON_STATE_MEMO_MS = 1_000;
 function readDaemonState(opts?: { fresh?: boolean }): DaemonState {
-  if (
-    !opts?.fresh &&
-    daemonStateMemo &&
-    Date.now() - daemonStateMemo.at < DAEMON_STATE_MEMO_MS
-  )
-    return daemonStateMemo.state;
-  let state: DaemonState = {};
-  if (fs.existsSync(STATE_FILE)) {
-    try {
-      state = JSON.parse(fs.readFileSync(STATE_FILE, "utf-8")) as DaemonState;
-    } catch {}
-  }
-  daemonStateMemo = { state, at: Date.now() };
-  return state;
+  return daemonStateFile.read(opts);
 }
 
 function saveDaemonState(updates: Partial<DaemonState>): void {
-  try {
-    const current = readDaemonState({ fresh: true });
-    const newState = { ...current, ...updates, timestamp: Date.now() };
-    fs.writeFileSync(STATE_FILE, JSON.stringify(newState, null, 2), {
-      mode: 0o600,
-    });
-    daemonStateMemo = { state: newState, at: Date.now() };
-  } catch (err) {
-    log(
-      `Failed to write daemon state: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  }
+  daemonStateFile.save(updates);
 }
 
 // This process's token has been refused at least once (sendHeartbeat restarts
@@ -7888,100 +7799,65 @@ function isSyncPaused(): boolean {
   );
 }
 
+const PLAN_MODE_BACKFILL_FILE = path.join(
+  CONFIG_DIR,
+  "plan-mode-backfill.json",
+);
+
 async function backfillPlanModeFromJSONL(
   syncService: SyncService,
 ): Promise<void> {
-  const claudeProjectsDir = path.join(
-    process.env.HOME || "",
-    ".claude",
-    "projects",
-  );
-  if (!fs.existsSync(claudeProjectsDir)) return;
-
+  const {
+    changedPlanModeTranscripts,
+    readBackfillWatermark,
+    readTranscriptPlan,
+    writeBackfillWatermark,
+  } = await import("./plan-mode-backfill.js");
+  const home = process.env.HOME || "";
+  const startedAt = Date.now();
+  const since = await readBackfillWatermark(PLAN_MODE_BACKFILL_FILE);
   let synced = 0;
-  const projectDirs = fs
-    .readdirSync(claudeProjectsDir, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name);
-
-  for (const dir of projectDirs) {
-    const dirPath = path.join(claudeProjectsDir, dir);
-    let sessionFiles: string[];
+  let failed = false;
+  for await (const transcript of changedPlanModeTranscripts(
+    path.join(home, ".claude", "projects"),
+    since,
+  )) {
+    const { sessionId } = transcript;
+    if (planModeSynced.has(sessionId)) continue;
+    await new Promise((resolve) => setImmediate(resolve));
     try {
-      sessionFiles = fs
-        .readdirSync(dirPath)
-        .filter((f) => f.endsWith(".jsonl") && !f.includes("sessions-index"));
+      const found = await readTranscriptPlan(transcript.filePath);
+      if (!found) continue;
+      const decodedPath = decodeProjectDirName(transcript.projectDir);
+      const projPath =
+        decodedPath &&
+        decodedPath !== home &&
+        (await fs.promises.stat(decodedPath).then(
+          () => true,
+          () => false,
+        ))
+          ? decodedPath
+          : found.cwd;
+      const planShortId = await syncService.syncPlanFromPlanMode({
+        sessionId,
+        planContent: found.plan,
+        projectPath: projPath,
+      });
+      planModeSynced.add(sessionId);
+      if (planShortId) planModePlanMap.set(sessionId, planShortId);
+      savePlanModeCache();
+      synced++;
+      log(
+        `Backfilled plan_mode plan ${planShortId || "doc-only"} for session ${sessionId.slice(0, 8)}`,
+      );
     } catch {
-      continue;
-    }
-
-    const decodedPath = decodeProjectDirName(dir);
-
-    for (const file of sessionFiles) {
-      const filePath = path.join(dirPath, file);
-      const sessionId = file.replace(".jsonl", "");
-      if (planModeSynced.has(sessionId)) continue;
-
-      try {
-        // Async read + a yield per file: this walks every transcript (gigabytes
-        // here) at boot, and readFileSync back-to-back starved the event loop —
-        // the watchdog then killed the daemon mid-boot as "wedged".
-        await new Promise((resolve) => setImmediate(resolve));
-        const content = await fs.promises.readFile(filePath, "utf-8");
-        if (!content.includes("ExitPlanMode")) continue;
-
-        let planContent: string | undefined;
-        for (const line of content.split("\n")) {
-          if (!line.includes("ExitPlanMode")) continue;
-          try {
-            const entry = JSON.parse(line);
-            const msg = entry.message || entry;
-            const blocks = Array.isArray(msg.content) ? msg.content : [];
-            for (const block of blocks) {
-              if (
-                block.type === "tool_use" &&
-                block.name === "ExitPlanMode" &&
-                block.input?.plan
-              ) {
-                planContent = block.input.plan;
-                break;
-              }
-            }
-          } catch {
-            continue;
-          }
-          if (planContent) break;
-        }
-
-        if (!planContent) continue;
-
-        // Trust the transcript cwd over a slug that only resolves to $HOME (a
-        // stray $HOME-fallback dir); keep undefined when nothing resolves.
-        const projPath =
-          decodedPath &&
-          decodedPath !== process.env.HOME &&
-          fs.existsSync(decodedPath)
-            ? decodedPath
-            : extractCwd(content) || undefined;
-        const planShortId = await syncService.syncPlanFromPlanMode({
-          sessionId,
-          planContent,
-          projectPath: projPath,
-        });
-
-        planModeSynced.add(sessionId);
-        if (planShortId) planModePlanMap.set(sessionId, planShortId);
-        savePlanModeCache();
-        synced++;
-        log(
-          `Backfilled plan_mode plan ${planShortId || "doc-only"} for session ${sessionId.slice(0, 8)}`,
-        );
-      } catch (err) {
-        // Skip individual failures silently
-      }
+      failed = true;
     }
   }
-
+  if (!failed)
+    await writeBackfillWatermark(PLAN_MODE_BACKFILL_FILE, startedAt).catch(
+      () => {},
+    );
   if (synced > 0)
     log(`Backfilled ${synced} plan_mode plan(s) from JSONL history`);
 }
@@ -8416,7 +8292,13 @@ function restartDaemonProcess(reason: string): void {
   else finishDaemonRestart(reason);
 }
 
+function flushStateFilesSync(): void {
+  daemonStateFile.flushSync();
+  conversationCacheFile.flushSync();
+}
+
 function finishDaemonRestart(reason: string): void {
+  flushStateFilesSync();
   const job = readLaunchdDaemonJob();
   const managed = job.pid !== null && job.pid === process.pid;
   log(
@@ -9250,6 +9132,7 @@ async function main(): Promise<void> {
   const underLaunchd = isManagedByLaunchd();
   process.on("exit", (code) => {
     exitDaemonWorkersSync();
+    flushStateFilesSync();
     // Reap the opencode serve sidecar on EVERY exit path (crash, self-update respawn,
     // fatal, hard-exit timer) — it isn't spawned detached, but process.exit doesn't
     // kill it either, so without this a dying daemon orphans a live unauthenticated

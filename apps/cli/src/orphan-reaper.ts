@@ -19,7 +19,7 @@ import { isSafeStatusSessionId } from "./statusSpool.js";
 import { classifyLivePaneFor } from "./tmuxPaneState.js";
 import { log } from "./daemon-log.js";
 import {
-  readFileTailSync,
+  readFileTailAsync,
   classifyTranscriptTailFor,
   transcriptTailLastRealTimestamp,
   transcriptTailLastRealRole,
@@ -113,7 +113,7 @@ async function reapBlockReason(
   if (!classifyTail) return { reason: `agent=${file.agentType}` };
   let mtimeMs: number;
   try {
-    mtimeMs = fs.statSync(file.path).mtimeMs;
+    mtimeMs = (await fs.promises.stat(file.path)).mtimeMs;
   } catch {
     return { reason: "stat-failed" };
   }
@@ -124,7 +124,7 @@ async function reapBlockReason(
   let idleMs = now - mtimeMs;
   if (idleMs < REAP_IDLE_MS) {
     try {
-      tail = readFileTailSync(file.path);
+      tail = await readFileTailAsync(file.path);
     } catch {
       return { reason: "tail-read-failed" };
     }
@@ -149,7 +149,7 @@ async function reapBlockReason(
   if (live !== "idle") return { reason: `pane=${live}` };
   if (tail === null) {
     try {
-      tail = readFileTailSync(file.path);
+      tail = await readFileTailAsync(file.path);
     } catch {
       return { reason: "tail-read-failed" };
     }
