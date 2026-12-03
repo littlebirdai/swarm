@@ -1,4 +1,5 @@
 import { isRunLog } from "@codecast/inbox/inboxMembership";
+import { SYSTEM_MESSAGE_PREFIXES } from "@codecast/render/conversation-processor";
 
 export type FilterableSession = {
   title?: string | null;
@@ -40,11 +41,7 @@ export function isDefaultTitleSession(c: FilterableSession): boolean {
   return false;
 }
 
-export const SYSTEM_MESSAGE_PREFIXES = [
-  "[Using:",
-  "[Request",
-  "[SUGGESTION MODE:",
-];
+export { SYSTEM_MESSAGE_PREFIXES };
 
 export function isSystemMessageSession(c: FilterableSession): boolean {
   const title = c.title?.trim() || "";

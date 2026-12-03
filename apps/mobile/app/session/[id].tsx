@@ -121,7 +121,7 @@ import {
   chatWakeAction,
   isToolResultCarrier,
   type ChatWakePrompt,
-} from "@codecast/web/components/sessionMessage";
+} from "@codecast/render/session-message";
 import {
   buildNavigatorRows,
   sampleTicks,
@@ -141,7 +141,7 @@ import {
   isCommandMessage,
   isHiddenSystemNotice,
   isWarningSystemNotice,
-} from "@codecast/web/lib/conversationProcessor";
+} from "@codecast/render/conversation-processor";
 import { MessageNavigatorSheet } from "@/components/session/MessageNavigatorSheet";
 import {
   SentFileBlock,
@@ -300,7 +300,7 @@ import {
   linkifyPlainText,
 } from "@/components/MarkdownRenderer";
 import { AnsiText } from "@/components/CodeText";
-import { stripAnsiCodes } from "@codecast/web/lib/ansi";
+import { stripAnsiCodes } from "@codecast/render/ansi";
 
 const ANSI_RE = /\x1b\[[0-9;]*m/;
 import { ApplyPatchDiff, CastDiff, EditDiff } from "@/components/CastDiff";
@@ -338,7 +338,7 @@ import type { ParsedApiError } from "@codecast/web/components/conversation/types
 import {
   compactionProgressMessage,
   type CompactionProgress,
-} from "@codecast/web/lib/compactionProgress";
+} from "@codecast/render/compaction-progress";
 import { CastCommandBlock } from "@/components/session/CastCommandBlock";
 import { openLink } from "@/lib/links";
 import { PERF_PROBE, probeRender } from "@/lib/perfProbe";

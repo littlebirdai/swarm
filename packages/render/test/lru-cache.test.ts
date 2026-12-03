@@ -1,4 +1,4 @@
-import { LRUCache } from "../lruCache";
+import { LRUCache } from "../src/lru-cache";
 
 describe("LRUCache", () => {
   it("should cache and retrieve values", () => {

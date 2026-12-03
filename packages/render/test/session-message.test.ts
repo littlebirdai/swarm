@@ -19,7 +19,7 @@ import {
   isChatWakePrompt,
   chatWakePlace,
   chatWakeAction,
-} from "./sessionMessage";
+} from "../src/session-message";
 import { formatHuddleSummaryTag } from "@codecast/calls/huddleDigest";
 import { formatUserMessage } from "@codecast/messages/machineMessages";
 

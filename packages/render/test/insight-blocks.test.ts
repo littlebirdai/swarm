@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { parseInsightBlocks, cleanInsightLabel } from "./insightBlocks";
+import { parseInsightBlocks, cleanInsightLabel } from "../src/insight-blocks";
 
 const insightsOf = (s: string) =>
   parseInsightBlocks(s).filter(

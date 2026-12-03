@@ -19,7 +19,7 @@ import {
 import { sendToSession } from "@codecast/web/lib/sendToSession";
 import { useUpgradesOpen } from "@codecast/web/components/simple/billing";
 import { useThinkingAvailable } from "@codecast/web/components/simple/assistantPromise";
-import { PENDING_HOSTED_GRACE_MS } from "@codecast/web/components/conversation/pendingSend";
+import { PENDING_HOSTED_GRACE_MS } from "@codecast/render/pending-send";
 import type { NoticeKind } from "@codecast/hosted-assistant/assistant";
 import {
   EMAIL_PROOF_DIGITS,

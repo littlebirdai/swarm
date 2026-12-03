@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { commandExpansionName } from "./conversationProcessor";
+import { commandExpansionName } from "../src/conversation-processor";
 
 // Regression: a long message the user typed right after a slash command's output
 // rendered as a collapsed "/skill" block. The classifier treated "previous user

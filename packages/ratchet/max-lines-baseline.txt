@@ -628,7 +628,6 @@ apps/web/components/secrets/AddSecretDialog.tsx 850
 apps/web/components/secrets/SecretDetail.tsx 1100
 apps/web/components/secrets/VaultPage.tsx 1300
 apps/web/components/sessionMap/SessionMap.tsx 1600
-apps/web/components/sessionMessage.test.ts 900
 apps/web/components/sheets/FormatBar.tsx 1000
 apps/web/components/sheets/SheetGrid.tsx 1000
 apps/web/components/sheets/SheetView.tsx 1650
@@ -763,6 +762,7 @@ packages/org/test/orgProposal.test.ts 3700
 packages/policy/src/permissionRules.ts 900
 packages/render/src/toolCall.ts 1350
 packages/render/test/render.test.ts 850
+packages/render/test/session-message.test.ts 900
 packages/replay/src/mobile.ts 900
 packages/replay/src/rrweb.ts 850
 packages/replay/test/replay.test.ts 1350

@@ -10,7 +10,7 @@ import {
   parseBashInput,
   parseBashOutput,
   cleanTitle,
-} from "./conversationProcessor";
+} from "../src/conversation-processor";
 
 // Regression: the message feed was dumping raw <task-notification> XML and other
 // structured/machine messages as cards. classifyFeedMessage is the single shared
