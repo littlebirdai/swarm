@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { serverErrorText } from "../errorCause";
+import { serverErrorText } from "../src/error-cause";
 
 describe("serverErrorText", () => {
   it("keeps the sentence and drops the Convex envelope, stack and JSON body", () => {

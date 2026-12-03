@@ -14,6 +14,7 @@ import type { EventCatalog } from "./catalog";
 // The catalog, the validator, the burst cap and the opt-out resolver, so an app
 // declaring its events imports one specifier.
 export * from "./catalog";
+export * from "./sink";
 
 export type Environment = "development" | "production";
 

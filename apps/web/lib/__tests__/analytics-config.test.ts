@@ -136,29 +136,6 @@ describe("codecast's analytics configuration reaches the package", () => {
     expect(crumb.data).toEqual({ from: "/inbox", to: "/share/:token" });
   });
 
-  test("scrubSecretPaths names every secret path by its shape and leaves the rest alone", () => {
-    const cases: Array<[string, string]> = [
-      ["/share/doc/abc123", "/share/doc/:token"],
-      ["/share/abc123def", "/share/:token"],
-      ["/share/abcdef", "/share/:token"],
-      [
-        "https://codecast.sh/meet/g0lden?x=1#y",
-        "https://codecast.sh/meet/:token?x=1#y",
-      ],
-      ["https://codecast.sh/a/pub-slug", "https://codecast.sh/a/:token"],
-      [
-        'a:href="/join/inv1te"nth-child="2"',
-        'a:href="/join/:token"nth-child="2"',
-      ],
-      ["/share/call/:token", "/share/call/:token"],
-      ["/repo/acme/web/blob/main/a/b.ts", "/repo/acme/web/blob/main/a/b.ts"],
-      ["/calls/cl-42?t=90", "/calls/cl-42?t=90"],
-      ["/documentation/guides/calls", "/documentation/guides/calls"],
-    ];
-    for (const [input, out] of cases)
-      expect(analytics.scrubSecretPaths(input)).toBe(out);
-  });
-
   test("without VITE_CODECAST_INGEST_KEY the key is the committed codecast.json's, and reporting is off when it has none", async () => {
     await analytics.initAnalytics();
     const runtime = await import("@platform/analytics/web-runtime");

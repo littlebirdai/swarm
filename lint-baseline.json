@@ -7399,9 +7399,6 @@
   "apps/mobile/lib/mobileCreateCallers.guard.test.ts": {
     "swarm/no-comments": 61
   },
-  "apps/mobile/lib/mobileEvents.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/mobile/lib/mobileLook.test.ts": {
     "swarm/no-comments": 4
   },
@@ -23304,9 +23301,6 @@
   "apps/web/lib/__tests__/draftImages.test.ts": {
     "swarm/no-comments": 2
   },
-  "apps/web/lib/__tests__/errorCause.test.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/lib/__tests__/faceCrop.test.ts": {
     "swarm/no-comments": 26
   },
@@ -23924,7 +23918,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/lib/analytics.ts": {
-    "swarm/no-comments": 136
+    "swarm/no-comments": 120
   },
   "apps/web/lib/anchorWindow.ts": {
     "swarm/no-comments": 6
@@ -24635,9 +24629,6 @@
   },
   "apps/web/lib/entityLinks.ts": {
     "swarm/no-comments": 2
-  },
-  "apps/web/lib/errorCause.ts": {
-    "swarm/no-comments": 22
   },
   "apps/web/lib/errorToast.ts": {
     "swarm/no-comments": 14
@@ -28482,11 +28473,23 @@
   "packages/agents/src/index.ts": {
     "swarm/no-comments": 41
   },
+  "packages/analytics/src/error-cause.ts": {
+    "swarm/no-comments": 22
+  },
   "packages/analytics/src/events.ts": {
     "swarm/no-comments": 47
   },
+  "packages/analytics/src/mobile-events.ts": {
+    "swarm/no-comments": 6
+  },
   "packages/analytics/src/replay.ts": {
     "swarm/no-comments": 5
+  },
+  "packages/analytics/src/scrub-secret-paths.ts": {
+    "swarm/no-comments": 16
+  },
+  "packages/analytics/test/error-cause.test.ts": {
+    "swarm/no-comments": 2
   },
   "packages/analytics/test/events.test.ts": {
     "swarm/no-comments": 3

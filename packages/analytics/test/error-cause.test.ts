@@ -4,7 +4,7 @@ import {
   errorChain,
   errorSummary,
   rootError,
-} from "../errorCause";
+} from "../src/error-cause";
 
 // The shape React hands to onRecoverableError in a production build: a wrapper
 // whose message is only the error code, with the real throw in `cause`.
