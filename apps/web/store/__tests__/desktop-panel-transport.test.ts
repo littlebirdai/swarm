@@ -260,7 +260,11 @@ function fakeLegacy() {
       };
     },
   };
-  return { channel, posted, receive: (message: ReplicationMessage) => receive?.(message) };
+  return {
+    channel,
+    posted,
+    receive: (message: ReplicationMessage) => receive?.(message),
+  };
 }
 
 function scopedPeer(name: string, id: string, keys: readonly string[]) {
@@ -268,7 +272,12 @@ function scopedPeer(name: string, id: string, keys: readonly string[]) {
   const addressed = new BroadcastChannel(`${name}:scope:${id}`);
   const received: Array<Record<string, any>> = [];
   addressed.addEventListener("message", ({ data }) => received.push(data));
-  control.postMessage({ type: "hello", from: id, keys, snapshotRequest: `${id}:1` });
+  control.postMessage({
+    type: "hello",
+    from: id,
+    keys,
+    snapshotRequest: `${id}:1`,
+  });
   return {
     control,
     received,

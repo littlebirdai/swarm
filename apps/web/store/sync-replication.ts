@@ -210,7 +210,7 @@ function* demandBatches(
     } else {
       const ids = Object.keys(getState()[key] ?? {});
       if (!ids.length) batch.push({ key, upserts: [] });
-      for (let start = 0; start < ids.length; ) {
+      for (let start = 0; start < ids.length;) {
         const slice = ids.slice(start, start + DEMAND_BATCH_ROWS - rows);
         const state = getState();
         const table = state[key] ?? {};
@@ -218,7 +218,9 @@ function* demandBatches(
         batch.push({
           key,
           upserts: slice
-            .filter((id) => Object.hasOwn(table, id) && !snapshotOmit?.(key, id))
+            .filter(
+              (id) => Object.hasOwn(table, id) && !snapshotOmit?.(key, id),
+            )
             .map((id) => table[id]),
         });
         start += slice.length;

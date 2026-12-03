@@ -679,9 +679,9 @@ test("a flush posts the batch without serializing it on the main thread", async 
     });
     await client.flushPersistence();
     expect(posted).toHaveLength(1);
-    expect(
-      stringify.mock.calls.some(([value]) => value === posted[0]),
-    ).toBe(false);
+    expect(stringify.mock.calls.some(([value]) => value === posted[0])).toBe(
+      false,
+    );
     expect(await client.loadCache(["sessions"])).toEqual({
       sessions: { row },
     });

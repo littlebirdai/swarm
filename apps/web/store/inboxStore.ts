@@ -111,11 +111,6 @@ import {
   type RelayViewerPresenceSlice,
   type RelayViewerSessionState,
 } from "./relay-viewer-presence-slice";
-import {
-  createRelayTokenDeltasSlice,
-  type RelayTokenDeltasSlice,
-  type RelayTokenDeltasState,
-} from "./relay-token-deltas-slice";
 import * as deferredCache from "./deferred-cache-policy";
 import { createSteerComposerSlice } from "./steer-composer-state";
 import { resetDetailInvalidations } from "./doc-detail-cache";
@@ -1109,7 +1104,6 @@ export interface InboxStoreState
     SteerComposerStore,
     RelayInboxSlice,
     RelayViewerPresenceSlice,
-    RelayTokenDeltasSlice,
     LiveArtifactsSliceActions,
     MeetingBotsSliceActions,
     AgentConnectionsSliceActions,
@@ -1209,7 +1203,6 @@ export interface InboxStoreState
   relayInboxCards: Record<string, number>;
   relayInboxContacts: Record<string, InboxRelayContact | undefined>;
   relayViewerPresence: Record<string, RelayViewerSessionState | undefined>;
-  relayTokenDeltas: RelayTokenDeltasState;
   mintRelayGrant: ReturnType<typeof relayGrantAction>;
   // Team-mode active set: the ids the team board is currently showing (own +
   // teammates' team-visible), fed by the listTeamInboxSessions subscription.
@@ -2116,8 +2109,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ),
   ...createRelayInboxSlice(),
   ...createRelayViewerPresenceSlice(),
-  relayTokenDeltas: {},
-  ...createRelayTokenDeltasSlice(),
   _lastViewedAt: {},
   _seenUpToAt: {},
   _seenMessageCount: {},
