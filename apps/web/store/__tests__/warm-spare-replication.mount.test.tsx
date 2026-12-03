@@ -152,7 +152,7 @@ test("claim starts hydration, replication, and badge reporting, and sign-out cle
         .getState()
         .syncTable("sessions", [seeded], { isDelta: true });
     });
-    expect(channels).toContain(replicationChannelName("userA"));
+    expect(channels).toContain(`${replicationChannelName("userA")}:scope`);
     expect(locks).toContain(replicationLockName("userA"));
     expect(container.textContent).toBe("Host feeders");
     expect(badgeCounts).toEqual([0, 1]);

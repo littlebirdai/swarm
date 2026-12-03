@@ -102,6 +102,7 @@ import { useSyncOrgTreeFeeder } from "../hooks/useSyncOrgTree";
 import { featurePageRedirect, useWorkspaceFeature } from "../lib/teamFeatures";
 import { useSyncSettings } from "../hooks/useSyncSettings";
 import { useIsSyncHost, useSyncReplication } from "../hooks/use-sync-role";
+import { useRouteKeyGroups } from "../hooks/use-route-key-groups";
 import { useHandoffOffer } from "../hooks/use-handoff-offer";
 import { useSessionCommandResults } from "../hooks/useSessionCommands";
 import { useSyncLandedReach } from "../hooks/useSessionShipState";
@@ -766,6 +767,7 @@ export function DashboardSyncEffects({
   // Everything below the feeder gate still runs in every window — toasts,
   // calls and badges READ the store, which replication keeps fed.
   useSyncReplication(true);
+  useRouteKeyGroups();
   // Dispatch wiring is NOT a feeder: a follower still sends its own writes to
   // the server (replication only mirrors state). Ungated, in every window —
   // without this a follower's actions would park in the outbox until the

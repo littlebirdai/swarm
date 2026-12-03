@@ -4,6 +4,7 @@ import {
   describe,
   expect,
   it,
+  jest,
   mock,
   spyOn,
 } from "bun:test";
@@ -36,6 +37,8 @@ import {
   sqliteMayPrepareEmpty,
 } from "../persistence/sqlite/store-runtime";
 import { useInboxStore } from "../inboxStore";
+import { deferredSharedCacheSource } from "../deferred-cache-policy";
+import { scopedHostPeer } from "./fixtures/scoped-host-peer";
 
 // Replication is scoped to the account a window acts for: channel and lock
 // names carry the principal, so a host and its followers share one account
@@ -167,26 +170,74 @@ describe("startSyncReplication", () => {
   it("opens the account's channel and requests the account's lock", async () => {
     startSyncReplication({ eligible: true, principalId: "userA" });
     await new Promise((r) => setTimeout(r, 0));
-    // The account's shared channel, and this window's own for snapshots addressed to it.
     expect(hub.opened).toHaveLength(2);
-    expect(hub.opened[0]).toBe(replicationChannelName("userA"));
-    expect(hub.opened[1]).toStartWith(`${replicationChannelName("userA")}:to:`);
+    expect(hub.opened[0]).toBe(`${replicationChannelName("userA")}:scope`);
+    expect(hub.opened[1]).toStartWith(
+      `${replicationChannelName("userA")}:scope:`,
+    );
     expect(hub.locks).toEqual([replicationLockName("userA")]);
     expect((window as any).__syncReplication().principalId).toBe("userA");
   });
 
-  it("holding the election lock alone does not open a desktop scope channel", async () => {
-    const shell = g.window.__CODECAST_ELECTRON__;
-    g.window.__CODECAST_ELECTRON__ = {};
+  it("holding the election lock alone does not open the host channels", async () => {
+    startSyncReplication({ eligible: true, principalId: "userA" });
+    const channel = replicationChannelName("userA");
+    expect(hub.opened).not.toContain(channel);
+    await Promise.resolve();
+    expect(hub.opened).not.toContain(channel);
+  });
+
+  it("a window holding the lock while its promotion waits on storage never falls back to solo", async () => {
+    let grant!: () => void;
+    const granted = new Promise<void>((resolve) => {
+      grant = resolve;
+    });
+    g.navigator.locks = {
+      request: (_name: string, _opts: unknown, cb: () => unknown) =>
+        granted.then(() => cb()),
+    };
+    preparePromotion();
+    const stalled = spyOn(
+      cacheStorage.scopeStorage!,
+      "loadReplica",
+    ).mockReturnValue(new Promise(() => {}));
+    const disk = spyOn(cacheStorage, "loadCache").mockResolvedValue({});
+    const peer = scopedHostPeer(replicationChannelName("userA"), "old-host");
+    const oldHost = createReplicationHost({
+      hostId: "old-host",
+      channel: peer.channel,
+      getState: () => ({}),
+      replicatedKeys: [],
+      isCollectionKey: () => false,
+      applyUpdates() {},
+    });
+    const flush = async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
     try {
       startSyncReplication({ eligible: true, principalId: "userA" });
-      const channel = `${replicationChannelName("userA")}:scope`;
-      expect(hub.opened).not.toContain(channel);
-      await Promise.resolve();
-      expect(hub.opened).not.toContain(channel);
+      await waitUntil(() => g.window.__syncReplication().synced);
+      jest.useFakeTimers();
+      oldHost.publish([{ key: "sessions", upserts: [] }]);
+      await flush();
+      oldHost.stop();
+      peer.close();
+      grant();
+      await flush();
+      expect(g.window.__syncReplication().holdsLock).toBe(true);
+      for (let elapsed = 0; elapsed < 20_000; elapsed += 500) {
+        jest.advanceTimersByTime(500);
+        await flush();
+      }
+      expect(g.window.__syncReplication().synced).toBe(false);
+      expect(g.window.__syncReplication().elected).toBe(false);
+      expect(deferredSharedCacheSource()).not.toBe("disk");
     } finally {
-      if (shell === undefined) delete g.window.__CODECAST_ELECTRON__;
-      else g.window.__CODECAST_ELECTRON__ = shell;
+      jest.useRealTimers();
+      oldHost.stop();
+      peer.close();
+      stalled.mockRestore();
+      disk.mockRestore();
     }
   });
 
@@ -223,10 +274,7 @@ describe("startSyncReplication", () => {
       { invalidateCursor, adoptCursor() {}, backCursor() {} },
       async () => [],
     );
-    const transport = replicationTransport(
-      replicationChannelName("userA"),
-      "host",
-    );
+    const transport = scopedHostPeer(replicationChannelName("userA"), "host");
     const host = createReplicationHost({
       hostId: "host",
       channel: transport.channel,
@@ -312,11 +360,10 @@ describe("startSyncReplication", () => {
   it("stopSyncReplication ends the old account's transport and leaves the window a host", async () => {
     startSyncReplication({ eligible: false, principalId: "userA" });
     stopSyncReplication();
-    // A fresh start for the next account opens that account's channel, not the old one.
     startSyncReplication({ eligible: false, principalId: "userB" });
-    expect(hub.opened.filter((n) => !n.includes(":to:"))).toEqual([
-      replicationChannelName("userA"),
-      replicationChannelName("userB"),
+    expect(hub.opened.filter((n) => n.endsWith(":scope"))).toEqual([
+      `${replicationChannelName("userA")}:scope`,
+      `${replicationChannelName("userB")}:scope`,
     ]);
     expect(useInboxStore.getState().syncRole).toBe("host");
   });

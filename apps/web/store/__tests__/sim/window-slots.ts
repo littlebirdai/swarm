@@ -73,6 +73,20 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/removed-rows.ts:localWindowId": "window",
   "store/scope-write-context.ts:committed": "transient",
   "store/cache-eviction.ts:current": "transient",
+  "store/replication-key-groups.ts:replicated": CONSTANT,
+  "store/replication-key-groups.ts:REPLICATION_CONTROL_KEYS": CONSTANT,
+  "store/follower-key-residency.ts:NO_JOURNAL": CONSTANT,
+  "store/follower-demand.ts:activeDemand": {
+    shared:
+      "a demand binds only in startSyncReplication, which the sim never calls; its devices wire the runtimes directly",
+  },
+  "store/follower-demand.ts:claims": {
+    shared:
+      "key group claims come from mounted views and the sim mounts none, so every sim window reads the same empty map",
+  },
+  "store/follower-demand.ts:claimListeners": {
+    shared: "only a bound demand listens for claims, and the sim binds none",
+  },
   "store/doc-detail-cache.ts:detailCache": "window",
   // store/inboxStore.ts
   "store/slices/client-state-slice.ts:FOLLOWED_UI_KEYS": {

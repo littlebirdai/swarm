@@ -1,3 +1,5 @@
+import { scopedHostPeer } from "./scoped-host-peer";
+import { claimKeyGroups } from "../../follower-demand";
 import { expect, jest, test } from "bun:test";
 import type { ReplicationMessage } from "@platform/engine";
 import type { InboxStoreState } from "../../inboxStore";
@@ -68,7 +70,7 @@ export function registerTimedDocReplicationCases({
         updated_at: Date.now(),
       };
       const peerId = "timed-cap-peer";
-      const peer = replicationTransport(
+      const peer = scopedHostPeer(
         replicationChannelName(TEST_PRINCIPAL),
         peerId,
       );
@@ -80,6 +82,7 @@ export function registerTimedDocReplicationCases({
             __syncReplication: () => Replication.SyncReplicationStatus;
           }
         ).__syncReplication();
+      let releaseDocs = () => {};
       try {
         await seedDocDetails([old, current]);
         await bootCache();
@@ -98,6 +101,7 @@ export function registerTimedDocReplicationCases({
         jest.useFakeTimers();
         jest.setSystemTime(current.updated_at + 31 * 86_400_000);
         startMutationLog();
+        releaseDocs = claimKeyGroups(["docs"]);
         startSyncReplication({
           eligible: role === "host",
           principalId: TEST_PRINCIPAL,
@@ -157,6 +161,7 @@ export function registerTimedDocReplicationCases({
             ),
         ).toEqual([]);
       } finally {
+        releaseDocs();
         jest.useRealTimers();
         stopSyncReplication();
         peer.close();

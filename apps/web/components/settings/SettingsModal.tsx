@@ -77,6 +77,11 @@ import {
   modernMenuLabel,
   modernScrim,
 } from "../ui/modernLook";
+import { useReplicatedKeyGroups } from "../../hooks/use-replicated-key-groups";
+import { routeKeyGroups } from "../../store/replication-key-groups";
+
+const SETTINGS_KEY_GROUPS = routeKeyGroups("/settings");
+const NO_KEY_GROUPS = [] as const;
 
 const PANELS: Record<PanelId, React.ComponentType> = {
   general: ProfilePanel,
@@ -397,6 +402,7 @@ export function SettingsModal() {
   const [phoneNav, setPhoneNav] = useState(false);
 
   const section = s.settingsModalSection;
+  useReplicatedKeyGroups(section ? SETTINGS_KEY_GROUPS : NO_KEY_GROUPS);
   const close = useCallback(
     () => useInboxStore.getState().closeSettingsModal(),
     [],

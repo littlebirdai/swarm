@@ -27669,7 +27669,7 @@
     "swarm/no-comments": 5
   },
   "apps/web/store/__tests__/sync-replication-principal.test.ts": {
-    "swarm/no-comments": 17
+    "swarm/no-comments": 15
   },
   "apps/web/store/__tests__/syncActivity.test.ts": {
     "swarm/no-comments": 12
@@ -27914,6 +27914,9 @@
   "apps/web/store/firstRunState.ts": {
     "swarm/no-comments": 6
   },
+  "apps/web/store/follower-mut-tee.ts": {
+    "swarm/no-comments": 10
+  },
   "apps/web/store/gestureBridge.ts": {
     "swarm/no-comments": 106
   },
@@ -28060,7 +28063,7 @@
     "swarm/no-comments": 57
   },
   "apps/web/store/sync-replication.ts": {
-    "swarm/no-comments": 58
+    "swarm/no-comments": 48
   },
   "apps/web/store/syncActivity.ts": {
     "swarm/no-comments": 26

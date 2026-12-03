@@ -1,27 +1,47 @@
-import type { ReplicationChannel, ReplicationMessage } from "@platform/engine";
+import type {
+  ReplicationChannel,
+  ReplicationMessage,
+  ReplicationUpdate,
+} from "@platform/engine";
 import { REPLICATED_STORE_KEYS } from "./clientSyncRegistry";
-import { desktopPanelScopeEnabled } from "./desktop-panel-keys";
 import { replicationTransport } from "./storage-transport";
+import { isReplicationControlKey } from "./replication-key-groups";
 
 type Hello = Extract<ReplicationMessage, { type: "hello" }>;
 type Mut = Extract<ReplicationMessage, { type: "mut" }> & {
   detailInvalidation?: { settled?: { to: string } };
 };
 type ScopedHello = Hello & { keys: readonly string[] };
+type Demand = { type: "demand"; from: string; keys: readonly string[] };
+export type DemandSnapshot = {
+  type: "demandSnapshot";
+  hostId: string;
+  seq: number;
+  to: string;
+  keys: readonly string[];
+  updates: ReplicationUpdate[];
+};
+export type DemandSource = (
+  keys: readonly string[],
+) => { seq: number; updates: ReplicationUpdate[] } | undefined;
 type ScopeSignal =
   | ScopedHello
+  | Demand
   | Mut
   | { type: "presence"; from: string; hostId: string }
+  | { type: "probe"; from: string; hostId: string }
   | { type: "rejoin"; to: string; hostId: string }
   | { type: "leave"; from: string }
   | { type: "host"; hostId: string };
 
 const SCOPE_PULSE_MS = 2000;
 const SCOPE_LEASE_MS = SCOPE_PULSE_MS * 3;
+const SCOPE_PROBE_MS = 1000;
+const SCOPE_PEER_LEASE_MS = 30_000;
 
 function postScope(
   channel: BroadcastChannel,
-  message: ScopeSignal | ReplicationMessage,
+  message: ScopeSignal | ReplicationMessage | DemandSnapshot,
 ) {
   try {
     channel.postMessage(message);
@@ -42,6 +62,7 @@ export function scopedHostChannel(
   >();
 
   let deliver: ((message: ReplicationMessage) => void) | undefined;
+  let serve: DemandSource | undefined;
   const forget = (id: string) => {
     const peer = peers.get(id);
     peer?.channel.close();
@@ -51,7 +72,7 @@ export function scopedHostChannel(
   };
   const pulse = (channel: BroadcastChannel) => {
     for (const [id, peer] of peers) {
-      if (Date.now() - peer.seen >= SCOPE_LEASE_MS) forget(id);
+      if (Date.now() - peer.seen >= SCOPE_PEER_LEASE_MS) forget(id);
     }
     postScope(channel, { type: "host", hostId });
   };
@@ -69,7 +90,8 @@ export function scopedHostChannel(
       onMessage(callback) {
         deliver = callback;
         const stop = legacy.onMessage((message) => {
-          if (message.type === "hello" && peers.has(message.from)) return;
+          if (message.type === "hello" && peers.has(message.from))
+            forget(message.from);
           callback(message);
         });
         const active = control;
@@ -88,9 +110,33 @@ export function scopedHostChannel(
           }
           const peer = peers.get(data.from);
           if (peer) peer.seen = Date.now();
+          if (data.type === "probe") {
+            if (data.hostId === hostId)
+              postScope(active, { type: "host", hostId });
+            return;
+          }
           if (data.type === "presence") {
             if (!peer && data.hostId === hostId)
               postScope(active, { type: "rejoin", to: data.from, hostId });
+            return;
+          }
+          if (data.type === "demand") {
+            if (!Array.isArray(data.keys)) return;
+            const added = data.keys.filter((key) => !peer?.keys.has(key));
+            const delta = peer && added.length ? serve?.(added) : undefined;
+            if (!peer || (added.length && !delta)) {
+              postScope(active, { type: "rejoin", to: data.from, hostId });
+              return;
+            }
+            peer.keys = new Set(data.keys);
+            if (delta)
+              postScope(peer.channel, {
+                type: "demandSnapshot",
+                hostId,
+                to: data.from,
+                keys: added,
+                ...delta,
+              });
             return;
           }
           if (data.type !== "hello" || !Array.isArray(data.keys)) return;
@@ -128,8 +174,9 @@ export function scopedHostChannel(
               message.type === "snapshotChunk"
                 ? {
                     ...message,
-                    updates: message.updates.filter(({ key }) =>
-                      peer.keys.has(key),
+                    updates: message.updates.filter(
+                      ({ key }) =>
+                        peer.keys.has(key) || isReplicationControlKey(key),
                     ),
                   }
                 : message,
@@ -142,10 +189,15 @@ export function scopedHostChannel(
         for (const peer of peers.values())
           postScope(peer.channel, {
             ...message,
-            updates: message.updates.filter(({ key }) => peer.keys.has(key)),
+            updates: message.updates.filter(
+              ({ key }) => peer.keys.has(key) || isReplicationControlKey(key),
+            ),
           });
       },
     } satisfies ReplicationChannel,
+    serveDemand(source: DemandSource) {
+      serve = source;
+    },
     close() {
       clearInterval(heartbeat);
       control?.close();
@@ -157,8 +209,9 @@ export function scopedHostChannel(
 export function scopedFollowerChannel(
   name: string,
   selfId: string,
-  keys: readonly string[],
+  keys: () => Iterable<string>,
   legacyTransport: () => ReturnType<typeof replicationTransport>,
+  onDemandSnapshot?: (message: DemandSnapshot) => void,
 ) {
   const control = new BroadcastChannel(`${name}:scope`);
   const addressed = new BroadcastChannel(`${name}:scope:${selfId}`);
@@ -167,6 +220,7 @@ export function scopedFollowerChannel(
   let hello: ScopedHello | undefined;
   let modernHost: string | undefined;
   let receiver: ((message: ReplicationMessage) => void) | undefined;
+  let closed = false;
   const resetHost = (hostId: string) =>
     receiver?.({
       type: "update",
@@ -188,21 +242,32 @@ export function scopedFollowerChannel(
     )
       hello = undefined;
   };
+  let probing = false;
   const refresh = (delay: number) => {
     clearTimeout(fallback);
+    probing = false;
     fallback = setTimeout(() => {
-      const wasScoped = modernHost !== undefined;
-      modernHost = undefined;
-      if (!legacy) {
-        legacy = legacyTransport();
-        legacy.channel.onMessage((message) => {
-          if (!modernHost) receive(message);
-        });
+      if (!modernHost || probing) {
+        abandonHost();
+        return;
       }
-      const pending = hello;
-      if (wasScoped) resetHost("");
-      if (pending && pending === hello) legacy.channel.post(pending);
+      probing = true;
+      postScope(control, { type: "probe", from: selfId, hostId: modernHost });
+      fallback = setTimeout(abandonHost, SCOPE_PROBE_MS);
     }, delay);
+  };
+  const abandonHost = () => {
+    const wasScoped = modernHost !== undefined;
+    modernHost = undefined;
+    if (!legacy) {
+      legacy = legacyTransport();
+      legacy.channel.onMessage((message) => {
+        if (!modernHost) receive(message);
+      });
+    }
+    const pending = hello;
+    if (wasScoped) resetHost("");
+    if (pending && pending === hello) legacy.channel.post(pending);
   };
   const onControl = ({ data }: MessageEvent<ScopeSignal>) => {
     if (data.type === "rejoin") {
@@ -225,7 +290,16 @@ export function scopedFollowerChannel(
       });
     }
   };
-  const onAddressed = ({ data }: MessageEvent<ReplicationMessage>) => {
+  const onAddressed = ({
+    data,
+  }: MessageEvent<ReplicationMessage | DemandSnapshot>) => {
+    if (data.type === "demandSnapshot") {
+      if (data.to === selfId && data.hostId === modernHost) {
+        refresh(SCOPE_LEASE_MS);
+        onDemandSnapshot?.(data);
+      }
+      return;
+    }
     if (data.type === "mut") {
       receive(data);
       return;
@@ -237,6 +311,7 @@ export function scopedFollowerChannel(
     )
       return;
     if (modernHost && data.hostId !== modernHost) return;
+    if (modernHost) refresh(SCOPE_LEASE_MS);
     if (
       data.type === "snapshotChunk" &&
       data.request !== hello?.snapshotRequest
@@ -258,7 +333,7 @@ export function scopedFollowerChannel(
     channel: {
       post(message) {
         if (message.type === "hello") {
-          hello = { ...message, keys };
+          hello = { ...message, keys: [...keys()] };
           if (!modernHost && legacy) legacy.channel.post(hello);
           else postScope(control, hello);
         } else {
@@ -278,7 +353,18 @@ export function scopedFollowerChannel(
         };
       },
     } satisfies ReplicationChannel,
+    demand() {
+      if (closed) return;
+      if (hello) hello = { ...hello, keys: [...keys()] };
+      if (legacy && !modernHost) {
+        resetHost("");
+        return;
+      }
+      postScope(control, { type: "demand", from: selfId, keys: [...keys()] });
+    },
     close() {
+      if (closed) return;
+      closed = true;
       clearTimeout(fallback);
       postScope(control, { type: "leave", from: selfId });
       control.close();
@@ -330,22 +416,58 @@ export function panelReplicationTransport(
   name: string,
   selfId: string,
   eligible: boolean,
-  keys?: readonly string[],
+  keys: () => Iterable<string>,
+  onDemandSnapshot?: (message: DemandSnapshot) => void,
 ) {
-  const legacy = () => replicationTransport(name, selfId);
-  const transport = keys
-    ? scopedFollowerChannel(name, selfId, keys, legacy)
-    : legacy();
-  const host =
-    !keys && eligible && desktopPanelScopeEnabled()
-      ? scopedHostChannel(name, selfId, transport.channel)
-      : undefined;
+  const follower = scopedFollowerChannel(
+    name,
+    selfId,
+    keys,
+    () => replicationTransport(name, selfId),
+    onDemandSnapshot,
+  );
+  const listeners = new Set<(message: ReplicationMessage) => void>();
+  const fan = (message: ReplicationMessage) => {
+    for (const listener of [...listeners]) listener(message);
+  };
+  let active: ReplicationChannel = follower.channel;
+  let detach = follower.channel.onMessage(fan);
+  let host:
+    | {
+        base: ReturnType<typeof replicationTransport>;
+        scoped: ReturnType<typeof scopedHostChannel>;
+      }
+    | undefined;
   return {
-    channel: host?.channel ?? transport.channel,
-    activateHost: () => host?.activate(),
+    channel: {
+      post: (message) => active.post(message),
+      onMessage(callback) {
+        listeners.add(callback);
+        return () => {
+          listeners.delete(callback);
+        };
+      },
+    } satisfies ReplicationChannel,
+    demand() {
+      if (!host) follower.demand();
+    },
+    activateHost(source?: DemandSource) {
+      if (!eligible || host) return;
+      detach();
+      follower.close();
+      const base = replicationTransport(name, selfId);
+      const scoped = scopedHostChannel(name, selfId, base.channel);
+      host = { base, scoped };
+      if (source) scoped.serveDemand(source);
+      scoped.activate();
+      active = scoped.channel;
+      detach = scoped.channel.onMessage(fan);
+    },
     close() {
-      host?.close();
-      transport.close();
+      detach();
+      follower.close();
+      host?.scoped.close();
+      host?.base.close();
     },
   };
 }

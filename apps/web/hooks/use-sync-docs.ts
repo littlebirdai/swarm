@@ -48,6 +48,10 @@ import {
   knownCheckoutRoots,
 } from "@codecast/convex/convex/projectPaths";
 import { useWatchEffect } from "./useWatchEffect";
+import { useReplicatedKeyGroups } from "./use-replicated-key-groups";
+
+const DOC_DETAIL_GROUPS = ["docs"] as const;
+const NO_GROUPS = [] as const;
 const api = _api as any;
 
 // One folder per repository name, each doc path named by the checkout a
@@ -393,6 +397,7 @@ function refreshInvalidatedDocDetail(id: string) {
 }
 
 function useSyncDocDetailWithCache(id?: string, subscribe = true) {
+  useReplicatedKeyGroups(id ? DOC_DETAIL_GROUPS : NO_GROUPS);
   const cacheReady = useDeferredCache("docDetails", !!id);
   const { account } = detailReadPosition();
   const authenticated = useServerAuthenticated();
