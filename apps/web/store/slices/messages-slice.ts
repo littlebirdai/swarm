@@ -1,7 +1,7 @@
 import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
 import { parseJointMessage } from "@codecast/messages/jointMessage";
 import { current, isDraft } from "mutative";
-import { ECHO_SKEW_MS } from "../../lib/pendingBanner";
+import { ECHO_SKEW_MS } from "@codecast/messages/pending-banner";
 import {
   writeConversationMessages,
   writeConversationUserMessages,

@@ -1,5 +1,5 @@
 import { isConvexId } from "@codecast/entities";
-import { isForeignSession } from "../../../lib/liveEntities";
+import { isForeignSession } from "@codecast/org/live-entities";
 import { liveFactsOf } from "@codecast/inbox/session-liveness";
 import type { InboxSession } from "../../inboxStore";
 import { isOrphanOrSubagent } from "@codecast/inbox/inboxMembership";

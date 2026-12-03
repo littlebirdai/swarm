@@ -1,14 +1,6 @@
-// Modern is the default style. It is off only where the person turned it off
-// (`modern_style: false`), or chose Minimal before Modern existed and so never
-// wrote `modern_style` at all. Web (ThemeProvider, the store) and the phone
-// (apps/mobile/lib/mobileLook.ts) decide it here.
-export function prefersModern(
-  ui: { modern_style?: unknown; visual_style?: unknown } | null | undefined,
-): boolean {
-  const own = ui?.modern_style;
-  if (own === true || own === false) return own;
-  return ui?.visual_style !== "minimal" && ui?.visual_style !== "codex";
-}
+import { prefersModern } from "@codecast/inbox/modern-style";
+
+export { prefersModern };
 
 // The style a web device draws is its own: Modern and the base style each
 // have a localStorage key (ThemeProvider writes them, index.html replays them

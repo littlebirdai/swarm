@@ -18,7 +18,8 @@
     "./redirectWords": "./src/redirectWords.ts",
     "./sendArrival": "./src/sendArrival.ts",
     "./sessionEscalation": "./src/sessionEscalation.ts",
-    "./sessionGoal": "./src/sessionGoal.ts"
+    "./sessionGoal": "./src/sessionGoal.ts",
+    "./pending-banner": "./src/pending-banner.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
@@ -26,6 +27,7 @@
   "dependencies": {
     "@codecast/agent-clients": "workspace:*",
     "@codecast/org": "workspace:*",
-    "@codecast/projects": "workspace:*"
+    "@codecast/projects": "workspace:*",
+    "@codecast/sessions": "workspace:*"
   }
 }

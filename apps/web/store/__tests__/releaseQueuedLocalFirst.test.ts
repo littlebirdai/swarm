@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { useInboxStore } from "../inboxStore";
-import { heldQueueRowsOf } from "../../lib/sharedQueue";
+import { heldQueueRowsOf } from "../shared-queue";
 
 // ct-59107: "Send now" on the shared queue ("Up next") must take the rows out
 // of the line at once and keep them out until the server answers. The press

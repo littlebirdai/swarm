@@ -15,7 +15,7 @@ import type {
   ResourceMachine,
   ResourceSession,
 } from "../components/resources/types";
-import type { MoveRehearsal } from "@codecast/machines/moveRehearsal";
+import type { RehearsalRow } from "@codecast/machines/moveRehearsal";
 import {
   eligibilityFor,
   type MigrationCandidate,
@@ -486,15 +486,7 @@ export function holdPlan(held: OffloadPlan, live: OffloadPlan): OffloadPlan {
 }
 
 /** One rehearsal row as the review's feed carries it (convex/moveRehearsals.ts listMine). */
-export type RehearsalRow = {
-  _id: string;
-  session_id: string;
-  destination_id: string;
-  status: "pending" | "done" | "failed";
-  result: MoveRehearsal | null;
-  error: string | null;
-  created_at: number;
-};
+export type { RehearsalRow };
 
 /**
  * Overlay the newest rehearsal of each session's move to each destination.

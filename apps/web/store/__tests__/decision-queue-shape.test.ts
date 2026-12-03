@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decisionQueueItems, optionPageSlugs } from "../decisionQueue";
+import { decisionQueueItems, optionPageSlugs } from "../decision-queue";
 
 // The transcript card (the-line.md L10) carries the kind, the form, the
 // category and the option extras (body, cost, risk, evidence, page) so it

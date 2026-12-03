@@ -36,7 +36,8 @@
     "./rolePlaybook": "./src/rolePlaybook.ts",
     "./headOfPeoplePrompt": "./src/headOfPeoplePrompt.ts",
     "./org-types": "./src/org-types.ts",
-    "./org-staffing-types": "./src/org-staffing-types.ts"
+    "./org-staffing-types": "./src/org-staffing-types.ts",
+    "./live-entities": "./src/live-entities.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

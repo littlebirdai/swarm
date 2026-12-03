@@ -7,7 +7,7 @@ import {
   lineCauseFields,
   lineSubject,
   profileSubject,
-} from "../lineCause";
+} from "../src/line-cause";
 
 describe("lineSubject", () => {
   test("stations, finders, profile values and intake nodes each have their subject", () => {

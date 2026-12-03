@@ -1,3 +1,4 @@
+import { provideStoreRuntime } from "../store/store-runtime";
 import { useInboxStore } from "../store/inboxStore";
 import type { ClientUI } from "../store/slices/client-state-slice";
 import { isNotificationLeader, isVoiceHost } from "./desktop";
@@ -671,3 +672,5 @@ function playSendMotif() {
     osc.stop(ac.currentTime + 0.12);
   } catch {}
 }
+
+provideStoreRuntime({ soundDismiss, soundKill });

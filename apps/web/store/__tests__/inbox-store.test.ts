@@ -11,8 +11,6 @@ import {
   isConvexId,
   isSessionDismissed,
   isSessionStashed,
-  resolveAssigneeInfo,
-  resolveSessionAuthor,
   sessionsWithPendingSend,
   useInboxStore,
   NEW_SESSION_HOLD_MS,
@@ -5715,6 +5713,8 @@ import {
   computePlanProgress,
   mergeLiveTasks,
   deriveDocDisplayTitle,
+  resolveAssigneeInfo,
+  resolveSessionAuthor,
 } from "../../lib/liveEntities";
 
 describe("liveEntities derivers (system-level local-first fix)", () => {

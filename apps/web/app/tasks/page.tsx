@@ -10,11 +10,8 @@ import {
   useParams,
   usePathname,
 } from "next/navigation";
-import {
-  useInboxStore,
-  TaskViewPrefs,
-  resolveAssigneeInfo,
-} from "../../store/inboxStore";
+import { useInboxStore, TaskViewPrefs } from "../../store/inboxStore";
+import { resolveAssigneeInfo } from "@codecast/org/live-entities";
 import { type TaskItem } from "../../store/slices/tasks-slice";
 import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import {

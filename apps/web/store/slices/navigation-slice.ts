@@ -1,3 +1,4 @@
+import { getStoreRuntime } from "../store-runtime";
 import type {
   InboxStoreState,
   InboxSession,
@@ -11,7 +12,6 @@ import {
   declareViewNav,
   type ViewNavSource,
 } from "../viewNav";
-import { divertSessionOpen } from "../../lib/openIntent";
 import {
   computeVisualOrder,
   type ScheduleNavSets,
@@ -21,7 +21,6 @@ import { isSessionHidden } from "../inbox/utils/session-classify";
 import { sortSessions } from "../inbox/utils/session-rank";
 import type { InboxWalk } from "../inbox/view/inbox-chips";
 import { syncActiveInboxTabPath } from "./tabs-slice";
-import { isApplyingViewHistory } from "../../lib/inboxViewHistory";
 
 export type NavigationDraft = Pick<
   InboxStoreState,
@@ -152,7 +151,7 @@ export function recordSessionView(
 }
 
 export function recordVisitInDraft(draft: any, visit: Omit<RecentVisit, "ts">) {
-  if (isApplyingViewHistory()) return;
+  if (getStoreRuntime().isApplyingViewHistory()) return;
   const list: RecentVisit[] = draft.recentVisits ?? [];
   const pageOf = (v: Omit<RecentVisit, "ts">) =>
     v.kind === "page" ? (v.path ?? v.key.slice(5)).split(/[?#]/)[0] : null;
@@ -208,7 +207,8 @@ export function createNavigationSlice(
       id: string,
       source: ViewNavSource = "gesture",
     ) {
-      if (source === "gesture" && divertSessionOpen(id)) return;
+      if (source === "gesture" && getStoreRuntime().divertSessionOpen(id))
+        return;
       if (
         source === "adopt" &&
         (!this.clientStateInitialized || hasViewNavigated())
@@ -255,7 +255,7 @@ export function createNavigationSlice(
       this: NavigationDraft,
       id: string | null,
     ) {
-      if (id && divertSessionOpen(id)) return;
+      if (id && getStoreRuntime().divertSessionOpen(id)) return;
       setDismissedView(this, id);
     }),
     getCurrentSession: () => {
@@ -268,7 +268,8 @@ export function createNavigationSlice(
       id: string,
       source: ViewNavSource = "gesture",
     ) {
-      if (source === "gesture" && divertSessionOpen(id)) return;
+      if (source === "gesture" && getStoreRuntime().divertSessionOpen(id))
+        return;
       declareViewNav(source);
       const session = this.sessions[id];
       if (session) {
@@ -295,7 +296,9 @@ export function createNavigationSlice(
     ) {
       if (
         (opts?.source ?? "gesture") === "gesture" &&
-        divertSessionOpen(id, { messageId: opts?.scrollToMessageId })
+        getStoreRuntime().divertSessionOpen(id, {
+          messageId: opts?.scrollToMessageId,
+        })
       )
         return;
       declareViewNav(opts?.source ?? "gesture");

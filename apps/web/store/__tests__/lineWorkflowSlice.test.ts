@@ -13,7 +13,7 @@ import {
   editStation,
   forkShippedLine,
   stationDiffs,
-} from "../../lib/line/lineStations";
+} from "@codecast/line/line-stations";
 
 const s = () => useInboxStore.getState() as any;
 const SERVER = "w".repeat(32);

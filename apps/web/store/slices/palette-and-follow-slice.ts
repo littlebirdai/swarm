@@ -3,13 +3,13 @@ import type {
   CreateModalKind,
   CurrentConversationContext,
 } from "../inboxStore";
-import type { PalettePick } from "../../lib/palettePick";
+import type { PalettePick } from "../palette-pick-types";
 import {
   followersSig,
   sameViewAnchor,
   type FollowerRow,
   type ViewAnchor,
-} from "../../lib/follow";
+} from "@codecast/sessions/follow-view";
 import { broadcastGesture } from "../gestureBridge";
 import { bridgeUserId } from "../inbox/utils/viewer-id";
 import { action } from "../mutativeMiddleware";

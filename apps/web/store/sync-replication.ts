@@ -56,7 +56,7 @@ import {
   collectCompleteDocCrawlAbsences,
   type DetailAuthorityReader,
 } from "./doc-detail-authority";
-import { overlayReplicatedPullRequests } from "../lib/cardPullRequestRows";
+import { overlayReplicatedPullRequests } from "./card-pull-request-rows";
 import {
   createReplicationFollower,
   createReplicationHost,

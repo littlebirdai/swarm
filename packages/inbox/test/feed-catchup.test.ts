@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { newestTs, oldestTs, planFeedCatchup, walkStep } from "../feedCatchup";
+import {
+  newestTs,
+  oldestTs,
+  planFeedCatchup,
+  walkStep,
+} from "../src/feed-catchup";
 
 const rows = (...ts: number[]) => ts.map((updated_at) => ({ updated_at }));
 

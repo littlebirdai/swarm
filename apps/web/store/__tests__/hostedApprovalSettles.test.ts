@@ -4,7 +4,7 @@
 // brings it back as a terminal "permission prompt".
 import { describe, expect, it } from "bun:test";
 import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
-import { awaitingOkIds, sessionHasOpenQuestion } from "../../lib/decisionQueue";
+import { awaitingOkIds, sessionHasOpenQuestion } from "../decision-queue";
 import { buildDecisionQueue } from "../../hooks/useDecisionQueue";
 import { type InboxSession } from "../inboxStore";
 import type { SessionDecisionItem } from "../slices/decisions-slice";

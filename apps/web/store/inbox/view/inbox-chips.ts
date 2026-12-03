@@ -2,11 +2,11 @@ import { isConvexId } from "@codecast/entities";
 import {
   type MachineCandidate,
   pathOnMyMachines,
-} from "../../../lib/machinePicker";
+} from "@codecast/machines/machine-picker";
 import {
   type FolderActivity,
   FOLDER_ACTIVE_WINDOW_MS,
-} from "../../../lib/railFolderFilter";
+} from "@codecast/inbox/rail-folder-filter";
 import type { InboxSession } from "../../inboxStore";
 import type { BucketAssignmentItem } from "../../slices/buckets-and-reads-slice";
 import {

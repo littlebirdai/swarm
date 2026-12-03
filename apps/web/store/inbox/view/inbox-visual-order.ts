@@ -1,6 +1,6 @@
-import type { QuestionResolutions } from "../../../lib/decisionQueue";
+import type { QuestionResolutions } from "../../decision-queue";
 import { isConvexId } from "@codecast/entities";
-import type { MachineCandidate } from "../../../lib/machinePicker";
+import type { MachineCandidate } from "@codecast/machines/machine-picker";
 import type { InboxViewMode } from "../../clientPrefsTypes";
 import type { InboxSession } from "../../inboxStore";
 import type {

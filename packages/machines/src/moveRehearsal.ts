@@ -81,3 +81,13 @@ export function rehearsalPending(
 
 /** A rehearsal speaks for this long; after that the runner's own rehearsal before the move is the check. */
 export const REHEARSAL_TTL_MS = 15 * 60_000;
+
+export type RehearsalRow = {
+  _id: string;
+  session_id: string;
+  destination_id: string;
+  status: "pending" | "done" | "failed";
+  result: MoveRehearsal | null;
+  error: string | null;
+  created_at: number;
+};

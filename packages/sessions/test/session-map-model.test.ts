@@ -19,7 +19,7 @@ import {
   type MapRole,
   type MapSession,
   type SessionMapLayout,
-} from "./sessionMapModel";
+} from "../src/session-map-model";
 
 const s = (id: string, over: Partial<MapSession> = {}): MapSession => ({
   id,

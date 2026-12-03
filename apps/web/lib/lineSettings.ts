@@ -5,6 +5,7 @@
 // at all. Pure, so the page, the store slice and the tests share one copy.
 import {
   COMMAND_KEYS,
+  editKey,
   LINE_PROFILE_DEFAULTS,
   LINE_PROFILE_REL_PATH,
   LINE_VALUE_KINDS,
@@ -17,6 +18,8 @@ import {
   type LineValueSource,
   type PublishedLineProfile,
 } from "@codecast/line/lineProfile";
+
+export { editKey };
 import { deviceDisplayName } from "@codecast/machines/deviceName";
 import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
 import { DAEMON_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
@@ -208,14 +211,6 @@ export function editForField(
     : v === current;
   return { edit: same ? null : { op: "set", key: field.key, value: v } };
 }
-
-/** The dotted keys an edit touches, for its pending state and a refusal's restore. */
-export const editKey = (e: LineProfileEdit) =>
-  e.op === "set" || e.op === "remove"
-    ? e.key
-    : isLineStationEdit(e)
-      ? `stations.${e.station}`
-      : `finders.${e.op === "set_finder" ? e.finder.id : e.id}`;
 
 /**
  * Paint edits onto a profile row the way the loader will resolve them, so the

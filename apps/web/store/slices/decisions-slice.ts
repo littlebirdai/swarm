@@ -12,10 +12,7 @@ import { cardVerdictIndexes, type ChangeCard } from "@codecast/line/changeCard";
 import type { Superseded } from "@codecast/line/superseded";
 import type { SideAnswerRow } from "@codecast/sessions/sessionAsk";
 import { teamMembersOf } from "@codecast/team/active-team";
-import {
-  decisionDraftKey,
-  type QuestionResolutions,
-} from "../../lib/decisionQueue";
+import { decisionDraftKey, type QuestionResolutions } from "../decision-queue";
 import { getStoreRuntime } from "../store-runtime";
 import type { DecisionRowStamps } from "../clientPrefsTypes";
 import {

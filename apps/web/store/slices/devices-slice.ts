@@ -17,14 +17,17 @@ import {
   type ProviderKeyCommand,
 } from "@codecast/provider-keys/providerKeyCrypto";
 import { isDraft, original } from "mutative";
-import type { MachineCandidate } from "../../lib/machinePicker";
+import type { MachineCandidate } from "@codecast/machines/machine-picker";
 import type {
   MigrationBatch,
   MigrationCandidate,
 } from "@codecast/machines/migration-plan";
-import type { RehearsalRow } from "../../lib/resourceOffload";
+import type { RehearsalRow } from "@codecast/machines/moveRehearsal";
 import { settingsDataKey } from "@codecast/inbox/settings-data";
-import { pendingJoinRow, type TeamMachine } from "../../lib/teamMachines";
+import {
+  pendingJoinRow,
+  type TeamMachine,
+} from "@codecast/machines/team-machines";
 import { action, asyncAction, sync } from "../mutativeMiddleware";
 import {
   cancelResourceBatch,

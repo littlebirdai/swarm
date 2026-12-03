@@ -118,7 +118,7 @@ import { resetRelayTokenDeltas } from "./relay-token-deltas-store";
 import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
 import type { RewindStagedMark } from "@codecast/daemon/rewindFiles";
 import type { RoleIcon } from "@codecast/org/roleIcon";
-import { crawlWatermarkScope } from "../hooks/syncMetaKeys";
+import { crawlWatermarkScope } from "@codecast/inbox/sync-meta-keys";
 import type { SharedObjectKind } from "@codecast/entities";
 
 import { carryNodeSessions } from "@codecast/flows/workflow-run";
@@ -136,7 +136,7 @@ export {
   isSessionDismissed,
   isSessionKilled,
   isSessionStashed,
-} from "../lib/sessionRetirement";
+} from "@codecast/sessions/session-retirement";
 import { create } from "zustand";
 import { useSyncExternalStore, useRef } from "react";
 import {
@@ -184,7 +184,7 @@ export {
   type InboxOverlayDeps,
 } from "./inboxOverlays";
 export { monotonicNow } from "./syncActivity";
-import { type ChildPromptInfo } from "../lib/child-prompt";
+import { type ChildPromptInfo } from "./child-prompt";
 
 import type { SessionActivity } from "@codecast/inbox/inboxProjection";
 import type {
@@ -245,17 +245,9 @@ export function newProjectStartedBy(sessionId: string): string | null {
     ? key
     : null;
 }
-import { retryHostedStart } from "../lib/startHostedConversation";
+import { retryHostedStart } from "./start-hosted-conversation";
 export { isConvexId };
 
-// Canonical entity-derivation helpers live in lib/liveEntities. Re-exported here
-// so existing call sites that import from the store keep working.
-export {
-  resolveAssigneeInfo,
-  resolveSessionAuthor,
-  computePlanProgress,
-  mergeLiveTasks,
-} from "../lib/liveEntities";
 import { setSessionTargetDevice } from "./session-reconfigure";
 // Team chat lives in its own slice: four delta-synced collections plus the
 // optimistic writers over them. Spread into the config below, and its state

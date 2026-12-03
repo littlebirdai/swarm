@@ -2,12 +2,15 @@ import type { InboxStoreState, InboxSession } from "../inboxStore";
 import { asyncAction } from "../mutativeMiddleware";
 import { launchSnapshotFromRow } from "../inbox/state/session-rekey";
 import type { ProjectItem } from "./plans-projects-slice";
-import { defaultAgentType } from "../../lib/defaultAgent";
+import { defaultAgentType } from "@codecast/hosted-assistant/default-agent";
 import {
   isHostedAgentType,
   modelOptionKey,
 } from "@codecast/agent-clients/agentClients";
-import { wakesOnUse, type MachineCandidate } from "../../lib/machinePicker";
+import {
+  wakesOnUse,
+  type MachineCandidate,
+} from "@codecast/machines/machine-picker";
 import { cloudPlacementFor } from "@codecast/cloud-hosts/cloudPlacement";
 import { resolveCloudStartFrom } from "./client-state-slice";
 import { findReusableBlankSession } from "../inbox/view/inbox-visual-order";

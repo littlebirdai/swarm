@@ -13,7 +13,7 @@ import {
   isBootingAgentStatus,
   isAliveIdleStatus,
   type LiveAgentStatus,
-} from "./pendingBanner";
+} from "../src/pending-banner";
 
 const opts = (
   o: Partial<{
@@ -289,7 +289,7 @@ describe("pendingBannerState", () => {
 // machine load. Every sent message sat unechoed and the bubble said "Message
 // hasn't reached the agent" with a kill & restart button — the message HAD
 // reached the agent, and the restart would have gone through the frozen daemon.
-import { withDaemonHealth } from "./pendingBanner";
+import { withDaemonHealth } from "../src/pending-banner";
 
 test("a degraded daemon replaces the session verdict with a daemon note", () => {
   expect(

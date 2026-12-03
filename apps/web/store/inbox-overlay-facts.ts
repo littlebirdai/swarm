@@ -6,7 +6,7 @@ import {
   type WorkingSetRow,
 } from "@codecast/inbox/inboxProjection";
 import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
-import { isSessionKilled } from "../lib/sessionRetirement";
+import { isSessionKilled } from "@codecast/sessions/session-retirement";
 import type { InboxSession } from "./inboxStore";
 import {
   INBOX_FACT_FIELDS,

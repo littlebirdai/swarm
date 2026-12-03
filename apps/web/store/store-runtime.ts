@@ -1,3 +1,6 @@
+import { prefersModern } from "@codecast/inbox/modern-style";
+import type { InboxViewSnapshot } from "@codecast/inbox/inbox-view-snapshot";
+
 export type DesktopPanelKind =
   | "palette"
   | "people"
@@ -29,6 +32,31 @@ export type StoreRuntime = {
   cancelDraftWrite(id: string): void;
   noteFreshDoc(docId: string, opts: { empty: boolean }): void;
   toastError(message: string): void;
+  soundDismiss(): void;
+  soundKill(): void;
+  divertSessionOpen(
+    sessionId: string,
+    opts?: { messageId?: string | null },
+  ): boolean;
+  isApplyingViewHistory(): boolean;
+  pushInboxViewHistory(prev: InboxViewSnapshot, next: InboxViewSnapshot): void;
+  showsModern(
+    ui: { modern_style?: unknown; visual_style?: unknown } | null | undefined,
+  ): boolean;
+  isAgentDrivenTab(): boolean;
+  directConversationId(path: string): string | null;
+  conversationRefInPath(path: string): string | null;
+  conversationTabPath(path: string): string;
+  tabSafePath(path: string): string;
+  tabSafeTitle(path: string, title: string): string;
+  isNonTabRoute(path: string): boolean;
+  shellTabPath(path: string | null | undefined): string;
+  tickCoarseClocks(): void;
+  msUntilInputQuiet(): number;
+  whileWindowVisible(
+    start: (resumed: boolean) => () => void,
+    onResume?: () => void,
+  ): () => void;
 };
 
 export const HEADLESS_STORE_RUNTIME: StoreRuntime = {
@@ -43,12 +71,37 @@ export const HEADLESS_STORE_RUNTIME: StoreRuntime = {
   cancelDraftWrite: () => {},
   noteFreshDoc: () => {},
   toastError: () => {},
+  soundDismiss: () => {},
+  soundKill: () => {},
+  divertSessionOpen: () => false,
+  isApplyingViewHistory: () => false,
+  pushInboxViewHistory: () => {},
+  showsModern: prefersModern,
+  isAgentDrivenTab: () => false,
+  directConversationId: () => null,
+  conversationRefInPath: () => null,
+  conversationTabPath: (path) => path,
+  tabSafePath: (path) => path,
+  tabSafeTitle: (_path, title) => title,
+  isNonTabRoute: () => false,
+  shellTabPath: (path) => path || "/inbox",
+  tickCoarseClocks: () => {},
+  msUntilInputQuiet: () => 0,
+  whileWindowVisible: (start) => start(false),
 };
 
 let runtime: StoreRuntime = HEADLESS_STORE_RUNTIME;
+let provided: Partial<StoreRuntime> = {};
+let configured: Partial<StoreRuntime> = {};
 
 export function configureStoreRuntime(adapters: Partial<StoreRuntime>): void {
-  runtime = { ...HEADLESS_STORE_RUNTIME, ...adapters };
+  configured = { ...adapters };
+  runtime = { ...HEADLESS_STORE_RUNTIME, ...provided, ...configured };
+}
+
+export function provideStoreRuntime(adapters: Partial<StoreRuntime>): void {
+  provided = { ...provided, ...adapters };
+  runtime = { ...HEADLESS_STORE_RUNTIME, ...provided, ...configured };
 }
 
 export function getStoreRuntime(): StoreRuntime {

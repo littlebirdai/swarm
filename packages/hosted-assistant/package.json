@@ -10,7 +10,8 @@
   },
   "exports": {
     "./assistant": "./src/assistant.ts",
-    "./made-line": "./src/made-line.ts"
+    "./made-line": "./src/made-line.ts",
+    "./default-agent": "./src/default-agent.ts"
   },
   "dependencies": {
     "@codecast/agent-clients": "workspace:*",

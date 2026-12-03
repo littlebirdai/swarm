@@ -28,7 +28,7 @@ import {
   type ExpectationOp,
   type PersonEdit,
 } from "@codecast/line/expectations";
-import type { ProjectExpectationsRow } from "../hooks/useSyncProjectExpectations";
+import type { ProjectExpectationsRow } from "@codecast/line/expectation-views";
 
 /** The card answer the queue gives (inboxStore answerDecisionDraft), handed in so the slice answers on the same rail. */
 type AnswerCard = (

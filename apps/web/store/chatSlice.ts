@@ -81,7 +81,7 @@ import type { PendingEntry } from "./syncProtocol";
 import { isConvexId } from "@codecast/entities";
 import { activeTeamIdOf } from "@codecast/team/active-team";
 import { teamHasFeature } from "@codecast/team/team-feature-rule";
-import type { ChatChannelAgentRef } from "../components/chat/chatTypes";
+import type { ChatChannelAgentRef } from "./chat-types";
 
 // ── Row shapes ──────────────────────────────────────────────────────────────
 //

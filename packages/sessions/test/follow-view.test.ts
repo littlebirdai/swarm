@@ -14,7 +14,7 @@ import {
   stageFollowTarget,
   subscribeFollowSurfaces,
   type FollowView,
-} from "../follow";
+} from "../src/follow-view";
 
 describe("follow plan", () => {
   const base = { updated_at: 1, withheld: false };
@@ -236,7 +236,7 @@ describe("in-page view: compose and surfaces", () => {
 
   test("registered surfaces compose the leader's view and take the parts they own, first taker wins", () => {
     let panel = "none";
-    let file: string | null = null;
+    let file = null as string | null;
     const events: string[] = [];
     const unsubEvents = subscribeFollowSurfaces(() => events.push("change"));
     const offPanel = registerFollowSurface({

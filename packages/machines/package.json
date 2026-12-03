@@ -24,12 +24,16 @@
     "./worktrees": "./src/worktrees.ts",
     "./migration-plan": "./src/migration-plan.ts",
     "./resource-types": "./src/resource-types.ts",
-    "./resource-model": "./src/resource-model.ts"
+    "./resource-model": "./src/resource-model.ts",
+    "./machine-picker": "./src/machine-picker.ts",
+    "./team-machines": "./src/team-machines.ts",
+    "./recent-project-paths": "./src/recent-project-paths.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
-    "@codecast/cloud-hosts": "workspace:*"
+    "@codecast/cloud-hosts": "workspace:*",
+    "@codecast/sessions": "workspace:*"
   }
 }

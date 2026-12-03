@@ -1,18 +1,16 @@
 import {
-  pushInboxViewHistory,
   sameInboxView,
   type InboxViewSnapshot,
-} from "../../lib/inboxViewHistory";
+} from "@codecast/inbox/inbox-view-snapshot";
 import { getStoreRuntime } from "../store-runtime";
 import {
   sessionFocusKind,
   type SessionFocusKind,
-} from "../../lib/inboxRouting";
+} from "@codecast/inbox/inbox-routing";
 import {
   DEFAULT_SETTINGS_SECTION,
   type SettingsSectionId,
-} from "../../lib/settingsSections";
-import type { TourRun } from "../../tours/types";
+} from "@codecast/inbox/settings-sections";
 import type { SavedViewRow } from "../clientPrefsTypes";
 import type { ComposeInstance } from "../composeSlice";
 import { action } from "../mutativeMiddleware";
@@ -53,6 +51,8 @@ const CRITICAL_UI_KEYS = [
 ] as const;
 const CRITICAL_PREFS_LS_KEY = "codecast-critical-ui";
 const DEVICE_WORKSPACE_KEY = "codecast-device-workspace";
+
+export type TourRun = { id: string; step: number; replay: boolean };
 
 export function readCriticalUiPrefs(): Record<string, any> {
   if (typeof localStorage === "undefined") return {};
@@ -448,7 +448,7 @@ export function createWorkspaceSlice(
       this.chipFilterExclude = want.exclude;
       const next = deps.snapshotInboxViewFromDraft(this);
       if (sameInboxView(prev, next)) return;
-      pushInboxViewHistory(prev, next);
+      getStoreRuntime().pushInboxViewHistory(prev, next);
       deps.evictFocusOutsideOrderInDraft(
         this,
         sessionFocusKind(pathname, this.currentConversation?.source),

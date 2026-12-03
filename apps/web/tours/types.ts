@@ -71,7 +71,7 @@ export type TourDef = {
 
 /** The tour running right now (store.tour). `replay`: a person started it
  *  from the panel or a link, so it may run even when already seen. */
-export type TourRun = { id: string; step: number; replay: boolean };
+export type { TourRun } from "../store/slices/workspace-slice";
 
 export const TOUR_AREAS: { area: TourArea; label: string; accent: string }[] = [
   { area: "org", label: "Org", accent: "var(--sol-violet)" },

@@ -4,7 +4,23 @@ import {
   isWindowStoreActive,
   subscribeWindowStoreStart,
 } from "./windowRole";
-import { healTabPaths, routerNavigate } from "./tabRoutes";
+import {
+  healTabPaths,
+  isNonTabRoute,
+  routerNavigate,
+  shellTabPath,
+} from "./tabRoutes";
+import { tabSafePath, tabSafeTitle } from "./tab-safe-path";
+import { directConversationId, isAgentDrivenTab } from "./desktopHandoff";
+import { conversationRefInPath, conversationTabPath } from "./pathLabel";
+import {
+  isApplyingViewHistory,
+  pushInboxViewHistory,
+} from "./inboxViewHistory";
+import { showsModern } from "./modernStyle";
+import { msUntilInputQuiet, TYPING_QUIET_MS } from "./inputQuiet";
+import { whileWindowVisible } from "./windowVisibleWork";
+import { tickCoarseClocks } from "../hooks/useCoarseNow";
 import { cancelDraftWrite, flushDraftWrite } from "./pendingDraftWrites";
 import { noteFreshDoc } from "./docSyncCache";
 
@@ -26,6 +42,20 @@ export function configureWebStoreRuntime(): void {
     flushDraftWrite,
     cancelDraftWrite,
     noteFreshDoc,
+    isApplyingViewHistory,
+    pushInboxViewHistory,
+    showsModern,
+    isAgentDrivenTab,
+    directConversationId,
+    conversationRefInPath,
+    conversationTabPath,
+    tabSafePath,
+    tabSafeTitle,
+    isNonTabRoute,
+    shellTabPath,
+    tickCoarseClocks,
+    msUntilInputQuiet: () => msUntilInputQuiet(TYPING_QUIET_MS),
+    whileWindowVisible,
     toastError: (message) => {
       void import("sonner")
         .then(({ toast }) => toast.error(message))

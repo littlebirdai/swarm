@@ -5,7 +5,7 @@ import {
   newConversationAgentType,
   onlyHostedAgent,
   type DefaultAgentState,
-} from "./defaultAgent";
+} from "../src/default-agent";
 
 const state = (
   ui: DefaultAgentState["clientState"]["ui"],

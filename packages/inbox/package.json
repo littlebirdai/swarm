@@ -18,7 +18,14 @@
     "./inboxProjection": "./src/inboxProjection.ts",
     "./inboxSplit": "./src/inboxSplit.ts",
     "./session-liveness": "./src/session-liveness.ts",
-    "./settings-data": "./src/settings-data.ts"
+    "./settings-data": "./src/settings-data.ts",
+    "./sync-meta-keys": "./src/sync-meta-keys.ts",
+    "./feed-catchup": "./src/feed-catchup.ts",
+    "./inbox-routing": "./src/inbox-routing.ts",
+    "./rail-folder-filter": "./src/rail-folder-filter.ts",
+    "./settings-sections": "./src/settings-sections.ts",
+    "./inbox-view-snapshot": "./src/inbox-view-snapshot.ts",
+    "./modern-style": "./src/modern-style.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

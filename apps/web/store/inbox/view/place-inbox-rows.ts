@@ -3,7 +3,7 @@ import { liveFactsOf } from "@codecast/inbox/session-liveness";
 import {
   isSessionDismissed,
   isSessionStashed,
-} from "../../../lib/sessionRetirement";
+} from "@codecast/sessions/session-retirement";
 import {
   collectInboxOverlayDeps,
   overlaysAffecting,

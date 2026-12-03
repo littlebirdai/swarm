@@ -1,6 +1,6 @@
+import { getStoreRuntime } from "../store-runtime";
 import type { InboxStoreState, InboxSession } from "../inboxStore";
 import { action, sync } from "../mutativeMiddleware";
-import { soundDismiss, soundKill } from "../../lib/sounds";
 import { dropCachedMessages } from "../store-eviction";
 import { broadcastGesture, type BridgedField } from "../gestureBridge";
 import { bridgeUserId } from "../inbox/utils/viewer-id";
@@ -20,13 +20,13 @@ import { syncActiveInboxTabPath } from "./tabs-slice";
 import type { UserRest } from "@codecast/inbox/inboxProjection";
 import { isOrphanOrSubagent } from "@codecast/inbox/inboxMembership";
 import { cascadeTakesDownRow } from "@codecast/inbox/closedSession";
-import { isForeignSession } from "../../lib/liveEntities";
+import { isForeignSession } from "@codecast/org/live-entities";
 import { isConvexId } from "@codecast/entities";
 import {
   closeSetsAside,
   closeFactsOf,
   nestedInFlightOf,
-} from "../../lib/sessionClose";
+} from "../session-close";
 
 type HideResult = {
   hidden: string[];
@@ -299,8 +299,8 @@ function closeInDraft(
     }
     announceHide(draft, mode, merged);
   };
-  if (aside.length < ids.length) soundKill();
-  else soundDismiss();
+  if (aside.length < ids.length) getStoreRuntime().soundKill();
+  else getStoreRuntime().soundDismiss();
   merge("stash", aside);
   merge(
     "kill",
@@ -378,7 +378,7 @@ export function createSessionTriageSlice(): SessionTriageSlice {
         hidden?: boolean;
       },
     ) {
-      soundDismiss();
+      getStoreRuntime().soundDismiss();
       const hidden = !!opts?.hidden;
       announceHide(
         this,
@@ -388,7 +388,7 @@ export function createSessionTriageSlice(): SessionTriageSlice {
       );
     }),
     killSession: action(function (this: SessionTriageDraft, id: string) {
-      soundKill();
+      getStoreRuntime().soundKill();
       announceHide(this, "kill", hideSessionInDraft(this, id, "kill"));
     }),
     closeSession: action(function (this: SessionTriageDraft, id: string) {
@@ -411,7 +411,7 @@ export function createSessionTriageSlice(): SessionTriageSlice {
     }),
     killSessions: action(function (this: SessionTriageDraft, ids: string[]) {
       if (ids.length === 0) return;
-      soundKill();
+      getStoreRuntime().soundKill();
       const now = Date.now();
       const merged: HideResult = {
         hidden: [],

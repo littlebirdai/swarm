@@ -10,13 +10,14 @@ import { formatDateFull, formatRelative } from "../../../lib/utils";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { useTabActive } from "../../../hooks/usePagePresence";
 import { useParams, useRouter } from "next/navigation";
-import { useInboxStore, resolveAssigneeInfo } from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
 import {
   type TaskDetail,
   type TaskItem,
 } from "../../../store/slices/tasks-slice";
 import {
   lookup,
+  resolveAssigneeInfo,
   resolveTaskLinkedConversations,
   resolveTaskRelatedDocs,
   taskLinkedConversationIds,

@@ -5,15 +5,15 @@
 // model or placement, and the first message rides the create.
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
-import { useInboxStore } from "../store/inboxStore";
+import { useInboxStore } from "../inboxStore";
 import {
   DispatchNotWiredError,
   StaleDispatchBindingError,
-} from "../store/mutativeMiddleware";
+} from "../mutativeMiddleware";
 import {
   settleHostedStart,
   startHostedConversation,
-} from "./startHostedConversation";
+} from "../start-hosted-conversation";
 
 const owner = {};
 const calls: Array<{ action: string; args: any[] }> = [];

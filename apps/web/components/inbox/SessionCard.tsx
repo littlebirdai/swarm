@@ -30,10 +30,10 @@ import {
   useInboxStore,
   useTrackedStore,
   convHasPendingSend,
-  resolveSessionAuthor,
   type InboxSession,
   type SessionRoleSnapshot,
 } from "../../store/inboxStore";
+import { resolveSessionAuthor } from "../../lib/liveEntities";
 import {
   isUnsentConversation,
   showsBlockedBadge,

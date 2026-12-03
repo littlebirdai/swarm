@@ -34,7 +34,7 @@ import {
 import {
   assigneeLabelOf,
   resolveAssigneeInfo,
-} from "../../../lib/liveEntities";
+} from "@codecast/org/live-entities";
 import type { UndoPolicy } from "../policy";
 import type { OrgReparentSessionTarget } from "../../orgSlice";
 import { counted, quoted, sessionTitle } from "../labels";

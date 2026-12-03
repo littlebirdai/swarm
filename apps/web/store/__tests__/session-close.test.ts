@@ -8,7 +8,7 @@ import {
   inFlightFactsOfRow,
   nestedInFlightOf,
   type CloseFacts,
-} from "../sessionClose";
+} from "../session-close";
 
 const NOW = 1_800_000_000_000;
 const facts = (f: Partial<CloseFacts> = {}): CloseFacts => ({

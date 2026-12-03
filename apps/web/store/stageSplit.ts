@@ -13,7 +13,7 @@
 // real layout can never disagree. A leaf's path is persisted with its tab, so
 // it takes the storable spelling (lib/tabSafePath) like the tab's own.
 
-import { tabSafePath } from "../lib/tab-safe-path";
+import { getStoreRuntime } from "./store-runtime";
 
 export type SplitDir = "row" | "col";
 export type SplitEdge = "left" | "right" | "top" | "bottom";
@@ -55,7 +55,11 @@ export function besideLeafId(tabId: string): string {
 }
 
 export function leafNode(path: string, id?: string): StageLeaf {
-  return { type: "leaf", id: id ?? newLeafId(), path: tabSafePath(path) };
+  return {
+    type: "leaf",
+    id: id ?? newLeafId(),
+    path: getStoreRuntime().tabSafePath(path),
+  };
 }
 
 export function leavesOf(root: StageNode | null | undefined): StageLeaf[] {
@@ -292,7 +296,9 @@ export function setLeafPath(
   path: string,
 ): StageNode {
   if (root.type === "leaf")
-    return root.id === leafId ? { ...root, path: tabSafePath(path) } : root;
+    return root.id === leafId
+      ? { ...root, path: getStoreRuntime().tabSafePath(path) }
+      : root;
   let changed = false;
   const children = root.children.map((c) => {
     const next = setLeafPath(c, leafId, path);
@@ -590,7 +596,11 @@ export function sanitizeLayout(
       if (seen.has(n.id)) return null;
       if (isValidPath && !isValidPath(n.path)) return null;
       seen.add(n.id);
-      return { type: "leaf", id: n.id, path: tabSafePath(n.path) };
+      return {
+        type: "leaf",
+        id: n.id,
+        path: getStoreRuntime().tabSafePath(n.path),
+      };
     }
     if (n.type === "split") {
       if (

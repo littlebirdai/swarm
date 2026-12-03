@@ -2,16 +2,39 @@ import { asyncAction, sync } from "./mutativeMiddleware";
 import type { InboxStoreState } from "./inboxStore";
 import type { api } from "@codecast/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
-import type {
-  ComposerControlCommand,
-  ComposerPayload,
-  SendState,
-} from "../components/conversation/composer-control-model";
 
 export type SteerClaimState = NonNullable<
   FunctionReturnType<typeof api.collab.steerClaimState>
 >;
 export type SteerTurn = NonNullable<SteerClaimState["turn"]>;
+
+export type TurnExpectation = {
+  kind: "turn";
+  turn: string | null;
+  address?: SteerTurn;
+  batonToken?: number | null;
+};
+
+export type SendState =
+  | { kind: "submitting" | "saved" | "waiting-for-machine" | "with-agent" }
+  | { kind: "waiting-for-driver"; driver: string }
+  | { kind: "in-doubt" | "stale" | "refused" | "unsaved" | "suggested" };
+
+export type ComposerPayload = {
+  text: string;
+  imageIds?: string[];
+  quoteIds?: string[];
+  typedWords?: string;
+  clientId?: string;
+};
+
+export type ComposerControlCommand =
+  | ({ kind: "send"; expected: TurnExpectation } & ComposerPayload)
+  | ({ kind: "queue" | "suggest" } & ComposerPayload)
+  | { kind: "ask" | "cancel-takeover" }
+  | { kind: "takeover"; driverId: string; expected: TurnExpectation }
+  | { kind: "interrupt"; expected: TurnExpectation };
+
 export type SteerComposerCommand =
   | { kind: "cancel"; fenceId: string }
   | {

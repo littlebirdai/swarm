@@ -15,7 +15,7 @@
 // session stub the mounted ComposeView reports back, so the slice can tell an
 // empty composer from one holding a draft. Ephemeral UI state (raw set), like
 // the palette toggle.
-import type { DraftImageRow } from "../lib/draftImages";
+import type { DraftImageRow } from "@codecast/chat/pending-uploads";
 import { getStoreRuntime } from "./store-runtime";
 import { isConvexId } from "@codecast/entities";
 
