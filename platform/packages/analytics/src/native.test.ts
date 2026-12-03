@@ -179,6 +179,26 @@ describe("calls made before init (native)", () => {
     expect(count(client().calls, "reset")).toBe(1);
   });
 
+  it("replays a held captureError into Sentry once init runs", () => {
+    const err = new Error("boot failed");
+    native.captureError(err, { where: "boot" });
+    expect(count(sentryCalls, "captureException")).toBe(0);
+
+    native.initAnalytics(base);
+
+    expect(count(sentryCalls, "captureException")).toBe(1);
+    expect(last(sentryCalls, "captureException")).toEqual([err, { extra: { where: "boot" } }]);
+  });
+
+  it("forgets a held captureError on reset, so a later init sends nothing", () => {
+    native.captureError(new Error("stale"));
+
+    native._resetForTests();
+    native.initAnalytics(base);
+
+    expect(count(sentryCalls, "captureException")).toBe(0);
+  });
+
   it("passes calls made after init straight through, with nothing held", () => {
     native.initAnalytics(base);
     native.track("session_opened", { from: "inbox" });
