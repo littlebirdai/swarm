@@ -200,3 +200,40 @@ test("a heartbeat re-renders neither the Inbox row nor the Ops count", async () 
   expect(commits).toBe(settled);
   await act(async () => root.unmount());
 });
+
+test("the Ops count shows the replicated badge and claims no Ops keys", async () => {
+  const { createFollowerDemand } = await import("../../store/follower-demand");
+  const { applyUpdatesToStore } = await import("../../store/sync-replication");
+  const demand = createFollowerDemand({
+    initial: ["conversation"],
+    announce: () => {},
+    evict: () => {},
+    protects: () => false,
+  });
+  const host = dom.window.document.createElement("div");
+  dom.window.document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<OpsRailCount />));
+    expect(host.textContent).toBe("");
+    await act(async () => {
+      applyUpdatesToStore([
+        {
+          key: "opsRailBadge",
+          hasValue: true,
+          value: { n: 3, words: "2 failing · 1 down" },
+        },
+      ]);
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(host.textContent).toBe("3");
+    expect(host.querySelector("span")?.getAttribute("title")).toBe(
+      "2 failing · 1 down",
+    );
+    expect(demand.wanted().has("opsEvents")).toBe(false);
+    expect(demand.wanted().has("opsRailBadge")).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+    demand.stop();
+  }
+});

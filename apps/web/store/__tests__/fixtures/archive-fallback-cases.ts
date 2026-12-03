@@ -1,4 +1,3 @@
-import type { ReplicationMessage } from "@platform/engine";
 import { expect, mock, test } from "bun:test";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { TEST_PRINCIPAL } from "./signedInPrincipal";
@@ -27,8 +26,6 @@ export async function registerArchiveFallbackCases({
   const { db } = await import("../../persistence/db");
   const { startSyncReplication, stopSyncReplication } =
     await import("../../sync-replication");
-  const { replicationChannelName, replicationTransport } =
-    await import("../../storage-transport");
   const state = () => useInboxStore.getState();
   const id = "z".repeat(32);
   const detail = { _id: id, content: "Cached body", updated_at: Date.now() };
@@ -95,14 +92,6 @@ export async function registerArchiveFallbackCases({
     async (when) => {
       const restore = prepareFallback(false);
       const grantLock = holdHostLock();
-      const peer = replicationTransport(
-        replicationChannelName(TEST_PRINCIPAL),
-        "archive-observer",
-      );
-      const messages: ReplicationMessage[] = [];
-      const unsubscribe = peer.channel.onMessage((message) =>
-        messages.push(message),
-      );
       const verify = mock(async (_id: string) => archived);
       try {
         await seedCollection("docDetails", [detail]);
@@ -151,26 +140,20 @@ export async function registerArchiveFallbackCases({
         await waitFor(() => status()?.elected === true);
         if (when === "after election")
           state().syncTable("docs", [archivedDoc], { isDelta: true });
-        await waitFor(() =>
-          messages.some(
-            (message) =>
-              message.type === "update" &&
-              message.updates.some(
-                (update) =>
-                  update.key === "docDetails" &&
-                  update.kind === "authoritativeRemoval" &&
-                  update.ids.includes(id),
-              ),
-          ),
-        );
+        const deadline = Date.now() + 2000;
+        while (
+          Date.now() < deadline &&
+          (verify.mock.calls.length === 0 ||
+            state().docDetails[id] !== undefined ||
+            (await readCachedDetail(id)) !== undefined)
+        )
+          await new Promise((resolve) => setTimeout(resolve, 5));
         expect(verify.mock.calls).toEqual([[id]]);
         expect(state().docDetails[id]).toBeUndefined();
         expect(await readCachedDetail(id)).toBeUndefined();
       } finally {
         state()._setDispatch(null);
         stopSyncReplication();
-        unsubscribe();
-        peer.close();
         restore();
       }
     },

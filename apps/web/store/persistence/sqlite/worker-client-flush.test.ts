@@ -3,13 +3,14 @@ import {
   type ScopeDiskCommit,
 } from "../../scope-commit";
 import { clientOptions } from "./__tests__/client-harness";
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _resetSnapshotLedger } from "../../idb-collection-diff";
 import type { WorkerSpawner } from "./protocol";
 import { createSqliteWorkerClient } from "./worker-client";
+import { buildFlushPayload, recordKnownState } from "./patch-payload";
 import {
   createDiskWorkerSpawner,
   createFakeChannelTransport,
@@ -542,7 +543,7 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
   });
 });
 
-test("an unencodable batch sends no flush RPC and does not poison the new generation", async () => {
+test("an unencodable batch fails in the worker, rotates the generation and does not poison it", async () => {
   const dir = tempDir("sqlite-poison-batch-");
   const channelTransport = createFakeChannelTransport();
   const epochStore = createFakeEpochStore();
@@ -581,7 +582,7 @@ test("an unencodable batch sends no flush RPC and does not poison the new genera
     await waitUntil(
       () => client.holdsLock() && epochStore.read()?.generation === 2,
     );
-    expect(flushes).toEqual([]);
+    expect(flushes).toHaveLength(1);
     expect(await client.loadCache(["sessions"])).toBeNull();
     const clean = { _id: "clean", updated_at: Date.now() };
     client.writePatches([patch("sessions", clean._id)], {
@@ -591,7 +592,61 @@ test("an unencodable batch sends no flush RPC and does not poison the new genera
     expect(await client.loadCache(["sessions"])).toEqual({
       sessions: { clean },
     });
+    expect(flushes).toHaveLength(2);
+  } finally {
+    await client.close();
+  }
+});
+
+test("a batch the worker channel cannot clone drops once and does not requeue", async () => {
+  const dir = tempDir("sqlite-clone-error-");
+  const channelTransport = createFakeChannelTransport();
+  const epochStore = createFakeEpochStore();
+  const { spawner } = createDiskWorkerSpawner(dir, channelTransport);
+  const flushes: unknown[] = [];
+  const client = createSqliteWorkerClient({
+    auth: createTestAuth("userA"),
+    schemaVersion: 116,
+    epochStore,
+    locks: createFakeLockAdapter(),
+    channelTransport,
+    spawnWorker(epoch, receive, crash) {
+      const worker = spawner(epoch, receive, crash);
+      return {
+        terminate: () => worker.terminate(),
+        postMessage(message) {
+          if ((message as { op?: string }).op === "flushBatch")
+            flushes.push(message);
+          worker.postMessage(structuredClone(message));
+        },
+      };
+    },
+    journal: createFakeJournal(),
+    directories: diskEpochDirectories(dir),
+    opfsSupported: () => true,
+  });
+  try {
+    await client.loadCache(["sessions"]);
+    client.writePatches([patch("sessions", "bad")], {
+      sessions: {
+        bad: { _id: "bad", render: () => "x", updated_at: Date.now() },
+      },
+    });
+    await client.flushPersistence();
+    await waitUntil(
+      () => client.holdsLock() && epochStore.read()?.generation === 2,
+    );
     expect(flushes).toHaveLength(1);
+    const clean = { _id: "clean", updated_at: Date.now() };
+    client.writePatches([patch("sessions", clean._id)], {
+      sessions: { clean },
+    });
+    await client.flushPersistence();
+    expect(await client.loadCache(["sessions"])).toEqual({
+      sessions: { clean },
+    });
+    expect(flushes).toHaveLength(2);
+    expect(epochStore.read()?.generation).toBe(2);
   } finally {
     await client.close();
   }
@@ -642,3 +697,85 @@ test.each(["SQLite", "memory"])(
     }
   },
 );
+
+test("a flush posts the batch without serializing it on the main thread", async () => {
+  const dir = tempDir("sqlite-flush-no-stringify-");
+  const channelTransport = createFakeChannelTransport();
+  const { spawner } = createDiskWorkerSpawner(dir, channelTransport);
+  const posted: unknown[] = [];
+  const client = createSqliteWorkerClient({
+    auth: createTestAuth("userA"),
+    schemaVersion: 116,
+    epochStore: createFakeEpochStore(),
+    locks: createFakeLockAdapter(),
+    channelTransport,
+    spawnWorker(epoch, receive, crash) {
+      const worker = spawner(epoch, receive, crash);
+      return {
+        terminate: () => worker.terminate(),
+        postMessage(message) {
+          const request = message as { op?: string; payload?: unknown };
+          if (request.op === "flushBatch") posted.push(request.payload);
+          worker.postMessage(message);
+        },
+      };
+    },
+    journal: createFakeJournal(),
+    directories: diskEpochDirectories(dir),
+    opfsSupported: () => true,
+  });
+  const stringify = spyOn(JSON, "stringify");
+  try {
+    await client.loadCache(["sessions"]);
+    const row = { _id: "row", updated_at: Date.now() };
+    client.writePatches([patch("sessions", row._id)], {
+      sessions: { row },
+    });
+    await client.flushPersistence();
+    expect(posted).toHaveLength(1);
+    expect(stringify.mock.calls.some(([value]) => value === posted[0])).toBe(
+      false,
+    );
+    expect(await client.loadCache(["sessions"])).toEqual({
+      sessions: { row },
+    });
+  } finally {
+    stringify.mockRestore();
+    await client.close();
+  }
+});
+
+test("the persisted shadow keeps ids and doc detail workspaces, never rows", () => {
+  const knownIds = new Map<string, Set<string>>();
+  const workspaces = new Map<string, string | undefined>();
+  recordKnownState(knownIds, workspaces, {
+    sessions: { s1: { _id: "s1", title: "big" } },
+    docDetails: { d1: { _id: "d1", workspace: "team:a", content: "x" } },
+  });
+  expect(knownIds.get("sessions")).toEqual(new Set(["s1"]));
+  expect([...workspaces]).toEqual([["d1", "team:a"]]);
+  const built = buildFlushPayload({
+    batch: {
+      principal: "userA",
+      accountKey: null,
+      scope: 0,
+      patches: [patch("sessions", "s2"), patch("docDetails", "d2")],
+      state: {
+        sessions: { s2: { _id: "s2" } },
+        docDetails: { d2: { _id: "d2", workspace: "user:b" } },
+      },
+      evictions: new Map(),
+      conversations: new Map(),
+    },
+    knownIds,
+    writeSyncMeta: false,
+    authEpoch: 0,
+  });
+  built!.commitShadow(knownIds, workspaces);
+  expect(knownIds.get("sessions")).toEqual(new Set(["s1", "s2"]));
+  expect(knownIds.get("docDetails")).toEqual(new Set(["d1", "d2"]));
+  expect([...workspaces]).toEqual([
+    ["d1", "team:a"],
+    ["d2", "user:b"],
+  ]);
+});

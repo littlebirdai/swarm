@@ -23,7 +23,7 @@ import {
   type SqliteWorkerRequest,
   type SqliteWorkerResponse,
 } from "./protocol";
-import type { SqliteDriver } from "./schema";
+import { UnencodableValueError, type SqliteDriver } from "./schema";
 import {
   INITIAL_WORKER_HOST_STATE,
   canWorkerHostServeQueued,
@@ -443,11 +443,6 @@ export function createSqliteWorkerHost(
           );
         } else if (req.op === "flushBatch") {
           const payload = req.payload as SqliteFlushBatchPayload;
-          if (payload.snapshotDrops) {
-            for (const [key, ids] of Object.entries(payload.snapshotDrops)) {
-              if (ids.length) noteSnapshotSync(key, [], ids);
-            }
-          }
           storage.flushBatch(payload);
         } else if (req.op === "writePatches") {
           const payload = req.payload as {
@@ -511,6 +506,10 @@ export function createSqliteWorkerHost(
         if (isQuotaError(error)) {
           respondErr("quota-exceeded", String(error));
           reportQuota();
+          return;
+        }
+        if (error instanceof UnencodableValueError) {
+          respondErr("unencodable", String(error));
           return;
         }
         const reason = String(error);

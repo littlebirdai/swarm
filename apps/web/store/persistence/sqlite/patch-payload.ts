@@ -41,25 +41,32 @@ export type PendingWriteBatch = {
   >;
 };
 
+export type DocDetailWorkspaces = Map<string, string | undefined>;
+
+function recordDocDetailWorkspace(
+  target: DocDetailWorkspaces,
+  id: string,
+  row: unknown,
+): void {
+  const ws = (row as { workspace?: unknown } | undefined)?.workspace;
+  target.set(id, typeof ws === "string" ? ws : undefined);
+}
+
 export function recordKnownState(
   knownIds: Map<string, Set<string>>,
-  lastPersistedRows: Map<string, Map<string, unknown>>,
-  lastPersistedMeta: Map<string, unknown>,
+  docDetailWorkspaces: DocDetailWorkspaces,
   loaded: Record<string, any> | null,
 ): void {
   if (!loaded) return;
   for (const [key, value] of Object.entries(loaded)) {
-    if (WEB_COLLECTION_KEYS.has(key) && value && typeof value === "object") {
-      let ids = knownIds.get(key);
-      if (!ids) knownIds.set(key, (ids = new Set()));
-      let shadow = lastPersistedRows.get(key);
-      if (!shadow) lastPersistedRows.set(key, (shadow = new Map()));
-      for (const [id, row] of Object.entries(value)) {
-        ids.add(id);
-        shadow.set(id, row);
-      }
-    } else if (metaKeys.has(key)) {
-      lastPersistedMeta.set(key, value);
+    if (!WEB_COLLECTION_KEYS.has(key) || !value || typeof value !== "object")
+      continue;
+    let ids = knownIds.get(key);
+    if (!ids) knownIds.set(key, (ids = new Set()));
+    for (const [id, row] of Object.entries(value)) {
+      ids.add(id);
+      if (key === "docDetails")
+        recordDocDetailWorkspace(docDetailWorkspaces, id, row);
     }
   }
 }
@@ -74,8 +81,7 @@ export function buildFlushPayload(params: {
   dropKeys: string[];
   commitShadow: (
     knownIds: Map<string, Set<string>>,
-    lastPersistedRows: Map<string, Map<string, unknown>>,
-    lastPersistedMeta: Map<string, unknown>,
+    docDetailWorkspaces: DocDetailWorkspaces,
   ) => void;
 } | null {
   const { batch, knownIds, writeSyncMeta } = params;
@@ -105,7 +111,6 @@ export function buildFlushPayload(params: {
     string,
     { replaceAll: boolean; entries: Map<string, unknown | undefined> }
   >();
-  const stagedMeta = new Map<string, unknown>();
 
   const keys = new Set(filteredPatches.map(({ path }) => String(path[0])));
   const removedRowsWindow = keys.has("removedRows")
@@ -174,18 +179,11 @@ export function buildFlushPayload(params: {
         }
       }
       if (key === "conversations") {
-        if (batch.state.liveInboxIdList !== undefined) {
+        if (batch.state.liveInboxIdList !== undefined)
           slice.liveInboxIdList = batch.state.liveInboxIdList;
-          stagedMeta.set("liveInboxIdList", batch.state.liveInboxIdList);
-        }
-        if (batch.state.lastFocusedConversationId !== undefined) {
+        if (batch.state.lastFocusedConversationId !== undefined)
           slice.lastFocusedConversationId =
             batch.state.lastFocusedConversationId;
-          stagedMeta.set(
-            "lastFocusedConversationId",
-            batch.state.lastFocusedConversationId,
-          );
-        }
       }
     } else if (metaKeys.has(key) || key === "syncMeta") {
       hasCollectionOrMeta = true;
@@ -193,7 +191,6 @@ export function buildFlushPayload(params: {
         key === "syncMeta"
           ? stripScopeCursors(batch.state[key])
           : batch.state[key];
-      stagedMeta.set(key, slice[key]);
     }
   }
 
@@ -233,38 +230,23 @@ export function buildFlushPayload(params: {
 
   const commitShadow = (
     targetKnown: Map<string, Set<string>>,
-    targetRows: Map<string, Map<string, unknown>>,
-    targetMeta: Map<string, unknown>,
+    targetWorkspaces: DocDetailWorkspaces,
   ) => {
     for (const [key, update] of stagedRows) {
-      if (update.replaceAll) {
-        const nextIds = new Set<string>();
-        const nextShadow = new Map<string, unknown>();
-        for (const [id, row] of update.entries) {
-          if (row != null) {
-            nextIds.add(id);
-            nextShadow.set(id, row);
-          }
-        }
-        targetKnown.set(key, nextIds);
-        targetRows.set(key, nextShadow);
-      } else {
-        let known = targetKnown.get(key);
-        if (!known) targetKnown.set(key, (known = new Set()));
-        let shadow = targetRows.get(key);
-        if (!shadow) targetRows.set(key, (shadow = new Map()));
-        for (const [id, row] of update.entries) {
-          if (row != null) {
-            known.add(id);
-            shadow.set(id, row);
-          } else {
-            known.delete(id);
-            shadow.delete(id);
-          }
+      let known = targetKnown.get(key);
+      if (update.replaceAll || !known)
+        targetKnown.set(key, (known = new Set()));
+      for (const [id, row] of update.entries) {
+        if (row != null) {
+          known.add(id);
+          if (key === "docDetails")
+            recordDocDetailWorkspace(targetWorkspaces, id, row);
+        } else {
+          known.delete(id);
+          if (key === "docDetails") targetWorkspaces.delete(id);
         }
       }
     }
-    for (const [key, val] of stagedMeta) targetMeta.set(key, val);
   };
 
   return { payload, dropKeys, commitShadow };

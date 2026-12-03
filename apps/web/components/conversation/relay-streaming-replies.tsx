@@ -4,11 +4,11 @@ import { useSyncRelayTokenDeltas } from "../../hooks/use-sync-relay-viewer-prese
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { RelayTokenDeltasAvailableContext } from "../../lib/relay-presence-context";
 import { renderAssistantBody } from "../../lib/renderAssistantBody";
-import { useInboxStore } from "../../store/inboxStore";
 import {
   selectVisibleRelayTokenStreams,
+  useRelayTokenDeltasStore,
   type RelayTokenStreamEntry,
-} from "../../store/relay-token-deltas-slice";
+} from "../../store/relay-token-deltas-store";
 import { AgentSpeaker } from "../identity/AgentSpeaker";
 import { isProducingAgentStatus } from "../workingStatus";
 
@@ -72,13 +72,13 @@ function ActiveRelayStreamingReplies({
 }: RelayStreamingRepliesProps) {
   useSyncRelayTokenDeltas(conversationId, true);
 
-  const streamState = useInboxStore(
-    (state) => state.relayTokenDeltas[conversationId],
+  const streamState = useRelayTokenDeltasStore(
+    (state) => state.streams[conversationId],
   );
-  const pruneRelayTokenStreams = useInboxStore(
+  const pruneRelayTokenStreams = useRelayTokenDeltasStore(
     (state) => state.pruneRelayTokenStreams,
   );
-  const applyRelayTokenDeltaStatus = useInboxStore(
+  const applyRelayTokenDeltaStatus = useRelayTokenDeltasStore(
     (state) => state.applyRelayTokenDeltaStatus,
   );
   const identityRow = useConversationIdentityRow(conversationId);

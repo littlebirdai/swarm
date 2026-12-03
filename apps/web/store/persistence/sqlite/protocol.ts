@@ -187,6 +187,7 @@ export type SqliteErrorCode =
   | "epoch-mismatch"
   | "owner-mismatch"
   | "write-failed"
+  | "unencodable"
   | "quota-exceeded"
   | "opfs-missing"
   | "copy-unreadable"

@@ -22,6 +22,9 @@ export class WorkerRpcError extends Error {
   }
 }
 
+const isDataCloneError = (error: unknown) =>
+  (error as { name?: unknown } | null)?.name === "DataCloneError";
+
 export const RETRIABLE_OPS = new Set<SqliteWorkerOp>([
   "ping",
   "loadCache",
@@ -104,6 +107,9 @@ export function createRpcChannelManager(deps: RpcChannelState) {
     pendingRequests.delete(id);
     waiter.reject(error);
   };
+
+  const rejectUnencodable = (waiter: PendingWaiter, error: unknown) =>
+    settleReject(waiter.id, new WorkerRpcError("unencodable", String(error)));
 
   const loseWrite = (waiter: PendingWaiter, reason: string) => {
     settleReject(waiter.id, new WorkerRpcError("closed", reason));
@@ -200,7 +206,8 @@ export function createRpcChannelManager(deps: RpcChannelState) {
       try {
         ownedWorker.postMessage(request);
       } catch (error) {
-        if (!waiter.retriable) loseWrite(waiter, String(error));
+        if (isDataCloneError(error)) rejectUnencodable(waiter, error);
+        else if (!waiter.retriable) loseWrite(waiter, String(error));
         else
           settleReject(waiter.id, new WorkerRpcError("closed", String(error)));
       }
@@ -224,6 +231,10 @@ export function createRpcChannelManager(deps: RpcChannelState) {
         }
         peerWorkerOutbox.endpoint.post(request);
       } catch (error) {
+        if (isDataCloneError(error)) {
+          rejectUnencodable(waiter, error);
+          return;
+        }
         closeWorkerOutbox();
         clearKnownWorker();
         if (!waiter.retriable) loseWrite(waiter, String(error));

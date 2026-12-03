@@ -4,7 +4,10 @@ import { act } from "react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../../store/inboxStore";
-import { MAX_STREAM_TEXT_BYTES } from "../../../store/relay-token-deltas-slice";
+import {
+  MAX_STREAM_TEXT_BYTES,
+  useRelayTokenDeltasStore,
+} from "../../../store/relay-token-deltas-store";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import {
   ok,
@@ -63,7 +66,8 @@ async function flushRender(
 
 afterEach(() => {
   delete process.env.VITE_RELAY_URL;
-  useInboxStore.setState({ relayTokenDeltas: {}, relayViewerPresence: {} });
+  useInboxStore.setState({ relayViewerPresence: {} });
+  useRelayTokenDeltasStore.setState({ streams: {} });
 });
 
 async function mountStreamingSurface(opts: {
@@ -128,9 +132,9 @@ async function mountStreamingSurface(opts: {
             agent_type: "codex",
           },
         } as never,
-        relayTokenDeltas: {},
         relayViewerPresence: {},
       });
+      useRelayTokenDeltasStore.setState({ streams: {} });
       backend.set(api.relayGrants.viewerTarget, {
         viewer: ownerId,
         hub: viewerHubId,
@@ -149,6 +153,48 @@ async function mountStreamingSurface(opts: {
 
   return { ...ui, Surface };
 }
+
+test("streamed token deltas render without notifying inbox store subscribers", async () => {
+  const ui = await mountStreamingSurface({
+    messages: [],
+    agentStatus: "working",
+  });
+  try {
+    await flushRender(ui);
+    const socket = sockets[0]!;
+    await act(async () => {
+      socket.join(["token_delta"], viewerHub);
+    });
+    await flushRender(ui);
+    let inboxNotifications = 0;
+    const stop = useInboxStore.subscribe(() => {
+      inboxNotifications += 1;
+    });
+    try {
+      await act(async () => {
+        for (let i = 0; i < 30; i += 1)
+          socket.message(
+            deltaFrame({ seq: 1 + i, delta_seq: 1 + i, text: `t${i} ` }),
+          );
+      });
+      await flushRender(ui);
+    } finally {
+      stop();
+    }
+    expect(inboxNotifications).toBe(0);
+    expect(
+      useRelayTokenDeltasStore.getState().streams[conversationId]?.entries[
+        "turn-1\0msg-1"
+      ]?.nextSeq,
+    ).toBe(31);
+    expect(
+      ui.container.querySelector('[data-testid="relay-streaming-reply"]')
+        ?.textContent,
+    ).toContain("t29");
+  } finally {
+    await ui.close();
+  }
+});
 
 test("missing VITE_RELAY_URL opens nothing and renders no relay streaming UI", async () => {
   const ui = await mountStreamingSurface({ relayUrl: false });
@@ -352,7 +398,7 @@ test("conversation switch resets turn tracking and unmount clears relayTokenDelt
     );
     await flushRender(ui);
     expect(
-      ui.store.getState().relayTokenDeltas[conversationId],
+      useRelayTokenDeltasStore.getState().streams[conversationId],
     ).toBeUndefined();
 
     await act(async () => {
@@ -367,7 +413,7 @@ test("conversation switch resets turn tracking and unmount clears relayTokenDelt
       );
     });
     expect(
-      ui.store.getState().relayTokenDeltas[conversationId],
+      useRelayTokenDeltasStore.getState().streams[conversationId],
     ).toBeUndefined();
 
     await ui.rerender(

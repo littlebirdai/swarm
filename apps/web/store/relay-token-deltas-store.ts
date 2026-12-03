@@ -1,5 +1,5 @@
 import type { RelayHubStatus, RelaySignal } from "@codecast/relay-client";
-import { sync } from "./mutativeMiddleware";
+import { create } from "zustand";
 
 const MAX_ENTRIES_PER_CONVERSATION = 24;
 const MAX_RETIRED_TURNS = 16;
@@ -34,7 +34,8 @@ export type RelayTokenDeltasState = Record<
   RelayTokenStreamState | undefined
 >;
 
-export type RelayTokenDeltasSlice = {
+type RelayTokenDeltasStore = {
+  streams: RelayTokenDeltasState;
   applyRelayTokenDeltaSignal: (
     conversationId: string,
     signal: RelayTokenDeltaSignal,
@@ -49,10 +50,6 @@ export type RelayTokenDeltasSlice = {
     baselineUuids: ReadonlySet<string>,
     clearAll: boolean,
   ) => void;
-};
-
-type RelayTokenDeltasDraft = {
-  relayTokenDeltas: RelayTokenDeltasState;
 };
 
 const EMPTY_STREAMS: readonly RelayTokenStreamEntry[] = [];
@@ -204,68 +201,68 @@ export function selectVisibleRelayTokenStreams(
   return visible;
 }
 
-export function createRelayTokenDeltasSlice(): RelayTokenDeltasSlice {
+function retireActiveTurn(
+  current: RelayTokenStreamState,
+): RelayTokenStreamState {
   return {
-    applyRelayTokenDeltaSignal: sync(function (
-      this: RelayTokenDeltasDraft,
-      conversationId: string,
-      signal: RelayTokenDeltaSignal,
-    ) {
-      const current = this.relayTokenDeltas[conversationId];
+    run: current.run,
+    activeTurn: current.activeTurn,
+    retiredTurns: appendRetiredTurn(current.retiredTurns, current.activeTurn),
+    order: [],
+    entries: {},
+  };
+}
+
+export const useRelayTokenDeltasStore = create<RelayTokenDeltasStore>()((
+  set,
+  get,
+) => {
+  const put = (
+    conversationId: string,
+    next: RelayTokenStreamState | undefined,
+  ) => {
+    const streams = { ...get().streams };
+    if (next) streams[conversationId] = next;
+    else delete streams[conversationId];
+    set({ streams });
+  };
+  return {
+    streams: {},
+    applyRelayTokenDeltaSignal(conversationId, signal) {
+      const current = get().streams[conversationId];
       const next = reduceRelayTokenDeltaSignal(current, signal);
-      if (next !== current) this.relayTokenDeltas[conversationId] = next;
-    }),
-    applyRelayTokenDeltaStatus: sync(function (
-      this: RelayTokenDeltasDraft,
-      conversationId: string,
-      status: RelayHubStatus | "disabled",
-    ) {
+      if (next !== current) put(conversationId, next);
+    },
+    applyRelayTokenDeltaStatus(conversationId, status) {
       if (
-        !(conversationId in this.relayTokenDeltas) ||
+        !(conversationId in get().streams) ||
         (status !== "unavailable" &&
           status !== "denied" &&
           status !== "disabled")
       )
         return;
-      delete this.relayTokenDeltas[conversationId];
-    }),
-    pruneRelayTokenStreams: sync(function (
-      this: RelayTokenDeltasDraft,
-      conversationId: string,
-      durableAssistantUuids: ReadonlySet<string>,
-      baselineUuids: ReadonlySet<string>,
-      clearAll: boolean,
+      put(conversationId, undefined);
+    },
+    pruneRelayTokenStreams(
+      conversationId,
+      durableAssistantUuids,
+      baselineUuids,
+      clearAll,
     ) {
-      const current = this.relayTokenDeltas[conversationId];
+      const current = get().streams[conversationId];
       if (!current) return;
-      if (clearAll) {
-        this.relayTokenDeltas[conversationId] = {
-          run: current.run,
-          activeTurn: current.activeTurn,
-          retiredTurns: appendRetiredTurn(
-            current.retiredTurns,
-            current.activeTurn,
-          ),
-          order: [],
-          entries: {},
-        };
-        return;
-      }
       if (
-        current.order.length > 0 &&
-        hasDurableMatchForTurn(current, durableAssistantUuids, baselineUuids)
-      ) {
-        this.relayTokenDeltas[conversationId] = {
-          run: current.run,
-          activeTurn: current.activeTurn,
-          retiredTurns: appendRetiredTurn(
-            current.retiredTurns,
-            current.activeTurn,
-          ),
-          order: [],
-          entries: {},
-        };
-      }
-    }),
+        clearAll ||
+        (current.order.length > 0 &&
+          hasDurableMatchForTurn(current, durableAssistantUuids, baselineUuids))
+      )
+        put(conversationId, retireActiveTurn(current));
+    },
   };
+});
+
+export function resetRelayTokenDeltas(): void {
+  if (Object.keys(useRelayTokenDeltasStore.getState().streams).length === 0)
+    return;
+  useRelayTokenDeltasStore.setState({ streams: {} });
 }

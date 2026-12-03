@@ -37,8 +37,11 @@ export type ReplicationSliceDeps = {
   retiredAckTs: ReadonlyMap<string, number>;
 };
 
+export type OpsRailBadge = { n: number; words: string };
+
 export type ReplicationSliceState = {
   sessionsProjection: Record<string, SessionsProjectionSlot>;
+  opsRailBadge: OpsRailBadge | null;
   livenessHeldAt: number | null;
   livenessHoldSeq: number;
 };
@@ -68,6 +71,7 @@ export type ReplicationSliceActions = {
   ) => void;
   _applyReplicatedRemovals: (key: string, ids: string[]) => void;
   setLiveInboxIds: (ids: string[]) => void;
+  setOpsRailBadge: (badge: OpsRailBadge) => void;
   setTeamInboxIds: (ids: string[], teamId: string | null) => void;
   clearDisownedClaims: (ids: string[]) => void;
 };
@@ -109,6 +113,7 @@ export function createReplicationSlice(
 ): ReplicationSlice {
   return {
     sessionsProjection: {},
+    opsRailBadge: null,
     livenessHeldAt: null,
     livenessHoldSeq: 0,
     holdLiveness: (at: number) => {
@@ -312,6 +317,17 @@ export function createReplicationSlice(
     setLiveInboxIds: sync(function (this: ReplicationDraft, ids: string[]) {
       this.liveInboxIds = new Set(ids);
       this.liveInboxIdList = ids;
+    }),
+    setOpsRailBadge: sync(function (
+      this: Pick<InboxStoreState, "opsRailBadge">,
+      badge: OpsRailBadge,
+    ) {
+      if (
+        this.opsRailBadge?.n === badge.n &&
+        this.opsRailBadge.words === badge.words
+      )
+        return;
+      this.opsRailBadge = { n: badge.n, words: badge.words };
     }),
     setTeamInboxIds: sync(function (
       this: ReplicationDraft,

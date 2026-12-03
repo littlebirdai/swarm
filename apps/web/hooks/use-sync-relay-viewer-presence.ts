@@ -10,6 +10,7 @@ import {
   type RelayPresenceClient,
 } from "../lib/relay-presence-context";
 import { useInboxStore } from "../store/inboxStore";
+import { useRelayTokenDeltasStore } from "../store/relay-token-deltas-store";
 import {
   relayViewerUnknownIds,
   relayViewerUnknownSendRights,
@@ -139,11 +140,14 @@ export function useSubscribeRelayViewer(
     if (!available || !validId || !client || !account || !enabled) return;
     const isPresence = channel === "presence";
     if (targetError || targetNull) {
-      const store = useInboxStore.getState();
       if (isPresence) {
-        store.setRelayViewerStatus(validId, account, "", "unknown");
+        useInboxStore
+          .getState()
+          .setRelayViewerStatus(validId, account, "", "unknown");
       } else {
-        store.applyRelayTokenDeltaStatus(validId, "disabled");
+        useRelayTokenDeltasStore
+          .getState()
+          .applyRelayTokenDeltaStatus(validId, "disabled");
       }
       return;
     }
@@ -172,24 +176,27 @@ export function useSubscribeRelayViewer(
         sharedEntry.unsubscribe = client.subscribe(
           targetHub,
           (event) => {
-            const store = useInboxStore.getState();
             if (
               event.type === "signal" &&
               event.signal.type === "token_delta"
             ) {
               if (sharedEntry.tokenDeltasCount > 0) {
-                store.applyRelayTokenDeltaSignal(validId, event.signal);
+                useRelayTokenDeltasStore
+                  .getState()
+                  .applyRelayTokenDeltaSignal(validId, event.signal);
               }
               return;
             }
             if (sharedEntry.presenceCount > 0) {
-              store.applyRelayViewerEvent(
-                validId,
-                targetViewer,
-                targetHub,
-                event,
-                Date.now(),
-              );
+              useInboxStore
+                .getState()
+                .applyRelayViewerEvent(
+                  validId,
+                  targetViewer,
+                  targetHub,
+                  event,
+                  Date.now(),
+                );
             }
           },
           (status) => {
@@ -203,7 +210,9 @@ export function useSubscribeRelayViewer(
               );
             }
             if (sharedEntry.tokenDeltasCount > 0) {
-              store.applyRelayTokenDeltaStatus(validId, status);
+              useRelayTokenDeltasStore
+                .getState()
+                .applyRelayTokenDeltaStatus(validId, status);
             }
           },
           { batchKey: targetTier, terminalUnavailable: true },
@@ -219,7 +228,9 @@ export function useSubscribeRelayViewer(
           );
         }
         if (sharedEntry.tokenDeltasCount > 0) {
-          store.applyRelayTokenDeltaStatus(validId, "unavailable");
+          useRelayTokenDeltasStore
+            .getState()
+            .applyRelayTokenDeltaStatus(validId, "unavailable");
         }
       }
     } else if (isPresence) {
@@ -256,7 +267,7 @@ export function useSubscribeRelayViewer(
       } else {
         shared.tokenDeltasCount -= 1;
         if (shared.tokenDeltasCount === 0) {
-          useInboxStore
+          useRelayTokenDeltasStore
             .getState()
             .applyRelayTokenDeltaStatus(validId, "disabled");
         }
