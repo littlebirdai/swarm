@@ -102,13 +102,15 @@ export async function executionWorkFor(
     if (!pendingPromptAnswerByConversation.has(id))
       pendingPromptAnswerByConversation.set(id, String(row._id));
   }
-  const heads = await (ctx.db as any)
+  const heads = await ctx.db
     .query("conversation_execution_heads")
-    .withIndex("by_owner_state", (q: any) =>
-      q.eq("owner_user_id", userId).eq("protocol_state", "fenced"),
+    .withIndex("by_owner_state_idle", (q) =>
+      q
+        .eq("owner_user_id", userId)
+        .eq("protocol_state", "fenced")
+        .eq("execution_idle", undefined),
     )
     .collect();
-  const work: any[] = [];
   const destinationHeads = boundToDevice
     ? (
         await Promise.all(
@@ -128,13 +130,8 @@ export async function executionWorkFor(
       ).flat()
     : [];
   const moving = new Set(destinationHeads.map((head) => head._id));
-  for (const head of [
-    ...heads.filter(
-      (head: Doc<"conversation_execution_heads">) => !head.device_move?.driver,
-    ),
-    ...destinationHeads,
-  ]) {
-    const conversationId = head.conversation_id as Id<"conversations">;
+  const workFor = async (head: Doc<"conversation_execution_heads">) => {
+    const conversationId = head.conversation_id;
     const card = await sessionStartOf(ctx.db, conversationId);
     if (
       !card ||
@@ -142,10 +139,13 @@ export async function executionWorkFor(
       card.execution_safety_blocked ||
       card.execution_held
     )
-      continue;
+      return undefined;
+    let conversationRead: Promise<Doc<"conversations"> | null> | undefined;
+    const conversation = () =>
+      (conversationRead ??= ctx.db.get(conversationId));
     if (card.execution_safety_blocked === undefined) {
-      const conversation = await ctx.db.get(conversationId);
-      if (!conversation || isConversationSafetyBlocked(conversation)) continue;
+      const row = await conversation();
+      if (!row || isConversationSafetyBlocked(row)) return undefined;
     }
     if (head.protocol_version !== args.protocol_version) {
       fail(
@@ -166,12 +166,12 @@ export async function executionWorkFor(
           ),
         ];
     const bindings = [];
-    for (const epoch of epochs) {
-      const binding = await executionBinding(
-        ctx,
-        head.conversation_id,
-        epoch as number,
-      );
+    const epochBindings = await Promise.all(
+      epochs.map((epoch) =>
+        executionBinding(ctx, head.conversation_id, epoch as number),
+      ),
+    );
+    for (const binding of epochBindings) {
       if (!binding || binding.owner_device_id !== device) continue;
       if (
         move &&
@@ -250,7 +250,7 @@ export async function executionWorkFor(
       !move &&
       head.successor_intent?.status === "pending" &&
       head.successor_intent.expected_current_epoch === head.current_epoch &&
-      isCounted(await ctx.db.get(conversationId))
+      isCounted(await conversation())
         ? head.successor_intent
         : undefined;
     const pendingIntent =
@@ -302,8 +302,7 @@ export async function executionWorkFor(
         (work) => work.state === "requested" && !("binding" in work),
       );
     const background =
-      freshStart &&
-      (await ctx.db.get(conversationId))?.start_priority === "background";
+      freshStart && (await conversation())?.start_priority === "background";
     if (bindings.length > 0 || pendingIntent) {
       const watchesInbox = watchesOwnedInbox(
         head,
@@ -322,7 +321,7 @@ export async function executionWorkFor(
               )
               .unique()
           : null;
-      work.push({
+      return {
         conversationId: String(head.conversation_id),
         currentEpoch: head.current_epoch,
         pendingEpoch: head.pending_epoch,
@@ -348,9 +347,18 @@ export async function executionWorkFor(
           ? { restartGeneration: head.restart_generation }
           : {}),
         ...(background ? { startPriority: "background" as const } : {}),
-      });
+      };
     }
-  }
+    return undefined;
+  };
+  const work = (
+    await Promise.all(
+      [
+        ...heads.filter((head) => !head.device_move?.driver),
+        ...destinationHeads,
+      ].map(workFor),
+    )
+  ).filter((item) => item !== undefined);
   const retirements = currentBoot
     ? await ctx.db
         .query("pending_worktree_retirements")

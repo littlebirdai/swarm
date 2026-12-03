@@ -32,7 +32,7 @@ const drain = "syncOutbox:drain";
 const runJobs = ["assistant/turns:expire", "assistant/turns:run"];
 const legacy = {
   "hosted start": {
-    counts: [10, 9, 16],
+    counts: [10, 9, 17],
     jobs: [drain],
     state: { agent: "idle" },
   },

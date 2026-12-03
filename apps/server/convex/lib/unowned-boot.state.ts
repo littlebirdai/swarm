@@ -36,7 +36,7 @@ export async function flagUnownedBootSessions(
 ): Promise<void> {
   const heads = await (ctx.db as any)
     .query("conversation_execution_heads")
-    .withIndex("by_owner_state", (q: any) =>
+    .withIndex("by_owner_state_idle", (q: any) =>
       q.eq("owner_user_id", userId).eq("protocol_state", "fenced"),
     )
     .collect();

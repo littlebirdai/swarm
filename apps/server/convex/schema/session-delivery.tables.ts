@@ -437,11 +437,16 @@ export const sessionDeliveryTables = {
       ),
     ),
     termination_evidence: v.optional(v.string()),
+    execution_idle: v.optional(v.literal(true)),
     created_at: v.number(),
     updated_at: v.number(),
   })
     .index("by_conversation", ["conversation_id"])
-    .index("by_owner_state", ["owner_user_id", "protocol_state"])
+    .index("by_owner_state_idle", [
+      "owner_user_id",
+      "protocol_state",
+      "execution_idle",
+    ])
     .index("by_move_destination", [
       "device_move.destination_runner_id",
       "device_move.destination_device_id",

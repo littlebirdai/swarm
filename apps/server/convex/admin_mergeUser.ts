@@ -260,7 +260,7 @@ export const mergeDuplicateUser = internalMutation({
     if (!args.dry_run) {
       const head = await ctx.db
         .query("conversation_execution_heads")
-        .withIndex("by_owner_state", (q) =>
+        .withIndex("by_owner_state_idle", (q) =>
           q.eq("owner_user_id", args.from_user_id),
         )
         .first();
