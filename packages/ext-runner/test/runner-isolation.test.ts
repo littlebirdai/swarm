@@ -17,6 +17,7 @@ import {
 } from "../src/effect";
 import { ExtRunnerError, startExtRunner } from "../src/index";
 import { runSandboxed } from "../src/sandbox";
+import { makeWorkerPool } from "../src/worker-pool";
 import {
   NOW,
   publicLookup,
@@ -381,16 +382,21 @@ it.effect(
             `for (const line of ${JSON.stringify(lines.map((line) => JSON.stringify(line)))}) process.stdout.write(line + "\\n");\nawait Bun.sleep(5000);\n`,
           );
           const fake = recordingFetch();
-          const result = yield* runSandboxed(
-            request({ source: "x", grants: LINEAR }),
-            { fetch: fake.fetch, lookup: publicLookup },
-            () => () => {},
-            {
+          const pool = makeWorkerPool({
+            spec: {
               cmd: [process.execPath, script],
               env: { PATH: "/usr/bin:/bin" },
               cwd: dir,
             },
+            maxRunsPerWorker: 1,
+          });
+          const result = yield* runSandboxed(
+            request({ source: "x", grants: LINEAR }),
+            { fetch: fake.fetch, lookup: publicLookup },
+            () => () => {},
+            pool,
           );
+          yield* Effect.promise(() => pool.close());
           expect(result.phase).toBe("failed");
           expect(result.reason).toBe(
             `Protocol violation: ${label} while starting`,

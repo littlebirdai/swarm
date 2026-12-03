@@ -21,6 +21,7 @@ import { ShareControl } from "../ShareControl";
 import {
   useModHostVersion,
   useModRows,
+  useObjectBody,
   useObjectRow,
   type ObjectRow,
 } from "../../lib/mods/useMods";
@@ -35,7 +36,13 @@ export function ObjectPage({ id }: { id: string }) {
   useModRows();
   useModHostVersion();
   const shortId = id.toLowerCase();
-  const { row, loading, error } = useObjectRow(shortId);
+  const { row: listed, loading, error } = useObjectRow(shortId);
+  const { body: notes, loading: notesLoading } = useObjectBody(listed);
+  const row = useMemo(
+    () =>
+      listed && notes !== listed.body ? { ...listed, body: notes } : listed,
+    [listed, notes],
+  );
   const kind = objectKind(shortId.split("-")[0]);
   const update = useInboxStore((s) => s.updateModObject);
   const [title, setTitle] = useState(row?.title ?? "");
@@ -225,6 +232,7 @@ export function ObjectPage({ id }: { id: string }) {
         <div className="mb-1.5 flex items-center text-mark uppercase tracking-wide text-sol-text-dim">
           <span>Notes</span>
           <button
+            disabled={notesLoading && !editingBody}
             onClick={() => {
               if (editingBody && body !== (row.body ?? ""))
                 update(row._id, { body });
@@ -246,6 +254,8 @@ export function ObjectPage({ id }: { id: string }) {
           <div className="text-[13.5px]">
             <MarkdownRenderer content={row.body} />
           </div>
+        ) : notesLoading ? (
+          <div className="text-[13px] text-sol-text-dim">Loading notes…</div>
         ) : (
           <button
             onClick={() => setEditingBody(true)}

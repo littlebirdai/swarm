@@ -175,6 +175,7 @@ export const byIds = query({
 });
 
 const SNAPSHOT_LIMIT = 100;
+const EMPTY_PAGE_BYTES = wireBytes({ rows: [] });
 const SNAPSHOT_SCAN = SNAPSHOT_LIMIT * 4;
 
 function snapshotScopeKey(workspace: string): string | null {
@@ -224,6 +225,8 @@ export const scopeSnapshot = query({
         ? ((await headFor(ctx.db, scopeKey))?.position ?? 0)
         : undefined;
     const rows: Doc<"ext_rows">[] = [];
+    const access = new Map<string, boolean>();
+    let pageBytes = EMPTY_PAGE_BYTES;
     let next: { c: number; s: string[] } | null = cursor;
     let scanned = 0;
     const source = ctx.db
@@ -257,12 +260,10 @@ export const scopeSnapshot = query({
       };
       if (
         row.workspace === args.workspace &&
-        (await readable(ctx, userId, row, held))
+        (await readableIn(ctx, userId, held, access, row))
       ) {
-        if (
-          rows.length &&
-          wireBytes({ rows: [...rows, row] }) > SNAPSHOT_MAX_BYTES
-        )
+        const grown = pageBytes + wireBytes(row) + (rows.length > 0 ? 1 : 0);
+        if (rows.length && grown > SNAPSHOT_MAX_BYTES)
           return {
             rows,
             next,
@@ -270,6 +271,7 @@ export const scopeSnapshot = query({
             ...(anchor !== undefined ? { snapshotPosition: anchor } : {}),
           };
         rows.push(row);
+        pageBytes = grown;
       }
       next = stepped;
     }
@@ -292,7 +294,7 @@ export const webList = query({
     if (!userId) return [];
     const held = await heldKeysFor(ctx, userId);
     const cache = new Map<string, boolean>();
-    const out: Doc<"ext_rows">[] = [];
+    const out: Omit<Doc<"ext_rows">, "body">[] = [];
     for (const key of held) {
       const rows = await ctx.db
         .query("ext_rows")
@@ -301,8 +303,13 @@ export const webList = query({
         .filter(notModState)
         .take(OBJECTS_PER_WORKSPACE);
       for (const row of rows)
-        if (!row.archived && (await readableIn(ctx, userId, held, cache, row)))
-          out.push(row);
+        if (
+          !row.archived &&
+          (await readableIn(ctx, userId, held, cache, row))
+        ) {
+          const { body: _body, ...listed } = row;
+          out.push(listed);
+        }
     }
     return out;
   },

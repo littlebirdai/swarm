@@ -148,6 +148,28 @@ describe("mod objects stored as extension rows", () => {
     );
   });
 
+  test("webList leaves the body out and getRow serves it", async () => {
+    const { t, admin, member, ws } = await seed();
+    await asUser(t, admin).mutation(api.extRows.webGrantKind, {
+      workspace: ws,
+      prefix: "bug",
+    });
+    const made = await asUser(t, member).mutation(api.extRows.webCreate, {
+      workspace: ws,
+      prefix: "bug",
+      title: "Crash on save",
+      body: "Steps to reproduce",
+    });
+    await settle(t);
+    const [listed] = await asUser(t, member).query(api.extRows.webList, {});
+    expect(listed?.title).toBe("Crash on save");
+    expect(listed && "body" in listed).toBe(false);
+    const full = await asUser(t, member).query(api.extRows.getRow, {
+      id: made.id,
+    });
+    expect(full?.body).toBe("Steps to reproduce");
+  });
+
   test("webList fails closed when the grant stops being active, and never reaches outsiders", async () => {
     const { t, admin, member, outsider, ws } = await seed();
     await asUser(t, admin).mutation(api.extRows.webGrantKind, {

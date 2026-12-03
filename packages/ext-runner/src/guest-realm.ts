@@ -232,7 +232,7 @@ const PRELUDE = String.raw`(function (config) {
 
 let modulePromise: Promise<QuickJSWASMModule> | undefined;
 
-function quickjs(): Promise<QuickJSWASMModule> {
+export function loadGuestModule(): Promise<QuickJSWASMModule> {
   modulePromise ??= newQuickJSWASMModuleFromVariant(variant);
   return modulePromise;
 }
@@ -248,7 +248,7 @@ function readString(
 export async function createGuestRealm(
   options: GuestRealmOptions,
 ): Promise<GuestRealm> {
-  const module = await quickjs();
+  const module = await loadGuestModule();
   const runtime: QuickJSRuntime = module.newRuntime();
   runtime.setMemoryLimit(options.maxMemoryBytes);
   runtime.setMaxStackSize(options.maxStackBytes ?? 512 * 1024);

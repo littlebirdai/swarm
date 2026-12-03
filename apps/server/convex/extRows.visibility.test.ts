@@ -2,6 +2,8 @@ import { afterEach, describe, expect, jest, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { hashToken } from "./apiTokens";
+import { wireBytes } from "./lib/convex-wire.bytes";
+import { SNAPSHOT_MAX_BYTES } from "./lib/scope-snapshot.budget";
 import { asUser, type ServerTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
@@ -139,6 +141,50 @@ describe("the bounded scope snapshot", () => {
       ).rows,
     ).toEqual([]);
   });
+});
+
+test("a snapshot page fills to the byte budget and no further, then the next page picks up", async () => {
+  const { t, target, owner, teammate } = await seed();
+  const ids: string[] = [];
+  for (let i = 0; i < 10; i++)
+    ids.push(
+      String(
+        (
+          await asUser(t, owner).mutation(api.extRows.createRow, {
+            ...target,
+            collection: "cards",
+            title: `Card ${i}`,
+            fields: {},
+            body: String(i).repeat(60 * 1024),
+          })
+        ).id,
+      ),
+    );
+  const stored = await t.run(async (ctx) =>
+    Promise.all(ids.map((id) => ctx.db.get(id as Id<"ext_rows">))),
+  );
+  const first: any = await asUser(t, teammate).query(
+    api.extRows.scopeSnapshot,
+    { workspace: target.workspace },
+  );
+  const size = first.rows.length;
+  expect(size).toBeGreaterThan(1);
+  expect(size).toBeLessThan(ids.length);
+  expect(first.done).toBe(false);
+  expect(wireBytes({ rows: first.rows })).toBeLessThanOrEqual(
+    SNAPSHOT_MAX_BYTES,
+  );
+  expect(wireBytes({ rows: stored.slice(0, size + 1) })).toBeGreaterThan(
+    SNAPSHOT_MAX_BYTES,
+  );
+  const second: any = await asUser(t, teammate).query(
+    api.extRows.scopeSnapshot,
+    { workspace: target.workspace, after: first.next },
+  );
+  expect(second.done).toBe(true);
+  expect(
+    [...first.rows, ...second.rows].map((row: any) => String(row._id)),
+  ).toEqual(ids);
 });
 
 test("a cursor that carries more tied rows than one page still reads its next page, and an oversized cursor is refused", async () => {
