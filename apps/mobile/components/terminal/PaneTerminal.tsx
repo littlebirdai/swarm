@@ -24,7 +24,7 @@ import * as Haptics from "expo-haptics";
 import Feather from "@expo/vector-icons/Feather";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { api } from "@codecast/convex/convex/_generated/api";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
   connectRemotePane,
   frameToBytes,

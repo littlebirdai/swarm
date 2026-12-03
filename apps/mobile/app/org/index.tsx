@@ -33,7 +33,7 @@ import { RoleFace } from "@/components/org/RoleFace";
 import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { orgRows, type OrgRow } from "@/lib/orgRows";
 import { solColor } from "@/lib/solColor";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   ORG_STATE_META,

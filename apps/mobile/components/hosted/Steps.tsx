@@ -36,7 +36,7 @@ import {
 import { hostedApprovalState } from "@codecast/web/lib/hostedApproval";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { entityTypeFromId } from "@codecast/entities";
 import { mobileEntityRoute } from "@/lib/linkRoutes";

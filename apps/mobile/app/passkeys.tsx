@@ -19,7 +19,7 @@ import {
   isPresenceRequired,
   type PasskeyMeta,
 } from "@codecast/secrets/secrets";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { Text as RNText } from "@/components/Themed";
 import { formatRelativeTime } from "@/components/sessionFormat";
 import {

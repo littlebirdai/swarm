@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View as RNView } from "react-native";
 import { api } from "@codecast/convex/convex/_generated/api";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { OpenTerminalButton } from "@/components/HeldSendRow";
 import {
   MACHINE_QUIET_MS,

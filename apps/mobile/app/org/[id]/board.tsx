@@ -38,7 +38,7 @@ import { filterToWorkspace } from "@codecast/web/lib/workspaceScope";
 import { mobileRouteForUrl } from "@/lib/linkRoutes";
 import { openAppRoute, openLink } from "@/lib/links";
 import { solColor } from "@/lib/solColor";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useScopeFeedStream } from "@codecast/web/hooks/useScopeFeedStream";
 import {
   useRoleBrief,

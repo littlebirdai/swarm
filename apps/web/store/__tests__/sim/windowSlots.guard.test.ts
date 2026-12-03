@@ -23,7 +23,7 @@ const WEB = join(SIM, "../../..");
 // The web's own state, and the engine the store runs on (its undo history is
 // per window too).
 const GUARDED =
-  /^((store|hooks|lib)\/|\.\.\/\.\.\/platform\/packages\/engine\/src\/|\.\.\/\.\.\/packages\/persistence\/src\/)/;
+  /^((store|hooks|lib)\/|\.\.\/\.\.\/platform\/packages\/engine\/src\/|\.\.\/\.\.\/packages\/(persistence|client-hooks)\/src\/)/;
 const SKIP = /(^|\/)__tests__\/|\.test\.tsx?$/;
 
 /** Top-level mutable bindings of one source file, in source order. The formatter keeps top-level declarations at column 0. */

@@ -8,7 +8,7 @@ import { useRouter } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Text as RNText } from "@/components/Themed";
 import { useTheme, type Palette } from "@/constants/Theme";
-import { useNowWhen } from "@codecast/web/hooks/useCoarseNow";
+import { useNowWhen } from "@codecast/client-hooks/use-now-when";
 import { useMentionedChange } from "@codecast/web/hooks/useMentionedChange";
 import {
   useChangeReach,

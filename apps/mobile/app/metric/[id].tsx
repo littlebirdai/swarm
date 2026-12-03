@@ -45,8 +45,8 @@ import {
 import { Vital, ago, opsStyles } from "@/components/ops/OpsRows";
 import { MetricChart } from "@/components/ops/MetricChart";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
   useOpsGroup,
   useOpsSources,

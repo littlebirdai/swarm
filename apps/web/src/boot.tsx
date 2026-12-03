@@ -1,4 +1,5 @@
 import "../lib/store-runtime-web";
+import "../lib/client-hooks-runtime-web";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router";

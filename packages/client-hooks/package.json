@@ -1,0 +1,39 @@
+{
+  "name": "@codecast/client-hooks",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtime": "./src/runtime.tsx",
+    "./use-mount-effect": "./src/use-mount-effect.ts",
+    "./use-watch-effect": "./src/use-watch-effect.ts",
+    "./use-coarse-now": "./src/use-coarse-now.ts",
+    "./use-now-when": "./src/use-now-when.ts",
+    "./use-query-no-throw": "./src/use-query-no-throw.ts",
+    "./use-ws-connected": "./src/use-ws-connected.ts",
+    "./use-app-offline": "./src/use-app-offline.ts"
+  },
+  "dependencies": {
+    "@codecast/network": "workspace:*"
+  },
+  "peerDependencies": {
+    "convex": "^1.31.6",
+    "react": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.3",
+    "@types/jsdom": "^30.0.0",
+    "@types/react": "^19.0.1",
+    "@types/react-dom": "^19.0.1",
+    "convex": "^1.31.6",
+    "jsdom": "^30.0.1",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  }
+}

@@ -22,7 +22,7 @@ import {
   usePullRequest,
 } from "@codecast/web/hooks/useSyncTimeline";
 import { usePRDetails } from "@codecast/web/hooks/usePRDetails";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import {
   accentVar,
   type ExternalEventAccent,
@@ -53,7 +53,7 @@ import { formatRelativeTime } from "@/components/session-item";
 import Feather from "@expo/vector-icons/Feather";
 import { useDeployReach } from "@codecast/web/hooks/useDeployReach";
 import { useDeployTargets } from "@codecast/web/hooks/useSyncDeployTargets";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { repoObjectId } from "@codecast/web/lib/entityLinks";
 import { REACH_LOOK, deployAgo } from "@codecast/web/lib/deploys/deployPill";
 import {

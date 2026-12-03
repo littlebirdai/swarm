@@ -12,7 +12,7 @@ import { CHROME_FONT_CAP, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { type ProjectItem } from "@codecast/web/store/slices/plans-projects-slice";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import {

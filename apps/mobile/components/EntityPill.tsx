@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import {
@@ -45,7 +45,7 @@ import {
 } from "@codecast/web/lib/deploys/deployPill";
 import { useRefLifecycle } from "@codecast/web/hooks/useRefLifecycle";
 import { ChangeWords } from "@/components/ChangeText";
-import { useNowWhen } from "@codecast/web/hooks/useCoarseNow";
+import { useNowWhen } from "@codecast/client-hooks/use-now-when";
 import type { ReachState } from "@codecast/deploys/deployReach";
 
 // Detection comes from the shared mention vocabulary, the same tables web reads

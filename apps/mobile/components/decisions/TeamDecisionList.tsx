@@ -9,7 +9,7 @@ import {
   useTheme,
 } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useDecisionRows } from "@codecast/web/hooks/useDecisionRows";
 import {
   useSyncTeamDecisions,

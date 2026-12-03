@@ -10,7 +10,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { isBlockedConversation } from "@codecast/convex/convex/ccAccountsShared";
 import { standingLabel } from "@codecast/usage/usageLimits";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   continueOnAccount,
   continueOnModel,

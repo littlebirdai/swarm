@@ -13,7 +13,7 @@ import {
   waitingOnPerson,
   type QueueItem,
 } from "@codecast/web/lib/decisionQueue";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { QueueChip, askingSessionLine } from "@/components/decisions/QueueMeta";
 import { TeamDecisionList } from "@/components/decisions/TeamDecisionList";
 

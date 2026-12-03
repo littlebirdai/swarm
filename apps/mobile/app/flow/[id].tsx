@@ -40,7 +40,7 @@ import {
 } from "@/components/objects/ObjectParts";
 import { FlowRunCard, WHO } from "@/components/session/FlowCard";
 import { flowSlugOf, flowRefOf } from "@codecast/entities";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   useFlowLibrary,
   type FlowRun,

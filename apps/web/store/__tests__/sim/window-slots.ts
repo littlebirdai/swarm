@@ -187,7 +187,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the sim never calls startSyncReplication; devices wire the runtime directly",
   },
-  "hooks/useQueryNoThrow.ts:remembered": "memo",
+  "../../packages/client-hooks/src/use-query-no-throw.ts:remembered": "memo",
   "store/chatSelectors.ts:railCacheKey": "memo",
   "store/chatSelectors.ts:railCacheValue": "memo",
   "store/chatSlice.ts:dmOpensInFlight": {
@@ -368,7 +368,11 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "hooks/reconcileCrawl.ts:states": "window",
   "hooks/useBootstrapCollection.ts:done": "window",
   "hooks/syncWake.ts:listeners": NO_REACT,
-  "hooks/useCoarseNow.ts:_clocks": {
+  "../../packages/client-hooks/src/runtime.tsx:configuredRuntime": {
+    shared:
+      "platform adapters configured once at boot; every sim window runs on the same platform",
+  },
+  "../../packages/client-hooks/src/use-coarse-now.ts:_clocks": {
     shared:
       "shared coarse-tick subscribers; sim windows tick their digest comparer by hand and subscribe none",
   },
@@ -660,10 +664,11 @@ const MEMO_RESETS: Record<string, () => () => void> = {
   "store/chatSelectors.ts": () =>
     load<typeof import("../../chatSelectors")>("../../chatSelectors")
       ._resetChatRailMemo,
-  "hooks/useQueryNoThrow.ts": () =>
-    load<typeof import("../../../hooks/useQueryNoThrow")>(
-      "../../../hooks/useQueryNoThrow",
-    )._resetRememberedResults,
+  "../../packages/client-hooks/src/use-query-no-throw.ts": () =>
+    load<
+      typeof import("../../../../../packages/client-hooks/src/use-query-no-throw")
+    >("../../../../../packages/client-hooks/src/use-query-no-throw")
+      ._resetRememberedResults,
 };
 
 const fileOf = (key: string) => key.slice(0, key.lastIndexOf(":"));

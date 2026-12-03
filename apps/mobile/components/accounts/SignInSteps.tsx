@@ -15,7 +15,7 @@ import { oauthApprovalCode } from "@codecast/provider-keys/oauthCodePaste";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { readClipboard } from "@/lib/clipboard";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   loginFlowPhase,
   useClaudeSignIn,

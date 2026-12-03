@@ -24,7 +24,7 @@ import {
 } from "@codecast/convex/convex/ccAccountsShared";
 import { machineSwitchBlock } from "@codecast/web/lib/machineAccountSwitch";
 import { useMachineSwitchState } from "@codecast/web/hooks/useMachineSwitchState";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { Text as RNText } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import {

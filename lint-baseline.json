@@ -7186,10 +7186,6 @@
   "apps/mobile/hooks/useInboxPlacement.ts": {
     "swarm/no-comments": 5
   },
-  "apps/mobile/hooks/useLinkDown.ts": {
-    "react/set-state-in-effect": 1,
-    "swarm/no-comments": 6
-  },
   "apps/mobile/hooks/useLiveActivity.ts": {
     "react/immutability": 1,
     "react/refs": 1,
@@ -21575,9 +21571,6 @@
   "apps/web/hooks/__tests__/useMentionedChange.test.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/hooks/__tests__/useNowWhen.mount.test.tsx": {
-    "swarm/no-comments": 4
-  },
   "apps/web/hooks/__tests__/useOpenLinkedSession.test.ts": {
     "swarm/no-comments": 6
   },
@@ -21715,9 +21708,6 @@
   "apps/web/hooks/useAgentFeatureChoice.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/hooks/useAppOffline.ts": {
-    "swarm/no-comments": 11
-  },
   "apps/web/hooks/useArtifactContentSearch.ts": {
     "react/refs": 8,
     "swarm/no-comments": 11
@@ -21804,11 +21794,6 @@
   },
   "apps/web/hooks/useCircleFace.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/web/hooks/useCoarseNow.ts": {
-    "react/purity": 1,
-    "react/refs": 2,
-    "swarm/no-comments": 31
   },
   "apps/web/hooks/useCodecastSignOut.ts": {
     "swarm/no-comments": 1
@@ -22252,9 +22237,6 @@
   "apps/web/hooks/useMissingSessionRow.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/hooks/useMountEffect.ts": {
-    "swarm/no-direct-use-effect": 1
-  },
   "apps/web/hooks/useMySends.ts": {
     "react/immutability": 1,
     "swarm/no-comments": 35
@@ -22413,9 +22395,6 @@
   },
   "apps/web/hooks/useProposalAuthor.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/hooks/useQueryNoThrow.ts": {
-    "swarm/no-comments": 35
   },
   "apps/web/hooks/useRailLevel.ts": {
     "swarm/no-comments": 19
@@ -22990,10 +22969,6 @@
   "apps/web/hooks/useWallet.ts": {
     "swarm/no-comments": 6
   },
-  "apps/web/hooks/useWatchEffect.ts": {
-    "swarm/no-comments": 1,
-    "swarm/no-direct-use-effect": 1
-  },
   "apps/web/hooks/useWorkflowLaunch.ts": {
     "react/preserve-manual-memoization": 1,
     "swarm/no-comments": 1
@@ -23011,9 +22986,6 @@
   "apps/web/hooks/useWorkspaceSelection.ts": {
     "react/refs": 1,
     "swarm/no-comments": 13
-  },
-  "apps/web/hooks/useWsConnected.ts": {
-    "swarm/no-comments": 1
   },
   "apps/web/hooks/useZenBarPeek.ts": {
     "swarm/no-comments": 10
@@ -28682,6 +28654,12 @@
   },
   "packages/chat/test/timeline.test.ts": {
     "swarm/no-comments": 21
+  },
+  "packages/client-hooks/src/use-coarse-now.ts": {
+    "react/purity": 1
+  },
+  "packages/client-hooks/src/use-now-when.ts": {
+    "react/refs": 2
   },
   "packages/cloud-hosts/src/cloudHostReport.ts": {
     "swarm/no-comments": 14

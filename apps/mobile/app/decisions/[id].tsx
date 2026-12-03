@@ -35,7 +35,7 @@ import {
   useSyncDecisionDetail,
   useDecisionDetail,
 } from "@codecast/web/hooks/useSyncDecisionDetail";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import type { AnswerDraft } from "@codecast/web/lib/decisionAnswer";
 import {
   AnswerButton,

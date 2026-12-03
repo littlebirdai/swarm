@@ -41,7 +41,7 @@ import {
 } from "@/components/ops/OpsRows";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { STATUS_CONFIG } from "@/components/TaskItem";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { sampleWho, shortUrl } from "@codecast/web/components/ops/sampleText";
 import {
   detailGone,

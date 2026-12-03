@@ -1,4 +1,5 @@
 import { ConvexReactClient } from "convex/react";
+import { ClientRuntimeProvider } from "@codecast/client-hooks/runtime";
 import { recoveringWebSocket } from "@codecast/network";
 import { CodecastAuthRoot } from "@/lib/authRoot";
 import { CONVEX_URL } from "@/lib/localAuth";
@@ -6,6 +7,7 @@ import { DOCS_SHOTS, docsShotsConvex } from "@/lib/docsShots/flag";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Providers } from "./providers";
+import { webClientRuntime } from "../lib/client-hooks-runtime-web";
 
 const convex: ConvexReactClient = DOCS_SHOTS
   ? docsShotsConvex()
@@ -30,8 +32,10 @@ if (import.meta.env.DEV && typeof window !== "undefined") {
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <CodecastAuthRoot client={convex}>
-      <Providers>{children}</Providers>
-    </CodecastAuthRoot>
+    <ClientRuntimeProvider runtime={webClientRuntime}>
+      <CodecastAuthRoot client={convex}>
+        <Providers>{children}</Providers>
+      </CodecastAuthRoot>
+    </ClientRuntimeProvider>
   );
 }

@@ -39,9 +39,9 @@ import {
   usePageEmbedQuery,
   type PageInfo,
 } from "@codecast/web/hooks/pageEmbedQuery";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useConvexAuth } from "convex/react";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import {

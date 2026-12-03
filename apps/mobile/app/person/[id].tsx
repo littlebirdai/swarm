@@ -37,7 +37,7 @@ import {
   memberDisplayName,
   memberAvatarUrl,
 } from "@codecast/web/lib/liveEntities";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   ORG_STATE_META,
