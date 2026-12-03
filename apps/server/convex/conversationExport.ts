@@ -17,6 +17,7 @@ import {
   sameShortIdPayload,
   streamMessageRows,
 } from "./lib/conversationExportHelpers";
+import { remoteInputFields } from "./lib/watch-adopt.state";
 
 export {
   readableConversation,
@@ -190,6 +191,7 @@ export const scanConversationLines = internalQuery({
                 args.conversation_id,
                 conv,
               )),
+              ...(await remoteInputFields(ctx, conv)),
             },
           }),
       ...(args.include_file_changes

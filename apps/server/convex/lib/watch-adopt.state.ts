@@ -77,6 +77,23 @@ export async function remoteInputAdmission(
   return canInjectRemoteInput(state);
 }
 
+export async function remoteInputFields(
+  ctx: DbCtx,
+  conversation: Doc<"conversations">,
+) {
+  const { allowed } = await remoteInputAdmission(ctx, conversation);
+  return {
+    can_tell: allowed,
+    watch_only: !allowed,
+    ...(conversation.execution_protocol_state
+      ? { execution_protocol_state: conversation.execution_protocol_state }
+      : {}),
+    ...(conversation.watch_adopt?.phase
+      ? { watch_adopt_phase: conversation.watch_adopt.phase }
+      : {}),
+  };
+}
+
 export async function adoptionRefusesRemoteInput(
   ctx: DbCtx,
   conversation: Doc<"conversations">,
