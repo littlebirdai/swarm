@@ -156,7 +156,11 @@ export function trackScreen(name: string, properties?: Record<string, string | n
 }
 
 export function captureError(error: Error, context?: Record<string, unknown>) {
-  if (config?.sentryDsn && Sentry) {
+  if (!config) {
+    preInit.add(() => captureError(error, context));
+    return;
+  }
+  if (config.sentryDsn && Sentry) {
     Sentry.captureException(error, { extra: context });
   }
 }

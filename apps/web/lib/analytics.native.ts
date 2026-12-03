@@ -5,7 +5,7 @@
 // compare's heartbeat and drift events, the synclog crawl metrics) go to the
 // app's PostHog client, which apps/mobile/lib/analytics.ts initialises
 // with the same event catalog as web; calls before init are queued there.
-// Init, identity and crash reporting stay with the mobile app.
+// Init and identity stay with the mobile app; captureError() goes to its Sentry.
 import { track as trackNative } from "@platform/analytics/native";
 import type {
   CodecastEventName,
@@ -30,10 +30,7 @@ export type AnalyticsPlatform = "desktop" | "web" | "mobile";
 export function getPlatform(): AnalyticsPlatform {
   return "mobile";
 }
-export function captureError(
-  _error: Error,
-  _context?: Record<string, unknown>,
-) {}
+export { captureError } from "@platform/analytics/native";
 export function setupErrorToasts() {}
 export const Sentry = undefined as any;
 export const posthog = undefined as any;
