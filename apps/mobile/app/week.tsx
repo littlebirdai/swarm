@@ -43,8 +43,8 @@ import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useCollectionRows } from "@codecast/web/hooks/useCollectionRows";
 import { useSyncWeeklyCards } from "@codecast/web/hooks/useSyncWeeklyCards";
 import { useMountEffect } from "@codecast/client-hooks/use-mount-effect";
-import { weekCardLedger } from "@codecast/web/components/weeklyCard/weekCardLedger";
-import { ledgerLines } from "@codecast/web/components/consequential/roleOnline";
+import { weekCardLedger } from "@codecast/team/week-card-ledger";
+import { ledgerLines } from "@codecast/team/role-online";
 import { Text as RNText } from "@/components/Themed";
 import {
   CHROME_FONT_CAP,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { OpsGroup } from "./opsTypes";
+import type { OpsGroup } from "../src/ops-types";
 import {
   DEFAULT_QUERY,
   FIX_STAGE_LABEL,
@@ -16,7 +16,7 @@ import {
   usersText,
   type FixTask,
   type IssueCtx,
-} from "./issuesModel";
+} from "../src/issues-model";
 
 const HOUR = 3600_000;
 const NOW = Date.UTC(2026, 10, 4, 15, 37);

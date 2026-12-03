@@ -24,10 +24,7 @@ import { useSyncOrgTree } from "@/hooks/useSyncOrgTree";
 import { SessionScreen } from "../../session/[id]";
 import { parentName } from "@codecast/web/components/org/orgMeta";
 import { canEditRole, scopeSeatOf } from "@codecast/web/lib/scopePage";
-import {
-  ledgerLines,
-  roleOnlineLedger,
-} from "@codecast/web/components/consequential/roleOnline";
+import { ledgerLines, roleOnlineLedger } from "@codecast/team/role-online";
 import { autonomyOn } from "@codecast/org/roleAutonomy";
 import { appAlert } from "@/lib/popups";
 

@@ -24,10 +24,7 @@ import { findEntityInStore } from "@codecast/web/lib/liveEntities";
 import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
 import { useProposalChanges } from "@codecast/web/components/org/proposalHooks";
 import { batchSendWords } from "@codecast/web/lib/reviewActions";
-import {
-  ledgerLines,
-  newRolesLedger,
-} from "@codecast/web/components/consequential/roleOnline";
+import { ledgerLines, newRolesLedger } from "@codecast/team/role-online";
 import {
   changeReply,
   fieldText,

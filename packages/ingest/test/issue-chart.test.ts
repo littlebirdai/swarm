@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { OpsEvent, OpsGroup } from "./opsTypes";
+import type { OpsEvent, OpsGroup } from "../src/ops-types";
 import {
   healthStrip,
   lifeMarks,
@@ -8,7 +8,7 @@ import {
   chartRangeFor,
   dailySeries,
   thinMarks,
-} from "./issueChart";
+} from "../src/issue-chart";
 
 const HOUR = 3600_000;
 const DAY_MS = 24 * HOUR;

@@ -16827,7 +16827,7 @@
   },
   "apps/web/components/consequential/ConsequentialSwitch.tsx": {
     "swarm/ime-safe-key-handlers": 1,
-    "swarm/no-comments": 38,
+    "swarm/no-comments": 24,
     "swarm/no-native-title-on-button": 1
   },
   "apps/web/components/consequential/__tests__/ConsequentialSwitch.mount.test.tsx": {
@@ -16868,9 +16868,6 @@
   },
   "apps/web/components/consequential/prLedgers.ts": {
     "swarm/no-comments": 6
-  },
-  "apps/web/components/consequential/roleOnline.ts": {
-    "swarm/no-comments": 11
   },
   "apps/web/components/consequential/seatUpgradeLedger.ts": {
     "swarm/no-comments": 5
@@ -19153,32 +19150,14 @@
     "swarm/no-comments": 39,
     "swarm/no-native-title-with-aria-label": 2
   },
-  "apps/web/components/ops/issueChart.test.ts": {
-    "swarm/no-comments": 2
-  },
-  "apps/web/components/ops/issueChart.ts": {
-    "swarm/no-comments": 35
-  },
   "apps/web/components/ops/issueCiRun.tsx": {
     "swarm/no-comments": 4
   },
   "apps/web/components/ops/issueEmpty.tsx": {
     "swarm/no-comments": 6
   },
-  "apps/web/components/ops/issueEvidence.ts": {
-    "swarm/no-comments": 50
-  },
   "apps/web/components/ops/issueFix.ts": {
     "swarm/no-comments": 21
-  },
-  "apps/web/components/ops/issueFixStage.ts": {
-    "swarm/no-comments": 32
-  },
-  "apps/web/components/ops/issueFold.ts": {
-    "swarm/no-comments": 29
-  },
-  "apps/web/components/ops/issueLanes.ts": {
-    "swarm/no-comments": 36
   },
   "apps/web/components/ops/issueNav.ts": {
     "swarm/no-comments": 8
@@ -19191,9 +19170,6 @@
   "apps/web/components/ops/issueParts.tsx": {
     "swarm/no-comments": 26
   },
-  "apps/web/components/ops/issueQuery.ts": {
-    "swarm/no-comments": 58
-  },
   "apps/web/components/ops/issueReadings.tsx": {
     "react/preserve-manual-memoization": 1,
     "swarm/no-comments": 27
@@ -19201,12 +19177,6 @@
   "apps/web/components/ops/issueSampleCards.tsx": {
     "react/immutability": 1,
     "swarm/no-comments": 20
-  },
-  "apps/web/components/ops/issueSamples.ts": {
-    "swarm/no-comments": 13
-  },
-  "apps/web/components/ops/issueState.ts": {
-    "swarm/no-comments": 11
   },
   "apps/web/components/ops/issueSuspect.tsx": {
     "swarm/no-comments": 9
@@ -19217,17 +19187,11 @@
   "apps/web/components/ops/issuesModel.test.ts": {
     "swarm/no-comments": 11
   },
-  "apps/web/components/ops/issuesModel.ts": {
-    "swarm/no-comments": 5
-  },
   "apps/web/components/ops/issuesRound3.test.ts": {
     "swarm/no-comments": 5
   },
   "apps/web/components/ops/issuesRound5.test.ts": {
     "swarm/no-comments": 2
-  },
-  "apps/web/components/ops/issuesRound6.test.ts": {
-    "swarm/no-comments": 3
   },
   "apps/web/components/ops/issuesRound7.test.ts": {
     "swarm/no-comments": 1
@@ -19235,26 +19199,8 @@
   "apps/web/components/ops/issuesRound8.test.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/components/ops/issuesRound9.test.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/web/components/ops/metricEditing.ts": {
-    "swarm/no-comments": 41
-  },
-  "apps/web/components/ops/metricEvents.ts": {
-    "swarm/no-comments": 40
-  },
-  "apps/web/components/ops/metricModel.test.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/web/components/ops/metricRound10.test.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/web/components/ops/metricRound9.test.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/components/ops/metricTestFixtures.ts": {
-    "swarm/no-comments": 1
   },
   "apps/web/components/ops/opsFreshness.ts": {
     "swarm/no-comments": 10
@@ -19285,9 +19231,6 @@
   },
   "apps/web/components/ops/opsPaths.test.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/web/components/ops/opsPaths.ts": {
-    "swarm/no-comments": 25
   },
   "apps/web/components/ops/opsShellHooks.ts": {
     "swarm/no-comments": 9,
@@ -19320,9 +19263,6 @@
   },
   "apps/web/components/ops/replayRail.ts": {
     "swarm/no-comments": 39
-  },
-  "apps/web/components/ops/sampleText.ts": {
-    "swarm/no-comments": 4
   },
   "apps/web/components/ops/sourceHealth.test.ts": {
     "swarm/no-comments": 6
@@ -21336,9 +21276,6 @@
   "apps/web/components/weeklyCard/WeekPage.tsx": {
     "react/purity": 2,
     "swarm/no-comments": 7
-  },
-  "apps/web/components/weeklyCard/weekCardLedger.ts": {
-    "swarm/no-comments": 2
   },
   "apps/web/components/work/SessionTaskChip.tsx": {
     "swarm/no-comments": 6
@@ -29033,6 +28970,39 @@
   "packages/ingest/src/ingest.ts": {
     "swarm/no-comments": 80
   },
+  "packages/ingest/src/issue-chart.ts": {
+    "swarm/no-comments": 35
+  },
+  "packages/ingest/src/issue-evidence.ts": {
+    "swarm/no-comments": 50
+  },
+  "packages/ingest/src/issue-fix-stage.ts": {
+    "swarm/no-comments": 32
+  },
+  "packages/ingest/src/issue-fold.ts": {
+    "swarm/no-comments": 29
+  },
+  "packages/ingest/src/issue-lanes.ts": {
+    "swarm/no-comments": 36
+  },
+  "packages/ingest/src/issue-query.ts": {
+    "swarm/no-comments": 58
+  },
+  "packages/ingest/src/issue-samples.ts": {
+    "swarm/no-comments": 13
+  },
+  "packages/ingest/src/issue-state.ts": {
+    "swarm/no-comments": 11
+  },
+  "packages/ingest/src/issues-model.ts": {
+    "swarm/no-comments": 5
+  },
+  "packages/ingest/src/metric-editing.ts": {
+    "swarm/no-comments": 41
+  },
+  "packages/ingest/src/metric-events.ts": {
+    "swarm/no-comments": 40
+  },
   "packages/ingest/src/metric-model.ts": {
     "swarm/no-comments": 80
   },
@@ -29048,14 +29018,38 @@
   "packages/ingest/src/moments.ts": {
     "swarm/no-comments": 55
   },
+  "packages/ingest/src/ops-paths.ts": {
+    "swarm/no-comments": 25
+  },
   "packages/ingest/src/ops-types.ts": {
     "swarm/no-comments": 53
+  },
+  "packages/ingest/src/sample-text.ts": {
+    "swarm/no-comments": 4
   },
   "packages/ingest/src/sanitizeText.ts": {
     "swarm/no-comments": 13
   },
   "packages/ingest/src/volumeWatch.ts": {
     "swarm/no-comments": 31
+  },
+  "packages/ingest/test/issue-chart.test.ts": {
+    "swarm/no-comments": 2
+  },
+  "packages/ingest/test/issues-round6.test.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/ingest/test/issues-round9.test.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/ingest/test/metric-model.test.ts": {
+    "swarm/no-comments": 4
+  },
+  "packages/ingest/test/metric-round9.test.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/ingest/test/metric-test-fixtures.ts": {
+    "swarm/no-comments": 1
   },
   "packages/ingest/test/volumeWatch.test.ts": {
     "swarm/no-comments": 3
@@ -30059,8 +30053,14 @@
   "packages/team/src/memberKind.ts": {
     "swarm/no-comments": 12
   },
+  "packages/team/src/role-online.ts": {
+    "swarm/no-comments": 11
+  },
   "packages/team/src/shareImpact.ts": {
     "swarm/no-comments": 25
+  },
+  "packages/team/src/switch-ledger.ts": {
+    "swarm/no-comments": 14
   },
   "packages/team/src/syncPlan.ts": {
     "swarm/no-comments": 16
@@ -30070,6 +30070,9 @@
   },
   "packages/team/src/visibility.ts": {
     "swarm/no-comments": 6
+  },
+  "packages/team/src/week-card-ledger.ts": {
+    "swarm/no-comments": 2
   },
   "packages/team/src/workspace-scope.ts": {
     "swarm/no-comments": 32

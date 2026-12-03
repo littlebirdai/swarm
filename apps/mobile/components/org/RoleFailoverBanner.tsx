@@ -12,10 +12,7 @@ import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
 import type { OrgTree } from "@codecast/org/org-types";
 import { canEditRole } from "@codecast/web/lib/scopePage";
-import {
-  ledgerLines,
-  moveRoleBackLedger,
-} from "@codecast/web/components/consequential/roleOnline";
+import { ledgerLines, moveRoleBackLedger } from "@codecast/team/role-online";
 import {
   moveBackRefusal,
   roleFailoverBillsUnder,

@@ -584,11 +584,11 @@ apps/web/components/ops/__tests__/replayPlayer.mount.test.tsx 1150
 apps/web/components/ops/appsModel.ts 900
 apps/web/components/ops/chart/MetricPlot.tsx 950
 apps/web/components/ops/issueCards.tsx 1500
-apps/web/components/ops/issueEvidence.ts 850
-apps/web/components/ops/issueQuery.ts 950
+packages/ingest/src/issue-evidence.ts 850
+packages/ingest/src/issue-query.ts 950
 apps/web/components/ops/issueReadings.tsx 900
 apps/web/components/ops/issuesModel.test.ts 1650
-apps/web/components/ops/metricModel.test.ts 950
+packages/ingest/test/metric-model.test.ts 950
 apps/web/components/ops/opsHomeModel.test.ts 1200
 apps/web/components/ops/opsHomeModel.ts 1050
 apps/web/components/ops/replayModel.test.ts 1300

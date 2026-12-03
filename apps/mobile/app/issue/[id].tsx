@@ -42,7 +42,7 @@ import {
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { STATUS_CONFIG } from "@/components/TaskItem";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
-import { sampleWho, shortUrl } from "@codecast/web/components/ops/sampleText";
+import { sampleWho, shortUrl } from "@codecast/ingest/sample-text";
 import {
   detailGone,
   useOpsGroup,
@@ -53,7 +53,7 @@ import {
   useSyncOpsReplay,
   useSyncOpsSources,
 } from "@codecast/web/hooks/useSyncOps";
-import { replayOffset } from "@codecast/web/components/ops/issueSamples";
+import { replayOffset } from "@codecast/ingest/issue-samples";
 import { replayRefId } from "@codecast/entities";
 import type { OpsGroup, OpsSample } from "@codecast/ingest/ops-types";
 

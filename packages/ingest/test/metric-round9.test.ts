@@ -2,10 +2,10 @@
 // every window and fold, the All window past stray values, suggested lines
 // counted with the value read now, and reads counted through folds.
 import { describe, expect, test } from "bun:test";
-import { dataHoles } from "./metricModel";
-import { allWindow } from "./metricEditing";
-import { lineSuggestions, wouldCross } from "./metricEvents";
-import { readCount } from "./metricSeries";
+import { dataHoles } from "../src/metric-model";
+import { allWindow } from "../src/metric-editing";
+import { lineSuggestions, wouldCross } from "../src/metric-events";
+import { readCount } from "../src/metric-series";
 
 const H = 3600_000;
 const D = 24 * H;

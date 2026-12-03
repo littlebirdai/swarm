@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { OpsEvent, OpsGroup } from "./opsTypes";
-import { layoutChart } from "./issuesModel";
+import type { OpsEvent, OpsGroup } from "../src/ops-types";
+import { layoutChart } from "../src/issues-model";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -117,7 +117,7 @@ describe("the event count over a window", () => {
 describe("the lane bar", () => {
   test("every open issue lands in one lane, a flapper failing now with Firing, so the lanes sum to Open; Flapping still lists it", async () => {
     const { statusCounts, queryAdmits, DEFAULT_QUERY } =
-      await import("./issuesModel");
+      await import("../src/issues-model");
     const ctx = { taskStatus: () => undefined };
     const flapper = g({
       kind: "metric",
