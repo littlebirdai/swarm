@@ -443,11 +443,6 @@ export function createSqliteWorkerHost(
           );
         } else if (req.op === "flushBatch") {
           const payload = req.payload as SqliteFlushBatchPayload;
-          if (payload.snapshotDrops) {
-            for (const [key, ids] of Object.entries(payload.snapshotDrops)) {
-              if (ids.length) noteSnapshotSync(key, [], ids);
-            }
-          }
           storage.flushBatch(payload);
         } else if (req.op === "writePatches") {
           const payload = req.payload as {

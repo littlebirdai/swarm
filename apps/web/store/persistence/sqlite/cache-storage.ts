@@ -188,6 +188,7 @@ export function createSqliteCache(
               evictions: batch.evictions,
               authorizedDeletes: batch.authorizedDeletes,
               removedRowsWindow: batch.removedRowsWindow,
+              snapshotDrops: batch.snapshotDrops,
               deferSyncMeta: true,
             });
           }

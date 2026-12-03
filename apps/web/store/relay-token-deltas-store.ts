@@ -260,3 +260,9 @@ export const useRelayTokenDeltasStore = create<RelayTokenDeltasStore>()((
     },
   };
 });
+
+export function resetRelayTokenDeltas(): void {
+  if (Object.keys(useRelayTokenDeltasStore.getState().streams).length === 0)
+    return;
+  useRelayTokenDeltasStore.setState({ streams: {} });
+}

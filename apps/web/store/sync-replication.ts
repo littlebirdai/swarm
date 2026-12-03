@@ -31,6 +31,7 @@ import { takeHostRole } from "./host-role";
 import {
   panelReplicationTransport,
   scopedSnapshotSource,
+  type DemandChunk,
 } from "./desktop-panel-transport";
 import { setDeferredSharedCacheSource } from "./deferred-cache-policy";
 import { forgetSeenBeforeOwnEcho } from "./replication-lock-echo";
@@ -183,7 +184,7 @@ export function demandSnapshotFor(
   host: ReplicationHost | null,
   getState: () => Record<string, any>,
   keys: readonly string[],
-): Iterator<ReplicationUpdate[], void> | undefined {
+): Iterator<DemandChunk, void> | undefined {
   if (!host) return undefined;
   return demandBatches(
     getState,
@@ -194,43 +195,53 @@ export function demandSnapshotFor(
 function* demandBatches(
   getState: () => Record<string, any>,
   keys: readonly string[],
-): Generator<ReplicationUpdate[], void> {
+): Generator<DemandChunk, void> {
   let batch: ReplicationUpdate[] = [];
+  let completed: string[] = [];
   let rows = 0;
-  const take = () => {
-    const full = batch;
+  const take = (done: boolean): DemandChunk => {
+    const chunk = { updates: batch, done, completed };
     batch = [];
+    completed = [];
     rows = 0;
-    return full;
+    return chunk;
   };
-  for (const key of keys) {
+  for (let keyIndex = 0; keyIndex < keys.length; keyIndex++) {
+    const key = keys[keyIndex];
+    const last = keyIndex === keys.length - 1;
     if (!isReplicatedCollectionKey(key)) {
       batch.push({ key, value: getState()[key], hasValue: true });
       rows++;
-    } else {
-      const ids = Object.keys(getState()[key] ?? {});
-      if (!ids.length) batch.push({ key, upserts: [] });
-      for (let start = 0; start < ids.length;) {
-        const slice = ids.slice(start, start + DEMAND_BATCH_ROWS - rows);
-        const state = getState();
-        const table = state[key] ?? {};
-        const { snapshotOmit } = scopeSnapshotOptions(() => state);
-        batch.push({
-          key,
-          upserts: slice
-            .filter(
-              (id) => Object.hasOwn(table, id) && !snapshotOmit?.(key, id),
-            )
-            .map((id) => table[id]),
-        });
-        start += slice.length;
-        rows += slice.length;
-        if (rows >= DEMAND_BATCH_ROWS) yield take();
-      }
+      completed.push(key);
+      if (rows >= DEMAND_BATCH_ROWS || last) yield take(last);
+      continue;
     }
-    if (rows >= DEMAND_BATCH_ROWS) yield take();
+    const ids = Object.keys(getState()[key] ?? {});
+    if (!ids.length) {
+      batch.push({ key, upserts: [] });
+      completed.push(key);
+      if (last) yield take(true);
+      continue;
+    }
+    for (let start = 0; start < ids.length;) {
+      const slice = ids.slice(start, start + DEMAND_BATCH_ROWS - rows);
+      const state = getState();
+      const table = state[key] ?? {};
+      const { snapshotOmit } = scopeSnapshotOptions(() => state);
+      batch.push({
+        key,
+        upserts: slice
+          .filter((id) => Object.hasOwn(table, id) && !snapshotOmit?.(key, id))
+          .map((id) => table[id]),
+      });
+      start += slice.length;
+      rows += slice.length;
+      const keyDone = start >= ids.length;
+      if (keyDone) completed.push(key);
+      if (rows >= DEMAND_BATCH_ROWS || (keyDone && last))
+        yield take(keyDone && last);
+    }
   }
-  if (batch.length) yield take();
 }
 
 /** The follower runtime. The host's rows land through applyUpdatesToStore, authoritative for this window. */

@@ -598,6 +598,60 @@ test("an unencodable batch fails in the worker, rotates the generation and does 
   }
 });
 
+test("a batch the worker channel cannot clone drops once and does not requeue", async () => {
+  const dir = tempDir("sqlite-clone-error-");
+  const channelTransport = createFakeChannelTransport();
+  const epochStore = createFakeEpochStore();
+  const { spawner } = createDiskWorkerSpawner(dir, channelTransport);
+  const flushes: unknown[] = [];
+  const client = createSqliteWorkerClient({
+    auth: createTestAuth("userA"),
+    schemaVersion: 116,
+    epochStore,
+    locks: createFakeLockAdapter(),
+    channelTransport,
+    spawnWorker(epoch, receive, crash) {
+      const worker = spawner(epoch, receive, crash);
+      return {
+        terminate: () => worker.terminate(),
+        postMessage(message) {
+          if ((message as { op?: string }).op === "flushBatch")
+            flushes.push(message);
+          worker.postMessage(structuredClone(message));
+        },
+      };
+    },
+    journal: createFakeJournal(),
+    directories: diskEpochDirectories(dir),
+    opfsSupported: () => true,
+  });
+  try {
+    await client.loadCache(["sessions"]);
+    client.writePatches([patch("sessions", "bad")], {
+      sessions: {
+        bad: { _id: "bad", render: () => "x", updated_at: Date.now() },
+      },
+    });
+    await client.flushPersistence();
+    await waitUntil(
+      () => client.holdsLock() && epochStore.read()?.generation === 2,
+    );
+    expect(flushes).toHaveLength(1);
+    const clean = { _id: "clean", updated_at: Date.now() };
+    client.writePatches([patch("sessions", clean._id)], {
+      sessions: { clean },
+    });
+    await client.flushPersistence();
+    expect(await client.loadCache(["sessions"])).toEqual({
+      sessions: { clean },
+    });
+    expect(flushes).toHaveLength(2);
+    expect(epochStore.read()?.generation).toBe(2);
+  } finally {
+    await client.close();
+  }
+});
+
 test.each(["SQLite", "memory"])(
   "reset retains an unsent buffered row in %s",
   async (mode) => {

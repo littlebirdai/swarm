@@ -22,9 +22,14 @@ export type DemandSnapshot = {
   done: boolean;
   updates: ReplicationUpdate[];
 };
+export type DemandChunk = {
+  updates: ReplicationUpdate[];
+  done: boolean;
+  completed: readonly string[];
+};
 export type DemandSource = (
   keys: readonly string[],
-) => Iterator<ReplicationUpdate[], void> | undefined;
+) => Iterator<DemandChunk, void> | undefined;
 type Presence = { type: "presence"; from: string; hostId: string };
 type ScopeSignal =
   | ScopedHello
@@ -82,6 +87,7 @@ type ScopedPeer = {
   channel: BroadcastChannel;
   seq?: number;
   cancelDemand?: () => void;
+  streaming?: Set<string>;
 };
 
 export function scopedHostChannel(
@@ -119,25 +125,31 @@ export function scopedHostChannel(
     peer: ScopedPeer,
     to: string,
     keys: readonly string[],
-    batches: Iterator<ReplicationUpdate[], void>,
+    batches: Iterator<DemandChunk, void>,
   ) => {
+    const streaming = new Set(keys);
+    peer.streaming = streaming;
     let index = 0;
-    let next = batches.next();
     const send = () => {
       peer.cancelDemand = undefined;
       if (peers.get(to) !== peer) return;
-      const updates = next.done ? [] : next.value;
-      next = batches.next();
+      const next = batches.next();
+      const chunk: DemandChunk = next.done
+        ? { updates: [], done: true, completed: [] }
+        : next.value;
+      for (const key of chunk.done ? keys : chunk.completed)
+        streaming.delete(key);
       postScope(peer.channel, {
         type: "demandSnapshot",
         hostId,
         to,
         keys,
         index: index++,
-        done: !!next.done,
-        updates,
+        done: chunk.done,
+        updates: chunk.updates,
       });
-      if (!next.done) peer.cancelDemand = afterTurn(send);
+      if (!chunk.done) peer.cancelDemand = afterTurn(send);
+      else if (peer.streaming === streaming) peer.streaming = undefined;
     };
     send();
   };
@@ -191,7 +203,9 @@ export function scopedHostChannel(
           }
           if (data.type === "demand") {
             if (!Array.isArray(data.keys)) return;
-            const added = data.keys.filter((key) => !peer?.keys.has(key));
+            const added = data.keys.filter(
+              (key) => !peer?.keys.has(key) || peer.streaming?.has(key),
+            );
             const batches = peer && added.length ? serve?.(added) : undefined;
             if (!peer || (added.length && !batches)) {
               postScope(active, { type: "rejoin", to: data.from, hostId });
@@ -200,6 +214,7 @@ export function scopedHostChannel(
             peer.keys = new Set(data.keys);
             peer.cancelDemand?.();
             peer.cancelDemand = undefined;
+            peer.streaming = undefined;
             if (batches) streamDemand(peer, data.from, added, batches);
             return;
           }

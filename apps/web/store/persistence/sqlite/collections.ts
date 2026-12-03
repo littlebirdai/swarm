@@ -290,6 +290,7 @@ export function collectionStorage(db: SqliteDriver) {
       deferSyncMeta?: boolean;
       authorizedDeletes?: Record<string, string[]>;
       removedRowsWindow?: string;
+      snapshotDrops?: Record<string, string[]>;
     },
   ) {
     const keys = new Set(
@@ -329,7 +330,10 @@ export function collectionStorage(db: SqliteDriver) {
           afterCommit(() => conversationDrops.clear());
         }
         const pending = state.pending ?? {};
-        const snapshot = hasSnapshotDrops(key);
+        const batchDrops = options?.snapshotDrops?.[key]?.length
+          ? new Set(options.snapshotDrops[key])
+          : null;
+        const snapshot = hasSnapshotDrops(key) || batchDrops !== null;
         const ids = snapshot ? null : patchedIds(patches, key);
         const evicted = options?.evictions?.[key]
           ? new Set(options.evictions[key])
@@ -350,13 +354,14 @@ export function collectionStorage(db: SqliteDriver) {
             writeRow(key, id, row);
           } else if (
             !evicted?.has(id) &&
-            deleteAllowed(
-              key,
-              id,
-              pending,
-              options?.removedRowsWindow,
-              authorized,
-            )
+            (batchDrops?.has(id) ||
+              deleteAllowed(
+                key,
+                id,
+                pending,
+                options?.removedRowsWindow,
+                authorized,
+              ))
           ) {
             deleteRow.run(key, id);
             if (authorized?.has(id)) spent.push(id);

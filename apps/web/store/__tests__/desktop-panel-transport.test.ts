@@ -12,6 +12,7 @@ import {
 } from "../desktop-panel-transport";
 import { replicationTransport } from "../storage-transport";
 import {
+  demandSnapshotFor,
   replicationFollowerFor,
   replicationHostFor,
 } from "../sync-replication";
@@ -348,7 +349,11 @@ test("a demanded snapshot streams in chunks across turns", async () => {
   scoped.serveDemand(function* () {
     for (let i = 0; i < 3; i++) {
       pulled.push(i);
-      yield [{ key: "tasks", upserts: [{ _id: `t${i}` }] }];
+      yield {
+        updates: [{ key: "tasks", upserts: [{ _id: `t${i}` }] }],
+        done: i === 2,
+        completed: i === 2 ? ["tasks"] : [],
+      };
     }
   });
   const peer = scopedPeer(name, "peer", ["docs"]);
@@ -403,5 +408,152 @@ test("a follower answers the host pulse on the host-bound channel, at most once 
     follower.close();
     host.close();
     hostBound.close();
+  }
+});
+
+function tableOf(prefix: string, count: number) {
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      `${prefix}${i}`,
+      { _id: `${prefix}${i}`, title: `${prefix}${i} initial` },
+    ]),
+  );
+}
+
+function foldRows(received: Array<Record<string, any>>) {
+  const rows: Record<string, Record<string, any>> = {};
+  for (const message of received) {
+    if (message.type !== "update" && message.type !== "demandSnapshot")
+      continue;
+    for (const update of message.updates as ReplicationUpdate[]) {
+      const table = (rows[update.key] ??= {});
+      for (const row of update.upserts ?? []) table[row._id] = row;
+      for (const id of update.removes ?? []) delete table[id];
+    }
+  }
+  return rows;
+}
+
+function openPeerSequence(
+  scoped: ReturnType<typeof scopedHostChannel>,
+  to: string,
+) {
+  scoped.channel.post({
+    type: "snapshotChunk",
+    hostId: "host",
+    seq: 1,
+    to,
+    request: `${to}:1`,
+    index: 0,
+    done: true,
+    updates: [],
+  });
+}
+
+test("a row changed between demand chunks keeps its newer live state", async () => {
+  const name = `test-demand-fresh-${crypto.randomUUID()}`;
+  const scoped = scopedHostChannel(name, "host", fakeLegacy().channel);
+  scoped.activate();
+  scoped.channel.onMessage(() => {});
+  const state: Record<string, any> = { tasks: tableOf("t", 300) };
+  const host = {} as Parameters<typeof demandSnapshotFor>[0];
+  let turns = 0;
+  scoped.serveDemand((keys) => {
+    const batches = demandSnapshotFor(host, () => state, keys)!;
+    return {
+      next() {
+        const result = batches.next();
+        if (turns++ === 0)
+          queueMicrotask(() => {
+            const changed = { _id: "t280", title: "t280 live" };
+            state.tasks = { ...state.tasks, t280: changed };
+            delete state.tasks.t290;
+            scoped.channel.post({
+              type: "update",
+              hostId: "host",
+              seq: 2,
+              origin: "host",
+              updates: [
+                { key: "tasks", upserts: [changed], removes: ["t290"] },
+              ],
+            });
+          });
+        return result;
+      },
+    };
+  });
+  const peer = scopedPeer(name, "peer", ["docs"]);
+  try {
+    await settle();
+    openPeerSequence(scoped, "peer");
+    peer.control.postMessage({
+      type: "demand",
+      from: "peer",
+      keys: ["docs", "tasks"],
+    });
+    await settle(50);
+    const chunks = peer.received.filter(
+      ({ type }) => type === "demandSnapshot",
+    );
+    expect(chunks.map(({ index, done }) => [index, done])).toEqual([
+      [0, false],
+      [1, true],
+    ]);
+    const tasks = foldRows(peer.received).tasks;
+    expect(tasks.t280).toEqual({ _id: "t280", title: "t280 live" });
+    expect(tasks.t290).toBeUndefined();
+    expect(Object.keys(tasks)).toHaveLength(299);
+  } finally {
+    peer.close();
+    scoped.close();
+  }
+});
+
+test("a second demand mid-stream still delivers every key it keeps", async () => {
+  const name = `test-demand-again-${crypto.randomUUID()}`;
+  const scoped = scopedHostChannel(name, "host", fakeLegacy().channel);
+  scoped.activate();
+  scoped.channel.onMessage(() => {});
+  const state: Record<string, any> = {
+    tasks: tableOf("t", 256 * 40),
+    plans: tableOf("p", 3),
+  };
+  const host = {} as Parameters<typeof demandSnapshotFor>[0];
+  scoped.serveDemand((keys) => demandSnapshotFor(host, () => state, keys));
+  const peer = scopedPeer(name, "peer", ["docs", "sessions"]);
+  let redemanded = false;
+  const control = peer.control;
+  const addressed = new BroadcastChannel(`${name}:scope:peer`);
+  addressed.addEventListener("message", ({ data }) => {
+    if (redemanded || data.type !== "demandSnapshot") return;
+    redemanded = true;
+    control.postMessage({
+      type: "demand",
+      from: "peer",
+      keys: ["docs", "tasks", "plans"],
+    });
+  });
+  try {
+    await settle();
+    openPeerSequence(scoped, "peer");
+    control.postMessage({
+      type: "demand",
+      from: "peer",
+      keys: ["docs", "sessions", "tasks"],
+    });
+    await settle(400);
+    const chunks = peer.received.filter(
+      ({ type }) => type === "demandSnapshot",
+    );
+    const restarted = chunks.find(({ keys }) => keys.includes("plans"));
+    expect(restarted?.keys).toEqual(["tasks", "plans"]);
+    expect(chunks.at(-1)?.done).toBe(true);
+    const rows = foldRows(peer.received);
+    expect(Object.keys(rows.tasks)).toHaveLength(256 * 40);
+    expect(Object.keys(rows.plans)).toHaveLength(3);
+  } finally {
+    addressed.close();
+    peer.close();
+    scoped.close();
   }
 });

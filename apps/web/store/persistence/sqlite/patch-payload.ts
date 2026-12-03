@@ -241,7 +241,10 @@ export function buildFlushPayload(params: {
           known.add(id);
           if (key === "docDetails")
             recordDocDetailWorkspace(targetWorkspaces, id, row);
-        } else known.delete(id);
+        } else {
+          known.delete(id);
+          if (key === "docDetails") targetWorkspaces.delete(id);
+        }
       }
     }
   };

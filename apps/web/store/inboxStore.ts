@@ -114,6 +114,7 @@ import {
 import * as deferredCache from "./deferred-cache-policy";
 import { createSteerComposerSlice } from "./steer-composer-state";
 import { resetDetailInvalidations } from "./doc-detail-cache";
+import { resetRelayTokenDeltas } from "./relay-token-deltas-store";
 import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
 import type { RewindStagedMark } from "@codecast/daemon/rewindFiles";
 import type { RoleIcon } from "@codecast/org/roleIcon";
@@ -2472,6 +2473,7 @@ export function clearProtectedInboxMemory(keepDispatch = false): void {
   hydrationEpoch++;
   resetDetailPins();
   resetDetailInvalidations();
+  resetRelayTokenDeltas();
   messageWarmState.full = false;
   messageWarmState.coldIds.clear();
   messageWarmState.inlineEvictedAtCount.clear();
