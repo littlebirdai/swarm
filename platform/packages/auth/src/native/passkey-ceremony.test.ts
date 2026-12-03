@@ -1,3 +1,4 @@
+import { describe, expect, test } from "bun:test";
 import {
   PASSKEYS_UNCONFIGURED,
   addPasskeyWithPresence,
@@ -13,7 +14,7 @@ const TEXT = {
   byCode: { NoCredentials: "No passkey on this device" },
   fallback: "The passkey check did not finish",
 };
-const UNCONFIGURED = PASSKEYS_UNCONFIGURED;
+const UNCONFIGURED: typeof PASSKEYS_UNCONFIGURED = PASSKEYS_UNCONFIGURED;
 type NativePasskeyDeps = PasskeyAdapter;
 const classifyCeremonyError = (e: unknown) => classifyPasskeyError(e, TEXT);
 const confirmPresenceNative = (action: string, target: string, deps: NativePasskeyDeps) =>
