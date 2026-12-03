@@ -331,13 +331,15 @@ describe("sessionTerminalOffer", () => {
 describe("the daemon still says what PANE_HOLD matches", () => {
   // terminalOffer reads the daemon's hold wording; a rewording there would
   // silently end the held offer.
-  const daemon = readFileSync(
-    join(import.meta.dir, "../../../../apps/cli/src/daemon.ts"),
+  const paneInputGuard = readFileSync(
+    join(import.meta.dir, "../../../../apps/cli/src/pane-input-guard.ts"),
     "utf8",
   );
-  test("both hold phrases are in daemon.ts", () => {
-    expect(daemon).toContain("waiting for a human answer in the terminal");
-    expect(daemon).toContain("is signed out on this machine");
+  test("both hold phrases are in pane-input-guard.ts", () => {
+    expect(paneInputGuard).toContain(
+      "waiting for a human answer in the terminal",
+    );
+    expect(paneInputGuard).toContain("is signed out on this machine");
   });
 });
 

@@ -363,8 +363,10 @@ function createReplaySession(
     },
     { once: true },
   );
-  const wakeEdge = () => {
-    for (const scope of replica.subscribed()) replay.wake(scope, true);
+  const wakeEdge = (skip?: ReadonlySet<string>) => {
+    for (const scope of replica.subscribed()) {
+      if (!skip?.has(scope)) replay.wake(scope, true);
+    }
   };
   let restored: Promise<void> | undefined;
   return {
@@ -412,6 +414,7 @@ async function acceptHead(
   v: number,
   inline?: InlineScopeRange,
   startSeq?: number,
+  edge = false,
 ) {
   if (!session.current()) return;
   session.replica.transition(head.scope_key, {
@@ -430,7 +433,7 @@ async function acceptHead(
     tallyApply(0, 0, 1);
   if (inline && startSeq !== undefined)
     session.replay.offer(head.scope_key, inline, startSeq);
-  await session.replay.drain(head.scope_key);
+  await session.replay.drain(head.scope_key, edge);
 }
 
 export async function catchUpScope(
@@ -495,10 +498,12 @@ export async function catchUp(
           reply.v,
           inline.get(head.scope_key),
           startSeq,
+          authEdge,
         ),
       ),
     );
-    if (authEdge) session.wakeEdge();
+    if (authEdge)
+      session.wakeEdge(new Set(heads.map((head) => head.scope_key)));
   }
 }
 

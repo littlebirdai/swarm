@@ -591,8 +591,8 @@ export function createScopeReplay(
     { once: true },
   );
 
-  async function drain(scope: string) {
-    wake(scope);
+  async function drain(scope: string, edge = false) {
+    wake(scope, edge);
     while (running.has(scope)) await running.get(scope)?.done;
   }
 

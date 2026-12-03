@@ -181,7 +181,7 @@ describe("cast run hosts in a fresh process", () => {
 describe("the daemon's reach removal", () => {
   test("is gated on dialsWithoutWaking like every other dial it makes", () => {
     const src = fs.readFileSync(
-      path.resolve(import.meta.dir, "../daemon.ts"),
+      path.resolve(import.meta.dir, "../remote-host-links.ts"),
       "utf-8",
     );
     expect(src).toMatch(
