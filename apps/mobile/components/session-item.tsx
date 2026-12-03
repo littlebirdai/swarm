@@ -20,7 +20,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { cleanUserMessage } from "@codecast/web/components/sessionMessage";
+import { cleanUserMessage } from "@codecast/render/session-message";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { showsBlockedBadge } from "@codecast/web/store/inbox/utils/session-classify";
 import { apiErrorBadge } from "@codecast/web/lib/apiErrorBadge";

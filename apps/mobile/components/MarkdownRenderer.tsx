@@ -60,7 +60,7 @@ import {
 // Canonical "★ Insight ─────" parser shared with web (pure string/regex module,
 // Hermes-safe). Mobile used to carry its own narrower copy in session/[id].tsx
 // which silently missed most real-world insight forms — one parser, one truth.
-import { parseInsightBlocks } from "@codecast/web/components/insightBlocks";
+import { parseInsightBlocks } from "@codecast/render/insight-blocks";
 import { replaceShortcodes } from "@codecast/chat";
 import { resolveDateDisplay } from "@codecast/web/lib/dateMention";
 

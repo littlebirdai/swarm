@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cleanContent } from "./conversationProcessor";
+import { cleanContent } from "../src/conversation-processor";
 
 test("plain content bypasses cleanup without changing tagged, ANSI or caveat text", () => {
   expect(cleanContent("  Ordinary **markdown**\n  ")).toBe(

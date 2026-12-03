@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   compactionProgressMessage,
   parseCompactionProgress,
-} from "./compactionProgress";
+} from "../src/compaction-progress";
 
 const SCREEN = [
   "❯ continue",

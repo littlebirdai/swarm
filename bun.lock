@@ -1191,6 +1191,11 @@
       "name": "@codecast/render",
       "version": "0.0.1",
       "dependencies": {
+        "@codecast/agent-clients": "workspace:*",
+        "@codecast/calls": "workspace:*",
+        "@codecast/machines": "workspace:*",
+        "@codecast/messages": "workspace:*",
+        "@codecast/secrets": "workspace:*",
         "css-tree": "3.2.1",
       },
       "devDependencies": {
