@@ -1,6 +1,6 @@
 import { useRef, useCallback, useMemo, useState } from "react";
 import { useMutation, useConvex, type ConvexReactClient } from "convex/react";
-import { captureError } from "../lib/analytics";
+import { captureError } from "@codecast/analytics/track";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore, InboxSession, isConvexId } from "../store/inboxStore";
 import {

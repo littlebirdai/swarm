@@ -13,7 +13,7 @@ import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
 import { computePlanProgress } from "@codecast/web/lib/liveEntities";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
+import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import { ingestPlanDetail } from "@codecast/web/hooks/useSyncPlans";

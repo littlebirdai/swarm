@@ -43,7 +43,7 @@ import {
   type PageInfo,
 } from "@codecast/web/hooks/pageEmbedQuery";
 import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
-import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
+import { useConvexSync } from "@codecast/client-hooks/use-convex-sync";
 import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useConvexAuth } from "convex/react";
 import { Text as RNText, TextInput } from "@/components/Themed";

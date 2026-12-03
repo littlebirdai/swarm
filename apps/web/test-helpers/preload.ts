@@ -13,6 +13,7 @@ import { dirname, join } from "node:path";
 import { webMountLifecycle } from "./webMountLifecycle";
 import "../lib/store-runtime-web";
 import "./store-persistence";
+import "./client-hooks-runtime";
 
 afterEach(async () => {
   await webMountLifecycle.active?.close();

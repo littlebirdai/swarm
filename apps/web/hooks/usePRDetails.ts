@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useAction } from "convex/react";
-import { captureError } from "../lib/analytics";
+import { captureError } from "@codecast/analytics/track";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useWatchEffect } from "./useWatchEffect";

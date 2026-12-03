@@ -39,7 +39,7 @@ import {
   DOC_SHELF_FILTER_LABELS,
   type DocShelfFilter,
 } from "@codecast/docs";
-import { useWorkspaceCollection } from "@codecast/web/hooks/useWorkspaceCollection";
+import { useWorkspaceCollection } from "@codecast/client-hooks/use-workspace-collection";
 import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { useActiveTeam, useSwitchActiveTeam } from "@/hooks/useWorkspaceArgs";
