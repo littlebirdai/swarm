@@ -21,11 +21,12 @@ import { hubKey, type HubRegistry, type HubSubscription } from "./hubs";
 import { Outbox, type Control } from "./outbox";
 import type { RelayConnection, RelayOptions, RelaySocket } from "./relay";
 import {
+  makePublication,
   type Publication,
   publicationFor,
-  signalAtSend,
   signalTtl,
   stampSignal,
+  textAtSend,
   type ClientSignal,
 } from "./signals";
 
@@ -174,20 +175,22 @@ export function openConnection(
     )
       return;
     member.active = false;
-    yield* member.subscription.publish({
-      frame: {
-        type: "presence",
-        v: version,
-        hub: member.hub,
-        state: "left",
-        in_draft: false,
-        user_id: subject.id,
-        connection_id: connectionId,
-        seq: ++seq,
-        ttl_ms: 0,
-      },
-      sourceTtl: () => 0,
-    });
+    yield* member.subscription.publish(
+      makePublication(
+        {
+          type: "presence",
+          v: version,
+          hub: member.hub,
+          state: "left",
+          in_draft: false,
+          user_id: subject.id,
+          connection_id: connectionId,
+          seq: ++seq,
+          ttl_ms: 0,
+        },
+        () => 0,
+      ),
+    );
   });
 
   const detach = Effect.fn("Relay.detach")(function* (member: Membership) {
@@ -216,19 +219,19 @@ export function openConnection(
         if (closeCode !== undefined) yield* end(closeCode);
         return;
       }
-      let frame: RelayServerFrame | null;
+      let text: string | null;
       if ("publication" in pending) {
         if (isDraining()) continue;
         const now = clock.currentTimeMillisUnsafe();
-        frame = signalAtSend(
+        text = textAtSend(
           pending.publication,
           pending.recipientTtl(now),
           now,
           clock.monotonicTimeNanosUnsafe(),
         );
-        if (!frame) continue;
+        if (text === null) continue;
       } else {
-        frame = pending.control;
+        let frame: RelayServerFrame = pending.control;
         if (pending.expiresAt !== undefined) {
           const ttl = Math.floor(
             pending.expiresAt - clock.currentTimeMillisUnsafe(),
@@ -241,8 +244,9 @@ export function openConnection(
             frame = { ...frame, ttl_ms: ttl };
           }
         }
+        text = JSON.stringify(frame);
       }
-      const sent = socket.send(JSON.stringify(frame));
+      const sent = socket.send(text);
       if (sent === "closed") {
         paused = true;
         transportFailed = true;
@@ -478,14 +482,7 @@ export function openConnection(
     const subscription = yield* registry.subscribe(
       hub,
       subjectKey(owner),
-      (publication) =>
-        guard(
-          Effect.suspend(() => {
-            const outcome = accept(publication);
-            if (outcome === "overflow") return end(1013);
-            return outcome === "queued" ? flush() : Effect.void;
-          }),
-        ),
+      { offer: (publication) => offer(accept, publication), settle },
       connectionScope,
     );
     if (!subscription) {
@@ -592,6 +589,29 @@ export function openConnection(
   const recover = end().pipe(Effect.ensuring(terminate));
   const guard = (operation: Effect.Effect<void>) =>
     isolateConnection(operation, recover);
+
+  let overflowed = false;
+  let faulted = false;
+  function offer(
+    accept: (publication: Publication) => "skipped" | "queued" | "overflow",
+    publication: Publication,
+  ): boolean {
+    try {
+      const outcome = accept(publication);
+      if (outcome === "overflow") overflowed = true;
+      return outcome !== "skipped";
+    } catch {
+      faulted = true;
+      return true;
+    }
+  }
+  const settle = guard(
+    Effect.suspend(() => {
+      if (faulted) return recover;
+      if (overflowed) return end(1013);
+      return flush();
+    }),
+  );
 
   const connection: RelayConnection = {
     receive: (message) => guard(receive(message)),

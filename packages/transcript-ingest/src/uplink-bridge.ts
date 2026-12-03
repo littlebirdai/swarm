@@ -67,7 +67,10 @@ export class TranscriptUplinkBridge extends Context.Service<
     TranscriptUplinkBridge,
     Effect.gen(function* () {
       const bus = yield* SupervisorBus;
-      const subscription = yield* bus.subscribe();
+      const subscription = yield* bus.subscribe([
+        "ingest.uplink.submit",
+        "ingest.uplink.replay",
+      ]);
       const scope = yield* Effect.scope;
       const client = yield* Deferred.make<
         TranscriptUplinkClientLike,
@@ -144,7 +147,6 @@ export class TranscriptUplinkBridge extends Context.Service<
             const handler = dispatch(message);
             if (handler) yield* Effect.forkIn(handler, scope);
           }),
-          { disableYield: true },
         ),
         { startImmediately: true },
       );

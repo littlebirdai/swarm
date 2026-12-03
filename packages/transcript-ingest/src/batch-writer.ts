@@ -140,6 +140,9 @@ export function createTranscriptBatchWriter<
   type Pending = Record<string, Row[]>;
   const retainedWeights = new WeakMap<object, number>();
   const versions = new WeakMap<Pending, object>();
+  type Totals = { bytes: number; count: number };
+  type Ledger = { global: Totals; sessions: Map<string, Totals> };
+  const ledgers = new WeakMap<Pending, Ledger>();
   let capacityLogAt = 0;
 
   const capacityRefused = (sessionId: string, kind: string): void => {
@@ -159,6 +162,22 @@ export function createTranscriptBatchWriter<
     row.uuid ? `uuid:${row.uuid}` : row.ingestKey;
 
   const publish = (pending: Pending, sessionId: string, rows: Row[]) => {
+    const ledger = ledgers.get(pending);
+    if (ledger) {
+      const before = ledger.sessions.get(sessionId);
+      if (before) {
+        ledger.global.bytes -= before.bytes;
+        ledger.global.count -= before.count;
+        ledger.sessions.delete(sessionId);
+      }
+      if (rows.length) {
+        let bytes = 0;
+        for (const row of rows) bytes += retainedWeights.get(row) ?? 0;
+        ledger.sessions.set(sessionId, { bytes, count: rows.length });
+        ledger.global.bytes += bytes;
+        ledger.global.count += rows.length;
+      }
+    }
     if (rows.length) pending[sessionId] = rows;
     else delete pending[sessionId];
     versions.set(pending, {});
@@ -178,6 +197,36 @@ export function createTranscriptBatchWriter<
 
   const weightOf = async (row: object) =>
     retainedWeights.get(row) ?? (await host.retainedWeight(row));
+
+  async function ledgerFor(pending: Pending): Promise<Ledger> {
+    const known = ledgers.get(pending);
+    if (known) return known;
+    const version = versions.get(pending);
+    const ledger: Ledger = {
+      global: { bytes: 0, count: 0 },
+      sessions: new Map(),
+    };
+    let checked = 0;
+    for (const [sessionId, rows] of Object.entries(pending)) {
+      let bytes = 0;
+      for (const row of rows) {
+        const weight = await weightOf(row);
+        retainedWeights.set(row, weight);
+        bytes += weight;
+        if (++checked % 128 === 0) {
+          await yieldToLoop();
+          host.checkDeadline();
+        }
+      }
+      ledger.sessions.set(sessionId, { bytes, count: rows.length });
+      ledger.global.bytes += bytes;
+      ledger.global.count += rows.length;
+    }
+    const installed = ledgers.get(pending);
+    if (installed) return installed;
+    if (versions.get(pending) === version) ledgers.set(pending, ledger);
+    return ledger;
+  }
 
   async function retainPendingTranscript(
     pending: Pending,
@@ -219,9 +268,6 @@ export function createTranscriptBatchWriter<
       } else candidate[index] = row;
     }
     let ownerBytes = 0;
-    let globalBytes = 0;
-    let globalCount = 0;
-    let checked = 0;
     const generations = new Set<string>();
     for (const row of candidate) {
       ownerBytes += await weightOf(row);
@@ -231,17 +277,10 @@ export function createTranscriptBatchWriter<
       capacityRefused(sessionId, "pending owner");
       return;
     }
-    for (const key in pending) {
-      if (key === sessionId) continue;
-      for (const row of pending[key]!) {
-        globalBytes += await weightOf(row);
-        globalCount++;
-        if (++checked % 128 === 0) {
-          await yieldToLoop();
-          host.checkDeadline();
-        }
-      }
-    }
+    const ledger = await ledgerFor(pending);
+    const own = ledger.sessions.get(sessionId);
+    const globalBytes = ledger.global.bytes - (own?.bytes ?? 0);
+    const globalCount = ledger.global.count - (own?.count ?? 0);
     if (
       globalBytes + ownerBytes > TRANSCRIPT_PENDING_GLOBAL_BYTES ||
       globalCount + candidate.length > TRANSCRIPT_PENDING_GLOBAL_ROWS

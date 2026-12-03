@@ -50,9 +50,35 @@ const receiptKey = (key: string, signature: string) => key + "\0" + signature;
 
 const yieldToLoop = () => new Promise<void>((resolve) => setImmediate(resolve));
 
+const identityOf = (stat: CustodyFileStat) =>
+  JSON.stringify([stat.dev, stat.ino, stat.birthtimeMs]);
+
+type Located = Map<CustodyReceipt, string>;
+
+function index(target: Map<string, Located>, key: string): Located {
+  let located = target.get(key);
+  if (!located) {
+    located = new Map();
+    target.set(key, located);
+  }
+  return located;
+}
+
+function unindex(
+  target: Map<string, Located>,
+  key: string,
+  receipt: CustodyReceipt,
+): void {
+  const located = target.get(key);
+  if (!located?.delete(receipt) || located.size) return;
+  target.delete(key);
+}
+
 export class TranscriptCustodyLedger {
   private readonly accepted = new Map<string, Map<string, CustodyReceipt>>();
   private readonly owners = new Map<string, Owner>();
+  private readonly byFile = new Map<string, Located>();
+  private readonly bySession = new Map<string, Located>();
   private reserved = 0;
   private count = 0;
   private bytes = 0;
@@ -75,12 +101,14 @@ export class TranscriptCustodyLedger {
     return !!this.accepted.get(conversationId)?.has(receiptKey(key, signature));
   }
 
-  private remove(
-    receipts: Map<string, CustodyReceipt>,
-    key: string,
-    receipt: CustodyReceipt,
-  ): void {
-    if (receipts.get(key) !== receipt || !receipts.delete(key)) return;
+  private remove(conversationId: string, receipt: CustodyReceipt): void {
+    const receipts = this.accepted.get(conversationId);
+    const key = receiptKey(receipt.sourceKey, receipt.signature);
+    if (!receipts || receipts.get(key) !== receipt) return;
+    receipts.delete(key);
+    if (!receipts.size) this.accepted.delete(conversationId);
+    unindex(this.byFile, receipt.file, receipt);
+    unindex(this.bySession, receipt.sessionId, receipt);
     this.count--;
     this.bytes -= receipt.weight;
     const owner = this.owners.get(receipt.sessionId)!;
@@ -158,6 +186,8 @@ export class TranscriptCustodyLedger {
       }
       if (!receipts.has(key)) {
         receipts.set(key, receipt);
+        index(this.byFile, receipt.file).set(receipt, conversationId);
+        index(this.bySession, sessionId).set(receipt, conversationId);
         owner.count++;
         owner.bytes += receipt.weight;
         this.count++;
@@ -186,26 +216,23 @@ export class TranscriptCustodyLedger {
   }
 
   async prune(file?: string, missingSession?: string): Promise<void> {
-    const observed = new Map<string, CustodyFileStat | null>();
+    const files = file === undefined ? [...this.byFile.keys()] : [file];
     let checked = 0;
-    for (const [conversationId, receipts] of this.accepted) {
-      for (const [key, receipt] of receipts) {
+    for (const path of files) {
+      const located = this.byFile.get(path);
+      if (!located) continue;
+      const stat = await this.stat(path);
+      const identity = stat ? identityOf(stat) : undefined;
+      for (const [receipt, conversationId] of located) {
         if (++checked % 128 === 0) await yieldToLoop();
-        if (file && receipt.file !== file) continue;
-        if (!observed.has(receipt.file))
-          observed.set(receipt.file, await this.stat(receipt.file));
-        const stat = observed.get(receipt.file);
         if (
           receipt.sessionId === missingSession ||
           !stat ||
-          receipt.identity !==
-            JSON.stringify([stat.dev, stat.ino, stat.birthtimeMs]) ||
+          receipt.identity !== identity ||
           stat.size < receipt.size
         )
-          this.remove(receipts, key, receipt);
+          this.remove(conversationId, receipt);
       }
-      if (!receipts.size && this.accepted.get(conversationId) === receipts)
-        this.accepted.delete(conversationId);
     }
   }
 
@@ -213,15 +240,12 @@ export class TranscriptCustodyLedger {
     sessionId: string,
     consumed: ReadonlySet<string>,
   ): Promise<void> {
+    const located = this.bySession.get(sessionId);
+    if (!located) return;
     let checked = 0;
-    for (const [destination, receipts] of this.accepted) {
-      for (const [key, receipt] of receipts) {
-        if (receipt.sessionId === sessionId && consumed.has(receipt.sourceKey))
-          this.remove(receipts, key, receipt);
-        if (++checked % 128 === 0) await yieldToLoop();
-      }
-      if (!receipts.size && this.accepted.get(destination) === receipts)
-        this.accepted.delete(destination);
+    for (const [receipt, conversationId] of located) {
+      if (consumed.has(receipt.sourceKey)) this.remove(conversationId, receipt);
+      if (++checked % 128 === 0) await yieldToLoop();
     }
   }
 }

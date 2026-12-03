@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { Outbox } from "../src/outbox";
-import type { Publication } from "../src/signals";
+import { makePublication, type Publication } from "../src/signals";
 
 const hub = { kind: "session", id: "viewer:conv-1" } as const;
 
 function publication(frame: Publication["frame"]): Publication {
-  return { frame, sourceTtl: () => 15_000 };
+  return makePublication(frame, () => 15_000);
 }
 
 const base = {
