@@ -39,6 +39,7 @@ import {
   readScopeHeads,
   type InlineScopeRange,
   type ScopeHead,
+  type ScopeHeadsWake,
 } from "./sync-heads";
 import { createScopeReplay } from "./scope-replay";
 
@@ -454,7 +455,7 @@ export async function catchUp(
   account = inboxReplaySignal(convex),
   opts?: {
     scopes?: readonly string[];
-    heads?: ReadonlyMap<string, ScopeHead>;
+    heads?: ReadonlyMap<string, ReactiveHead>;
   },
 ): Promise<void> {
   const store = useInboxStore.getState();
@@ -514,11 +515,18 @@ export async function catchUp(
   }
 }
 
-function caughtUpTo(session: ReplaySession, head: ScopeHead | undefined) {
+type ReactiveHead = ScopeHead & { v: number };
+
+function caughtUpTo(session: ReplaySession, head: ReactiveHead | undefined) {
+  if (!head) return false;
+  const entry = session.replica.entry(head.scope_key);
+  const cursor = session.replica.cursor(head.scope_key);
   return (
-    !!head &&
-    session.replica.entry(head.scope_key).state === "live" &&
-    session.replica.cursor(head.scope_key) === head.position
+    entry.state === "live" &&
+    entry.v === head.v &&
+    cursor !== null &&
+    cursor === head.position &&
+    head.floor <= cursor
   );
 }
 
@@ -526,7 +534,7 @@ export function createCatchUpRunner(
   convex: object,
   opts: { onError?: (e: unknown) => void; onSettled?: () => void } = {},
 ) {
-  const reactiveHeads = new Map<string, ScopeHead>();
+  const reactiveHeads = new Map<string, ReactiveHead>();
   const runner = buildCatchUpRunner(
     convex,
     {
@@ -542,10 +550,19 @@ export function createCatchUpRunner(
     },
     opts,
   );
+  const cancel = runner.cancel;
   return Object.assign(runner, {
-    noteHeads: (heads: readonly ScopeHead[]) => {
-      for (const head of heads) reactiveHeads.set(head.scope_key, head);
+    cancel: () => {
+      reactiveHeads.clear();
+      cancel();
     },
+    noteHeads: (wake: ScopeHeadsWake) => {
+      for (const scope of wake.scopes) reactiveHeads.delete(scope);
+      if (wake.authState !== "authenticated" || wake.v === null) return;
+      for (const head of wake.heads)
+        reactiveHeads.set(head.scope_key, { ...head, v: wake.v });
+    },
+    forgetHeads: () => reactiveHeads.clear(),
     wakeEdge: () => sessions.get(convex)?.wakeEdge(),
     setAuthenticated: (value: boolean) =>
       sessions.get(convex)?.authorize(value, false),

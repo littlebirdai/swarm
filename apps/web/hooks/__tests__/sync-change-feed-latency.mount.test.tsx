@@ -10,7 +10,7 @@ import { initialScopeSubscriptionState } from "../../store/scope-subscriptions";
 import { resetInboxReplayLanes } from "../inbox-replay-lane";
 import { useScopedSyncChangeFeed } from "../use-scope-subscriptions";
 import { createCatchUpRunner } from "../use-sync-change-feed";
-import type { ScopeHead } from "../sync-heads";
+import type { ScopeHead, ScopeHeadsWake } from "../sync-heads";
 
 const scope = "user:viewer";
 const headsAt = (position: number) => ({
@@ -28,7 +28,7 @@ test("a head push runs catch-up at once and folds a burst into one trailing run"
     mock((_scopes?: readonly string[]) => {}),
     {
       cancel: () => {},
-      noteHeads: mock((_heads: readonly ScopeHead[]) => {}),
+      noteHeads: mock((_wake: ScopeHeadsWake) => {}),
     },
   );
   const makeRunner = () => run;
@@ -64,9 +64,12 @@ test("a head push runs catch-up at once and folds a burst into one trailing run"
   await flushMicrotasks();
   expect(run).toHaveBeenCalledTimes(1);
   expect(run.mock.calls[0][0]).toEqual([scope]);
-  expect(run.noteHeads).toHaveBeenLastCalledWith([
-    { scope_key: scope, position: 2, floor: 0 },
-  ]);
+  expect(run.noteHeads).toHaveBeenLastCalledWith({
+    scopes: [scope],
+    authState: "authenticated",
+    v: 1,
+    heads: [{ scope_key: scope, position: 2, floor: 0 }],
+  });
 
   await act(async () => backend.set(api.syncLog.getHeads, headsAt(3)));
   await flushMicrotasks();
@@ -81,8 +84,15 @@ test("a head push runs catch-up at once and folds a burst into one trailing run"
   expect(run).toHaveBeenCalledTimes(2);
 });
 
-test("a scoped catch-up skips getHeads when the pushed head matches the applied cursor", async () => {
-  const { backend, store } = await mountWeb(null, {
+const liveAt = (position: number) => ({
+  scopes: [scope],
+  authState: "authenticated" as const,
+  v: 1,
+  heads: [{ scope_key: scope, position, floor: 0 }],
+});
+
+async function mountLiveScope() {
+  const mounted = await mountWeb(null, {
     setup(backend, state) {
       useInboxStore.setState({
         syncRole: "host",
@@ -97,35 +107,79 @@ test("a scoped catch-up skips getHeads when the pushed head matches the applied 
       });
     },
   });
-  const state = store.getState();
+  const state = mounted.store.getState();
   setScopeCursor(state, scope, 5);
-  state.restoreScopeReplay(store.getState().scopeRecords, {
+  state.restoreScopeReplay(mounted.store.getState().scopeRecords, {
     [scope]: { ...initialScope, state: "live", v: 1 },
   });
   const headCalls = () =>
-    backend.queryRequests.filter(
+    mounted.backend.queryRequests.filter(
       ({ name }) => name === getFunctionName(api.syncLog.getHeads),
-    );
-  const runOnce = async (heads: ScopeHead[]) => {
-    const settled = Promise.withResolvers<void>();
-    const run = createCatchUpRunner(backend.client, {
-      onSettled: settled.resolve,
-      onError: settled.reject,
-    });
-    try {
-      run.noteHeads(heads);
-      run([scope]);
-      await settled.promise;
-    } finally {
-      run.cancel();
-    }
+    ).length;
+  let settled = Promise.withResolvers<void>();
+  const run = createCatchUpRunner(mounted.backend.client, {
+    onSettled: () => settled.resolve(),
+    onError: (error) => settled.reject(error),
+  });
+  const step = async (wake: ScopeHeadsWake) => {
+    settled = Promise.withResolvers<void>();
+    run.noteHeads(wake);
+    run([scope]);
+    await settled.promise;
   };
+  return { ...mounted, run, step, headCalls };
+}
 
-  const before = headCalls().length;
-  await runOnce([{ scope_key: scope, position: 5, floor: 0 }]);
-  expect(headCalls().length).toBe(before);
+test("a scoped catch-up skips getHeads when the pushed head matches the applied cursor", async () => {
+  const { run, step, headCalls } = await mountLiveScope();
+  try {
+    const before = headCalls();
+    await step(liveAt(5));
+    expect(headCalls()).toBe(before);
+    await step(liveAt(6));
+    expect(headCalls()).toBe(before + 1);
+  } finally {
+    run.cancel();
+  }
+});
 
-  await runOnce([{ scope_key: scope, position: 6, floor: 0 }]);
-  expect(headCalls().length).toBe(before + 1);
-  expect((headCalls().at(-1)!.args as any).scopes).toEqual([scope]);
+test("a pushed head at the cursor still asks getHeads when its protocol or floor moved", async () => {
+  const { run, step, headCalls } = await mountLiveScope();
+  try {
+    const before = headCalls();
+    await step({ ...liveAt(5), v: 2 });
+    expect(headCalls()).toBe(before + 1);
+    await step({
+      ...liveAt(5),
+      heads: [{ scope_key: scope, position: 5, floor: 6 }],
+    });
+    expect(headCalls()).toBe(before + 2);
+  } finally {
+    run.cancel();
+  }
+});
+
+test("a revoked slot or a signed-out reply clears the cached head so getHeads runs", async () => {
+  const { run, step, headCalls, backend, store } = await mountLiveScope();
+  try {
+    const before = headCalls();
+    await step(liveAt(5));
+    expect(headCalls()).toBe(before);
+    backend.set(api.syncLog.getHeads, { a: 1 as const, v: 1, h: [null] });
+    await step({ ...liveAt(5), heads: [] });
+    expect(headCalls()).toBe(before + 1);
+    expect(store.getState().scopeRecords.cursors[scope]).toBeUndefined();
+
+    setScopeCursor(store.getState(), scope, 5);
+    store.getState().restoreScopeReplay(store.getState().scopeRecords, {
+      [scope]: { ...initialScope, state: "live", v: 1 },
+    });
+    await step(liveAt(5));
+    expect(headCalls()).toBe(before + 1);
+    backend.set(api.syncLog.getHeads, { a: 0 as const, v: 1 });
+    await step({ ...liveAt(5), authState: "unauthenticated", heads: [] });
+    expect(headCalls()).toBe(before + 2);
+  } finally {
+    run.cancel();
+  }
 });

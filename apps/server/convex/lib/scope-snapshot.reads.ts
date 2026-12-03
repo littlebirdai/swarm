@@ -274,14 +274,14 @@ export async function readScopeSnapshot(
       const admittedRows = entries.flatMap((entry) =>
         entry.admitted && !entry.failed ? [entry.admitted] : [],
       );
-      const exhaustedByScan = budget.exhausted();
+      const hitsBeforeShape = budget.hits();
+      const shapeHitLimit = () => budget.hits() > hitsBeforeShape;
       let shapedById: Map<string, Shaped> | null;
       try {
         shapedById = admittedRows.length
           ? await shapeAll(table, admittedRows)
           : new Map();
-        if (!exhaustedByScan && budget.exhausted())
-          throw new SnapshotScanLimit();
+        if (shapeHitLimit()) throw new SnapshotScanLimit();
       } catch (error) {
         if (!(error instanceof SnapshotScanLimit)) throw error;
         shapedById = null;
@@ -330,7 +330,7 @@ export async function readScopeSnapshot(
           if (finalTimelineRow) return finish(null);
         }
         cursor = next;
-        if (!exhaustedByScan && budget.exhausted()) return finish(cursor);
+        if (entry.failed || shapeHitLimit()) return finish(cursor);
       }
       return null;
     };

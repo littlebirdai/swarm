@@ -10,12 +10,14 @@ export function snapshotScanBudget(ctx: QueryCtx) {
   let scanned = 0;
   let bytes = 0;
   let hitLimit = false;
+  let hits = 0;
   const docs = new Map<string, Promise<unknown>>();
   function charge(row: unknown) {
     if (!row) return row;
     const size = wireBytes(row);
     if (scanned >= MAX_SCANNED || bytes + size > MAX_LOADED_BYTES) {
       hitLimit = true;
+      hits++;
       throw new SnapshotScanLimit();
     }
     scanned++;
@@ -74,5 +76,6 @@ export function snapshotScanBudget(ctx: QueryCtx) {
     charge,
     empty: () => scanned === 0,
     exhausted: () => hitLimit,
+    hits: () => hits,
   };
 }

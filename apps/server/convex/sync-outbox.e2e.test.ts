@@ -6,7 +6,10 @@ import schema from "./schema";
 import { drainSyncOutbox, readDeliveryReceipts, recover } from "./syncOutbox";
 import { attachSyncOutbox, enqueueSyncAction } from "./syncOutboxWriter";
 import { makeSyncAckCollector } from "./lib/sync-log.state";
-import { readRangePage } from "./lib/sync-range.reads";
+import {
+  PENDING_OUTBOX_BATCH_CAP,
+  readRangePage,
+} from "./lib/sync-range.reads";
 
 function fixture() {
   const db = makeFakeDb(
@@ -444,6 +447,35 @@ describe("durable sync delivery through wrapped application saves", () => {
       cargo: true,
     });
     expect(outboxQueries).toHaveLength(1);
+    expect(page.actions.map((a) => [a.entity_id, "patch" in a])).toEqual([
+      [ids[0], true],
+      [ids[1], false],
+      [ids[2], true],
+      [ids[3], false],
+    ]);
+    expect(page.actions[0].patch).toMatchObject({ title: "Before 0" });
+  });
+
+  test("a scope with more pending slots than the cap reads each page entity's slot alone", async () => {
+    const { ctx, db } = fixture();
+    const ids = [];
+    for (let i = 0; i < 4; i++)
+      ids.push((await save(ctx, { fields: { title: `Before ${i}` } })).id);
+    await deliverAll(ctx);
+    await save(ctx, { id: ids[1], fields: { title: "Pending" } });
+    await save(ctx, { id: ids[3], fields: { title: "Pending" } });
+    for (let i = 0; i < PENDING_OUTBOX_BATCH_CAP; i++)
+      await save(ctx, { fields: { title: `Backlog ${i}` } });
+    const query = db.query.bind(db);
+    const outboxQueries: string[] = [];
+    db.query = ((table: string) => {
+      if (table === "sync_outbox") outboxQueries.push(table);
+      return query(table);
+    }) as any;
+    const page = await readRangePage(db, "user:owner", 0, 10, undefined, {
+      cargo: true,
+    });
+    expect(outboxQueries).toHaveLength(1 + ids.length);
     expect(page.actions.map((a) => [a.entity_id, "patch" in a])).toEqual([
       [ids[0], true],
       [ids[1], false],

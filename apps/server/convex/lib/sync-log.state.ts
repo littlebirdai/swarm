@@ -395,6 +395,10 @@ export async function reserveSyncPositions(
   count: number,
   ts: number,
 ): Promise<number> {
+  if (count <= 0)
+    throw new Error(
+      `reserveSyncPositions needs a positive count, got ${count}`,
+    );
   const next = await transitionSyncHead(
     db,
     scopeKey,
