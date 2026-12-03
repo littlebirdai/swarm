@@ -37,7 +37,7 @@ export function ObjectPage({ id }: { id: string }) {
   useModHostVersion();
   const shortId = id.toLowerCase();
   const { row: listed, loading, error } = useObjectRow(shortId);
-  const notes = useObjectBody(listed);
+  const { body: notes, loading: notesLoading } = useObjectBody(listed);
   const row = useMemo(
     () =>
       listed && notes !== listed.body ? { ...listed, body: notes } : listed,
@@ -232,6 +232,7 @@ export function ObjectPage({ id }: { id: string }) {
         <div className="mb-1.5 flex items-center text-mark uppercase tracking-wide text-sol-text-dim">
           <span>Notes</span>
           <button
+            disabled={notesLoading && !editingBody}
             onClick={() => {
               if (editingBody && body !== (row.body ?? ""))
                 update(row._id, { body });
@@ -253,6 +254,8 @@ export function ObjectPage({ id }: { id: string }) {
           <div className="text-[13.5px]">
             <MarkdownRenderer content={row.body} />
           </div>
+        ) : notesLoading ? (
+          <div className="text-[13px] text-sol-text-dim">Loading notes…</div>
         ) : (
           <button
             onClick={() => setEditingBody(true)}

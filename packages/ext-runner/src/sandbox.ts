@@ -87,6 +87,8 @@ function demand(driver: Driver, check: CapabilityCheck): void {
   throw new CallDenied(check.reason);
 }
 
+const NEWLINE = 10;
+
 const text = (value: unknown) =>
   typeof value === "string" ? value : String(value);
 
@@ -224,13 +226,12 @@ export function runSandboxed(
     let value: unknown;
     let worker: SandboxWorker | undefined;
     let childFinished = false;
+    let retried = false;
+    let reading = false;
     let untrack = () => {};
 
     const ended = () => isRunnerTerminal(state.phase);
-    const finish = () => {
-      for (const timer of timers) clearTimeout(timer);
-      abort.abort();
-      untrack();
+    const settle = () => {
       if (worker)
         pool.release(
           worker,
@@ -238,6 +239,12 @@ export function runSandboxed(
             (state.phase === "completed" || state.phase === "failed"),
         );
       resume(Effect.succeed(result(state, logs, value)));
+    };
+    const finish = () => {
+      for (const timer of timers) clearTimeout(timer);
+      abort.abort();
+      untrack();
+      if (!reading) settle();
     };
     const apply = (event: RunnerExecutionEvent): boolean => {
       if (ended()) return false;
@@ -254,6 +261,8 @@ export function runSandboxed(
         type: "fail",
         reason: `Protocol violation: ${what} while ${state.phase}`,
       });
+    const malformed = () =>
+      apply({ type: "fail", reason: "Malformed sandbox message" });
     const driver: Driver = { apply, signal: abort.signal };
 
     if (request.entry.kind === "event") {
@@ -268,24 +277,9 @@ export function runSandboxed(
       }
     }
     apply({ type: "start" });
-    let acquired: SandboxWorker;
-    try {
-      acquired = pool.acquire();
-    } catch (error) {
-      apply({
-        type: "fail",
-        reason: `Sandbox failed to start: ${String(error)}`,
-      });
-      return;
-    }
-    worker = acquired;
-    untrack = track(() => apply({ type: "cancel" }));
-    timers.push(
-      setTimeout(() => apply({ type: "timeout" }), limits.wallTimeoutMs),
-    );
     const reply = (id: number, served: Served) => {
-      if (ended()) return;
-      acquired.send({ t: "reply", id, ok: served.ok, body: served.body });
+      if (ended() || !worker) return;
+      worker.send({ t: "reply", id, ok: served.ok, body: served.body });
     };
     const onMessage = (message: ChildMessage) => {
       switch (message.t) {
@@ -303,24 +297,35 @@ export function runSandboxed(
           apply({ type: "timeout" });
           return;
         case "error":
+          if (typeof message.message !== "string") {
+            malformed();
+            return;
+          }
           childFinished = true;
           apply({ type: "fail", reason: message.message });
           return;
-        case "done":
+        case "done": {
           if (state.phase !== "running") {
             violation("done");
             return;
           }
-          childFinished = true;
+          if (typeof message.value !== "string") {
+            malformed();
+            return;
+          }
+          let parsed: unknown;
           try {
-            value =
+            parsed =
               message.value === "" ? undefined : JSON.parse(message.value);
           } catch {
             apply({ type: "fail", reason: "Handler result was not JSON" });
             return;
           }
+          value = parsed;
+          childFinished = true;
           apply({ type: "complete" });
           return;
+        }
         case "call": {
           if (state.phase !== "running") {
             violation("call");
@@ -364,41 +369,6 @@ export function runSandboxed(
           violation("unknown message");
       }
     };
-    const read = boundedLineReader(
-      limits.maxOutputBytes + 64 * 1024,
-      (line) => {
-        if (ended()) {
-          acquired.kill();
-          return;
-        }
-        let message: ChildMessage;
-        try {
-          message = JSON.parse(line) as ChildMessage;
-        } catch {
-          apply({ type: "fail", reason: "Malformed sandbox message" });
-          return;
-        }
-        onMessage(message);
-      },
-      () => apply({ type: "output_chunk", bytes: limits.maxOutputBytes + 1 }),
-    );
-    acquired.begin({
-      chunk: (chunk) => {
-        if (ended()) {
-          acquired.kill();
-          return;
-        }
-        if (!apply({ type: "output_chunk", bytes: chunk.byteLength })) return;
-        read(chunk);
-      },
-      exit: (code) => {
-        if (!ended())
-          apply({
-            type: "fail",
-            reason: `Sandbox exited with code ${code}${acquired.stderr ? `: ${acquired.stderr.slice(0, 500)}` : ""}`,
-          });
-      },
-    });
     const start: ChildStartMessage = {
       t: "start",
       source: request.source,
@@ -409,10 +379,84 @@ export function runSandboxed(
       cpuTimeoutMs: limits.cpuTimeoutMs,
       maxMemoryBytes: limits.maxMemoryBytes,
     };
-    if (!acquired.send(start)) {
-      apply({ type: "fail", reason: "Sandbox did not accept the run" });
-      return;
-    }
+    const launch = (): void => {
+      let acquired: SandboxWorker;
+      try {
+        acquired = pool.acquire();
+      } catch (error) {
+        apply({
+          type: "fail",
+          reason: `Sandbox failed to start: ${String(error)}`,
+        });
+        return;
+      }
+      worker = acquired;
+      const reused = acquired.runs > 0;
+      let heard = false;
+      const retryOnFreshWorker = () => {
+        if (!reused || heard || retried || ended()) return false;
+        retried = true;
+        worker = undefined;
+        pool.release(acquired, false);
+        launch();
+        return true;
+      };
+      const read = boundedLineReader(
+        limits.maxOutputBytes + 64 * 1024,
+        (line) => {
+          if (ended()) {
+            acquired.kill();
+            return;
+          }
+          let message: ChildMessage;
+          try {
+            message = JSON.parse(line) as ChildMessage;
+          } catch {
+            malformed();
+            return;
+          }
+          onMessage(message);
+        },
+        () => apply({ type: "output_chunk", bytes: limits.maxOutputBytes + 1 }),
+      );
+      acquired.begin({
+        chunk: (chunk) => {
+          if (worker !== acquired || ended()) {
+            acquired.kill();
+            return;
+          }
+          heard = true;
+          if (!apply({ type: "output_chunk", bytes: chunk.byteLength })) return;
+          reading = true;
+          try {
+            read(chunk);
+          } finally {
+            reading = false;
+          }
+          if (!ended()) return;
+          if (chunk.lastIndexOf(NEWLINE) !== chunk.byteLength - 1)
+            acquired.kill();
+          settle();
+        },
+        exit: (code) => {
+          if (worker !== acquired || ended()) return;
+          if (retryOnFreshWorker()) return;
+          apply({
+            type: "fail",
+            reason: `Sandbox exited with code ${code}${acquired.stderr ? `: ${acquired.stderr.slice(0, 500)}` : ""}`,
+          });
+        },
+      });
+      if (acquired.send(start)) return;
+      if (!retryOnFreshWorker())
+        apply({ type: "fail", reason: "Sandbox did not accept the run" });
+    };
+    untrack = track(() => apply({ type: "cancel" }));
+    timers.push(
+      setTimeout(() => apply({ type: "timeout" }), limits.wallTimeoutMs),
+    );
+    launch();
+    if (ended()) return;
     return Effect.sync(() => {
       apply({ type: "cancel" });
     });

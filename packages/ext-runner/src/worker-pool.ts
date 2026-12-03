@@ -38,9 +38,14 @@ export type SandboxWorker = {
   kill(): void;
 };
 
+type WorkerHooks = {
+  readonly killed: (worker: SandboxWorker) => void;
+  readonly gone: (worker: SandboxWorker) => void;
+};
+
 function spawnWorker(
   spec: SandboxSpawnSpec,
-  gone: (worker: SandboxWorker) => void,
+  hooks: WorkerHooks,
 ): SandboxWorker {
   const proc = Bun.spawn([...spec.cmd], {
     env: spec.env,
@@ -60,13 +65,14 @@ function spawnWorker(
       return runs;
     },
     get alive() {
-      return alive;
+      return alive && proc.exitCode === null && proc.signalCode === null;
     },
     get stderr() {
       return stderr;
     },
     begin(next) {
       runs += 1;
+      stderr = "";
       listener = next;
     },
     detach() {
@@ -85,6 +91,7 @@ function spawnWorker(
     kill() {
       if (!alive) return;
       alive = false;
+      hooks.killed(worker);
       proc.kill("SIGKILL");
     },
   };
@@ -108,7 +115,7 @@ function spawnWorker(
     .finally(async () => {
       const code = await proc.exited;
       alive = false;
-      gone(worker);
+      hooks.gone(worker);
       listener?.exit(code);
     });
   return worker;
@@ -137,10 +144,16 @@ export function makeWorkerPool(options: WorkerPoolOptions): WorkerPool {
   const all = new Set<SandboxWorker>();
   let spawned = 0;
   let closed = false;
-  const gone = (worker: SandboxWorker) => {
-    all.delete(worker);
+  const leaveIdle = (worker: SandboxWorker) => {
     const index = idle.indexOf(worker);
     if (index >= 0) idle.splice(index, 1);
+  };
+  const hooks: WorkerHooks = {
+    killed: leaveIdle,
+    gone: (worker) => {
+      all.delete(worker);
+      leaveIdle(worker);
+    },
   };
   return {
     acquire() {
@@ -148,7 +161,7 @@ export function makeWorkerPool(options: WorkerPoolOptions): WorkerPool {
       for (let worker = idle.pop(); worker; worker = idle.pop()) {
         if (worker.alive) return worker;
       }
-      const worker = spawnWorker(options.spec, gone);
+      const worker = spawnWorker(options.spec, hooks);
       spawned += 1;
       all.add(worker);
       return worker;

@@ -204,13 +204,17 @@ export function useObjectRow(shortId: string): {
 
 export function useObjectBody(
   row: { _id?: string; body?: string; external?: boolean } | undefined,
-): string | undefined {
+): { body: string | undefined; loading: boolean } {
   const id = row?._id;
-  const needsBody =
-    !!id && !row?.external && row?.body === undefined && isConvexId(id);
-  const { data } = useQueryNoThrow(
+  const stored = !!id && !row?.external && isConvexId(id);
+  const { data, error } = useQueryNoThrow(
     api.extRows.getRow,
-    needsBody ? { id } : "skip",
+    stored ? { id } : "skip",
   );
-  return row?.body ?? (needsBody ? data?.body : undefined);
+  if (!stored) return { body: row?.body, loading: false };
+  const body = row?.body ?? data?.body ?? undefined;
+  return {
+    body,
+    loading: body === undefined && data === undefined && !error,
+  };
 }

@@ -160,7 +160,7 @@ function ObjectHoverContent({
         row.fields?.[name] !== "",
     )
     .slice(0, CARD_FIELDS);
-  const body = useObjectBody(row);
+  const { body } = useObjectBody(row);
   const notes = body ? stripMarkdown(body).slice(0, 220) : "";
   return (
     <div className="space-y-2">

@@ -285,6 +285,27 @@ it.effect(
 );
 
 it.effect(
+  "an idle worker that crashed is replaced by the next run",
+  () =>
+    withRunner({ pool: { maxConcurrency: 1 } }, (runner) =>
+      Effect.gen(function* () {
+        yield* runner.run(OK);
+        const [warm] = (yield* runner.stats()).workerPids;
+        process.kill(warm!, "SIGKILL");
+        const next = yield* runner.run(OK);
+        expect(next.phase).toBe("completed");
+        const stats = yield* waitForStats(
+          runner,
+          (current) => !current.workerPids.includes(warm!),
+        );
+        expect(stats.spawnedWorkers).toBe(2);
+        expect(stats.idleWorkers).toBe(1);
+      }),
+    ),
+  SLOW,
+);
+
+it.effect(
   "a worker is recycled after its run budget",
   () =>
     withRunner({ pool: { maxConcurrency: 1, maxRunsPerWorker: 2 } }, (runner) =>
