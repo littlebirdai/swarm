@@ -21,15 +21,15 @@ if you have none) and never borrows another session's. Open
 
 ## Pieces
 
-| What                                                | Where                                                                      |
-| --------------------------------------------------- | -------------------------------------------------------------------------- |
-| The mode (dev only, folds out of production builds) | `lib/docsShots/flag.ts`, `install.ts`, `seed.ts`                           |
-| The world, shared with the phone's store shots      | `lib/acmeWorld/world.ts` (core: people, team, sessions, chat, plan, tasks) |
-| World parts, one file per surface                   | `lib/acmeWorld/parts.ts` lists them                                        |
-| The offline Convex client                           | `lib/acmeWorld/convexStub.ts`                                              |
-| Shot entries, one file per batch                    | `docs-shots/batches/*.ts`, listed in `docs-shots/manifest.ts`              |
-| What each image must show                           | `docs-shots/shots-desktop.json`                                            |
-| Frame page                                          | `docs-shots/frame.html`                                                    |
+| What                                                | Where                                                                                   |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| The mode (dev only, folds out of production builds) | `lib/docsShots/flag.ts`, `install.ts`, `seed.ts`                                        |
+| The world, shared with the phone's store shots      | `packages/fixtures-acme/src/world.ts` (core: people, team, sessions, chat, plan, tasks) |
+| World parts, one file per surface                   | `packages/fixtures-acme/src/parts.ts` lists them                                        |
+| The offline Convex client                           | `packages/fixtures-acme/src/convex-stub.ts`                                             |
+| Shot entries, one file per batch                    | `docs-shots/batches/*.ts`, listed in `docs-shots/manifest.ts`                           |
+| What each image must show                           | `docs-shots/shots-desktop.json`                                                         |
+| Frame page                                          | `docs-shots/frame.html`                                                                 |
 
 ## Adding a shot
 
@@ -54,10 +54,11 @@ is before writing fixtures:
   (`s.syncTable`, `s.syncRecord`, `s.applyTailMessages`), never raw state.
 - `__docsShots.place()` says where each session lands in the inbox.
 
-Put a new surface's fixtures in its own part file (`lib/acmeWorld/<surface>.ts`
-exporting an `AcmePart`) and add one line to `parts.ts`. A part can add inbox
-rows (`sessions`, built with `session()` from world.ts, `owner` for a
-teammate's), seed store rows (`seed`), and answer queries (`answers`). Edit
+Put a new surface's fixtures in its own part file
+(`packages/fixtures-acme/src/<surface>.ts` exporting an `AcmePart`), add it to
+the package's `exports`, and add one line to `parts.ts`. `lib/acmeWorld` in
+web only re-exports the package. A part can add inbox rows (`sessions`, built
+with `session()` from world.ts, `owner` for a teammate's), seed store rows (`seed`), and answer queries (`answers`). Edit
 world.ts only for the shared core, and say so to whoever else is working in
 it.
 
@@ -71,7 +72,8 @@ Rules the world keeps:
   id as an unsent draft, and team-scoped feeds skip any other team id.
 - Values must be ones the app accepts (a charter priority is `p0`..`p3`, not
   `high`): read the validator or the component before inventing a field.
-- Mobile's Metro reaches `lib/acmeWorld`, so imports there stay relative.
+- Mobile's Metro reaches `packages/fixtures-acme`, so imports inside it stay
+  relative and it never imports `@codecast/web`.
 - First-run surfaces (tours, nudges, feature announcements) are dismissed in
   `lib/docsShots/seed.ts` the way a settled account has them. If a new one
   covers a shot, dismiss it there through its real flag.
