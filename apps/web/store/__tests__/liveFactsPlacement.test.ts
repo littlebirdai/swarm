@@ -13,7 +13,7 @@ import {
   projectReplicaInbox,
   type PlaceInboxState,
 } from "../inbox/view/placement-model";
-import { sessionLiveAt } from "../../lib/liveness";
+import { sessionLiveAt } from "@codecast/inbox/session-liveness";
 
 // The replica places a row from its replicated FACTS at its own clock
 // (ct-47609, sync-convergence C2): the same shared derivation the server ran

@@ -21,9 +21,9 @@ import type { MachineCandidate } from "../../lib/machinePicker";
 import type {
   MigrationBatch,
   MigrationCandidate,
-} from "../../lib/migrationPlan";
+} from "@codecast/machines/migration-plan";
 import type { RehearsalRow } from "../../lib/resourceOffload";
-import { settingsDataKey } from "../../lib/settingsData";
+import { settingsDataKey } from "@codecast/inbox/settings-data";
 import { pendingJoinRow, type TeamMachine } from "../../lib/teamMachines";
 import { action, asyncAction, sync } from "../mutativeMiddleware";
 import {

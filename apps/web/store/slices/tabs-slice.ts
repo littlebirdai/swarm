@@ -1,4 +1,5 @@
 import { directConversationId } from "../../lib/desktopHandoff";
+import { getStoreRuntime } from "../store-runtime";
 import {
   conversationRefInPath,
   conversationTabPath,
@@ -213,10 +214,7 @@ export function createTabsSlice(): TabsSlice {
         makeActive?: boolean;
       },
     ) {
-      if (
-        typeof window !== "undefined" &&
-        (window as any).__CODECAST_ELECTRON__?.isTabWindow === true
-      ) {
+      if (getStoreRuntime().isDesktopTabWindow()) {
         window.location.assign(opts.path);
         return "";
       }

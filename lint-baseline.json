@@ -23698,17 +23698,8 @@
   "apps/web/lib/__tests__/windowRows.test.ts": {
     "swarm/no-comments": 3
   },
-  "apps/web/lib/__tests__/workflowRun.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/lib/__tests__/workflowRunCarry.test.ts": {
-    "swarm/no-comments": 3
-  },
   "apps/web/lib/__tests__/workspace-enumeration.guard.test.ts": {
     "swarm/no-comments": 47
-  },
-  "apps/web/lib/__tests__/workspaceKeyClient.test.ts": {
-    "swarm/no-comments": 5
   },
   "apps/web/lib/accessLogOpen.ts": {
     "swarm/no-comments": 8
@@ -23820,9 +23811,6 @@
   },
   "apps/web/lib/acmeWorld/world.ts": {
     "swarm/no-comments": 38
-  },
-  "apps/web/lib/activeTeam.ts": {
-    "swarm/no-comments": 8
   },
   "apps/web/lib/agentColors.ts": {
     "swarm/no-comments": 11
@@ -24208,7 +24196,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/lib/cliConnected.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 6
   },
   "apps/web/lib/closeFactsInStore.ts": {
     "swarm/no-comments": 6
@@ -24218,12 +24206,6 @@
   },
   "apps/web/lib/commentSource.ts": {
     "swarm/no-comments": 8
-  },
-  "apps/web/lib/commentThread.test.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/lib/commentThread.ts": {
-    "swarm/no-comments": 36
   },
   "apps/web/lib/composeBridge.ts": {
     "swarm/no-comments": 13
@@ -24417,9 +24399,6 @@
   "apps/web/lib/desktopMeetings.ts": {
     "swarm/no-comments": 15
   },
-  "apps/web/lib/detail-rows.ts": {
-    "swarm/no-comments": 61
-  },
   "apps/web/lib/detailSplitContext.ts": {
     "swarm/no-comments": 5
   },
@@ -24524,9 +24503,6 @@
   },
   "apps/web/lib/expectations/view.ts": {
     "swarm/no-comments": 21
-  },
-  "apps/web/lib/externalEventOutcomes.ts": {
-    "swarm/no-comments": 13
   },
   "apps/web/lib/externalEventRecord.ts": {
     "swarm/no-comments": 5
@@ -25600,9 +25576,6 @@
   "apps/web/lib/pendingDraftWrites.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/lib/pendingUploads.ts": {
-    "swarm/no-comments": 14
-  },
   "apps/web/lib/peopleRowFit.ts": {
     "swarm/no-comments": 4
   },
@@ -25656,15 +25629,6 @@
   },
   "apps/web/lib/publishedPageUrls.ts": {
     "swarm/no-comments": 16
-  },
-  "apps/web/lib/quoteDraftWire.ts": {
-    "swarm/no-comments": 15
-  },
-  "apps/web/lib/quoteFormat.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/lib/quoteFormat.ts": {
-    "swarm/no-comments": 77
   },
   "apps/web/lib/quoteSelection.ts": {
     "swarm/no-comments": 10
@@ -25951,9 +25915,6 @@
   "apps/web/lib/sessionViewVisit.ts": {
     "swarm/no-comments": 18
   },
-  "apps/web/lib/settingsData.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/web/lib/settingsSections.ts": {
     "swarm/no-comments": 17
   },
@@ -26148,9 +26109,6 @@
   },
   "apps/web/lib/teamCommentCount.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/web/lib/teamFeatureRule.ts": {
-    "swarm/no-comments": 3
   },
   "apps/web/lib/teamFeatures.ts": {
     "swarm/no-comments": 8
@@ -26548,11 +26506,8 @@
   "apps/web/lib/workflowLaunch.ts": {
     "swarm/no-comments": 3
   },
-  "apps/web/lib/workflowRun.ts": {
-    "swarm/no-comments": 23
-  },
   "apps/web/lib/workspaceScope.ts": {
-    "swarm/no-comments": 33
+    "swarm/no-comments": 1
   },
   "apps/web/perf/budgets.ts": {
     "swarm/no-comments": 40
@@ -28701,6 +28656,9 @@
   "packages/chat/src/mentions.ts": {
     "swarm/no-comments": 11
   },
+  "packages/chat/src/pending-uploads.ts": {
+    "swarm/no-comments": 14
+  },
   "packages/chat/src/preview.ts": {
     "swarm/no-comments": 18
   },
@@ -28749,8 +28707,17 @@
   "packages/comments/src/codeAnchor.ts": {
     "swarm/no-comments": 19
   },
+  "packages/comments/src/comment-thread.ts": {
+    "swarm/no-comments": 36
+  },
   "packages/comments/src/proseAnchor.ts": {
     "swarm/no-comments": 32
+  },
+  "packages/comments/src/quote-draft-wire.ts": {
+    "swarm/no-comments": 15
+  },
+  "packages/comments/src/quote-format.ts": {
+    "swarm/no-comments": 77
   },
   "packages/comments/src/reviewBatch.ts": {
     "swarm/no-comments": 26
@@ -28763,6 +28730,12 @@
   },
   "packages/comments/test/codeAnchor.test.ts": {
     "swarm/no-comments": 2
+  },
+  "packages/comments/test/comment-thread.test.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/comments/test/quote-format.test.ts": {
+    "swarm/no-comments": 1
   },
   "packages/comments/test/reviewBatch.test.ts": {
     "swarm/no-comments": 1
@@ -28992,8 +28965,17 @@
   "packages/flows/src/runStart.ts": {
     "swarm/no-comments": 7
   },
+  "packages/flows/src/workflow-run.ts": {
+    "swarm/no-comments": 23
+  },
   "packages/flows/test/flowPool.test.ts": {
     "swarm/no-comments": 7
+  },
+  "packages/flows/test/workflow-run-carry.test.ts": {
+    "swarm/no-comments": 3
+  },
+  "packages/flows/test/workflow-run.test.ts": {
+    "swarm/no-comments": 1
   },
   "packages/goals/src/climb.ts": {
     "swarm/no-comments": 50
@@ -29058,6 +29040,9 @@
   "packages/inbox/src/closedSession.ts": {
     "swarm/no-comments": 30
   },
+  "packages/inbox/src/detail-rows.ts": {
+    "swarm/no-comments": 61
+  },
   "packages/inbox/src/inbox-fields.ts": {
     "swarm/no-comments": 45
   },
@@ -29072,6 +29057,9 @@
   },
   "packages/inbox/src/session-liveness.ts": {
     "swarm/no-comments": 30
+  },
+  "packages/inbox/src/settings-data.ts": {
+    "swarm/no-comments": 2
   },
   "packages/inbox/test/commandsSession.test.ts": {
     "swarm/no-comments": 2
@@ -29871,6 +29859,9 @@
   "packages/sessions/src/agentStatus.ts": {
     "swarm/no-comments": 231
   },
+  "packages/sessions/src/cli-connected.ts": {
+    "swarm/no-comments": 1
+  },
   "packages/sessions/src/conversationFields.ts": {
     "swarm/no-comments": 62
   },
@@ -29879,6 +29870,9 @@
   },
   "packages/sessions/src/deliveryHold.ts": {
     "swarm/no-comments": 11
+  },
+  "packages/sessions/src/external-event-outcomes.ts": {
+    "swarm/no-comments": 13
   },
   "packages/sessions/src/follow.ts": {
     "swarm/no-comments": 14
@@ -30054,6 +30048,9 @@
   "packages/tasks/test/tasks.test.ts": {
     "swarm/no-comments": 26
   },
+  "packages/team/src/active-team.ts": {
+    "swarm/no-comments": 8
+  },
   "packages/team/src/directoryRules.ts": {
     "swarm/no-comments": 4
   },
@@ -30069,11 +30066,20 @@
   "packages/team/src/syncPlan.ts": {
     "swarm/no-comments": 16
   },
+  "packages/team/src/team-feature-rule.ts": {
+    "swarm/no-comments": 3
+  },
   "packages/team/src/visibility.ts": {
     "swarm/no-comments": 6
   },
+  "packages/team/src/workspace-scope.ts": {
+    "swarm/no-comments": 32
+  },
   "packages/team/test/shareImpact.test.ts": {
     "swarm/no-comments": 1
+  },
+  "packages/team/test/workspace-scope.test.ts": {
+    "swarm/no-comments": 5
   },
   "packages/test-helpers/src/fake-canvas.ts": {
     "swarm/no-comments": 2

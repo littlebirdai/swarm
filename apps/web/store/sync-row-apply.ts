@@ -2,7 +2,7 @@ import type { InboxStoreState, MergeSpec, SyncOpts } from "./inboxStore";
 import { valueEqual } from "./sameValue";
 import { isDraft, original, current } from "mutative";
 import { applyShapeLocks, applySyncTable } from "./syncProtocol";
-import { isConvexId } from "../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import {
   pendingLaunchReconfigure,
   rekeyId,

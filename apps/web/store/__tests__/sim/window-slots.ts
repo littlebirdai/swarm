@@ -240,6 +240,10 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/clientSyncRegistry.ts:WEB_COLLECTION_KEYS": CONSTANT,
   "store/clientSyncRegistry.ts:WEB_COLLECTION_ID_KINDS": CONSTANT,
   "store/meetingBotsSlice.ts:MEETING_BOT_FINAL": CONSTANT,
+  "store/store-runtime.ts:runtime": {
+    shared:
+      "platform adapters configured once per process before the store loads; every sim window runs in the same process and platform",
+  },
   "store/mutativeMiddleware.ts:MUST_DELIVER_ACTIONS": CONSTANT,
   "store/mutativeMiddleware.ts:LEGACY_RECEIPT_ACTIONS": CONSTANT,
   "store/mutativeMiddleware.ts:UNDO_IGNORE_KEYS": CONSTANT,
@@ -388,9 +392,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the person's last keystroke, one keyboard for every window; the sim types nothing, so it never moves",
   },
-  "lib/externalEventOutcomes.ts:SESSION_COMMIT_KINDS": CONSTANT,
-  "lib/settingsData.ts:TEAM_SCOPED_SETTINGS": CONSTANT,
-  "lib/settingsData.ts:RETIRED_SETTINGS": CONSTANT,
   "lib/settingsSections.ts:pendingAnchor": {
     shared:
       "the fragment a clicked settings link carried, read once by the panel that opens; the sim clicks no links",
@@ -437,7 +438,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     ]),
   ),
   "lib/tab-safe-path.ts:TAB_PATH_ACTIONS": CONSTANT,
-  "lib/workflowRun.ts:HIDDEN_TYPES": CONSTANT,
   "store/orgSlice.ts:writeOptimisticMessage": {
     shared:
       "the store's optimistic message writer, bound once as the store module loads",
@@ -491,10 +491,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   },
   "lib/pendingDraftWrites.ts:exitHooked": DRAFTS,
   "lib/pendingDraftWrites.ts:pending": DRAFTS,
-  "lib/pendingUploads.ts:pendingImageUploads": {
-    shared:
-      "in-flight image uploads keyed by blob preview URL; only the composer (a component) adds one, and the sim mounts no React",
-  },
   "lib/shareTokenScope.ts:tokensByConversation": {
     shared:
       "share tokens a guest presented on a page; sim windows are signed in and present none",

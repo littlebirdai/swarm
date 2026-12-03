@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createOrgSlice } from "../orgSlice";
-import type { OrgTree } from "../../components/org/orgTypes";
+import type { OrgTree } from "@codecast/org/org-types";
 
 // The action body runs against a draft object the way the org page's preview
 // mode calls it: `this` is the slice data, no middleware in between.

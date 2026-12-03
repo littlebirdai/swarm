@@ -1,5 +1,5 @@
-import { isConvexId } from "../lib/entityLinks";
-import { isDetailPinned } from "../lib/detail-rows";
+import { isConvexId } from "@codecast/entities";
+import { isDetailPinned } from "@codecast/inbox/detail-rows";
 import { msUntilInputQuiet, TYPING_QUIET_MS } from "../lib/inputQuiet";
 import { whileWindowVisible } from "../lib/windowVisibleWork";
 import { withCacheEvictions } from "./cache-eviction";

@@ -10,7 +10,7 @@
 // unique in its workspace, so opsSources' altKey on `name` supersedes the stub
 // onto the server row the moment listSources carries it.
 import { action, asyncAction } from "./mutativeMiddleware";
-import { activeWorkspaceKey } from "../lib/workspaceScope";
+import { activeWorkspaceKey } from "@codecast/team/workspace-scope";
 import {
   KEYED_SOURCE_PROVIDERS,
   normalizeSourceName,

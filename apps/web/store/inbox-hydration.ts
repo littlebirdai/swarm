@@ -21,7 +21,7 @@ import type { StoreApi } from "zustand";
 import type { InboxStoreState } from "./inboxStore";
 import type { Message } from "./slices/messages-slice";
 import { queuedMessagesFromPending } from "./pendingMessageJournal";
-import { healTabPaths } from "../lib/tabRoutes";
+import { getStoreRuntime } from "./store-runtime";
 import { bootLinkTarget } from "./slices/tabs-slice";
 import {
   declareViewNav,
@@ -523,7 +523,7 @@ async function hydrateInboxCacheFromIDB(
   const st = useInboxStore.getState();
   // A tab persisted with a path the shell cannot render (older builds
   // stamped the live URL unchecked) heals to the inbox before first paint.
-  const healedTabs = healTabPaths(st.tabs);
+  const healedTabs = getStoreRuntime().healTabPaths(st.tabs);
   if (healedTabs !== st.tabs) useInboxStore.setState({ tabs: healedTabs });
   const ownId = (cached?.lastFocusedConversationId ?? null) as string | null;
   if (

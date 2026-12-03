@@ -9,11 +9,16 @@ const once = <T>(load: () => Promise<T>) => {
   return () => (started ??= load());
 };
 
-export const loadFlowsPage = once(() => import("@/app/flows/page"));
-export const loadFlowSettingsPage = once(
+const withStoreRuntime = <T>(load: () => Promise<T>) =>
+  once(() => import("../lib/store-runtime-web").then(load));
+
+export const loadFlowsPage = withStoreRuntime(() => import("@/app/flows/page"));
+export const loadFlowSettingsPage = withStoreRuntime(
   () => import("@/app/flows/settings/page"),
 );
-export const loadFlowPage = once(() => import("@/app/flows/[flow]/page"));
+export const loadFlowPage = withStoreRuntime(
+  () => import("@/app/flows/[flow]/page"),
+);
 
 const LOADERS: Record<EarlyRouteModule, () => Promise<unknown>> = {
   "app/flows/page.tsx": loadFlowsPage,

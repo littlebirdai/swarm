@@ -14,9 +14,13 @@
     "./linePhases": "./src/linePhases.ts",
     "./lineSlug": "./src/lineSlug.ts",
     "./repoFlows": "./src/repoFlows.ts",
-    "./runStart": "./src/runStart.ts"
+    "./runStart": "./src/runStart.ts",
+    "./workflow-run": "./src/workflow-run.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
+  },
+  "dependencies": {
+    "@codecast/notifications": "workspace:*"
   }
 }

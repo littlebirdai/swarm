@@ -5,7 +5,7 @@ import {
   TEST_PRINCIPAL,
 } from "./fixtures/signedInPrincipal";
 import { authPrincipal } from "../../lib/authPrincipal";
-import { pinDetailRows } from "../../lib/detail-rows";
+import { pinDetailRows } from "@codecast/inbox/detail-rows";
 import { replaceGlobals } from "../../test-helpers/globals";
 import {
   MAX_DOC_DETAILS_ON_DISK,

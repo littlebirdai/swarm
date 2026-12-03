@@ -35,8 +35,7 @@ import {
   type ViewGuardChange,
   type UndoConfig,
 } from "@platform/engine";
-import { noteFreshDoc } from "../lib/docSyncCache";
-import { routerNavigate } from "../lib/tabRoutes";
+import { getStoreRuntime } from "./store-runtime";
 import type { Patch } from "mutative";
 import {
   CLIENT_SYNC_REGISTRY,
@@ -385,7 +384,7 @@ const RECEIPT_CONTINUATIONS: ReceiptContinuations = {
     }
     if (actionName === "createDoc") {
       const row = (serverResult as { row?: { content?: string } }).row;
-      noteFreshDoc((serverResult as { id: string }).id, {
+      getStoreRuntime().noteFreshDoc((serverResult as { id: string }).id, {
         empty: !!row && !(row.content ?? "").trim(),
       });
     }
@@ -396,7 +395,7 @@ const RECEIPT_CONTINUATIONS: ReceiptContinuations = {
     // re-matches outside the tab shell. Hook-free, so it also works during a
     // boot replay; the pathname then proves completion and the row retires.
     if (
-      routerNavigate(href, "push", {
+      getStoreRuntime().routerNavigate(href, "push", {
         tabNav: true,
         tabId: getState()?.activeTabId,
       })

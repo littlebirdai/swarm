@@ -121,7 +121,7 @@ import type { RoleIcon } from "@codecast/org/roleIcon";
 import { crawlWatermarkScope } from "../hooks/syncMetaKeys";
 import type { SharedObjectKind } from "@codecast/entities";
 
-import { carryNodeSessions } from "../lib/workflowRun";
+import { carryNodeSessions } from "@codecast/flows/workflow-run";
 import {
   bindInboxBootLifecycle,
   bootInboxPersistence,
@@ -150,10 +150,7 @@ import { sameShape, withoutUndo } from "@platform/engine";
 import { type PendingEntry } from "./syncProtocol";
 import { installStoreListenerCensus } from "./storeListenerCensus";
 import { installStoreWakeDiagnostics } from "./store-wake-diagnostics";
-import {
-  isWindowStoreActive,
-  subscribeWindowStoreStart,
-} from "../lib/windowRole";
+import { getStoreRuntime } from "./store-runtime";
 import {
   REGISTRY_SYNC_OPTS,
   collectionInitialState,
@@ -201,7 +198,7 @@ import type { BrowserPaneOffer } from "@codecast/browser/browserPaneOffer";
 
 export type { PendingEntry } from "./syncProtocol";
 
-// Convex-id check lives in lib/entityLinks (the entity-routing source of truth).
+// Convex-id check lives in @codecast/entities (the entity-routing source of truth).
 // What the sidebar-hosted create modal is showing. One name, three spellings
 // collapsed (the field, the opener's parameter, and the action).
 export type CreateModalKind = "task" | "plan" | "doc" | "chat" | "huddle";
@@ -229,7 +226,7 @@ export type TriggerStripRequest = {
 
 // Imported for internal use AND re-exported so the many call sites that import
 // `isConvexId` from the store keep working.
-import { isConvexId } from "../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import { bridgeUserId, myUserId } from "./inbox/utils/viewer-id";
 
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
@@ -430,7 +427,10 @@ export type {
 } from "./threadTypes";
 export { threadRowId } from "./threadTypes";
 import type { ThreadsCursor } from "./threadTypes";
-import { resetDetailPins, type PullRequestDetailRow } from "../lib/detail-rows";
+import {
+  resetDetailPins,
+  type PullRequestDetailRow,
+} from "@codecast/inbox/detail-rows";
 
 import { rejectCreateStubInDraft } from "./create-stub-rejection";
 import {
@@ -2082,7 +2082,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   journalError: null,
   cacheMemoryOnly: false,
   evictedCollections: [],
-  syncRole: isWindowStoreActive() ? "host" : "follower",
+  syncRole: getStoreRuntime().isWindowStoreActive() ? "host" : "follower",
   lastDispatchFailure: null,
   currentSessionId: null,
   lastFocusedConversationId: null,
@@ -2499,7 +2499,9 @@ export function clearProtectedInboxMemory(keepDispatch = false): void {
   // already mirrored to localStorage; no server or principal data is retained.
   reset.clientState = { ui: readCriticalUiPrefs() as ClientUI };
   reset.clientStateInitialized = false;
-  reset.syncRole = isWindowStoreActive() ? "host" : "follower";
+  reset.syncRole = getStoreRuntime().isWindowStoreActive()
+    ? "host"
+    : "follower";
   // Monotonic through the reset: a bootstrap floor still in flight for the
   // old principal fences on the epoch it was cut at and must not apply into
   // this cleared store, and the next sign-in's floors must never resolve to
@@ -2667,7 +2669,7 @@ function bootPersistence() {
  * serves the disk cache only to the account that owns it (idbCache).
  */
 export function rebootPersistence() {
-  if (isWindowStoreActive()) return bootPersistence();
+  if (getStoreRuntime().isWindowStoreActive()) return bootPersistence();
 }
 
 // Once per store, not once per module evaluation: after a dev hot swap the
@@ -2684,8 +2686,8 @@ if (!survivingInboxStore) {
     );
     bootPersistence();
   };
-  if (isWindowStoreActive()) start();
-  else subscribeWindowStoreStart(start);
+  if (getStoreRuntime().isWindowStoreActive()) start();
+  else getStoreRuntime().subscribeWindowStoreStart(start);
 }
 
 // A server-deleted session that was open when the prune ran is dropped as soon

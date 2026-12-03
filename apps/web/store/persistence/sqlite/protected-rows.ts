@@ -1,4 +1,4 @@
-import { isConvexId } from "../../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import { WEB_COLLECTION_ID_KINDS } from "../../clientSyncRegistry";
 
 export function pendingRowKey(key: string, kind?: string): string {

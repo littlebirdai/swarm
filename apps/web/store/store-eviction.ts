@@ -3,8 +3,8 @@ import {
   detailRowsToEvict,
   isDetailPinned,
   type DetailKey,
-} from "../lib/detail-rows";
-import { sessionIdleAt } from "../lib/liveness";
+} from "@codecast/inbox/detail-rows";
+import { sessionIdleAt } from "@codecast/inbox/session-liveness";
 import type { InboxStoreState } from "./inboxStore";
 
 export const MESSAGE_CACHE_BUDGET_BYTES =

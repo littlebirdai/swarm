@@ -5,7 +5,7 @@
 import { describe, expect, it } from "bun:test";
 import { ORG_SYNC_REGISTRY, fillRolesOnlyTree } from "../orgSlice";
 import { ORG_FIXTURE } from "../../components/org/orgFixture";
-import type { OrgTree } from "../../components/org/orgTypes";
+import type { OrgTree } from "@codecast/org/org-types";
 
 const SESSION = ["counts", "sessions", "total"];
 const ANCHOR_LIVE = [

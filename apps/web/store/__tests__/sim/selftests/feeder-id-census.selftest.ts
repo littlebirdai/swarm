@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { WEB_COLLECTION_ID_KINDS } from "../../../clientSyncRegistry";
-import { isConvexId } from "../../../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import { installRealm, uninstallRealm } from "../realm";
 import { sessionIdFor, SimWorld, tokenFor } from "../world";
 

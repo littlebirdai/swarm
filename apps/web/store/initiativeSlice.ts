@@ -26,7 +26,7 @@ import {
   type InitiativeUpdateHealth,
   type InitiativeUpdateRow,
 } from "@codecast/goals/initiative";
-import { teamMembersOf } from "../lib/activeTeam";
+import { teamMembersOf } from "@codecast/team/active-team";
 
 /** Null clears a field, as the mutation reads it. */
 export type InitiativeFields = {

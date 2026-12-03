@@ -15,7 +15,7 @@ import {
 } from "../inbox-overlay-facts";
 import { isForeignRow, workingSetRowOf } from "../inbox/utils/row-adapters";
 import { monotonicNow } from "../syncActivity";
-import { isDetailPinned } from "../../lib/detail-rows";
+import { isDetailPinned } from "@codecast/inbox/detail-rows";
 import { holdsUnsentComment } from "../store-eviction";
 import { dropDetailsOfRemovedParents } from "../scope-subscriptions";
 import { claimsViewer } from "../inbox/utils/session-classify";

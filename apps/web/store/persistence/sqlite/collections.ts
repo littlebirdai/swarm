@@ -2,7 +2,7 @@ import {
   collectionStorage as codecastCollectionStorage,
   type CollectionRules,
 } from "@codecast/persistence/sqlite/collections";
-import { isDetailPinned } from "../../../lib/detail-rows";
+import { isDetailPinned } from "@codecast/inbox/detail-rows";
 import { COLLECTION_RETENTION } from "../../cacheRetention";
 import {
   collectionRowHydrator,

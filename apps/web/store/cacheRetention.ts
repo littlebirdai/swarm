@@ -9,16 +9,16 @@ import {
   partitionDocDetailRetention,
   SESSION_CACHE_TTL_MS,
 } from "@codecast/persistence/cache-retention";
-import { isConvexId } from "../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import {
   PR_STATE_OF_KIND,
   SESSION_COMMIT_KINDS,
   SESSION_PUSH_KIND,
   prThreadKey,
-} from "../lib/externalEventOutcomes";
+} from "@codecast/sessions/external-event-outcomes";
 import { CLIENT_SYNC_REGISTRY } from "./clientSyncRegistry";
-import { DETAIL_ROW_CAPS } from "../lib/detail-rows";
-import { isRetiredSettingsKey } from "../lib/settingsData";
+import { DETAIL_ROW_CAPS } from "@codecast/inbox/detail-rows";
+import { isRetiredSettingsKey } from "@codecast/inbox/settings-data";
 
 export * from "@codecast/persistence/cache-retention";
 

@@ -4,7 +4,7 @@ import {
   pendingDecisionConvIds,
   sessionHasOpenQuestion,
 } from "../../../lib/decisionQueue";
-import { liveFactsOf } from "../../../lib/liveness";
+import { liveFactsOf } from "@codecast/inbox/session-liveness";
 import {
   type InboxOverlayState,
   BLOCKED_REVIVE_TTL_MS,

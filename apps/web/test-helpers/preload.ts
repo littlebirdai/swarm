@@ -11,6 +11,7 @@
 import { afterEach, mock } from "bun:test";
 import { dirname, join } from "node:path";
 import { webMountLifecycle } from "./webMountLifecycle";
+import "../lib/store-runtime-web";
 
 afterEach(async () => {
   await webMountLifecycle.active?.close();

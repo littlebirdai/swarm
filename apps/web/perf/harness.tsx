@@ -9,6 +9,7 @@
 //   - perf/budgets.ts, which asserts each count's exact value.
 // Never under `bun test`: the test preload stands in for the diff viewer, and
 // mock.module is a no-op outside it, so everything here is a real module.
+import "../lib/store-runtime-web";
 import { JSDOM } from "jsdom";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 

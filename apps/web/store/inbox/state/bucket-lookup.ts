@@ -1,4 +1,4 @@
-import { isConvexId } from "../../../lib/entityLinks";
+import { isConvexId } from "@codecast/entities";
 import type { BucketAssignmentItem } from "../../slices/buckets-and-reads-slice";
 
 const convBucketMaps = new WeakMap<
