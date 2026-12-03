@@ -27,6 +27,7 @@ const PACKAGE_AREAS = [
   "decisions",
   "delivery",
   "deploys",
+  "desktop-contract",
   "diff",
   "edge-client",
   "edge-contract",
