@@ -11,7 +11,7 @@ import { TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
 import { Text } from "@/components/Themed";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
 import {

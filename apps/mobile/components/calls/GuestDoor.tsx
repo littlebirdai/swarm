@@ -4,7 +4,7 @@ import * as Haptics from "expo-haptics";
 import { useMutation } from "convex/react";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useGuestLinks } from "@codecast/web/hooks/useGuestLinks";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
 import {
   admitGuest,

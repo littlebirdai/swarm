@@ -28,7 +28,7 @@ import {
   useSyncTaskDetail,
   useTaskComments,
 } from "@codecast/web/hooks/useSyncTasks";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
 import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import { useRepoObject } from "@codecast/web/hooks/useRepoObject";

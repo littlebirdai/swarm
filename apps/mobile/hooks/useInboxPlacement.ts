@@ -7,7 +7,7 @@ import {
 } from "@codecast/web/store/inbox/state/wake-signatures";
 import { teamInboxIdsOf } from "@codecast/web/store/inbox/view/inbox-membership";
 import { resolveShowOld } from "@codecast/web/store/slices/client-state-slice";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 
 /** The inbox's rows as the shared chokepoint places them (store
  *  placeInboxRows): the exact computation web runs, so the inbox, its

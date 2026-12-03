@@ -10,7 +10,7 @@ import {
 import { Text as RNText } from "@/components/Themed";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useLayoutEffect, useMemo, useState } from "react";

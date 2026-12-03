@@ -29,7 +29,7 @@ import { useCallDetail, useCallPlaces } from "@codecast/web/hooks/useSyncCalls";
 import { isCallLive } from "@codecast/calls/call-status";
 import { callTitle } from "@codecast/web/lib/calls/roomLabels";
 import { speakerColor, speakerShortName } from "@codecast/calls/speakers";
-import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
+import { useQueryNoThrow } from "@codecast/client-hooks/use-query-no-throw";
 import { useCallRecordings } from "@codecast/web/lib/calls/callRecordingsFeed";
 import { playableFiles, videoAt } from "@codecast/calls/call-video";
 import { api as _api } from "@codecast/convex/convex/_generated/api";

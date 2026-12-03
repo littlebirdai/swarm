@@ -23,6 +23,7 @@
     "@codecast/artifacts": "workspace:*",
     "@codecast/calls": "workspace:*",
     "@codecast/chat": "workspace:*",
+    "@codecast/client-hooks": "workspace:*",
     "@codecast/convex": "workspace:*",
     "@codecast/convex-errors": "workspace:*",
     "@codecast/decisions": "workspace:*",

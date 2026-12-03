@@ -42,7 +42,7 @@ import {
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useCollectionRows } from "@codecast/web/hooks/useCollectionRows";
 import { useSyncWeeklyCards } from "@codecast/web/hooks/useSyncWeeklyCards";
-import { useMountEffect } from "@codecast/web/hooks/useMountEffect";
+import { useMountEffect } from "@codecast/client-hooks/use-mount-effect";
 import { weekCardLedger } from "@codecast/web/components/weeklyCard/weekCardLedger";
 import { ledgerLines } from "@codecast/web/components/consequential/roleOnline";
 import { Text as RNText } from "@/components/Themed";

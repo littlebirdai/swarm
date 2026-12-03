@@ -88,7 +88,7 @@ import {
   type SessionImageEntry,
 } from "@codecast/web/lib/sessionImages";
 import { isResentCopyOfSentMessage } from "@codecast/web/lib/staleDraft";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { useMobileApprovalQuestion } from "@/lib/use-mobile-approval-question";
 import {
   pollCardAnswers,

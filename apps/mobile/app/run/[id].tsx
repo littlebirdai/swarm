@@ -21,7 +21,7 @@ import { flowName } from "@codecast/flows/flowPool";
 import { costParts, costUsd, isLineRun } from "@codecast/line/changeCard";
 import { publicUrl } from "@codecast/entities";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   useRunWorkflow,
   useWorkflowRun,

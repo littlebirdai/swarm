@@ -19,6 +19,7 @@ const PACKAGE_AREAS = [
   "capabilities",
   "changes",
   "chat",
+  "client-hooks",
   "cloud-hosts",
   "comments",
   "connectors",

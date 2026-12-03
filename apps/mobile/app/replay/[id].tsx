@@ -65,7 +65,7 @@ import {
   type TimelineKind,
   type TimelineRow,
 } from "@/lib/replayTimeline";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import {
   detailGone,
   useOpsGroups,

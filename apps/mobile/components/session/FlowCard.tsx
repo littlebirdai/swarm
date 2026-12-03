@@ -71,7 +71,7 @@ import {
   type PipelineLane,
 } from "@codecast/web/lib/line/pipelineModel";
 import { useJourneyViewer } from "@codecast/web/hooks/useJourneyViewer";
-import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useCoarseNow } from "@codecast/client-hooks/use-coarse-now";
 import { ageShort } from "@codecast/web/lib/lineFlow";
 
 type FeatherName = React.ComponentProps<typeof Feather>["name"];
