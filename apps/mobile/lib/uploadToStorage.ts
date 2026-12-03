@@ -2,12 +2,31 @@
 //
 // The phone always has a `file://` uri rather than bytes — the image picker
 // hands one back, and so does the audio recorder — so every upload here is the
-// same three steps: ask the server for a one-shot URL, read the file into a
-// blob, POST it. It lived inline in the chat composer until the recorder
+// same three steps: read the file into a blob, ask the server for a one-shot
+// URL, POST it. It lived inline in the chat composer until the recorder
 // needed the identical three steps for an m4a.
 
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { ConvexReactClient } from "convex/react";
+
+const UPLOAD_ATTEMPTS = 3;
+const UPLOAD_BACKOFF_MS = 1000;
+
+const retryable = (status: number) =>
+  status >= 500 || status === 408 || status === 429;
+
+export type UploadRetryOptions = {
+  attempts?: number;
+  backoffMs?: number;
+};
+
+async function readLocalBlob(uri: string): Promise<Blob | null> {
+  try {
+    return await (await fetch(uri)).blob();
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Upload the file at `uri`, resolving to its storage id.
@@ -21,19 +40,27 @@ export async function uploadUriToStorage(
   convex: ConvexReactClient,
   uri: string,
   mime: string,
+  opts: UploadRetryOptions = {},
 ): Promise<string | null> {
-  try {
-    const uploadUrl = await convex.mutation(api.images.generateUploadUrl, {});
-    const blob = await (await fetch(uri)).blob();
-    const res = await fetch(uploadUrl, {
-      method: "POST",
-      headers: { "Content-Type": mime },
-      body: blob,
-    });
-    if (!res.ok) throw new Error(`upload ${res.status}`);
-    const { storageId } = await res.json();
-    return (storageId as string) ?? null;
-  } catch {
-    return null;
+  const attempts = opts.attempts ?? UPLOAD_ATTEMPTS;
+  const backoffMs = opts.backoffMs ?? UPLOAD_BACKOFF_MS;
+  const blob = await readLocalBlob(uri);
+  if (!blob) return null;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const uploadUrl = await convex.mutation(api.images.generateUploadUrl, {});
+      const res = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": mime },
+        body: blob,
+      });
+      if (res.ok) {
+        const { storageId } = await res.json();
+        return (storageId as string) ?? null;
+      }
+      if (!retryable(res.status)) return null;
+    } catch {}
+    if (attempt >= attempts) return null;
+    await new Promise((resolve) => setTimeout(resolve, backoffMs * attempt));
   }
 }
