@@ -7,7 +7,7 @@ import {
   resolveMachineSelection,
   resolveScopedProjects,
   type MachineCandidate,
-} from "./machinePicker";
+} from "../src/machine-picker";
 
 const dev = (
   id: string,

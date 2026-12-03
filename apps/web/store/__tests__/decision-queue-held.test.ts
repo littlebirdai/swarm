@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decisionQueueItems, waitingOnPerson } from "../decisionQueue";
+import { decisionQueueItems, waitingOnPerson } from "../decision-queue";
 
 // A row a role holds under a grant stays pending in the person's inbox (they
 // may still answer first) but it is the lead's to clear: the Questions badge

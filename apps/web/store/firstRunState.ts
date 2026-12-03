@@ -5,7 +5,7 @@
 // surfaces (lib/firstRun.ts).
 import { cliNeverConnected } from "@codecast/sessions/cli-connected";
 import { isConvexId } from "@codecast/entities";
-import { inboxFloorStamped } from "../hooks/syncMetaKeys";
+import { inboxFloorStamped } from "@codecast/inbox/sync-meta-keys";
 
 export type FirstRun = "unknown" | "yes" | "no";
 

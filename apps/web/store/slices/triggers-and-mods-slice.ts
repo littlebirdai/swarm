@@ -1,6 +1,6 @@
 import type { SyncOpts, InboxStoreState, TriggerEdit } from "../inboxStore";
 import { action, sync, asyncAction } from "../mutativeMiddleware";
-import { isTriggerEditable } from "../../lib/triggerEditable";
+import { isTriggerEditable } from "@codecast/triggers/trigger-editable";
 import type { SavedViewRow } from "../clientPrefsTypes";
 
 export type TriggersAndModsDraft = Pick<

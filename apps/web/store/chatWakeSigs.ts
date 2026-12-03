@@ -5,7 +5,7 @@
 // raw collection in its body (hooks/useChatSync.ts).
 
 import { makeCollectionSig } from "./wakeSig";
-import { identitySig } from "../lib/sessionIdentity";
+import { identitySig } from "./session-identity-sig";
 import { mentionKey, mentionUserIds } from "@codecast/chat";
 import type {
   ChatChannelRow,

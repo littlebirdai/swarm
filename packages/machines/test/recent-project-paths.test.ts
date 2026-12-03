@@ -6,7 +6,7 @@ import {
   recentProjectPathsFromSessionKeys,
   recentProjectPathsFromSessions,
   recentProjectSessionKey,
-} from "./recentProjectPaths";
+} from "../src/recent-project-paths";
 
 describe("recentProjectPathsFromSessions", () => {
   test("recovers and ranks the current user's recent folders", () => {

@@ -10,7 +10,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./drafting": "./src/drafting.ts"
+    "./drafting": "./src/drafting.ts",
+    "./presence-row": "./src/presence-row.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

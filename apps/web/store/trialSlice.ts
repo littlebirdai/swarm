@@ -6,8 +6,8 @@
 // take no answer is asked again through trialReask. An answer from a tab a
 // cast browser session drives is an agent's, so it rides as a stand-in
 // (the action's result carries `agent`) and never reads as the person's verdict.
+import { getStoreRuntime } from "./store-runtime";
 import { action } from "./mutativeMiddleware";
-import { isAgentDrivenTab } from "../lib/desktopHandoff";
 
 export type TrialSliceActions = {
   /** Answer a trial card by its option key, with an optional note (Revise's words). */
@@ -50,7 +50,7 @@ export function createTrialSlice(): TrialSliceActions {
       if (!option) return;
       const now = Date.now();
       const text = note?.trim() || undefined;
-      const agent = isAgentDrivenTab();
+      const agent = getStoreRuntime().isAgentDrivenTab();
       card.status = "answered";
       card.answer = {
         key: option.key,

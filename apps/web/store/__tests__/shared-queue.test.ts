@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { parseJointMessage } from "@codecast/messages/jointMessage";
-import { inFlightPending, serverPendingBubbles } from "./pendingBanner";
+import {
+  inFlightPending,
+  serverPendingBubbles,
+} from "@codecast/messages/pending-banner";
 import {
   canSteer,
   heldQueueRowsOf,
@@ -9,7 +12,7 @@ import {
   queueRowsOf,
   reorderQueueRows,
   type QueueRow,
-} from "./sharedQueue";
+} from "../shared-queue";
 
 const row = (
   id: string,

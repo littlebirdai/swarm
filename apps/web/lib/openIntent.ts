@@ -29,6 +29,7 @@
 // then router.push("/inbox")) opens ONE tab: the second call sees the intent
 // already consumed and is swallowed, so nothing moves in the current view.
 
+import { provideStoreRuntime } from "../store/store-runtime";
 import { useInboxStore } from "../store/inboxStore";
 import { bridge, isDesktop, isDetachedTabWindow } from "./desktop";
 import { routeElsewhere } from "./desktopApps";
@@ -341,3 +342,5 @@ export function installOpenIntent(): () => void {
     endClickIntent();
   };
 }
+
+provideStoreRuntime({ divertSessionOpen });

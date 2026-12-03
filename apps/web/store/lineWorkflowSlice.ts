@@ -7,7 +7,7 @@
 // a row, so a page that has not seen the fork can never write the shipped
 // stations over it. removeLineWorkflow drops the fork (stop customizing).
 import { action, asyncAction } from "./mutativeMiddleware";
-import type { LineWorkflow } from "../lib/line/lineStations";
+import type { LineWorkflow } from "@codecast/line/line-stations";
 
 type WorkflowRunLaunch = {
   workflow_id: string;

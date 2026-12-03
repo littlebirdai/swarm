@@ -10,11 +10,7 @@ import {
 import { mirrorState } from "@codecast/convex/convex/lib/slackMirror";
 import { isConvexId } from "@codecast/entities";
 import { tallyUnread } from "@codecast/chat";
-import { foldReactions } from "../lib/chatViews";
-import type {
-  ChatChannelView,
-  ChatReaction,
-} from "../components/chat/chatTypes";
+import type { ChatChannelView, ChatReaction } from "./chat-types";
 import type {
   ChatMessageRow,
   ChatNotifyLevel,
@@ -23,6 +19,47 @@ import type {
   ChatReadRow,
   ChatSliceData,
 } from "./chatSlice";
+
+export function foldReactions(
+  rows: ChatReactionRow[],
+  viewerId: string,
+  nameOf?: (userId: string) => string | undefined,
+): ChatReaction[] {
+  const byEmoji = new Map<
+    string,
+    { people: Map<string, () => string | undefined>; first: number }
+  >();
+  for (const row of rows) {
+    let entry = byEmoji.get(row.emoji);
+    if (!entry)
+      byEmoji.set(
+        row.emoji,
+        (entry = { people: new Map(), first: row.created_at }),
+      );
+    const outside = row.external_author;
+    if (outside)
+      entry.people.set(
+        `slack:${row.slack_user ?? outside.name}`,
+        () => outside.name,
+      );
+    else entry.people.set(row.user_id, () => nameOf?.(row.user_id));
+    if (row.created_at < entry.first) entry.first = row.created_at;
+  }
+  return [...byEmoji.entries()]
+    .sort((a, b) => a[1].first - b[1].first)
+    .map(([emoji, entry]) => ({
+      emoji,
+      count: entry.people.size,
+      mine: entry.people.has(viewerId),
+      ...(nameOf
+        ? {
+            names: [...entry.people.values()].map(
+              (name) => name() ?? "Someone",
+            ),
+          }
+        : {}),
+    }));
+}
 
 const EMPTY_MESSAGES: ChatMessageRow[] = [];
 
@@ -67,7 +104,7 @@ export function selectThreadReplies(
 }
 
 /** Everyone's reactions to one message, folded into the pills the message row
- *  renders. The counting rule lives in ONE place — lib/chatViews' foldReactions,
+ *  renders. The counting rule lives in ONE place — foldReactions above,
  *  which the sync layer already calls with rows it holds. This selector is the
  *  entry point for a caller that has the whole map instead: it filters, then
  *  delegates. Two copies of "count distinct users" is how a stub and its server

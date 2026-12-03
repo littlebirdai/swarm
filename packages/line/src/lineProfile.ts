@@ -353,6 +353,13 @@ export type LineStationEdit =
 export const isLineStationEdit = (e: LineProfileEdit): e is LineStationEdit =>
   e.op === "set_station" || e.op === "reset_station";
 
+export const editKey = (e: LineProfileEdit) =>
+  e.op === "set" || e.op === "remove"
+    ? e.key
+    : isLineStationEdit(e)
+      ? `stations.${e.station}`
+      : `finders.${e.op === "set_finder" ? e.finder.id : e.id}`;
+
 /** A station as the published line carries it: the runner's push shape (prompt and script as text). */
 export type RepoLineNode = {
   id: string;

@@ -2,6 +2,14 @@
 // desktop bridge's imports (the phone bundle reaches some of its callers).
 // Outside a browser every answer is the plain app window.
 
+import type { CodecastDesktopBridge } from "@codecast/desktop-contract/bridge";
+
+function desktopBridge(): CodecastDesktopBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (window as Window & { __CODECAST_ELECTRON__?: CodecastDesktopBridge })
+    .__CODECAST_ELECTRON__;
+}
+
 export function shouldStartWindowStore(
   role: "spare" | "regular",
   claimed: boolean,
@@ -13,9 +21,7 @@ let warmSpareClaimed = false;
 const storeStartListeners = new Set<() => void>();
 
 export function isWindowStoreActive(): boolean {
-  const spare =
-    typeof window !== "undefined" &&
-    window.__CODECAST_ELECTRON__?.isWarmSpare === true;
+  const spare = desktopBridge()?.isWarmSpare === true;
   return shouldStartWindowStore(spare ? "spare" : "regular", warmSpareClaimed);
 }
 
@@ -36,10 +42,7 @@ export function subscribeWindowStoreStart(start: () => void): () => void {
 
 /** This renderer IS the call panel: it hosts the call and draws the stage. */
 export function isCallPanelWindow(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.__CODECAST_ELECTRON__?.isCallPanelWindow === true
-  );
+  return desktopBridge()?.isCallPanelWindow === true;
 }
 
 /** This renderer is the command palette's window. */
@@ -51,8 +54,7 @@ export function isPaletteWindow(): boolean {
 }
 
 export function desktopPanelKind() {
-  if (typeof window === "undefined") return;
-  const shell = window.__CODECAST_ELECTRON__;
+  const shell = desktopBridge();
   if (shell?.isPaletteWindow) return "palette";
   if (shell?.isPeopleWindow) return "people";
   if (shell?.isCallPanelWindow) return "call-panel";
@@ -62,8 +64,7 @@ export function desktopPanelKind() {
 export function getWindowRole() {
   if (isCallPanelWindow()) return "call_panel";
   if (isPaletteWindow()) return "palette";
-  const shell =
-    typeof window === "undefined" ? undefined : window.__CODECAST_ELECTRON__;
+  const shell = desktopBridge();
   if (shell?.isPeopleWindow) return "people";
   if (shell?.isTransparentWindow) return "auxiliary";
   if (shell?.isTabWindow) return "tab";

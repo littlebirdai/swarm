@@ -5,7 +5,7 @@ import {
   pageOwnsRailHighlight,
   railPointerOnNavigate,
   resolveSessionSelectKind,
-} from "../inboxRouting";
+} from "../src/inbox-routing";
 
 describe("inboxRouting", () => {
   it("detects real inbox routes", () => {

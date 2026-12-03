@@ -2,7 +2,7 @@ import type { KeyBindingOverride } from "@codecast/keyboard/keyBindings";
 import type {
   SessionMapLayout,
   SessionMapView,
-} from "../../components/sessionMap/sessionMapModel";
+} from "@codecast/sessions/session-map-model";
 import { getStoreRuntime } from "../store-runtime";
 import type {
   ClientDismissed,

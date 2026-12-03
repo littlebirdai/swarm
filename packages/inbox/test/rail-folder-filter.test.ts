@@ -6,7 +6,7 @@ import {
   looksPromptDerived,
   FOLDER_SHORT_LIST_SIZE,
   type FolderActivity,
-} from "../railFolderFilter";
+} from "../src/rail-folder-filter";
 
 describe("scratch folder detection", () => {
   test("UUID and long-hex folders are scratch whatever their count", () => {

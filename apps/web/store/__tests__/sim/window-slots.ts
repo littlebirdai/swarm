@@ -244,6 +244,14 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "platform adapters configured once per process before the store loads; every sim window runs in the same process and platform",
   },
+  "store/store-runtime.ts:provided": {
+    shared:
+      "platform adapters a web module provides as it loads; every sim window runs in the same process and platform",
+  },
+  "store/store-runtime.ts:configured": {
+    shared:
+      "explicit platform adapters passed to configureStoreRuntime; every sim window runs in the same process and platform",
+  },
   "store/mutativeMiddleware.ts:MUST_DELIVER_ACTIONS": CONSTANT,
   "store/mutativeMiddleware.ts:LEGACY_RECEIPT_ACTIONS": CONSTANT,
   "store/mutativeMiddleware.ts:UNDO_IGNORE_KEYS": CONSTANT,
@@ -396,7 +404,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the person's last keystroke, one keyboard for every window; the sim types nothing, so it never moves",
   },
-  "lib/settingsSections.ts:pendingAnchor": {
+  "../../packages/inbox/src/settings-sections.ts:pendingAnchor": {
     shared:
       "the fragment a clicked settings link carried, read once by the panel that opens; the sim clicks no links",
   },
@@ -430,8 +438,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
       "the recording runs a press started, written only by a press; the sim presses no Record, so it stays empty",
   },
   "lib/calls/recordingPress.ts:pressListeners": NO_REACT,
-  "lib/follow.ts:surfaces": NO_REACT,
-  "lib/follow.ts:surfaceListeners": NO_REACT,
+  "../../packages/sessions/src/follow-view.ts:surfaces": NO_REACT,
+  "../../packages/sessions/src/follow-view.ts:surfaceListeners": NO_REACT,
   ...Object.fromEntries(
     ["previousQuery", "normalizedQuery", "queryTokens"].map((name) => [
       `lib/mentionRanking.ts:${name}`,

@@ -1,7 +1,7 @@
 import { initialScope } from "./scope-sync-state";
 import { describe, expect, it, beforeEach } from "bun:test";
 import { useInboxStore } from "./inboxStore";
-import { feedCoverMetaKey } from "../lib/feedCatchup";
+import { feedCoverMetaKey } from "@codecast/inbox/feed-catchup";
 
 // The team feed cache only grows: every page the server returns is merged in
 // and nothing is dropped, so a removal has to reach it from the sync log.

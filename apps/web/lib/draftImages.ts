@@ -9,14 +9,9 @@ export type PastedImage = {
   uploading: boolean;
 };
 
-// One image row as stored on a draft's draft_image_storage_ids.
-export type DraftImageRow = {
-  storageId?: string;
-  previewUrl?: string;
-  name?: string;
-  type?: string;
-  uploading?: boolean;
-};
+import type { DraftImageRow } from "@codecast/chat/pending-uploads";
+
+export type { DraftImageRow };
 
 import {
   awaitUpload,

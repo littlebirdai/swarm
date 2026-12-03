@@ -9,7 +9,7 @@ import {
   sessionHasOpenQuestion,
   sortQueue,
   type QueueItem,
-} from "../../lib/decisionQueue";
+} from "../decision-queue";
 import {
   buildSingleAnswerPayload,
   pollKeyForOption,

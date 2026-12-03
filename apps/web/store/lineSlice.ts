@@ -14,13 +14,13 @@ import { resolveRowTargets } from "./removed-rows";
 import { action, asyncAction, sync } from "./mutativeMiddleware";
 import { stampSessionCommand } from "./sessionCommandStamp";
 import type { LineProfileEdit } from "@codecast/line/lineProfile";
-import { editKey } from "../lib/lineSettings";
+import { editKey } from "@codecast/line/lineProfile";
 import {
   LINE_CAUSE_CATEGORY,
   type LineCauseFields,
-} from "../lib/line/lineCause";
+} from "@codecast/line/line-cause";
 import { taskCreateStub, taskStubId } from "./taskStub";
-import { lineLabelKey, type LabelVerdict } from "../lib/line/lineLabels";
+import { lineLabelKey, type LabelVerdict } from "@codecast/line/line-labels";
 import {
   levelWriters,
   toldOf,

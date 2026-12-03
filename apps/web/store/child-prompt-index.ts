@@ -1,4 +1,4 @@
-import { buildChildPromptIndex } from "../lib/child-prompt";
+import { buildChildPromptIndex } from "./child-prompt";
 import type { InboxSession, InboxStoreState } from "./inboxStore";
 import { makeCollectionSig } from "./wakeSig";
 

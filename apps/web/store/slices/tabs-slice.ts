@@ -1,11 +1,4 @@
-import { directConversationId } from "../../lib/desktopHandoff";
 import { getStoreRuntime } from "../store-runtime";
-import {
-  conversationRefInPath,
-  conversationTabPath,
-} from "../../lib/pathLabel";
-import { tabSafePath, tabSafeTitle } from "../../lib/tab-safe-path";
-import { isNonTabRoute, shellTabPath } from "../../lib/tabRoutes";
 import { action } from "../mutativeMiddleware";
 import {
   countLeaves,
@@ -79,7 +72,7 @@ type TabsDraft = {
 };
 
 function withTabPath(tab: AppTab, raw: string): AppTab {
-  const path = tabSafePath(raw);
+  const path = getStoreRuntime().tabSafePath(raw);
   if (tab.layout && tab.focusedLeafId) {
     return {
       ...tab,
@@ -87,7 +80,7 @@ function withTabPath(tab: AppTab, raw: string): AppTab {
       layout: setStageLeafPath(tab.layout, tab.focusedLeafId, path),
     };
   }
-  return { ...tab, path: conversationTabPath(path) };
+  return { ...tab, path: getStoreRuntime().conversationTabPath(path) };
 }
 
 function patchedTab(t: AppTab, patch: Partial<AppTab>): AppTab {
@@ -103,10 +96,13 @@ function patchedTab(t: AppTab, patch: Partial<AppTab>): AppTab {
     ...base,
     ...rest,
     ...(path !== undefined && rest.layout !== undefined
-      ? { path: tabSafePath(path) }
+      ? { path: getStoreRuntime().tabSafePath(path) }
       : {}),
   };
-  return { ...next, title: tabSafeTitle(next.path, next.title) };
+  return {
+    ...next,
+    title: getStoreRuntime().tabSafeTitle(next.path, next.title),
+  };
 }
 
 export function bootLinkTarget(
@@ -117,10 +113,14 @@ export function bootLinkTarget(
     if (typeof window === "undefined" || !window.location) return undefined;
     path = window.location.pathname + window.location.search;
   }
-  const ref = conversationRefInPath(path);
+  const ref = getStoreRuntime().conversationRefInPath(path);
   if (ref) return sessions[ref] ? ref : null;
   const page = path.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
-  if (page === "/" || page === "/inbox" || isNonTabRoute(page))
+  if (
+    page === "/" ||
+    page === "/inbox" ||
+    getStoreRuntime().isNonTabRoute(page)
+  )
     return undefined;
   return null;
 }
@@ -128,9 +128,10 @@ export function bootLinkTarget(
 export function stampedTabPath(tab: AppTab): string {
   if (typeof window === "undefined" || !window.location) return tab.path;
   const live = window.location.pathname + window.location.search;
-  const conv = directConversationId(window.location.pathname);
+  const conv = getStoreRuntime().directConversationId(window.location.pathname);
   if (conv && tab.path.split("?")[0] === "/inbox") return `/inbox?s=${conv}`;
-  if (isNonTabRoute(window.location.pathname)) return tab.path;
+  if (getStoreRuntime().isNonTabRoute(window.location.pathname))
+    return tab.path;
   return live;
 }
 
@@ -220,10 +221,12 @@ export function createTabsSlice(): TabsSlice {
       }
       if (!opts?.path || typeof opts.path !== "string") return "";
       const id = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const path = conversationTabPath(shellTabPath(opts.path));
+      const path = getStoreRuntime().conversationTabPath(
+        getStoreRuntime().shellTabPath(opts.path),
+      );
       const tab: AppTab = {
         id,
-        title: tabSafeTitle(path, opts.title),
+        title: getStoreRuntime().tabSafeTitle(path, opts.title),
         path,
         sessionId: opts.sessionId,
         createdAt: Date.now(),
@@ -246,11 +249,11 @@ export function createTabsSlice(): TabsSlice {
         if (
           nextTab &&
           !nextTab.layout &&
-          conversationTabPath(nextTab.path) !== nextTab.path
+          getStoreRuntime().conversationTabPath(nextTab.path) !== nextTab.path
         ) {
           newTabs = newTabs.map((t: AppTab) =>
             t.id === nextTab.id
-              ? { ...t, path: conversationTabPath(t.path) }
+              ? { ...t, path: getStoreRuntime().conversationTabPath(t.path) }
               : t,
           );
         }
@@ -278,7 +281,10 @@ export function createTabsSlice(): TabsSlice {
     ) {
       const current = this.tabs.find((t: AppTab) => t.id === id);
       if (!current) return;
-      if (patch.path !== undefined && isNonTabRoute(patch.path)) {
+      if (
+        patch.path !== undefined &&
+        getStoreRuntime().isNonTabRoute(patch.path)
+      ) {
         const { path: _dropped, ...rest } = patch;
         patch = rest;
       }
@@ -311,7 +317,7 @@ export function createTabsSlice(): TabsSlice {
       opts?: StageInsertOpts,
     ): string | null {
       const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-      if (!tab || isNonTabRoute(path)) return null;
+      if (!tab || getStoreRuntime().isNonTabRoute(path)) return null;
       const firstLeafId = tab.layout ? null : stageSeedLeafId(tab.id);
       const root: StageNode = tab.layout ?? {
         type: "leaf",
@@ -349,7 +355,7 @@ export function createTabsSlice(): TabsSlice {
       const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
       if (
         !tab?.layout ||
-        isNonTabRoute(path) ||
+        getStoreRuntime().isNonTabRoute(path) ||
         !findStageLeaf(tab.layout, leafId)
       )
         return;
@@ -387,7 +393,11 @@ export function createTabsSlice(): TabsSlice {
                 layout: undefined,
                 focusedLeafId: undefined,
                 ...(survivor
-                  ? { path: conversationTabPath(survivor.path) }
+                  ? {
+                      path: getStoreRuntime().conversationTabPath(
+                        survivor.path,
+                      ),
+                    }
                   : {}),
               }
             : t,
@@ -417,7 +427,7 @@ export function createTabsSlice(): TabsSlice {
               ...t,
               layout: undefined,
               focusedLeafId: undefined,
-              path: conversationTabPath(leaf.path),
+              path: getStoreRuntime().conversationTabPath(leaf.path),
             }
           : t,
       );

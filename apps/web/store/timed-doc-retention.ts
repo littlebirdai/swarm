@@ -1,7 +1,6 @@
+import { getStoreRuntime } from "./store-runtime";
 import { isConvexId } from "@codecast/entities";
 import { isDetailPinned } from "@codecast/inbox/detail-rows";
-import { msUntilInputQuiet, TYPING_QUIET_MS } from "../lib/inputQuiet";
-import { whileWindowVisible } from "../lib/windowVisibleWork";
 import { withCacheEvictions } from "./cache-eviction";
 import {
   partitionDocDetailRetention,
@@ -45,7 +44,7 @@ export function startTimedDocRetention(
     !visibility.hidden &&
     ownsDisk() &&
     !_hydrating &&
-    msUntilInputQuiet(TYPING_QUIET_MS) <= 0;
+    getStoreRuntime().msUntilInputQuiet() <= 0;
   let timer: ReturnType<typeof setTimeout>;
   let sweep:
     | {
@@ -72,7 +71,7 @@ export function startTimedDocRetention(
       schedule(YIELD_MS);
       return;
     }
-    const quiet = msUntilInputQuiet(TYPING_QUIET_MS);
+    const quiet = getStoreRuntime().msUntilInputQuiet();
     if (quiet > 0) {
       schedule(Math.ceil(quiet));
       return;
@@ -134,7 +133,7 @@ export function startTimedDocRetention(
     schedule(done ? SWEEP_MS : YIELD_MS);
   }
 
-  const pause = whileWindowVisible(() => {
+  const pause = getStoreRuntime().whileWindowVisible(() => {
     schedule(0);
     return () => {
       sweep = undefined;

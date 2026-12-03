@@ -48,3 +48,11 @@ export function deliverableAttachments<T extends UploadingAttachment>(
     .map(({ preview_url: _p, ...a }) => a);
   return done?.length ? done : undefined;
 }
+
+export type DraftImageRow = {
+  storageId?: string;
+  previewUrl?: string;
+  name?: string;
+  type?: string;
+  uploading?: boolean;
+};

@@ -7,7 +7,7 @@ import {
   answerSaid,
   hostedDeclinedSince,
   questionAsStatement,
-} from "../decisionQueue";
+} from "../decision-queue";
 
 const row = (over: Record<string, unknown> = {}) =>
   ({

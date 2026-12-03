@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { serverPendingBubbleVisible } from "../pendingBanner";
+import { serverPendingBubbleVisible } from "../src/pending-banner";
 
 describe("serverPendingBubbleVisible", () => {
   const sentAt = 1_790_000_000_000;

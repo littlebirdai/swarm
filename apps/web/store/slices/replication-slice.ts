@@ -1,3 +1,4 @@
+import { getStoreRuntime } from "../store-runtime";
 import type { InboxStoreState } from "../inboxStore";
 import {
   sessionIdsWithPending,
@@ -5,7 +6,6 @@ import {
   type SessionsProjectionSlot,
   type InboxProjectionStamp,
 } from "../inbox/state/held-overlay-facts";
-import { tickCoarseClocks } from "../../hooks/useCoarseNow";
 import { sync } from "../mutativeMiddleware";
 import { isDraft, original } from "mutative";
 import {
@@ -128,7 +128,7 @@ export function createReplicationSlice(
       const { livenessHeldAt, livenessHoldSeq } = get();
       if (livenessHeldAt == null || seq !== livenessHoldSeq) return;
       set({ livenessHeldAt: null });
-      tickCoarseClocks();
+      getStoreRuntime().tickCoarseClocks();
     },
     applyInboxLivenessPayload: sync(function (
       this: ReplicationDraft,

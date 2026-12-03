@@ -1,6 +1,9 @@
 import type { RelayEvent } from "@codecast/relay-client";
-import type { PresenceRow } from "../hooks/useDocPresence";
-import { memberAvatarUrl, memberDisplayName } from "../lib/liveEntities";
+import type { PresenceRow } from "@codecast/docs/presence-row";
+import {
+  memberAvatarUrl,
+  memberDisplayName,
+} from "@codecast/org/live-entities";
 import { sync } from "./mutativeMiddleware";
 
 export type RelayViewerStatus =

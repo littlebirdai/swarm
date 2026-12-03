@@ -1,4 +1,4 @@
-import { showsModern } from "../../../lib/modernStyle";
+import { getStoreRuntime } from "../../store-runtime";
 import type { InboxSession } from "../../inboxStore";
 import { isSpawnedWorker } from "../utils/session-classify";
 import {
@@ -112,7 +112,7 @@ export function isModernFocused(
       }
     | undefined,
 ): boolean {
-  return ui?.modern_focused === true && showsModern(ui);
+  return ui?.modern_focused === true && getStoreRuntime().showsModern(ui);
 }
 
 export function nestsWorkers(

@@ -1,3 +1,4 @@
+import { getStoreRuntime } from "../store-runtime";
 import type { InboxStoreState, RecentVisit } from "../inboxStore";
 import {
   toggleFilterTerm,
@@ -12,10 +13,9 @@ import {
 import { resolveInboxViewMode } from "./client-state-slice";
 import type { InboxViewMode } from "../clientPrefsTypes";
 import {
-  pushInboxViewHistory,
   sameInboxView,
   type InboxViewSnapshot,
-} from "../../lib/inboxViewHistory";
+} from "@codecast/inbox/inbox-view-snapshot";
 import {
   recordVisitInDraft,
   commitCurrentSession,
@@ -24,7 +24,7 @@ import {
 import {
   sessionFocusKind,
   type SessionFocusKind,
-} from "../../lib/inboxRouting";
+} from "@codecast/inbox/inbox-routing";
 import { computeVisualOrder } from "../inbox/view/inbox-visual-order";
 import { declareViewNav } from "../viewNav";
 import { syncActiveInboxTabPath, type AppTab } from "./tabs-slice";
@@ -180,7 +180,7 @@ function commitChipFilterChange(
 ) {
   const next = snapshotInboxViewFromDraft(draft);
   if (sameInboxView(prev, next)) return;
-  pushInboxViewHistory(prev, next);
+  getStoreRuntime().pushInboxViewHistory(prev, next);
   evictFocusOutsideOrderInDraft(
     draft,
     sessionFocusKind(mountedPathname(draft), draft.currentConversation?.source),
@@ -334,7 +334,10 @@ export function createInboxViewFiltersSlice(
         inbox_flat_view: mode === "time" || mode === "recent",
       });
       if (mode !== "recent") state.thawRecentOrder();
-      pushInboxViewHistory(prev, snapshotInboxViewFromDraft(get()));
+      getStoreRuntime().pushInboxViewHistory(
+        prev,
+        snapshotInboxViewFromDraft(get()),
+      );
     },
     cycleInboxViewMode: () => {
       const state = get();

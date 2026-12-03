@@ -4,7 +4,7 @@ import {
   rehold,
   reorderQueueRows,
   mergeQueueRows,
-} from "../../lib/sharedQueue";
+} from "../shared-queue";
 import type { SyncOpts, InboxStoreState } from "../inboxStore";
 import {
   asyncAction,

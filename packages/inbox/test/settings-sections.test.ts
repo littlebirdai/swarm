@@ -4,7 +4,7 @@ import {
   peekSettingsAnchor,
   rememberSettingsAnchor,
   settingsSectionForPath,
-} from "./settingsSections";
+} from "../src/settings-sections";
 
 describe("settingsSectionForPath", () => {
   it("maps every section URL to its modal section", () => {

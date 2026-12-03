@@ -28,7 +28,7 @@ apps/cli/src/browser/cloudHost.ts 900
 apps/cli/src/browser/flightRecorder.ts 850
 apps/cli/src/browser/instance.ts 1100
 apps/cli/src/browser/provisionLinux.test.ts 1150
-apps/cli/src/browser/provisionLinux.ts 1300
+apps/cli/src/browser/provisionLinux.ts 1250
 apps/cli/src/browser/snapshot.ts 950
 apps/cli/src/browser/watchServer.test.ts 850
 apps/cli/src/callSnap.test.ts 3450
@@ -39,7 +39,7 @@ apps/cli/src/capabilities/manifests.ts 1250
 apps/cli/src/capabilities/nativeCatalog.test.ts 850
 apps/cli/src/capabilities/nativeCatalog.ts 1150
 apps/cli/src/cardCommand.ts 950
-apps/cli/src/ccAccounts.test.ts 3400
+apps/cli/src/ccAccounts.test.ts 3350
 apps/cli/src/ccAccounts.ts 4150
 apps/cli/src/check.capacity.test.ts 950
 apps/cli/src/check.test.ts 1200
@@ -84,7 +84,7 @@ apps/cli/src/daemon.loop-budget.guard.test.ts 1100
 apps/cli/src/daemon.session-teardown.test.ts 1300
 apps/cli/src/daemon.status-reconcile.test.ts 1150
 apps/cli/src/daemon.tmux-classify.test.ts 1550
-apps/cli/src/daemon.ts 13100
+apps/cli/src/daemon.ts 12950
 apps/cli/src/daemon.waiting-tasks.test.ts 1650
 apps/cli/src/decideCommand.test.ts 850
 apps/cli/src/decideCommand.ts 2050
@@ -132,7 +132,6 @@ apps/cli/src/remote/agentAuth.ts 1200
 apps/cli/src/remote/session-move.ts 2250
 apps/cli/src/replayCommand.ts 1400
 apps/cli/src/repoMirror.ts 1200
-packages/transcript-ingest/test/retry-queue.test.ts 1250
 apps/cli/src/rewindTree.ts 1200
 apps/cli/src/run/cli.ts 950
 apps/cli/src/run/client.ts 1100
@@ -213,7 +212,7 @@ apps/mobile/components/session/MessageComposer.tsx 900
 apps/mobile/components/session/MessageNavigatorSheet.tsx 950
 apps/mobile/components/session/NewSessionSheet.tsx 1250
 apps/mobile/components/settings/SettingsPages.tsx 900
-apps/mobile/components/terminal/PaneTerminal.tsx 1100
+apps/mobile/components/terminal/PaneTerminal.tsx 1050
 apps/server/convex/accountPool.test.ts 950
 apps/server/convex/accountPool.ts 1000
 apps/server/convex/accountSwitch.recovery.test.ts 1200
@@ -309,7 +308,7 @@ apps/server/convex/issueSync.ts 2350
 apps/server/convex/judgeRetire.ts 1650
 apps/server/convex/judgeReview.test.ts 1150
 apps/server/convex/judgeReview.ts 1050
-apps/server/convex/lib/callRecordingRuns.test.ts 1050
+apps/server/convex/lib/callRecordingRuns.test.ts 1000
 apps/server/convex/lib/callRecordingRuns.ts 1400
 apps/server/convex/lib/ingestGroups.test.ts 900
 apps/server/convex/lib/ingestGroups.ts 1100
@@ -330,7 +329,7 @@ apps/server/convex/liveFlows.test.ts 1150
 apps/server/convex/liveFlows.ts 950
 apps/server/convex/mainRed.test.ts 1300
 apps/server/convex/mainRed.ts 1400
-apps/server/convex/managedSessions.ts 1500
+apps/server/convex/managedSessions.ts 1450
 apps/server/convex/mcp.test.ts 1100
 apps/server/convex/meetingBots.ts 1000
 apps/server/convex/messages.ts 3700
@@ -513,9 +512,9 @@ apps/web/components/collab-composer.tsx 1250
 apps/web/components/company/CompanyDocument.mount.test.tsx 1000
 apps/web/components/company/CompanyDocument.tsx 1150
 apps/web/components/company/companyModel.ts 950
-apps/web/components/consequential/ledgers.ts 1400
+apps/web/components/consequential/ledgers.ts 1350
 apps/web/components/conversation-view.tsx 1500
-apps/web/components/conversation/__tests__/modernConversation.mount.test.tsx 1250
+apps/web/components/conversation/__tests__/modernConversation.mount.test.tsx 1200
 apps/web/components/conversation/blocks/castBlocks.tsx 2000
 apps/web/components/conversation/blocks/systemBlocks.tsx 3150
 apps/web/components/conversation/blocks/toolBlocks.tsx 2750
@@ -673,7 +672,6 @@ apps/web/lib/line/problemTable.ts 950
 apps/web/lib/line/runReport.ts 2650
 apps/web/lib/lineFlow.test.ts 1100
 apps/web/lib/lineFlow.ts 1550
-apps/web/lib/liveEntities.ts 900
 apps/web/lib/mods/host.ts 1100
 apps/web/lib/renderGallery.ts 1800
 apps/web/lib/reviewActions.test.ts 1050
@@ -771,4 +769,5 @@ packages/secrets/test/secrets.test.ts 850
 packages/snippets/src/snippets.ts 2050
 packages/tasks/src/graph.ts 1300
 packages/tasks/test/graph.test.ts 1300
+packages/transcript-ingest/test/retry-queue.test.ts 1250
 packages/usage/src/usageLimits.ts 850

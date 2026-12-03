@@ -1,18 +1,18 @@
-import type { SteerTurn } from "../../store/steer-composer-state";
+import type {
+  ComposerControlCommand,
+  ComposerPayload,
+  SendState,
+  TurnExpectation,
+} from "../../store/steer-composer-state";
 
-export type TurnExpectation = {
-  kind: "turn";
-  turn: string | null;
-  address?: SteerTurn;
-  batonToken?: number | null;
+export type {
+  ComposerControlCommand,
+  ComposerPayload,
+  SendState,
+  TurnExpectation,
 };
 
 type Driver = { id: string; name: string };
-
-export type SendState =
-  | { kind: "submitting" | "saved" | "waiting-for-machine" | "with-agent" }
-  | { kind: "waiting-for-driver"; driver: string }
-  | { kind: "in-doubt" | "stale" | "refused" | "unsaved" | "suggested" };
 
 export type ComposerControlFacts = {
   viewerId: string;
@@ -31,21 +31,6 @@ export type ComposerControlFacts = {
   canCancelTakeover?: boolean;
   live?: true;
 };
-
-export type ComposerPayload = {
-  text: string;
-  imageIds?: string[];
-  quoteIds?: string[];
-  typedWords?: string;
-  clientId?: string;
-};
-
-export type ComposerControlCommand =
-  | ({ kind: "send"; expected: TurnExpectation } & ComposerPayload)
-  | ({ kind: "queue" | "suggest" } & ComposerPayload)
-  | { kind: "ask" | "cancel-takeover" }
-  | { kind: "takeover"; driverId: string; expected: TurnExpectation }
-  | { kind: "interrupt"; expected: TurnExpectation };
 
 export type ComposerCommandOutcome =
   | "accepted"
