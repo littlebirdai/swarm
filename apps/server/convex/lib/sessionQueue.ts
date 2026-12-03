@@ -11,6 +11,7 @@ export type QueueRow = {
   queue_at?: number;
   _creationTime?: number;
   delivery_status?: string;
+  conversation_sequence?: number;
   queued?: boolean;
 };
 
@@ -26,8 +27,9 @@ export function byQueueOrder(a: QueueRow, b: QueueRow): number {
 
 const IN_DELIVERY = new Set(["claimed", "delivery-started", "ambiguous"]);
 
-/** Whether a row still waits in line: queued for the turn's end, or pending and not mid delivery. Only these move or merge. */
+/** Whether a row still waits in line: queued for the turn's end, or pending with no place yet in the delivery order. Only these move or merge. */
 export function isWaitingInQueue(row: QueueRow): boolean {
+  if (row.conversation_sequence !== undefined) return false;
   if (row.status === "held") return !!row.queued;
   return (
     row.status === "pending" && !IN_DELIVERY.has(row.delivery_status ?? "")

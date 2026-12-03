@@ -7,19 +7,19 @@ import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { admitAgentSend } from "./lib/execution-steer-admission.rules";
 import { writePendingStatus } from "./lib/sessionStatusWriter";
-import {
-  conversationSessionsBeatingSince,
-  heartbeatsFor,
-} from "./lib/sessionHeartbeat";
-import { isClosedSession } from "@codecast/inbox/closedSession";
+import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { isReservedDevice } from "@codecast/cloud-hosts/cloudPlacement";
 import { UNCONFIRMED_DELIVERY_REASON } from "@codecast/sessions/pendingStatus";
 import { noteScreenRecordingSent } from "./lib/screenRecordingSent";
 import { steeringOwnerFor, suggestFromTeammate } from "./teamSuggestions";
-import { unreachableTerminalOf } from "@codecast/sessions/deliveryHold";
 import { isWorkflowRunLog } from "./lib/runLog";
 import { adoptionRefusesRemoteInput } from "./lib/watch-adopt.state";
 import { fail } from "./lib/execution-binding.validators";
+import {
+  advanceNonterminalHead,
+  executionHead,
+} from "./lib/execution-binding.state";
+import { isTerminalDeliveryState } from "./lib/executionQueue";
 import { clientRunAnswerRefusal } from "./lib/commandRuns";
 import { formatShare, formatTokens, wakeCost, wakeFieldsOf } from "./wakeCost";
 import { noteWriteCause } from "./lifecycleEvents";
@@ -97,7 +97,6 @@ import { messagesCommandCoverageTarget } from "./messageViewContracts";
 import {
   allocateFencedDeliveryMetadata,
   cancelFencedDeliveriesOnKill,
-  isFencedPendingMessage,
 } from "./executionBindings";
 import { requestRemoteWake } from "./cloudWake";
 import { clearPaneRefused } from "./lib/paneRefusal";
@@ -112,11 +111,8 @@ import {
 } from "./lib/pending-queue-relink.state";
 import type { MutationCtx } from "./_generated/server";
 import {
-  beginPendingSweep,
   stuckApplyArgs,
   stuckRetryUpdate,
-  stuckSessions,
-  stuckSessionBeats,
   writeStuckRetries,
   type ApplyStuckArgs,
 } from "./lib/pending-message-liveness.rules";
@@ -226,7 +222,6 @@ async function rependPendingMessage(
   hold?: { reason: string; screen?: string },
   force?: boolean,
 ): Promise<boolean> {
-  if (isFencedPendingMessage(message)) return false;
   if (isTerminalPendingStatus(message.status)) return false;
   const conversation = await ctx.db.get(message.conversation_id);
   if (conversation && isConversationSafetyBlocked(conversation)) return false;
@@ -249,7 +244,7 @@ export async function patchPendingMessageStatus(
     conversation_id: Id<"conversations">;
     status: string;
     _creationTime?: number;
-    delivery_protocol_version?: number;
+    delivery_status?: string;
     delivery_disposition_reason?: string;
   },
   patch: {
@@ -258,8 +253,13 @@ export async function patchPendingMessageStatus(
     paste_verified_at?: number;
   },
 ): Promise<boolean> {
-  if (isFencedPendingMessage(message)) return false;
+  if (message.delivery_status !== undefined) return false;
   if (isTerminalPendingStatus(message.status)) return false;
+  if (patch.status === "delivered") {
+    if (message.status === "held") return false;
+    const conversation = await ctx.db.get(message.conversation_id);
+    if (conversation?.execution_protocol_state === "fenced") return false;
+  }
   // Leaving the unconfirmed state (a late echo, a cancel) drops the reason with it.
   const leavesUnconfirmed =
     isUnconfirmedRow(message) && patch.status !== "failed";
@@ -276,16 +276,6 @@ export async function patchPendingMessageStatus(
     await clearHasPendingIfQuiet(ctx, message.conversation_id);
   }
   return true;
-}
-
-// The owner of a pending message is whoever owns the target conversation — that's the daemon
-// responsible for delivering it. For a self-send owner == sender; for a team send they differ.
-export function pendingMessageOwnerId(
-  message: { owner_user_id?: Id<"users"> },
-  runner: Id<"users">,
-): Id<"users"> {
-  if (isFencedPendingMessage(message)) return runner;
-  return message.owner_user_id ?? runner;
 }
 
 // When a conversation changes runner (a cross-account move or device claim), every row still
@@ -471,7 +461,6 @@ export async function enqueueFromSender(
           row.content === fields.content &&
           !row.image_storage_id &&
           !row.image_storage_ids?.length &&
-          !isFencedPendingMessage(row) &&
           // Nothing will deliver an unconfirmed row again, so a new firing is a new wake.
           !isUnconfirmedRow(row) &&
           (row.kill_generation ?? 0) ===
@@ -1524,12 +1513,9 @@ export async function retryPendingMessageForUser(
   if (!conversation) throw new Error("conversation_deleted");
   if (isConversationSafetyBlocked(conversation))
     throw new Error("Delivery is blocked by the session's safety stop");
-  if (
-    isFencedPendingMessage(message) ||
-    conversation.execution_protocol_state !== undefined
-  ) {
+  if (!isHostedAgentType(conversation.agent_type)) {
     throw new Error(
-      "Delivery is managed by the session transfer; retry is not available yet",
+      "Delivery is managed by the session's runtime; retry is not available",
     );
   }
   if (
@@ -1570,28 +1556,44 @@ export async function cancelPendingMessageForUser(
   if (!(await senderOrOwnerCanAct(ctx, message, userId))) {
     throw new Error("Unauthorized: can only cancel messages you sent or own");
   }
-  if (message.status === "delivered") return "delivered";
-  if (message.status === "cancelled") return "cancelled";
-  if (isFencedPendingMessage(message)) {
-    if (
-      message.delivery_status === "delivery-started" ||
-      message.delivery_status === "ambiguous" ||
-      message.delivery_status === "claimed"
-    ) {
-      throw new Error("This message is already being delivered to the session");
-    }
-    await writePendingStatus(ctx, message._id, {
-      delivery_status: "cancelled-by-supersession" as const,
-      active_delivery_attempt_id: undefined,
-      status: "cancelled" as const,
-    });
-    await clearHasPendingIfQuiet(ctx, message.conversation_id);
-    return "cancelled";
-  }
-  const updated = await patchPendingMessageStatus(ctx, message, {
+  return await cancelUndeliveredMessage(ctx, message);
+}
+
+const DELIVERY_IN_FLIGHT = new Set([
+  "claimed",
+  "delivery-started",
+  "ambiguous",
+]);
+
+export async function cancelUndeliveredMessage(
+  ctx: { db: any },
+  message: Doc<"pending_messages">,
+  opts?: { skipClearFlag?: boolean },
+): Promise<string> {
+  if (isTerminalPendingStatus(message.status)) return message.status;
+  if (
+    message.delivery_status !== undefined &&
+    isTerminalDeliveryState(message.delivery_status)
+  )
+    return message.delivery_status;
+  if (DELIVERY_IN_FLIGHT.has(message.delivery_status ?? ""))
+    throw new Error("This message is already being delivered to the session");
+  await writePendingStatus(ctx, message._id, {
     status: "cancelled" as const,
+    ...(message.delivery_status === "pending"
+      ? {
+          delivery_status: "cancelled-by-supersession" as const,
+          active_delivery_attempt_id: undefined,
+        }
+      : {}),
   });
-  return updated ? "cancelled" : message.status;
+  if (message.conversation_sequence !== undefined) {
+    const head = await executionHead(ctx, message.conversation_id);
+    if (head) await advanceNonterminalHead(ctx, head, Date.now());
+  }
+  if (!opts?.skipClearFlag)
+    await clearHasPendingIfQuiet(ctx, message.conversation_id);
+  return "cancelled";
 }
 
 /**
@@ -1627,10 +1629,11 @@ export async function reorderQueuedForUser(
     )
     .sort(byQueueOrder);
   const moving = rows.find((m: any) => String(m._id) === ref.messageId);
-  if (!moving || isFencedPendingMessage(moving) || !isWaitingInQueue(moving))
-    return "not_waiting";
+  if (!moving || !isWaitingInQueue(moving)) return "not_waiting";
   const at = queueAtBefore(
-    rows.filter((m: any) => m !== moving && !isFencedPendingMessage(m)),
+    rows.filter(
+      (m: any) => m !== moving && m.conversation_sequence === undefined,
+    ),
     ref.beforeId,
   );
   if (at === null) return "not_waiting";
@@ -1665,7 +1668,6 @@ export async function mergeQueuedForUser(
       (m: any) =>
         !m ||
         String(m.conversation_id) !== String(conversationId) ||
-        isFencedPendingMessage(m) ||
         !isWaitingInQueue(m),
     ) ||
     ref.messageId === ref.intoId
@@ -1799,37 +1801,6 @@ export const cancelPendingMessage = mutation({
     return { success: true, skipped: !updated };
   },
 });
-
-export async function resetConversationPendingMessages(
-  ctx: { db: any },
-  conversationId: Id<"conversations">,
-) {
-  const messages = await ctx.db
-    .query("pending_messages")
-    .withIndex("by_conversation_id", (q: any) =>
-      q.eq("conversation_id", conversationId),
-    )
-    .collect();
-
-  let resetCount = 0;
-  for (const msg of messages) {
-    // An unconfirmed row may already have reached the agent: a resume must not type it again.
-    if (
-      (msg.status === "failed" ||
-        msg.status === "undeliverable" ||
-        msg.status === "injected") &&
-      !isUnconfirmedRow(msg)
-    ) {
-      if (await rependPendingMessage(ctx, msg, 0)) resetCount++;
-    }
-  }
-
-  if (resetCount > 0) {
-    await ctx.db.patch(conversationId, { has_pending_messages: true });
-  }
-
-  return resetCount;
-}
 
 // Kill is TERMINAL for messages already queued. The retry loop is otherwise indefinite, so a
 // message queued before a kill kept retrying afterwards and could still land — reviving a
@@ -1999,7 +1970,7 @@ export async function markPendingDelivered(
     conversation_id: Id<"conversations">;
     status: string;
     _creationTime?: number;
-    delivery_protocol_version?: number;
+    delivery_status?: string;
   },
 ): Promise<boolean> {
   return await patchPendingMessageStatus(ctx, message, {
@@ -2007,34 +1978,6 @@ export async function markPendingDelivered(
     delivered_at: Date.now(),
   });
 }
-
-export const getPendingMessages = query({
-  args: {
-    user_id: v.optional(v.id("users")),
-    api_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const authUserId = await getAuthenticatedUserId(ctx, args.api_token);
-    if (!authUserId) {
-      throw new Error("Authentication failed: invalid token or session");
-    }
-
-    const targetUserId = args.user_id || authUserId;
-
-    if (targetUserId.toString() !== authUserId.toString()) {
-      throw new Error("Unauthorized: can only get your own pending messages");
-    }
-
-    const messages = await ctx.db
-      .query("pending_messages")
-      .withIndex("by_user_status", (q) =>
-        q.eq("from_user_id", targetUserId).eq("status", "pending"),
-      )
-      .collect();
-
-    return messages.filter((message) => !isFencedPendingMessage(message));
-  },
-});
 
 const SHOWN_PENDING_STATUSES = new Set<string>([
   "pending",
@@ -2249,7 +2192,11 @@ export const getMessageStatus = query({
 
     if (message.from_user_id !== authUserId) {
       const runner = await sessionRunnerOf(ctx.db, message.conversation_id);
-      let owner = runner && pendingMessageOwnerId(message, runner);
+      let owner =
+        runner &&
+        (message.delivery_status === undefined
+          ? (message.owner_user_id ?? runner)
+          : runner);
       if (runner && owner !== runner)
         owner =
           (await pendingQueueRelinkOwner(ctx.db, message, runner)) ?? owner;
@@ -2268,19 +2215,8 @@ export const getMessageStatus = query({
   },
 });
 
-const INJECT_ACK_GRACE_MS = 120_000;
+const HOSTED_INPUT_WAKE_GRACE_MS = 120_000;
 
-export type HealAction =
-  | { kind: "skip" }
-  | { kind: "deliver_control" }
-  | { kind: "repend" }
-  | { kind: "fail_unconfirmed" }
-  | { kind: "expire_unconfirmed" };
-
-// A row the agent took an Enter for (paste_verified_at) whose echo never came
-// (UNCONFIRMED_DELIVERY_REASON) fails visibly instead of being typed again,
-// which takes the session out of Working and puts a retry on the sender's
-// bubble; only a person's retry (or a late echo) moves it again.
 export { UNCONFIRMED_DELIVERY_REASON };
 
 /** A row failed as unconfirmed: it may have reached the agent, so nothing but a person's retry or its late echo moves it. */
@@ -2294,128 +2230,15 @@ export function isUnconfirmedRow(row: {
   );
 }
 
-// How long an unconfirmed row stays open for a retry or a late echo. Past it
-// the row is cancelled, so the healer's scan of open rows stays bounded.
-export const UNCONFIRMED_ROW_TTL_MS = 24 * 60 * 60_000;
-// How long a submitted row waits for its echo when no daemon serves its session.
-export const UNSERVED_UNCONFIRMED_WAIT_MS = 30 * 60_000;
-
-// Pure decision for the cron healer. The invariant: `retry_count` counts REAL failed delivery
-// attempts only — never elapsed wait time. So the healer never bumps it (and resets it to 0 on
-// revival, handing the daemon a fresh budget). This is the fix for messages dying on daemon
-// reconnect: the old cron bumped retry_count every 30s as a liveness poke, exhausting the
-// undeliverable budget while nothing was actually being delivered.
-export function planStuckMessageHeal(
-  msg: {
-    status: string;
-    content: string;
-    created_at: number;
-    paste_verified_at?: number;
-    delivery_disposition_reason?: string;
-  },
-  now: number,
-): HealAction {
-  const age = now - msg.created_at;
-
-  if (msg.status === "injected") {
-    if (age < INJECT_ACK_GRACE_MS) return { kind: "skip" };
-    // Control messages have no JSONL echo to ack against; a stale "injected" one was already
-    // successfully injected, so promote it to terminal "delivered" rather than re-injecting.
-    if (isControlMessage(msg.content)) return { kind: "deliver_control" };
-    if (msg.paste_verified_at !== undefined) {
-      // The clock is the paste's, not the row's: a send that waited in the
-      // queue for an hour was handed over moments ago.
-      return now - msg.paste_verified_at < INJECT_ACK_GRACE_MS
-        ? { kind: "skip" }
-        : { kind: "fail_unconfirmed" };
-    }
-    return { kind: "repend" };
-  }
-  if (isUnconfirmedRow(msg)) {
-    return now - (msg.paste_verified_at ?? msg.created_at) >
-      UNCONFIRMED_ROW_TTL_MS
-      ? { kind: "expire_unconfirmed" }
-      : { kind: "skip" };
-  }
-  // "undeliverable" is NOT a dead-end: the daemon raises it after its gentle-retry budget is
-  // spent (a useful "escalate" signal), but it is revived (once the session is idle — see the
-  // cron's readiness gate) so delivery keeps moving forward with no client present. "failed" is
-  // the transient sync-failure sibling.
-  if (msg.status === "failed" || msg.status === "undeliverable")
-    return { kind: "repend" };
-
-  // "pending" is normally the daemon's live subscription to drive — but only WHILE delivery is
-  // actually in flight (the first ~seconds). The retry-forever design had a single point of
-  // failure here: the daemon's pending->injected write (markInjectedBestEffort) races an 8s
-  // timeout and swallows failure, and this deployment drops writes under OCC load. When that
-  // write is lost the row is stuck "pending" forever — the cron skipped pending entirely, and
-  // getPendingMessages only re-fires the reactive subscription when the pending SET changes,
-  // which a dropped write never does. So a message whose Enter was lost AND whose status write
-  // dropped had no backstop at all. Revive it once it is older than any legitimate in-flight
-  // delivery (and, via the cron's readiness gate, only when the session is idle and ready). This
-  // never duplicates a delivered message: a row still "pending" was never handed to the agent
-  // (a handed-over row is "injected", and a submitted one fails as unconfirmed rather than
-  // re-pending), so a row still "pending" at this age never landed. We don't bump retry_count (repend resets it), so this
-  // never conflates elapsed wait time with the real-attempt budget — the original "don't touch
-  // pending" bug is structurally avoided.
-  if (msg.status === "pending") {
-    if (age < INJECT_ACK_GRACE_MS) return { kind: "skip" };
-    // Leave poll-keystroke control messages to the normal flow: re-pending a keystroke risks
-    // double-selecting a poll option, and they aren't the stranded-text case this backstop targets.
-    if (isControlMessage(msg.content)) return { kind: "skip" };
-    return { kind: "repend" };
-  }
-  return { kind: "skip" };
-}
-
-async function failUnconfirmed(ctx: { db: any }, msg: any): Promise<void> {
-  await writePendingStatus(ctx, msg._id, {
-    status: "failed" as const,
-    delivery_disposition_reason: UNCONFIRMED_DELIVERY_REASON,
-  });
-  await clearHasPendingIfQuiet(ctx, msg.conversation_id);
-  // A session that sent it is told, so it can check before sending again.
-  if (msg.from_conversation_id) await notifyStuckSend(ctx, msg, "unconfirmed");
-}
-
-// A session with no live process never becomes ready on its own. The daemon resumes a dead
-// session only for a `pending` row, so a row left `injected` when its session died before the
-// text was submitted waited for a readiness that could not come (jx71gjy, 2026-10-05: a card
-// sent to a reaped session sat for a day until the human sent it again). Re-pending it lets the
-// daemon resume the session exactly as it would for a new send. Three bounds keep the backlog of
-// weeks-old rows from becoming a resume storm: only recent rows, each row once, and a few
-// sessions per pass. `undeliverable` is left alone: the daemon already spent its budget on it.
-export const DEAD_SESSION_REVIVE_WINDOW_MS = 6 * 60 * 60_000;
-export const DEAD_SESSION_REVIVES_PER_PASS = 3;
-
-export function planDeadSessionRevive(
-  msg: {
-    status: string;
-    content: string;
-    created_at: number;
-    dead_session_revived_at?: number;
-  },
+export function isStaleHostedInput(
+  msg: { status: string; content: string; created_at: number },
   now: number,
 ): boolean {
-  if (msg.dead_session_revived_at !== undefined) return false;
-  if (msg.status !== "injected" && msg.status !== "failed") return false;
-  if (now - msg.created_at >= DEAD_SESSION_REVIVE_WINDOW_MS) return false;
-  return planStuckMessageHeal(msg, now).kind === "repend";
-}
-
-function liveAndReadyConversationIds(
-  sessions: Doc<"managed_sessions">[],
-  beats: number[],
-  now: number,
-) {
-  const ready = new Set<string>();
-  const live = new Set<string>();
-  sessions.forEach((s, i) => {
-    if (!s.conversation_id || beats[i] <= now - HEARTBEAT_ALIVE_MS) return;
-    live.add(s.conversation_id);
-    if (managedSessionReady(s, now)) ready.add(s.conversation_id);
-  });
-  return { ready, live };
+  return (
+    msg.status === "pending" &&
+    now - msg.created_at >= HOSTED_INPUT_WAKE_GRACE_MS &&
+    !isControlMessage(msg.content)
+  );
 }
 
 // A live managed session that would take a message now: settled, or stuck in
@@ -2488,166 +2311,10 @@ async function arrivalFor(
   return { arrives, live: ownerOnline };
 }
 
-// How long a session's message may sit undelivered before we tell the sending session.
-// Comfortably past the heartbeat window (90s) so a brief daemon reconnect doesn't read as "offline".
-export const STUCK_SEND_NOTIFY_DEADLINE_MS = 3 * 60_000;
-
-// busy: live and mid-turn. stuck: live and idle, yet the message is still not in.
-// terminal: the daemon holds it because the session runs in a terminal it can't type into.
-// refused: its terminal never showed the message after every write, so it was dropped.
-export type TargetReach =
-  | "busy"
-  | "stuck"
-  | "offline"
-  | "gone"
-  | "unconfirmed"
-  | "terminal"
-  | "refused";
-export type StuckSendNotify =
-  | { kind: "skip" }
-  | { kind: "notify"; reach: TargetReach };
-
-// Pure decision: should the sending session be told about a send that has not arrived? Fires at
-// most once (gated on sender_notified_at), and only when the sender has something to do: the
-// target no longer exists (the message is dropped) or runs in a terminal codecast cannot type
-// into. Rows with no sender session are never notified.
-export function planStuckSendNotify(
-  msg: {
-    status: string;
-    delivery_disposition_reason?: string;
-    created_at: number;
-    sender_notified_at?: number;
-    from_conversation_id?: Id<"conversations">;
-    from_user_id: Id<"users">;
-    owner_user_id?: Id<"users">;
-  },
-  reach: TargetReach,
-  now: number,
-): StuckSendNotify {
-  if (msg.status === "delivered" || msg.status === "cancelled")
-    return { kind: "skip" };
-  // Not stuck, and not retrying: it shows as not confirmed on the sender's card.
-  if (isUnconfirmedRow(msg)) return { kind: "skip" };
-  // Already typed in and waiting on its transcript echo: the healer either confirms it, fails
-  // it as unconfirmed (which tells the sender itself), or re-pends it, after which this applies
-  // again. Saying "not delivered" here contradicted the card and doubled the notice whenever
-  // transcript sync lagged (jx77htq, 2026-11-11).
-  if (msg.status === "injected") return { kind: "skip" };
-  if (!msg.from_conversation_id) return { kind: "skip" }; // no sender session to notify
-  if (msg.sender_notified_at) return { kind: "skip" }; // already told them once
-  if (!msg.owner_user_id) return { kind: "skip" }; // legacy/unknown owner
-  if (now - msg.created_at < STUCK_SEND_NOTIFY_DEADLINE_MS)
-    return { kind: "skip" };
-  // A message still on its way (target busy, offline, or idle and retried) needs nothing from the
-  // sender: it is kept and delivered. Only an outcome the sender must act on is said.
-  if (reach === "busy" || reach === "offline" || reach === "stuck")
-    return { kind: "skip" };
-  return { kind: "notify", reach };
-}
-
-// Why a message is stuck, for the sender's receipt. A hold the daemon wrote because the session
-// runs in a terminal it can't type into outranks the liveness guess: a session someone started by
-// hand in Ghostty has no managed row, so it read as "offline" while its machine was up and holding
-// the message (jx7a66w, 2026-11-08).
-export function stuckSendReach(
-  msg: { delivery_disposition_reason?: string },
-  target: { gone: boolean; live: boolean; ready: boolean },
-): TargetReach {
-  if (target.gone) return "gone";
-  if (unreachableTerminalOf(msg.delivery_disposition_reason)) return "terminal";
-  if (target.live) return target.ready ? "stuck" : "busy";
-  return "offline";
-}
-
-// Deliver a delay receipt back into the sender's own session and mark the original so we don't
-// notify again. Only a target that no longer exists cancels the original.
-export async function notifyStuckSend(
-  ctx: { db: any },
-  msg: any,
-  reach: TargetReach,
-): Promise<void> {
-  const giveUp = reach === "gone";
-  const senderConv = await ctx.db.get(msg.from_conversation_id);
-  // A sender the user killed has nobody to read the receipt, and queuing it would revive the
-  // killed agent just to tell it about an old send (enqueue clears the kill).
-  if (
-    !senderConv ||
-    senderConv.inbox_killed_at ||
-    isClosedSession(senderConv) ||
-    senderConv.status === "completed"
-  ) {
-    // Sender's session is gone or stopped — nowhere to report; just stop re-evaluating this row.
-    await ctx.db.patch(msg._id, { sender_notified_at: Date.now() });
-    if (giveUp)
-      await patchPendingMessageStatus(ctx, msg, {
-        status: "cancelled" as const,
-      });
-    return;
-  }
-  const targetConv = await ctx.db.get(msg.conversation_id);
-  const targetLabel =
-    targetConv?.short_id ?? msg.conversation_id.toString().slice(0, 7);
-  // One line: a quote ends at its first newline, so a multi-line preview spilled its later
-  // lines out of the quote as loose text.
-  const flat = (msg.content ?? "")
-    .replace(SESSION_MESSAGE_OPEN_TAG, "")
-    .replace(/<\/session-message>\s*$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  const preview = flat.length > 140 ? `${flat.slice(0, 139).trimEnd()}…` : flat;
-  const body =
-    reach === "gone"
-      ? `Your message to session ${targetLabel} could not be delivered — that session no longer exists, so the message was dropped.\n\n> ${preview}`
-      : reach === "terminal"
-        ? `Your message to session ${targetLabel} is held: that session ${msg.delivery_disposition_reason}. Its machine is up and keeps the message queued. It goes in once that terminal can be scripted, or once the agent there exits and codecast resumes the session in its own tmux.\n\n> ${preview}`
-        : reach === "refused"
-          ? `Your message to session ${targetLabel} never reached it: its terminal did not take the message after repeated tries, so it was dropped. That session needs a restart or a move to a healthier machine; send the message again after.\n\n> ${preview}`
-          : `Your message to session ${targetLabel} was typed into it, but its arrival was never confirmed. It may have landed: read that session before sending it again.\n\n> ${preview}`;
-
-  // The receipt goes into the sender's OWN conversation, so from_user == owner == the sender:
-  // it's a normal self-scoped message (never itself a cross-user send), and enqueue wakes the
-  // sender's session so the agent notices the outcome.
-  const content = formatSessionMessage("codecast", body);
-  // A receipt the sender has not taken yet says the old state: rewrite it rather than queue a
-  // second one beside it.
-  const earlier = msg.sender_notice_id
-    ? await ctx.db.get(msg.sender_notice_id)
-    : null;
-  if (earlier?.status === "pending" && !isFencedPendingMessage(earlier)) {
-    await ctx.db.patch(earlier._id, { content });
-    await ctx.db.patch(msg._id, { sender_notified_at: Date.now() });
-  } else {
-    const noticeId = await enqueueServerMessage(
-      ctx,
-      senderConv,
-      msg.from_user_id,
-      { content, client_id: `send-notice:${msg._id}:${reach}` },
-    );
-    await ctx.db.patch(msg._id, {
-      sender_notified_at: Date.now(),
-      ...(noticeId ? { sender_notice_id: noticeId } : {}),
-    });
-  }
-  if (giveUp)
-    await patchPendingMessageStatus(ctx, msg, { status: "cancelled" as const });
-}
-
 export const STUCK_MESSAGES_PER_PAGE = 16;
 export const STUCK_MESSAGE_PAGES_PER_RUN = 32;
-export const STUCK_SESSIONS_PER_CONVERSATION = 4;
 export const STUCK_MESSAGE_RUN_BUDGET_MS = 40_000;
-// The recent page covers deadlines measured from created_at (the 2-minute
-// injected repend and the 3-minute sender notice). Rules measured from
-// paste_verified_at (fail_unconfirmed, the no-daemon wait, the unconfirmed
-// expiry) can fall due outside it and wait for the sweep. So can a burst of
-// more than one page of due rows: the newest page holds the slots.
 const FRESH_STUCK_MESSAGE_WINDOW_MS = 30 * 60_000;
-const NON_TERMINAL_STATUSES = [
-  "pending",
-  "injected",
-  "failed",
-  "undeliverable",
-] as const;
 const stuckCursor = v.object({
   through: v.number(),
   createdAt: v.number(),
@@ -2660,20 +2327,13 @@ type StuckGroup = {
 };
 type StuckPlan = { groups: StuckGroup[]; next?: StuckCursor | null };
 type RetryUpdate = Infer<typeof stuckRetryUpdate>;
-type ApplyStuckResult = Awaited<ReturnType<typeof healStuckCandidates>> & {
-  continuing?: boolean;
-};
+type ApplyStuckResult = Awaited<ReturnType<typeof wakeStaleHostedInput>>;
 
 export const retryStuckMessages = internalAction({
   args: {},
   handler: async (ctx): Promise<void> => {
     const now = Date.now();
-    const runToken: number | undefined =
-      process.env.BOUNDED_PENDING_MESSAGE_SESSIONS === "1"
-        ? await ctx.runMutation(internal.cronSweep.beginPending, {})
-        : undefined;
     const deadline = now + STUCK_MESSAGE_RUN_BUDGET_MS;
-    const deadRevived = new Set<Id<"conversations">>();
     const hostedChecked = new Set<Id<"conversations">>();
     const attempted = new Set<Id<"pending_messages">>();
     let failed = 0;
@@ -2687,8 +2347,6 @@ export const retryStuckMessages = internalAction({
       for (const { conversationId, ids: groupIds } of groups) {
         const ids = groupIds.filter((id) => !attempted.has(id));
         if (clearCompleted) {
-          // A failed or deferred attempt was already stamped with this tick
-          // and cannot appear in the retry query again.
           for (const messageId of groupIds) {
             if (attempted.has(messageId))
               updates.push({ conversationId, messageId });
@@ -2702,28 +2360,14 @@ export const retryStuckMessages = internalAction({
             internal.pendingMessages.applyStuckMessages,
             {
               ids,
-              runToken,
               now: Date.now(),
-              deadRevivesRemaining: deadRevived.has(conversationId)
-                ? 1
-                : DEAD_SESSION_REVIVES_PER_PASS - deadRevived.size,
               allowHostedWake: !hostedChecked.has(conversationId),
             },
           );
-          if (result.continuing) continue;
-          if (result.deadRevived > 0) deadRevived.add(conversationId);
           if (result.checkedHosted) hostedChecked.add(conversationId);
-          const deferred = new Set(result.deferred);
-          for (const messageId of ids) {
-            if (deferred.has(messageId))
-              updates.push({
-                conversationId,
-                messageId,
-                reason: "dead_revive_limit",
-              });
-            else if (clearCompleted)
+          if (clearCompleted)
+            for (const messageId of ids)
               updates.push({ conversationId, messageId });
-          }
         } catch (error) {
           failed++;
           firstError ??= error;
@@ -2742,7 +2386,7 @@ export const retryStuckMessages = internalAction({
     if (freshUpdates.length > 0) {
       await ctx.runMutation(
         internal.pendingMessages.checkpointStuckMessagePage,
-        { now, updates: freshUpdates, runToken },
+        { now, updates: freshUpdates },
       );
     }
 
@@ -2764,7 +2408,7 @@ export const retryStuckMessages = internalAction({
           const updates = await applyPage(groups, true);
           await ctx.runMutation(
             internal.pendingMessages.checkpointStuckMessagePage,
-            { now, updates, runToken },
+            { now, updates },
           );
         }
       }
@@ -2779,7 +2423,7 @@ export const retryStuckMessages = internalAction({
         if (next !== undefined || updates.length > 0) {
           await ctx.runMutation(
             internal.pendingMessages.checkpointStuckMessagePage,
-            { now, updates, next, runToken },
+            { now, updates, next },
           );
         }
         sweepRemains = next != null;
@@ -2812,87 +2456,31 @@ export const planStuckMessages = internalQuery({
 export const planFreshStuckMessages = internalQuery({
   args: { now: v.number() },
   handler: async (ctx, { now }): Promise<StuckGroup[]> => {
-    const pages = await Promise.all(
-      NON_TERMINAL_STATUSES.map(async (status) => {
-        const grace =
-          status === "pending"
-            ? STUCK_SEND_NOTIFY_DEADLINE_MS
-            : status === "injected"
-              ? INJECT_ACK_GRACE_MS
-              : 0;
-        const rows = await ctx.db
-          .query("pending_messages")
-          .withIndex("by_status_created", (q) =>
-            q
-              .eq("status", status)
-              .gt("created_at", now - FRESH_STUCK_MESSAGE_WINDOW_MS)
-              .lte("created_at", now - grace),
-          )
-          .order("desc")
-          .take(STUCK_MESSAGES_PER_PAGE);
-        const page = rows.map((row) => ({
-          row,
-          dueAt: row.created_at + grace,
-        }));
-        const remaining = STUCK_MESSAGES_PER_PAGE - rows.length;
-        if (status === "pending" && remaining > 0) {
-          // Pending text can heal before its sender is due a notice. Only spare room
-          // on the page is used, so with a queued backlog the repend waits for the notice tick.
-          const younger = await ctx.db
-            .query("pending_messages")
-            .withIndex("by_status_created", (q) =>
-              q
-                .eq("status", "pending")
-                .gt("created_at", now - grace)
-                .lte("created_at", now - INJECT_ACK_GRACE_MS),
-            )
-            .order("desc")
-            .take(remaining);
-          page.push(
-            ...younger.map((row) => ({
-              row,
-              dueAt: row.created_at + INJECT_ACK_GRACE_MS,
-            })),
-          );
-        }
-        return page;
-      }),
-    );
-    // Favor rows that just crossed their age threshold. Older rows keep
-    // moving through the chronological sweep even if this page is full.
-    const candidates = pages
-      .flat()
-      .sort(
-        (a, b) =>
-          b.dueAt - a.dueAt || b.row._creationTime - a.row._creationTime,
+    const candidates = await ctx.db
+      .query("pending_messages")
+      .withIndex("by_status_created", (q) =>
+        q
+          .eq("status", "pending")
+          .gt("created_at", now - FRESH_STUCK_MESSAGE_WINDOW_MS)
+          .lte("created_at", now - HOSTED_INPUT_WAKE_GRACE_MS),
       )
-      .slice(0, STUCK_MESSAGES_PER_PAGE)
-      .map(({ row }) => row);
+      .order("desc")
+      .take(STUCK_MESSAGES_PER_PAGE);
     return planStuckMessageGroups(ctx, now, candidates);
   },
 });
 
 export const planStuckMessageRetries = internalQuery({
   args: { now: v.number() },
-  handler: async (ctx, { now }): Promise<StuckGroup[]> => {
-    const rows: Doc<"pending_message_sweep_retries">[] = [];
-    for (const reason of [
-      "apply_failed",
-      "dead_revive_limit",
-      "scan_pending",
-    ] as const) {
-      if (rows.length === STUCK_MESSAGES_PER_PAGE) break;
-      rows.push(
-        ...(await ctx.db
-          .query("pending_message_sweep_retries")
-          .withIndex("by_reason_attempted", (q) =>
-            q.eq("reason", reason).lt("attempted_at", now),
-          )
-          .take(STUCK_MESSAGES_PER_PAGE - rows.length)),
-      );
-    }
-    return groupStuckMessages(rows);
-  },
+  handler: async (ctx, { now }): Promise<StuckGroup[]> =>
+    groupStuckMessages(
+      await ctx.db
+        .query("pending_message_sweep_retries")
+        .withIndex("by_reason_attempted", (q) =>
+          q.eq("reason", "apply_failed").lt("attempted_at", now),
+        )
+        .take(STUCK_MESSAGES_PER_PAGE),
+    ),
 });
 
 export const checkpointStuckMessagePage = internalMutation({
@@ -2900,15 +2488,10 @@ export const checkpointStuckMessagePage = internalMutation({
     now: v.number(),
     next: v.optional(v.union(stuckCursor, v.null())),
     updates: v.array(stuckRetryUpdate),
-    runToken: v.optional(v.number()),
   },
-  handler: async (ctx, { now, next, updates, runToken }): Promise<void> => {
-    const state =
-      next !== undefined || runToken !== undefined
-        ? await ctx.db.query("pending_message_sweep_state").first()
-        : null;
-    if (runToken !== undefined && state?.run_token !== runToken) return;
+  handler: async (ctx, { now, next, updates }): Promise<void> => {
     if (next !== undefined) {
+      const state = await ctx.db.query("pending_message_sweep_state").first();
       if (state) await ctx.db.patch(state._id, { cursor: next });
       else if (next)
         await ctx.db.insert("pending_message_sweep_state", { cursor: next });
@@ -2923,40 +2506,31 @@ async function readStuckMessagePage(
   cursor: StuckCursor | null,
 ) {
   const through = cursor?.through ?? now;
-  const pages = await Promise.all(
-    NON_TERMINAL_STATUSES.map(async (status) => {
-      const equalTime = cursor
-        ? await db
-            .query("pending_messages")
-            .withIndex("by_status_created", (q) =>
-              q
-                .eq("status", status)
-                .eq("created_at", cursor.createdAt)
-                .gt("_creationTime", cursor.creationTime),
-            )
-            .take(STUCK_MESSAGES_PER_PAGE)
-        : [];
-      const remaining = STUCK_MESSAGES_PER_PAGE - equalTime.length;
-      if (remaining === 0) return equalTime;
-      const later = await db
+  const equalTime = cursor
+    ? await db
         .query("pending_messages")
-        .withIndex("by_status_created", (q) => {
-          const range = q.eq("status", status);
-          return (
-            cursor ? range.gt("created_at", cursor.createdAt) : range
-          ).lte("created_at", through);
-        })
-        .take(remaining);
-      return equalTime.concat(later);
-    }),
-  );
-  const candidates = pages
-    .flat()
-    .sort(
-      (a, b) =>
-        a.created_at - b.created_at || a._creationTime - b._creationTime,
-    )
-    .slice(0, STUCK_MESSAGES_PER_PAGE);
+        .withIndex("by_status_created", (q) =>
+          q
+            .eq("status", "pending")
+            .eq("created_at", cursor.createdAt)
+            .gt("_creationTime", cursor.creationTime),
+        )
+        .take(STUCK_MESSAGES_PER_PAGE)
+    : [];
+  const remaining = STUCK_MESSAGES_PER_PAGE - equalTime.length;
+  const later =
+    remaining === 0
+      ? []
+      : await db
+          .query("pending_messages")
+          .withIndex("by_status_created", (q) => {
+            const range = q.eq("status", "pending");
+            return (
+              cursor ? range.gt("created_at", cursor.createdAt) : range
+            ).lte("created_at", through);
+          })
+          .take(remaining);
+  const candidates = equalTime.concat(later);
   const last = candidates.at(-1);
   const next =
     last && candidates.length === STUCK_MESSAGES_PER_PAGE
@@ -2974,45 +2548,17 @@ async function planStuckMessageGroups(
   now: number,
   candidates: Doc<"pending_messages">[],
 ): Promise<StuckGroup[]> {
-  const bounded = process.env.BOUNDED_PENDING_MESSAGE_SESSIONS === "1";
-  const sessionsByConversation = await Promise.all(
-    stuckConversationIds(candidates).map((id) =>
-      (bounded
-        ? stuckSessions(ctx, id)
-        : conversationSessionsBeatingSince(ctx, id, now - HEARTBEAT_ALIVE_MS)
-      ).take(STUCK_SESSIONS_PER_CONVERSATION),
-    ),
-  );
-  const sampled = sessionsByConversation.flat();
-  const readiness = liveAndReadyConversationIds(
-    sampled,
-    await stuckSessionBeats(ctx, sampled, bounded),
-    now,
-  );
-  const uncertain = new Set(
-    sessionsByConversation
-      .filter((sessions) => sessions.length === STUCK_SESSIONS_PER_CONVERSATION)
-      .map((sessions) => sessions[0].conversation_id!)
-      .filter((id) => !readiness.ready.has(id)),
-  );
-  const { acted } = await healStuckCandidates(
+  const { acted } = await wakeStaleHostedInput(
     ctx,
     now,
     candidates,
-    readiness,
-    candidates.length,
     true,
     async () => true,
   );
-
   const actedIds = new Set(acted);
   return groupStuckMessages(
     candidates
-      .filter(
-        (msg) =>
-          actedIds.has(msg._id) ||
-          (uncertain.has(msg.conversation_id) && !isFencedPendingMessage(msg)),
-      )
+      .filter((msg) => actedIds.has(msg._id))
       .map((msg) => ({
         message_id: msg._id,
         conversation_id: msg.conversation_id,
@@ -3047,352 +2593,75 @@ export const applyStuckMessages: RegisteredMutation<
   args: stuckApplyArgs,
   handler: async (ctx, args) => {
     noteWriteCause(ctx, "cron:retryStuckMessages");
-    return healAndNotifyStuckMessages(ctx, args);
+    const candidates = (
+      await Promise.all(args.ids.map((id) => ctx.db.get(id)))
+    ).filter(
+      (row): row is Doc<"pending_messages"> =>
+        row !== null && row.status === "pending",
+    );
+    return wakeStaleHostedInput(
+      ctx,
+      args.now,
+      candidates,
+      args.allowHostedWake,
+      (effect) => effect(),
+    );
   },
 });
 
-async function healAndNotifyStuckMessages(
-  ctx: MutationCtx,
-  args: ApplyStuckArgs,
-) {
-  const candidates = (
-    await Promise.all(args.ids.map((id) => ctx.db.get(id)))
-  ).filter(
-    (row): row is Doc<"pending_messages"> =>
-      row !== null &&
-      NON_TERMINAL_STATUSES.some((status) => status === row.status),
-  );
-  const now = args.sessionCursor ? Math.max(args.now, Date.now()) : args.now;
-  const ids = stuckConversationIds(candidates);
-  const bounded =
-    args.runToken !== undefined ||
-    process.env.BOUNDED_PENDING_MESSAGE_SESSIONS === "1";
-  const state = !bounded
-    ? null
-    : args.runToken === undefined
-      ? await beginPendingSweep(ctx.db)
-      : await ctx.db.query("pending_message_sweep_state").first();
-  const readiness = { ready: new Set<string>(), live: new Set<string>() };
-  if (args.runToken !== undefined && state?.run_token !== args.runToken)
-    return healStuckCandidates(ctx, now, [], readiness, 0, false, (effect) =>
-      effect(),
-    );
-  const conversationId = args.conversationId ?? ids[0];
-  const page =
-    bounded && ids.length === 1
-      ? await stuckSessions(ctx, ids[0]).paginate({
-          cursor: args.sessionCursor ?? null,
-          numItems: 32,
-          maximumRowsRead: 64,
-          maximumBytesRead: 2 * 1024 ** 2,
-        })
-      : null;
-  const sessions =
-    page?.page ??
-    (
-      await Promise.all(
-        ids.map((id) =>
-          conversationSessionsBeatingSince(
-            ctx,
-            id,
-            args.now - HEARTBEAT_ALIVE_MS,
-          ).collect(),
-        ),
-      )
-    ).flat();
-  const beats = await stuckSessionBeats(ctx, sessions, bounded);
-  const current = liveAndReadyConversationIds(sessions, beats, now);
-  const liveThrough = Math.max(
-    args.liveThrough ?? 0,
-    ...beats.map((beat) => beat + HEARTBEAT_ALIVE_MS),
-  );
-  const retryUpdates = (reason?: RetryUpdate["reason"]) =>
-    args.ids.map((messageId) => ({ conversationId, messageId, reason }));
-  if (page && !page.isDone && !current.ready.size) {
-    if (!args.sessionCursor)
-      await writeStuckRetries(ctx.db, now, retryUpdates("scan_pending"));
-    await ctx.scheduler.runAfter(0, internal.cronSweep.continuePending, {
-      page: {
-        ...args,
-        conversationId,
-        sessionCursor: page.continueCursor,
-        liveThrough,
-        runToken: state?.run_token,
-      },
-    });
-    return {
-      ...(await healStuckCandidates(
-        ctx,
-        now,
-        [],
-        readiness,
-        0,
-        false,
-        (effect) => effect(),
-      )),
-      continuing: true,
-    };
-  }
-  if (conversationId && liveThrough > now) current.live.add(conversationId);
-  const revived = state?.dead_revived ?? [];
-  const limit = revived.includes(conversationId)
-    ? 1
-    : Math.min(
-        args.deadRevivesRemaining,
-        DEAD_SESSION_REVIVES_PER_PASS - revived.length,
-      );
-  const result = await healStuckCandidates(
-    ctx,
-    now,
-    candidates,
-    current,
-    limit,
-    args.allowHostedWake,
-    (effect) => effect(),
-  );
-  if (
-    state &&
-    conversationId &&
-    result.deadRevived &&
-    !revived.includes(conversationId)
-  )
-    await ctx.db.patch(state._id, {
-      dead_revived: [...revived, conversationId],
-    });
-  if (args.sessionCursor && conversationId) {
-    const deferred = new Set(result.deferred);
-    await writeStuckRetries(
-      ctx.db,
-      now,
-      retryUpdates().map((update) => ({
-        ...update,
-        reason: deferred.has(update.messageId)
-          ? "dead_revive_limit"
-          : undefined,
-      })),
-    );
-  }
-  return result;
-}
-
-function stuckConversationIds(candidates: Doc<"pending_messages">[]) {
-  return [
-    ...new Set(
-      candidates
-        .filter((msg) => !isFencedPendingMessage(msg))
-        .map((msg) => msg.conversation_id),
-    ),
-  ];
-}
-
-// A plan records eligible effects without running them. Receipts and hosted
-// approval checks can read other queues, so they run only in apply.
-async function healStuckCandidates(
+async function wakeStaleHostedInput(
   ctx: { db: any; scheduler?: WakeScheduler },
   now: number,
   candidates: Doc<"pending_messages">[],
-  { ready, live }: ReturnType<typeof liveAndReadyConversationIds>,
-  deadRevivesRemaining: number,
   allowHostedWake: boolean,
   perform: (effect: () => Promise<boolean | void>) => Promise<boolean | void>,
 ) {
   const acted = new Set<Id<"pending_messages">>();
-  const deferred: Id<"pending_messages">[] = [];
-
-  let revived = 0;
-  let controlsAcked = 0;
-  let failedUnconfirmed = 0;
-  let expiredUnconfirmed = 0;
-  let waiting = 0;
-  let notified = 0;
-  const reflag = new Set<Id<"conversations">>();
-  const safetyBlocked = new Map<string, boolean>();
-  const gone = new Set<string>();
-  const deadRevived = new Set<string>();
-  // Hosted conversations are served by their turn engine, not a daemon: a
-  // stale row there means a wake was lost, so the backstop wakes the
-  // conversation again (once per pass) instead of re-pending for a daemon.
-  const hosted = new Map<string, any>();
+  const conversations = new Map<string, any>();
+  const checked = new Set<string>();
   const rewoken = new Set<string>();
-  const hostedChecked = new Set<string>();
+  let waiting = 0;
   for (const msg of candidates) {
-    // Fenced rows use delivery attempts and permits; legacy elapsed-time
-    // healing must never reinterpret their state or synthesize a retry.
-    if (isFencedPendingMessage(msg)) continue;
     const conversationId = String(msg.conversation_id);
-    if (!safetyBlocked.has(conversationId)) {
-      const conversation = await ctx.db.get(msg.conversation_id);
-      safetyBlocked.set(
-        conversationId,
-        !!conversation && isConversationSafetyBlocked(conversation),
-      );
-      if (conversation && isHostedAgentType(conversation.agent_type))
-        hosted.set(conversationId, conversation);
-      if (!conversation) {
-        gone.add(conversationId);
-        ready.delete(conversationId);
-        live.delete(conversationId);
-      }
-    }
-    if (safetyBlocked.get(conversationId)) {
+    if (!conversations.has(conversationId))
+      conversations.set(conversationId, await ctx.db.get(msg.conversation_id));
+    const conversation = conversations.get(conversationId);
+    if (!conversation || !isHostedAgentType(conversation.agent_type)) continue;
+    if (isConversationSafetyBlocked(conversation)) {
       waiting++;
       continue;
     }
-    if (planStuckMessageHeal(msg, now).kind === "expire_unconfirmed") {
-      acted.add(msg._id);
-      await perform(() =>
-        patchPendingMessageStatus(ctx, msg, { status: "cancelled" as const }),
-      );
-      expiredUnconfirmed++;
-      continue;
-    }
-    const hostedConversation = hosted.get(conversationId);
-    if (hostedConversation) {
-      if (
-        allowHostedWake &&
-        planStuckMessageHeal(msg, now).kind !== "skip" &&
-        !hostedChecked.has(conversationId)
-      ) {
-        hostedChecked.add(conversationId);
-        // Input waiting on an open approval card stays pending on purpose,
-        // for as long as the card is open: the answer, a dismissal or the
-        // person's next message wakes it, so the sweep does not.
-        if (
-          await perform(
-            async () =>
-              !(await hostedInputWaits(ctx, msg.conversation_id)) &&
-              (await wakeHostedConversation(
-                ctx,
-                hostedConversation,
-                "continue",
-              )),
-          )
-        ) {
-          rewoken.add(conversationId);
-          acted.add(msg._id);
-        } else {
-          waiting++;
-        }
-      }
-      continue;
-    }
-    // Sender feedback runs regardless of the target's readiness: a send past the deadline that
-    // the sender must act on (target gone, or held in a terminal) tells its sending session.
-    const reach = stuckSendReach(msg, {
-      gone: gone.has(conversationId),
-      live: live.has(conversationId),
-      ready: ready.has(conversationId),
-    });
-    const senderNotify = planStuckSendNotify(msg, reach, now);
-    if (senderNotify.kind === "notify") {
-      acted.add(msg._id);
-      await perform(() => notifyStuckSend(ctx, msg, senderNotify.reach));
-      notified++;
-      if (senderNotify.reach === "gone") continue; // cancelled — nothing more to do with this row
-    }
-    // A dialog hold describes a pane: the screen the daemon read on it. Once no daemon is
-    // serving the session there is no pane, and the card would go on saying "waiting for a
-    // human answer" about a terminal that is gone (jx78gaw, three days, 2026-10-13). Drop
-    // the hold so the row reads as what it is: queued for a session that is offline.
-    if (msg.delivery_hold_screen && !live.has(conversationId)) {
-      acted.add(msg._id);
-      await perform(() =>
-        ctx.db.patch(msg._id, {
-          delivery_disposition_reason: undefined,
-          delivery_hold_screen: undefined,
-        }),
-      );
-    }
     if (
-      !ready.has(conversationId) &&
-      !live.has(conversationId) &&
-      !gone.has(conversationId) &&
-      (msg.paste_verified_at ?? now) <= now - UNSERVED_UNCONFIRMED_WAIT_MS &&
-      planStuckMessageHeal(msg, now).kind === "fail_unconfirmed"
+      !allowHostedWake ||
+      checked.has(conversationId) ||
+      !isStaleHostedInput(msg, now)
+    )
+      continue;
+    checked.add(conversationId);
+    if (
+      await perform(
+        async () =>
+          !(await hostedInputWaits(ctx, msg.conversation_id)) &&
+          (await wakeHostedConversation(ctx, conversation, "continue")),
+      )
     ) {
+      rewoken.add(conversationId);
       acted.add(msg._id);
-      await perform(() => failUnconfirmed(ctx, msg));
-      failedUnconfirmed++;
-      continue;
-    }
-    if (!ready.has(conversationId)) {
-      const revivable =
-        !live.has(conversationId) &&
-        !gone.has(conversationId) &&
-        planDeadSessionRevive(msg, now);
-      if (!revivable) {
-        waiting++;
-        continue;
-      }
-      if (
-        !deadRevived.has(conversationId) &&
-        deadRevived.size >= deadRevivesRemaining
-      ) {
-        deferred.push(msg._id);
-        waiting++;
-        continue;
-      }
-      acted.add(msg._id);
-      if (
-        await perform(async () => {
-          if (!(await rependPendingMessage(ctx, msg, 0))) return false;
-          await ctx.db.patch(msg._id, { dead_session_revived_at: now });
-          return true;
-        })
-      ) {
-        deadRevived.add(conversationId);
-        reflag.add(msg.conversation_id);
-        revived++;
-      }
-      continue;
-    }
-    const action = planStuckMessageHeal(msg, now);
-    if (action.kind === "skip") continue;
-    acted.add(msg._id);
-    if (action.kind === "deliver_control") {
-      await perform(() => markPendingDelivered(ctx, msg));
-      controlsAcked++;
-      continue;
-    }
-    if (action.kind === "fail_unconfirmed") {
-      await perform(() => failUnconfirmed(ctx, msg));
-      failedUnconfirmed++;
-      continue;
-    }
-    if (await perform(() => rependPendingMessage(ctx, msg, 0))) {
-      reflag.add(msg.conversation_id);
-      revived++;
+    } else {
+      waiting++;
     }
   }
-  await perform(async () => {
-    for (const convId of reflag) {
-      await ctx.db.patch(convId, { has_pending_messages: true });
-    }
-    if (
-      revived > 0 ||
-      controlsAcked > 0 ||
-      failedUnconfirmed > 0 ||
-      expiredUnconfirmed > 0 ||
-      notified > 0 ||
-      rewoken.size > 0
-    ) {
+  if (rewoken.size > 0)
+    await perform(async () => {
       console.log(
-        `retryStuckMessages: revived ${revived} for idle sessions, acked ${controlsAcked} control msg(s), failed ${failedUnconfirmed} unconfirmed, expired ${expiredUnconfirmed}, notified ${notified} stuck cross-user send(s), rewoke ${rewoken.size} hosted conversation(s), ${waiting} waiting on a busy/offline session`,
+        `retryStuckMessages: rewoke ${rewoken.size} hosted conversation(s), ${waiting} waiting`,
       );
-    }
-  });
+    });
   return {
-    revived,
-    controlsAcked,
-    failedUnconfirmed,
-    expiredUnconfirmed,
-    notified,
     waiting,
     rewoken: rewoken.size,
     acted: [...acted],
-    deadRevived: deadRevived.size,
-    checkedHosted: hostedChecked.size > 0,
-    deferred,
+    checkedHosted: checked.size > 0,
   };
 }
 
@@ -3410,7 +2679,7 @@ const NON_TERMINAL_PENDING_STATUSES = [
  * a table-level filter scans that entire history and makes even a small manual
  * cleanup time out before it can report a dry run.
  */
-export async function collectOldLegacyPendingMessages(
+export async function collectOldPendingMessages(
   ctx: { db: any },
   cutoff: number,
   perStatusLimit = 500,
@@ -3423,7 +2692,14 @@ export async function collectOldLegacyPendingMessages(
       .order("asc")
       .take(perStatusLimit);
     for (const row of rows) {
-      if (row.created_at < cutoff && !isFencedPendingMessage(row)) {
+      if (
+        row.created_at < cutoff &&
+        !DELIVERY_IN_FLIGHT.has(row.delivery_status ?? "") &&
+        !(
+          row.delivery_status !== undefined &&
+          isTerminalDeliveryState(row.delivery_status)
+        )
+      ) {
         matches.push(row);
       }
     }
@@ -3446,14 +2722,14 @@ export const cancelOldPendingMessages = internalMutation({
   handler: async (ctx, args) => {
     const cutoff = Date.now() - args.older_than_ms;
     const limit = Math.max(1, Math.min(Math.floor(args.limit ?? 200), 500));
-    const matches = await collectOldLegacyPendingMessages(ctx, cutoff, limit);
+    const matches = await collectOldPendingMessages(ctx, cutoff, limit);
     matches.sort((a, b) => a.created_at - b.created_at);
     const selected = matches.slice(0, limit);
     const affectedConvs = new Set<Id<"conversations">>();
     for (const row of selected) {
       affectedConvs.add(row.conversation_id);
       if (!args.dry_run)
-        await writePendingStatus(ctx, row, { status: "cancelled" });
+        await cancelUndeliveredMessage(ctx, row, { skipClearFlag: true });
     }
     if (!args.dry_run) {
       for (const convId of affectedConvs) {

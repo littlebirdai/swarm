@@ -32,10 +32,6 @@ const READERS: Array<[file: string, guard: string]> = [
     'if (isClosedSession(conv)) return { scheduled: false, reason: "closed" };',
   ],
   [
-    "pendingMessages.ts",
-    "senderConv.inbox_killed_at || isClosedSession(senderConv)",
-  ],
-  [
     "cloudPlacement.ts",
     'conv.inbox_killed_at || isClosedSession(conv) || conv.status === "completed"',
   ],

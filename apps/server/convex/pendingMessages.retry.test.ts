@@ -13,7 +13,7 @@ function world(status = "undeliverable", message = {}, conversation = {}) {
         {
           _id: "conv",
           user_id: "owner",
-          owner_device_id: "device",
+          agent_type: "codecast",
           has_pending_messages: false,
           ...conversation,
         },
@@ -33,6 +33,7 @@ function world(status = "undeliverable", message = {}, conversation = {}) {
         },
       ],
     }),
+    scheduler: { runAfter: async () => "scheduled" },
   };
 }
 
@@ -84,8 +85,7 @@ describe("explicit message retry", () => {
   });
 
   for (const [message, conversation] of [
-    [{ delivery_protocol_version: 2 }, {}],
-    [{}, { execution_protocol_state: "quiescing" }],
+    [{}, { agent_type: "claude_code", execution_protocol_state: "fenced" }],
     [{}, { pending_api_error_kind: "safety" }],
     [{ kill_generation: 0 }, { pending_kill_generation: 1 }],
   ]) {

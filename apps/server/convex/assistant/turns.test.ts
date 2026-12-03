@@ -22,10 +22,7 @@ import { declineText, defineTool, Type, type Tool } from "@platform/agent";
 import schema from "../schema";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import {
-  enqueuePendingMessage,
-  DEAD_SESSION_REVIVES_PER_PASS,
-} from "../pendingMessages";
+import { enqueuePendingMessage } from "../pendingMessages";
 import { finalizeAnswer } from "../sessionDecisions";
 import { decisionAnswerClientId } from "@codecast/decisions/decisionAnswers";
 import { ROUTINE_SHOWS_UP } from "@codecast/hosted-assistant/assistant";
@@ -763,7 +760,6 @@ describe("approvals", () => {
       {
         ids: [routine],
         now: Date.now() + 60 * 60_000,
-        deadRevivesRemaining: DEAD_SESSION_REVIVES_PER_PASS,
         allowHostedWake: true,
       },
     );

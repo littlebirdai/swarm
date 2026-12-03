@@ -97,8 +97,9 @@ The next boot claims the lease again and resumes the run from its checkpoint.
    legacy delivery, account for injected or uncertain input, then activate an
    epoch through the quiescence gate. Migrate in bounded batches. Check that no
    runnable session or deliverable row lacks fenced authority before removing
-   legacy daemon polling, echo settlement and every `isFencedPendingMessage`
-   branch.
+   legacy daemon polling and echo settlement. Hosted conversations keep a
+   status queue that their turn engine serves; the stuck-message sweep only
+   wakes that engine.
 
 The current blockers for the first enrollment are in
 `apps/cli/src/execution/codex-owned-pilot.ts`,

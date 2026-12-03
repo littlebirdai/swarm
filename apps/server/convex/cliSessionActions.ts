@@ -18,7 +18,6 @@ import {
   stampConversationHide,
 } from "./lib/sessionStatusWriter";
 import { Doc, Id } from "./_generated/dataModel";
-import { resetConversationPendingMessages } from "./pendingMessages";
 import { tasksOriginatedBy } from "./lib/agentTaskRows";
 import { rearmResurfacedSession } from "./lib/resurfaced-session.state";
 import {
@@ -376,7 +375,6 @@ export const cliResumeSession = mutation({
     // comes back to the inbox before its agent does.
     const { wasHidden, patch } = resurfaceHiddenSession(conv);
     const resume = await enqueueResumeSession(ctx, conv, patch, userId);
-    if (!resume.fenced) await resetConversationPendingMessages(ctx, conv._id);
 
     return {
       ...sessionCommandResult(conv),

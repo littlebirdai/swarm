@@ -1,7 +1,3 @@
-import {
-  beginPendingSweep,
-  stuckApplyPage,
-} from "./lib/pending-message-liveness.rules";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation } from "./functions";
@@ -80,38 +76,5 @@ export const recordFailure = internalMutation({
         page,
         retried: true,
       });
-  },
-});
-
-export const beginPending = internalMutation({
-  args: {},
-  handler: async (ctx): Promise<number> =>
-    (await beginPendingSweep(ctx.db)).run_token!,
-});
-
-export const continuePending = internalAction({
-  args: { page: stuckApplyPage },
-  handler: async (ctx, { page }): Promise<void> => {
-    try {
-      await ctx.runMutation(internal.pendingMessages.applyStuckMessages, page);
-    } catch (error) {
-      console.warn(
-        `pending message sweep page failed: ${String(error).slice(0, 300)}`,
-      );
-      if (!page.conversationId) throw error;
-      const conversationId = page.conversationId;
-      await ctx.runMutation(
-        internal.pendingMessages.checkpointStuckMessagePage,
-        {
-          now: Date.now(),
-          runToken: page.runToken,
-          updates: page.ids.map((messageId) => ({
-            conversationId,
-            messageId,
-            reason: "apply_failed" as const,
-          })),
-        },
-      );
-    }
   },
 });

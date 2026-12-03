@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  getConversationPendingMessage,
-  applyStuckMessages,
-  DEAD_SESSION_REVIVES_PER_PASS,
-  retryPendingMessageForUser,
-} from "./pendingMessages";
+import { getConversationPendingMessage } from "./pendingMessages";
 import { updateAgentStatus } from "./managedSessions";
 import { makeFakeDb } from "./testDb";
 
@@ -75,52 +70,6 @@ describe("hold for a human prompt", () => {
     expect(status?.hold_reason).toBe(
       "waiting for a human answer in the terminal",
     );
-  });
-
-  test("Send anyway clears the hold and marks the row to go past the dialog check", async () => {
-    const f = setup({
-      status: "pending",
-      delivery_disposition_reason: "waiting for a human answer in the terminal",
-      delivery_hold_screen: "❯ 1. Yes",
-    });
-    expect(
-      await retryPendingMessageForUser(f.ctx, USER, CONVERSATION, {
-        messageId: "message",
-        force: true,
-      }),
-    ).toBe("pending");
-    expect(f.row().delivery_force).toBe(true);
-    expect(f.row().delivery_disposition_reason).toBeUndefined();
-    expect(f.row().delivery_hold_screen).toBeUndefined();
-  });
-
-  test("a dialog hold is dropped once no daemon serves the session, and kept while one does", async () => {
-    const held = {
-      status: "pending",
-      delivery_disposition_reason: "waiting for a human answer in the terminal",
-      delivery_hold_screen: "❯ 1. Yes",
-    };
-    const live = setup(held);
-    await (applyStuckMessages as any)._handler(live.ctx, {
-      ids: [live.row()._id],
-      now: 110,
-      deadRevivesRemaining: DEAD_SESSION_REVIVES_PER_PASS,
-      allowHostedWake: true,
-    });
-    expect(live.row().delivery_disposition_reason).toBe(
-      "waiting for a human answer in the terminal",
-    );
-
-    const offline = setup(held);
-    await (applyStuckMessages as any)._handler(offline.ctx, {
-      ids: [offline.row()._id],
-      now: 100 + 60 * 60_000,
-      deadRevivesRemaining: DEAD_SESSION_REVIVES_PER_PASS,
-      allowHostedWake: true,
-    });
-    expect(offline.row().status).toBe("pending");
-    expect(offline.row().delivery_disposition_reason).toBeUndefined();
-    expect(offline.row().delivery_hold_screen).toBeUndefined();
   });
 });
 
