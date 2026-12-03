@@ -12,11 +12,9 @@ class Socket extends EventTarget {
     this.dispatchEvent(new Event("close"));
   }
 }
-// The wrapper defaults to the global WebSocket; the fake stands in for this
-// file only.
 const realWebSocket = (globalThis as any).WebSocket;
 (globalThis as any).WebSocket = Socket;
-const { countingWebSocket, socketStats } = await import("./socketStats");
+const { countingWebSocket, socketStats } = await import("../src/socket-stats");
 afterAll(() => {
   (globalThis as any).WebSocket = realWebSocket;
 });

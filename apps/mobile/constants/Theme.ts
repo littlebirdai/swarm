@@ -6,116 +6,12 @@ import {
   MOBILE_CHIP_STYLE,
 } from "@codecast/render/mobileSessionStyle";
 import { ModernPalettes } from "./modernPalette";
+import { SOLARIZED, type AppPalette } from "@platform/design/palettes";
 
-export const SolarizedLight = {
-  bg: "#FBF5E2",
-  bgAlt: "#eee8d5",
-  // Inset panel surface (tool output, code blocks) — web --sol-bg-inset,
-  // the color-mix(bg 40%, bg-alt) result baked to a hex.
-  bgInset: "#f3edda",
-  bgHighlight: "#e4ddc8",
-  // Elevated card surface — web --sol-card: pure white lifts pills/cards off
-  // the cream page background.
-  card: "#ffffff",
-  cardHover: "#fffdf6",
-  border: "#93a1a1",
-  borderLight: "#c5c8c6",
+export const SolarizedLight: Palette = SOLARIZED.light;
+export const SolarizedDark: Palette = SOLARIZED.dark;
 
-  text: "#002b36",
-  textSecondary: "#073642",
-  textMuted: "#586e75",
-  textDim: "#657b83",
-  textMuted0: "#839496",
-
-  accent: "#b58900",
-  accentAmber: "#d97706",
-
-  userBubble: "#268bd2",
-  userBubbleText: "#ffffff",
-
-  assistantBubble: "#073642",
-  assistantBubbleText: "#fdf6e3",
-
-  green: "#859900",
-  greenBright: "#10b981",
-  yellow: "#b58900",
-  cyan: "#2aa198",
-  magenta: "#d33682",
-  violet: "#6c71c4",
-  orange: "#cb4b16",
-  red: "#dc322f",
-  blue: "#268bd2",
-
-  activeBadge: "#10b981",
-  activeBadgeText: "#ffffff",
-
-  tabActive: "#002b36",
-  tabInactive: "#839496",
-
-  cardBg: "#eee8d5",
-  cardBorder: "#c5c8c6",
-
-  inputBg: "#FBF5E2",
-  inputBorder: "#93a1a1",
-  inputPlaceholder: "#839496",
-
-  headerBg: "#eee8d5",
-  footerBg: "#eee8d5",
-};
-
-export const SolarizedDark = {
-  bg: "#002b36",
-  bgAlt: "#073642",
-  bgInset: "#04323d",
-  bgHighlight: "#094959",
-  card: "#08404e",
-  cardHover: "#0a4c5d",
-  border: "#586e75",
-  borderLight: "#094959",
-
-  text: "#fdf6e3",
-  textSecondary: "#eee8d5",
-  textMuted: "#93a1a1",
-  textDim: "#657b83",
-  textMuted0: "#839496",
-
-  accent: "#b58900",
-  accentAmber: "#d97706",
-
-  userBubble: "#268bd2",
-  userBubbleText: "#fdf6e3",
-
-  assistantBubble: "#073642",
-  assistantBubbleText: "#fdf6e3",
-
-  green: "#859900",
-  greenBright: "#10b981",
-  yellow: "#b58900",
-  cyan: "#2aa198",
-  magenta: "#d33682",
-  violet: "#6c71c4",
-  orange: "#cb4b16",
-  red: "#dc322f",
-  blue: "#268bd2",
-
-  activeBadge: "#10b981",
-  activeBadgeText: "#fdf6e3",
-
-  tabActive: "#fdf6e3",
-  tabInactive: "#657b83",
-
-  cardBg: "#073642",
-  cardBorder: "#586e75",
-
-  inputBg: "#073642",
-  inputBorder: "#586e75",
-  inputPlaceholder: "#657b83",
-
-  headerBg: "#073642",
-  footerBg: "#073642",
-};
-
-export type Palette = typeof SolarizedLight;
+export type Palette = AppPalette;
 export type ColorScheme = "light" | "dark";
 
 export const Palettes: Record<ColorScheme, Palette> = {
@@ -123,7 +19,7 @@ export const Palettes: Record<ColorScheme, Palette> = {
   dark: SolarizedDark,
 };
 
-export { mixHex } from "./colorMix";
+export { mixHex } from "@platform/design/palettes";
 
 /** Which palette and faces the app wears. `classic` is codecast's Solarized
  *  and JetBrains Mono (shown as Mono); `modern` is the web's default Modern style: the

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { WEBSOCKET_HANDSHAKE_TIMEOUT_MS } from "@codecast/network";
+import type { AppOffline } from "@codecast/network/connection-copy";
 
 import { useMountEffect } from "./useMountEffect";
 import { useWatchEffect } from "./useWatchEffect";
@@ -18,51 +19,13 @@ export const DISCONNECT_GRACE_MS = WEBSOCKET_HANDSHAKE_TIMEOUT_MS + 5_000;
 const CONVEX_SERVER_INACTIVITY_MS = 60_000;
 export const STALE_OS_OFFLINE_MS = CONVEX_SERVER_INACTIVITY_MS + 15_000;
 
-export type AppOffline = { offline: boolean; online: boolean };
-
-export type ConnectionNotice = { title: string; detail: string };
-export type ConnectionChipCopy = { label: string; detail: string };
-
-/**
- * Bottom-left card copy. A dropped Convex socket is not an outage the user
- * needs a card for: the app is already serving from the local cache, and the
- * header LED carries the reconnecting state. The card is only for a true OS
- * offline, after the grace period.
- */
-export function connectionNotice({
-  offline,
-  online,
-}: AppOffline): ConnectionNotice | null {
-  if (!offline || online) return null;
-  return {
-    title: "Offline",
-    detail:
-      "showing locally cached data; changes will sync when the connection returns.",
-  };
-}
-
-/** Header LED copy while we cannot sync. Null when the socket is up. */
-export function connectionChipCopy({
-  offline,
-  online,
-}: AppOffline): ConnectionChipCopy | null {
-  if (!offline) return null;
-  return online
-    ? {
-        // The device has a network, so it is the server this app cannot
-        // reach (down, or the path to it). A server outage on 2026-11-21 held
-        // every waiting message for 27 minutes under "Queued — delivering",
-        // with only this LED, wordless and hidden below md, saying anything.
-        label: "Server unreachable",
-        detail:
-          "This app can't reach the codecast server. This view is from the cache, and it syncs when the server is back.",
-      }
-    : {
-        label: "Offline",
-        detail:
-          "This device has no network. This view is from the cache, and it will sync when the connection returns.",
-      };
-}
+export {
+  connectionChipCopy,
+  connectionNotice,
+  type AppOffline,
+  type ConnectionChipCopy,
+  type ConnectionNotice,
+} from "@codecast/network/connection-copy";
 
 /**
  * Is this client running from local cache right now? True when the OS

@@ -1,165 +1,155 @@
 import { createContext, useContext } from "react";
+import {
+  HASH_LABEL_HUES,
+  SEMANTIC_LABEL_HUES,
+  type LabelHue,
+} from "@platform/design/palettes";
 
 // Theme-aware label palette. Text uses a dark shade (-700) in light mode and a
 // light shade (-400) in dark mode so labels stay legible on either surface; the
 // dot is a saturated -500 that reads on both. Tailwind's JIT only emits classes
 // that appear as complete literal strings, so every dark: variant is written out
 // in full below — do not build these names dynamically.
-const LABEL_COLORS: Record<
-  string,
-  { bg: string; text: string; border: string; dot: string }
-> = {
-  bug: {
+export type LabelColor = {
+  hue: LabelHue;
+  bg: string;
+  text: string;
+  border: string;
+  dot: string;
+};
+
+const HUE_CLASSES: Record<LabelHue, LabelColor> = {
+  red: {
+    hue: "red",
     bg: "bg-red-500/10",
     text: "text-red-700 dark:text-red-400",
     border: "border-red-500/30",
     dot: "bg-red-500 dark:bg-red-400",
   },
-  feature: {
+  blue: {
+    hue: "blue",
     bg: "bg-blue-500/10",
     text: "text-blue-700 dark:text-blue-400",
     border: "border-blue-500/30",
     dot: "bg-blue-500 dark:bg-blue-400",
   },
-  improvement: {
+  cyan: {
+    hue: "cyan",
     bg: "bg-cyan-500/10",
     text: "text-cyan-700 dark:text-cyan-400",
     border: "border-cyan-500/30",
     dot: "bg-cyan-500 dark:bg-cyan-400",
   },
-  refactor: {
+  amber: {
+    hue: "amber",
     bg: "bg-amber-500/10",
     text: "text-amber-700 dark:text-amber-400",
     border: "border-amber-500/30",
     dot: "bg-amber-500 dark:bg-amber-400",
   },
-  docs: {
+  indigo: {
+    hue: "indigo",
     bg: "bg-indigo-500/10",
     text: "text-indigo-700 dark:text-indigo-400",
     border: "border-indigo-500/30",
     dot: "bg-indigo-500 dark:bg-indigo-400",
   },
-  infra: {
+  slate: {
+    hue: "slate",
     bg: "bg-slate-500/10",
     text: "text-slate-700 dark:text-slate-400",
     border: "border-slate-500/30",
     dot: "bg-slate-500 dark:bg-slate-400",
   },
-  design: {
+  pink: {
+    hue: "pink",
     bg: "bg-pink-500/10",
     text: "text-pink-700 dark:text-pink-400",
     border: "border-pink-500/30",
     dot: "bg-pink-500 dark:bg-pink-400",
   },
-  perf: {
+  orange: {
+    hue: "orange",
     bg: "bg-orange-500/10",
     text: "text-orange-700 dark:text-orange-400",
     border: "border-orange-500/30",
     dot: "bg-orange-500 dark:bg-orange-400",
   },
-  security: {
+  yellow: {
+    hue: "yellow",
     bg: "bg-yellow-500/10",
     text: "text-yellow-700 dark:text-yellow-400",
     border: "border-yellow-500/30",
     dot: "bg-yellow-500 dark:bg-yellow-400",
   },
-  testing: {
+  green: {
+    hue: "green",
     bg: "bg-green-500/10",
     text: "text-green-700 dark:text-green-400",
     border: "border-green-500/30",
     dot: "bg-green-500 dark:bg-green-400",
   },
-  urgent: {
+  rose: {
+    hue: "rose",
     bg: "bg-rose-500/10",
     text: "text-rose-700 dark:text-rose-400",
     border: "border-rose-500/30",
     dot: "bg-rose-500 dark:bg-rose-400",
   },
-  blocked: {
+  neutral: {
+    hue: "neutral",
     bg: "bg-neutral-500/10",
     text: "text-neutral-700 dark:text-neutral-400",
     border: "border-neutral-500/30",
     dot: "bg-neutral-500 dark:bg-neutral-400",
   },
-};
-
-// Ordered so neighboring entries contrast: linear probing (below) resolves a
-// collision onto the adjacent slot, and a hue-wheel ordering would make the
-// probed color a near-twin of the one it collided with.
-const HASH_PALETTE = [
-  {
-    bg: "bg-red-500/10",
-    text: "text-red-700 dark:text-red-400",
-    border: "border-red-500/30",
-    dot: "bg-red-500 dark:bg-red-400",
-  },
-  {
+  teal: {
+    hue: "teal",
     bg: "bg-teal-500/10",
     text: "text-teal-700 dark:text-teal-400",
     border: "border-teal-500/30",
     dot: "bg-teal-500 dark:bg-teal-400",
   },
-  {
-    bg: "bg-amber-500/10",
-    text: "text-amber-700 dark:text-amber-400",
-    border: "border-amber-500/30",
-    dot: "bg-amber-500 dark:bg-amber-400",
-  },
-  {
-    bg: "bg-blue-500/10",
-    text: "text-blue-700 dark:text-blue-400",
-    border: "border-blue-500/30",
-    dot: "bg-blue-500 dark:bg-blue-400",
-  },
-  {
+  lime: {
+    hue: "lime",
     bg: "bg-lime-600/10",
     text: "text-lime-700 dark:text-lime-400",
     border: "border-lime-600/30",
     dot: "bg-lime-600 dark:bg-lime-400",
   },
-  {
+  fuchsia: {
+    hue: "fuchsia",
     bg: "bg-fuchsia-500/10",
     text: "text-fuchsia-700 dark:text-fuchsia-400",
     border: "border-fuchsia-500/30",
     dot: "bg-fuchsia-500 dark:bg-fuchsia-400",
   },
-  {
+  emerald: {
+    hue: "emerald",
     bg: "bg-emerald-500/10",
     text: "text-emerald-700 dark:text-emerald-400",
     border: "border-emerald-500/30",
     dot: "bg-emerald-500 dark:bg-emerald-400",
   },
-  {
-    bg: "bg-indigo-500/10",
-    text: "text-indigo-700 dark:text-indigo-400",
-    border: "border-indigo-500/30",
-    dot: "bg-indigo-500 dark:bg-indigo-400",
-  },
-  {
-    bg: "bg-orange-500/10",
-    text: "text-orange-700 dark:text-orange-400",
-    border: "border-orange-500/30",
-    dot: "bg-orange-500 dark:bg-orange-400",
-  },
-  {
-    bg: "bg-cyan-500/10",
-    text: "text-cyan-700 dark:text-cyan-400",
-    border: "border-cyan-500/30",
-    dot: "bg-cyan-500 dark:bg-cyan-400",
-  },
-  {
-    bg: "bg-rose-500/10",
-    text: "text-rose-700 dark:text-rose-400",
-    border: "border-rose-500/30",
-    dot: "bg-rose-500 dark:bg-rose-400",
-  },
-  {
+  violet: {
+    hue: "violet",
     bg: "bg-violet-500/10",
     text: "text-violet-700 dark:text-violet-400",
     border: "border-violet-500/30",
     dot: "bg-violet-500 dark:bg-violet-400",
   },
-];
+};
+
+const LABEL_COLORS: Record<string, LabelColor> = Object.fromEntries(
+  Object.entries(SEMANTIC_LABEL_HUES).map(([name, hue]) => [
+    name,
+    HUE_CLASSES[hue],
+  ]),
+);
+
+const HASH_PALETTE: readonly LabelColor[] = HASH_LABEL_HUES.map(
+  (hue) => HUE_CLASSES[hue],
+);
 
 function fnv1a(str: string): number {
   let h = 0x811c9dc5;
@@ -232,12 +222,9 @@ const slotFor = slotRegistry(
   HASH_PALETTE.length,
 );
 
-export type LabelColor = (typeof HASH_PALETTE)[number];
-
 export function getLabelColor(name: string): LabelColor {
   const lower = name.toLowerCase();
-  if (LABEL_COLORS[lower]) return LABEL_COLORS[lower];
-  return HASH_PALETTE[slotFor(lower)];
+  return LABEL_COLORS[lower] ?? HASH_PALETTE[slotFor(lower)]!;
 }
 
 /**
@@ -250,7 +237,7 @@ export function getLabelColor(name: string): LabelColor {
 export function peekLabelColor(name: string): LabelColor {
   const lower = name.toLowerCase();
   return (
-    LABEL_COLORS[lower] ?? HASH_PALETTE[fnv1a(lower) % HASH_PALETTE.length]
+    LABEL_COLORS[lower] ?? HASH_PALETTE[fnv1a(lower) % HASH_PALETTE.length]!
   );
 }
 

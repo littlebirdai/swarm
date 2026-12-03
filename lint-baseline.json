@@ -7169,10 +7169,7 @@
     "swarm/no-comments": 2
   },
   "apps/mobile/constants/Theme.ts": {
-    "swarm/no-comments": 43
-  },
-  "apps/mobile/constants/colorMix.ts": {
-    "swarm/no-comments": 1
+    "swarm/no-comments": 39
   },
   "apps/mobile/constants/fonts.test.ts": {
     "swarm/no-comments": 13
@@ -7182,9 +7179,6 @@
   },
   "apps/mobile/constants/modernPalette.test.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/mobile/constants/modernPalette.ts": {
-    "swarm/no-comments": 25
   },
   "apps/mobile/hooks/useAckActiveSession.ts": {
     "swarm/no-comments": 16
@@ -7307,7 +7301,7 @@
     "swarm/no-comments": 6
   },
   "apps/mobile/lib/convex.ts": {
-    "swarm/no-comments": 10
+    "swarm/no-comments": 2
   },
   "apps/mobile/lib/devicePushToken.ts": {
     "swarm/no-comments": 3
@@ -7350,9 +7344,6 @@
   },
   "apps/mobile/lib/keyboardTaps.guard.test.ts": {
     "swarm/no-comments": 28
-  },
-  "apps/mobile/lib/labelColors.ts": {
-    "swarm/no-comments": 4
   },
   "apps/mobile/lib/linkArrival.test.ts": {
     "swarm/no-comments": 2
@@ -7476,12 +7467,6 @@
   },
   "apps/mobile/lib/shareLink.ts": {
     "swarm/no-comments": 1
-  },
-  "apps/mobile/lib/socketStats.test.ts": {
-    "swarm/no-comments": 2
-  },
-  "apps/mobile/lib/socketStats.ts": {
-    "swarm/no-comments": 12
   },
   "apps/mobile/lib/solColor.ts": {
     "swarm/no-comments": 5
@@ -21757,11 +21742,8 @@
   "apps/web/hooks/useAgentFeatureChoice.ts": {
     "swarm/no-comments": 5
   },
-  "apps/web/hooks/useAppOffline.test.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/hooks/useAppOffline.ts": {
-    "swarm/no-comments": 17
+    "swarm/no-comments": 11
   },
   "apps/web/hooks/useArtifactContentSearch.ts": {
     "react/refs": 8,
@@ -24389,7 +24371,7 @@
     "swarm/no-comments": 4
   },
   "apps/web/lib/convexUrl.ts": {
-    "swarm/no-comments": 18
+    "swarm/no-comments": 14
   },
   "apps/web/lib/copyText.ts": {
     "swarm/no-comments": 2
@@ -24868,7 +24850,7 @@
     "swarm/no-comments": 3
   },
   "apps/web/lib/labelColors.ts": {
-    "swarm/no-comments": 29
+    "swarm/no-comments": 26
   },
   "apps/web/lib/labelSessions.ts": {
     "swarm/no-comments": 3
@@ -26420,9 +26402,6 @@
   },
   "apps/web/lib/updatePrompt.tsx": {
     "swarm/no-comments": 19
-  },
-  "apps/web/lib/uploadBlob.ts": {
-    "swarm/no-comments": 12
   },
   "apps/web/lib/usageTone.ts": {
     "swarm/no-comments": 5

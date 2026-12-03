@@ -7,18 +7,13 @@
 // needed the identical three steps for an m4a.
 
 import { api } from "@codecast/convex/convex/_generated/api";
+import {
+  uploadToStorage,
+  type UploadRetryOptions,
+} from "@codecast/network/upload-to-storage";
 import type { ConvexReactClient } from "convex/react";
 
-const UPLOAD_ATTEMPTS = 3;
-const UPLOAD_BACKOFF_MS = 1000;
-
-const retryable = (status: number) =>
-  status >= 500 || status === 408 || status === 429;
-
-export type UploadRetryOptions = {
-  attempts?: number;
-  backoffMs?: number;
-};
+export type { UploadRetryOptions };
 
 async function readLocalBlob(uri: string): Promise<Blob | null> {
   try {
@@ -44,30 +39,12 @@ export async function uploadUriToStorage(
   mime: string,
   opts: UploadRetryOptions = {},
 ): Promise<string | null> {
-  const attempts = opts.attempts ?? UPLOAD_ATTEMPTS;
-  if (!(attempts > 0)) return null;
-  const backoffMs = opts.backoffMs ?? UPLOAD_BACKOFF_MS;
+  if (!((opts.attempts ?? 1) > 0)) return null;
   const blob = await readLocalBlob(uri);
   if (!blob) return null;
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    try {
-      const uploadUrl = await convex.mutation(api.images.generateUploadUrl, {});
-      const res = await fetch(uploadUrl, {
-        method: "POST",
-        headers: { "Content-Type": mime },
-        body: blob,
-      });
-      if (res.ok) {
-        const body = (await res.json()) as { storageId?: unknown } | null;
-        return typeof body?.storageId === "string" ? body.storageId : null;
-      }
-      if (!retryable(res.status)) return null;
-    } catch {}
-    if (attempt >= attempts) return null;
-    const delayMs = backoffMs * attempt;
-    if (delayMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
-  }
-  return null;
+  return uploadToStorage(
+    () => convex.mutation(api.images.generateUploadUrl, {}),
+    { body: blob, contentType: mime },
+    opts,
+  );
 }

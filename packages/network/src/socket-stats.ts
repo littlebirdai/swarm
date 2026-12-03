@@ -1,12 +1,4 @@
-// Live counters across every Convex socket the phone opens, read by the
-// foreground code (lib/foregroundResume.ts, lib/foregroundSyncTrace.ts):
-// when a connect started, whether anything arrived and how often, and how many
-// mutations the shared wrapper's concurrency cap is holding back. Frame data
-// is never read for these.
-//
-// The counting lives here, in a subclass of the shared wrapper, so the CLI and
-// web, which share that wrapper, carry none of it.
-import { recoveringWebSocket } from "@codecast/network";
+import { recoveringWebSocket } from "./index";
 
 export const socketStats = {
   lastConnectAt: 0,
@@ -18,7 +10,6 @@ export const socketStats = {
   activeMutations: 0,
 };
 
-/** The shared recovering socket, counted. */
 export function countingWebSocket(): typeof WebSocket | undefined {
   const Base = recoveringWebSocket();
   if (!Base) return undefined;
@@ -34,8 +25,6 @@ export function countingWebSocket(): typeof WebSocket | undefined {
         },
         { once: true },
       );
-      // Registered after the wrapper's own listeners, so the counts read its
-      // bookkeeping after it ran.
       this.addEventListener("message", () => {
         socketStats.lastMessageAt = Date.now();
         socketStats.messagesIn++;
@@ -49,7 +38,6 @@ export function countingWebSocket(): typeof WebSocket | undefined {
       this.countMutations();
     }
 
-    // The wrapper's queues are private to it; read, never written.
     private countMutations() {
       const self = this as unknown as {
         pendingMutations?: Map<number, string>;
