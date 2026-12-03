@@ -12,18 +12,27 @@
 // native modules degrade to no-ops instead; telemetry resumes once users get a
 // build that bundles them.
 import {
+  captureError,
   initAnalytics as initPlatformAnalytics,
   posthog,
   Sentry,
+  track,
 } from "@platform/analytics/native";
+import { setAnalyticsSink } from "@platform/analytics/sink";
 import {
   CODECAST_EVENTS,
   POSTHOG_REPLAY_SAMPLE_RATE,
 } from "@codecast/analytics";
-import { MOBILE_EVENTS } from "./mobileEvents";
+import { MOBILE_EVENTS } from "@codecast/analytics/mobile-events";
 import { teamsHoldRegulatedData } from "@codecast/policy/managedPolicy";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { watchRegulatedData } from "@codecast/web/lib/regulatedData";
+
+setAnalyticsSink({
+  track: (event, properties) =>
+    track(event, properties as Record<string, string | number | boolean>),
+  captureError,
+});
 
 // Regulated health data (HIPAA), as on web (apps/web/lib/analytics.ts): a
 // person in a team whose policy sets regulated_data sends PostHog and Sentry

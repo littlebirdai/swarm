@@ -15,7 +15,8 @@
     "./server": "./src/server.ts",
     "./codecast": "./src/codecast.ts",
     "./codecast-verify": "./src/codecastVerify.ts",
-    "./replay": "./src/replay.ts"
+    "./replay": "./src/replay.ts",
+    "./sink": "./src/sink.ts"
   },
   "files": [
     "src"
