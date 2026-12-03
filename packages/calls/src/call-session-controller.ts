@@ -197,6 +197,7 @@ export function createCallSessionController<
   let roomKeyOfRoom: string | null = null;
   let audioOwner: number | null = null;
   let audioQueue: Promise<void> = Promise.resolve();
+  let disconnectQueue: Promise<void> = Promise.resolve();
   let heartbeat: unknown = null;
   let generation = 0;
 
@@ -228,11 +229,16 @@ export function createCallSessionController<
     }).catch(() => {});
   };
 
-  const disconnectRoom = async (r: R): Promise<void> => {
+  const disconnectRoom = (r: R): Promise<void> => {
     r.removeAllListeners();
-    try {
-      await r.disconnect();
-    } catch {}
+    const pending = (async () => {
+      try {
+        await r.disconnect();
+      } catch {}
+    })();
+    const tracked = Promise.all([disconnectQueue, pending]).then(() => {});
+    disconnectQueue = tracked;
+    return pending;
   };
 
   const stopHeartbeat = () => {
@@ -277,9 +283,9 @@ export function createCallSessionController<
     const old = room;
     room = null;
     roomKeyOfRoom = null;
-    const disconnected = old ? disconnectRoom(old) : Promise.resolve();
+    const disconnected = old ? disconnectRoom(old) : disconnectQueue;
     const released = releaseAudio(disconnected);
-    await Promise.all([disconnected, released, audioQueue]);
+    await Promise.all([disconnectQueue, released, audioQueue]);
   };
 
   const alreadyJoining = (roomKey: string) =>
@@ -384,10 +390,10 @@ export function createCallSessionController<
   const leave = async (opts?: { hangup?: boolean }): Promise<void> => {
     const hangup = opts?.hangup !== false;
     const roomKey = roomKeyOfRoom ?? snap.roomKey;
-    generation++;
+    const gen = ++generation;
     update({ ...idle });
     await teardown();
-    if (roomKey) {
+    if (roomKey && (gen === generation || snap.roomKey !== roomKey)) {
       await control
         .leaveRoom({ roomKey, ...(hangup ? { hangup: true } : {}) })
         .catch(() => {});
