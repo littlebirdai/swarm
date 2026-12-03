@@ -10,6 +10,7 @@ import type {
 } from "@codecast/provider-contract";
 import { isSupportedProviderVersion } from "./version";
 import { resolveAcpProfile, type AcpProfile } from "./acp-profile";
+import type { TranscriptObservation } from "./transcript-source";
 
 export interface RawProviderFrame {
   readonly session: SessionScope["session"];
@@ -51,6 +52,7 @@ export interface ProviderAdapterOptions {
     signal: AbortSignal,
   ) => Promise<void> | void;
   readonly onStderr?: (text: string) => void;
+  readonly transcript?: TranscriptObservation;
 }
 
 const acpCapabilities = new Set<ProviderCapability>([

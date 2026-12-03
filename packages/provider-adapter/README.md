@@ -25,6 +25,16 @@ kinds appear on choices. If no ID fits, the prompt omits the options list.
 Send `{ "option_id": "…" }` to select a displayed choice. Semantic allow
 and deny can also select valid provider IDs beyond the display limits.
 
+## Observed transcripts
+
+Set `transcript` in the options to observe a transcript file. Supply a
+reader (open, identify and watch a path), a decoder that turns lines or the
+whole document into records with stable IDs, and an optional pane paste.
+The session follows appends, rotation and truncation, drops repeated record
+IDs, and resumes from `checkpointAt(seq)`. A paste returns `in-doubt`.
+Interrupt and answer are unsupported.
+[Cutover notes](../../docs/architecture/provider-adapter-cutover.md#terminal-transcripts-and-paste)
+
 ## Codex app-server
 
 The adapter checks the version with `initialize`, sends `initialized`,
