@@ -2,6 +2,7 @@ import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { SqliteDriver } from "@platform/engine/sqlite";
 import { messageStorage } from "@codecast/persistence/sqlite/messages";
+import { clearCacheTables } from "@codecast/persistence/sqlite/schema";
 import { createSqliteCatchUpStorage } from "./sqlite-catch-up-storage";
 import {
   LEGACY_MIGRATION_KEY,
@@ -104,12 +105,24 @@ function outboxRows(db: SqliteDriver) {
     .all();
 }
 
-function metaValue(db: SqliteDriver, key: string): string | undefined {
+function tableValue(
+  db: SqliteDriver,
+  table: "meta" | "durable_meta",
+  key: string,
+): string | undefined {
   return (
     db
-      .prepare<{ value: string }>("SELECT value FROM meta WHERE key = ?")
+      .prepare<{ value: string }>(`SELECT value FROM ${table} WHERE key = ?`)
       .get(key)?.value ?? undefined
   );
+}
+
+function metaValue(db: SqliteDriver, key: string): string | undefined {
+  return tableValue(db, "meta", key);
+}
+
+function durableValue(db: SqliteDriver, key: string): string | undefined {
+  return tableValue(db, "durable_meta", key);
 }
 
 function failingOnMarker(db: Database): SqliteDriver {
@@ -140,7 +153,7 @@ describe("legacy storage migration", () => {
       outbox: 0,
       skipped: 0,
     });
-    expect(metaValue(db, LEGACY_MIGRATION_KEY)).toBeDefined();
+    expect(durableValue(db, LEGACY_MIGRATION_KEY)).toBeDefined();
   });
 
   test("copies unsent outbox rows byte for byte with the legacy cache", async () => {
@@ -158,7 +171,7 @@ describe("legacy storage migration", () => {
         .map(({ id }) => id),
     ).toEqual(["send-1", "kv-1", "edit-1"]);
     expect(metaValue(db, "theme")).toBe(JSON.stringify("dark"));
-    expect(metaValue(db, "pendingInput:v1:user_a:p1")).toBe(
+    expect(durableValue(db, "pendingInput:v1:user_a:p1")).toBe(
       JSON.stringify({ id: "p1" }),
     );
     const rows = db
@@ -214,7 +227,7 @@ describe("legacy storage migration", () => {
     );
     expect(crashed.status).toBe("failed");
     expect(outboxRows(file)).toEqual([]);
-    expect(metaValue(file, LEGACY_MIGRATION_KEY)).toBeUndefined();
+    expect(durableValue(file, LEGACY_MIGRATION_KEY)).toBeUndefined();
 
     const retried = await migrateLegacyStorage(file, sources());
     expect(retried).toMatchObject({ status: "migrated", outbox: 3 });
@@ -237,14 +250,89 @@ describe("legacy storage migration", () => {
       ],
     });
     expect(failed.status).toBe("failed");
-    expect(metaValue(db, LEGACY_MIGRATION_KEY)).toBeUndefined();
+    expect(durableValue(db, LEGACY_MIGRATION_KEY)).toBeUndefined();
     expect(await migrateLegacyStorage(db, sources())).toMatchObject({
       status: "migrated",
       outbox: 3,
     });
   });
 
-  test("carries the catch-up watermark into the shared meta table", async () => {
+  test("clearing the cache tables keeps durable state and does not rerun the migration", async () => {
+    const db = new Database(":memory:");
+    await migrateLegacyStorage(db, sources());
+    db.exec("DELETE FROM outbox WHERE id = 'send-1'");
+    clearCacheTables(db);
+    expect(durableValue(db, LEGACY_MIGRATION_KEY)).toBeDefined();
+    expect(durableValue(db, "notifCatchUp:host:user_a")).toBe(
+      JSON.stringify({ seq: 7 }),
+    );
+    expect(durableValue(db, "pendingInput:v1:user_a:p1")).toBe(
+      JSON.stringify({ id: "p1" }),
+    );
+    expect(await migrateLegacyStorage(db, sources())).toEqual({
+      status: "already-migrated",
+    });
+    expect(outboxRows(db).map(({ id }) => id)).toEqual(["kv-1", "edit-1"]);
+    expect(metaValue(db, "theme")).toBeUndefined();
+    expect(db.prepare("SELECT id FROM collection_rows").all()).toEqual([]);
+    expect(messageStorage(db).load("c1")).toBeNull();
+  });
+
+  test("keeps the dispatch database copy when the key-value outbox repeats an id", async () => {
+    const db = new Database(":memory:");
+    const kvCopy = entry("send-1", 99, { args: ["conv", { text: "stale" }] });
+    const result = await migrateLegacyStorage(db, {
+      outbox: [
+        sqliteLegacyOutboxSource(
+          legacyDispatch([[OWNER, "send-1", sendJson, 10]]),
+        ),
+      ],
+      kv: [
+        sqliteLegacyKvSource(
+          legacyKv({ dispatchOutbox: JSON.stringify([kvCopy]) }),
+        ),
+      ],
+    });
+    expect(result).toMatchObject({ status: "migrated", outbox: 1 });
+    expect(outboxRows(db)).toEqual([
+      { account_id: OWNER, id: "send-1", value: sendJson },
+    ]);
+  });
+
+  test("does not overwrite a newer catch-up watermark with the legacy copy", async () => {
+    const db = new Database(":memory:");
+    const storage = createSqliteCatchUpStorage(db, null);
+    await storage.setItem(
+      "notifCatchUp:host:user_a",
+      JSON.stringify({ seq: 40 }),
+    );
+    expect(await migrateLegacyStorage(db, sources())).toMatchObject({
+      status: "migrated",
+    });
+    expect(await storage.getItem("notifCatchUp:host:user_a")).toBe(
+      JSON.stringify({ seq: 40 }),
+    );
+  });
+
+  test("skips a key-value outbox entry with no account and no current user", async () => {
+    const db = new Database(":memory:");
+    const result = await migrateLegacyStorage(db, {
+      kv: [
+        sqliteLegacyKvSource(
+          legacyKv({
+            dispatchOutbox: JSON.stringify([
+              entry("blank", 1, { accountId: " " }),
+              entry("missing", 2, { accountId: undefined }),
+            ]),
+          }),
+        ),
+      ],
+    });
+    expect(result).toMatchObject({ status: "migrated", outbox: 0, skipped: 2 });
+    expect(outboxRows(db)).toEqual([]);
+  });
+
+  test("carries the catch-up watermark into the durable table", async () => {
     const db = new Database(":memory:");
     await migrateLegacyStorage(db, sources());
     const storage = createSqliteCatchUpStorage(db, null);
@@ -257,9 +345,6 @@ describe("legacy storage migration", () => {
 describe("catch-up storage", () => {
   test("adopts a legacy watermark once and then keeps its own", async () => {
     const db = new Database(":memory:");
-    db.exec(
-      "CREATE TABLE meta (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)",
-    );
     const legacy = new Map([["notifCatchUp:h:u", '{"seq":3}']]);
     const storage = createSqliteCatchUpStorage(db, {
       getItem: async (key) => legacy.get(key) ?? null,

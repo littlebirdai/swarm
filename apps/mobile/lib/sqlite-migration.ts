@@ -4,7 +4,10 @@ import { messageStorage } from "@codecast/persistence/sqlite/messages";
 import { PENDING_JOURNAL_PREFIX } from "@codecast/persistence/pending-message-journal";
 import { toDispatchEntry } from "./dispatch-outbox";
 import { NO_COLLECTION_RULES, prepareMobileCache } from "./sqlite-cache";
-import { openMobileSqliteDriver } from "./sqlite-driver";
+import {
+  openMobileSqliteDriver,
+  type MobileSqliteDriver,
+} from "./sqlite-driver";
 
 export const LEGACY_MIGRATION_KEY = "legacyStorageMigration:v1";
 export const LEGACY_KV_DATABASE = "ExpoSQLiteStorage";
@@ -19,7 +22,7 @@ const CONVUSERMSG_PREFIX = "convusermsg:";
 const OUTBOX_KEY = "dispatchOutbox";
 const PENDING_INPUT_PREFIX = "pendingInput:v1:";
 const CATCH_UP_PREFIX = "notifCatchUp:";
-const VERBATIM_PREFIXES = [
+const DURABLE_PREFIXES = [
   PENDING_INPUT_PREFIX,
   PENDING_JOURNAL_PREFIX,
   CATCH_UP_PREFIX,
@@ -51,6 +54,7 @@ export type MigrationCounts = {
   outbox: number;
   collectionRows: number;
   meta: number;
+  durable: number;
   conversations: number;
   skipped: number;
 };
@@ -67,6 +71,7 @@ type MigrationPlan = {
   blobRows: Array<{ collection: string; id: string; row: object }>;
   rows: Array<{ collection: string; id: string; row: object }>;
   meta: Array<{ key: string; value: string }>;
+  durable: Array<{ key: string; value: string }>;
   conversations: Array<{
     id: string;
     messages: unknown[];
@@ -134,8 +139,8 @@ function planKvOutbox(
   }
   for (const raw of entries) {
     const entry = toDispatchEntry(raw);
-    const accountId = entry?.accountId ?? owner ?? "";
-    if (!entry) {
+    const accountId = entry?.accountId?.trim() || owner?.trim() || "";
+    if (!entry || !accountId) {
       plan.skipped += 1;
       continue;
     }
@@ -154,9 +159,9 @@ function planKvEntry(
   plan: MigrationPlan,
 ): void {
   if (key === OUTBOX_KEY) return planKvOutbox(value, owner, plan);
-  if (VERBATIM_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+  if (DURABLE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
     if (value == null || parseJson(value) === undefined) plan.skipped += 1;
-    else plan.meta.push({ key, value });
+    else plan.durable.push({ key, value });
     return;
   }
   if (key.startsWith(CONVMSG_PREFIX)) {
@@ -217,6 +222,7 @@ async function readPlan(sources: LegacySources): Promise<MigrationPlan> {
     blobRows: [],
     rows: [],
     meta: [],
+    durable: [],
     conversations: [],
     userMessages: [],
     skipped: 0,
@@ -238,7 +244,7 @@ async function readPlan(sources: LegacySources): Promise<MigrationPlan> {
 
 function migrated(db: SqliteDriver): boolean {
   const marker = db.prepare<{ value: string }>(
-    "SELECT value FROM meta WHERE key = ?",
+    "SELECT value FROM durable_meta WHERE key = ?",
   );
   try {
     return marker.get(LEGACY_MIGRATION_KEY) !== null;
@@ -250,41 +256,59 @@ function migrated(db: SqliteDriver): boolean {
 function applyPlan(db: SqliteDriver, plan: MigrationPlan): MigrationCounts {
   const collections = collectionStorage(db, NO_COLLECTION_RULES);
   const messages = messageStorage(db);
-  const insertOutbox = db.prepare(`
-    INSERT INTO outbox (account_id, id, ts, value) VALUES (?, ?, ?, ?)
-    ON CONFLICT (account_id, id) DO NOTHING
-  `);
-  const putMeta = db.prepare(`
-    INSERT INTO meta (key, value) VALUES (?, ?)
-    ON CONFLICT (key) DO UPDATE SET value = excluded.value
-  `);
-  const counted = db.prepare<{ count: number }>(
-    "SELECT count(*) AS count FROM outbox",
-  );
-  return db.transaction(() => {
-    const before = counted.get()?.count ?? 0;
-    for (const row of plan.outbox)
-      insertOutbox.run(row.accountId, row.id, row.ts, row.value);
-    for (const { collection, id, row } of [...plan.blobRows, ...plan.rows])
-      collections.rows.put(collection, id, row as Record<string, unknown>);
-    for (const { key, value } of plan.meta) putMeta.run(key, value);
-    for (const { id, messages: rows, pagination } of plan.conversations)
-      messages.write(id, rows, pagination);
-    for (const { id, messages: rows } of plan.userMessages)
-      messages.writeUserMessages(id, rows);
-    const counts: MigrationCounts = {
-      outbox: (counted.get()?.count ?? 0) - before,
-      collectionRows: plan.blobRows.length + plan.rows.length,
-      meta: plan.meta.length,
-      conversations: plan.conversations.length,
-      skipped: plan.skipped,
-    };
-    putMeta.run(
-      LEGACY_MIGRATION_KEY,
-      JSON.stringify({ at: Date.now(), ...counts }),
-    );
-    return counts;
-  })();
+  const statements = {
+    insertOutbox: db.prepare(`
+      INSERT INTO outbox (account_id, id, ts, value) VALUES (?, ?, ?, ?)
+      ON CONFLICT (account_id, id) DO NOTHING
+    `),
+    putMeta: db.prepare(`
+      INSERT INTO meta (key, value) VALUES (?, ?)
+      ON CONFLICT (key) DO UPDATE SET value = excluded.value
+    `),
+    adoptDurable: db.prepare(`
+      INSERT INTO durable_meta (key, value) VALUES (?, ?)
+      ON CONFLICT (key) DO NOTHING
+    `),
+    putMarker: db.prepare(`
+      INSERT INTO durable_meta (key, value) VALUES (?, ?)
+      ON CONFLICT (key) DO UPDATE SET value = excluded.value
+    `),
+    counted: db.prepare<{ count: number }>(
+      "SELECT count(*) AS count FROM outbox",
+    ),
+  };
+  const { insertOutbox, putMeta, adoptDurable, putMarker, counted } =
+    statements;
+  try {
+    return db.transaction(() => {
+      const before = counted.get()?.count ?? 0;
+      for (const row of plan.outbox)
+        insertOutbox.run(row.accountId, row.id, row.ts, row.value);
+      for (const { collection, id, row } of [...plan.blobRows, ...plan.rows])
+        collections.rows.put(collection, id, row as Record<string, unknown>);
+      for (const { key, value } of plan.meta) putMeta.run(key, value);
+      for (const { key, value } of plan.durable) adoptDurable.run(key, value);
+      for (const { id, messages: rows, pagination } of plan.conversations)
+        messages.write(id, rows, pagination);
+      for (const { id, messages: rows } of plan.userMessages)
+        messages.writeUserMessages(id, rows);
+      const counts: MigrationCounts = {
+        outbox: (counted.get()?.count ?? 0) - before,
+        collectionRows: plan.blobRows.length + plan.rows.length,
+        meta: plan.meta.length,
+        durable: plan.durable.length,
+        conversations: plan.conversations.length,
+        skipped: plan.skipped,
+      };
+      putMarker.run(
+        LEGACY_MIGRATION_KEY,
+        JSON.stringify({ at: Date.now(), ...counts }),
+      );
+      return counts;
+    })();
+  } finally {
+    for (const statement of Object.values(statements)) statement.finalize?.();
+  }
 }
 
 export async function migrateLegacyStorage(
@@ -346,19 +370,48 @@ export function sqliteLegacyOutboxSource(db: SqliteDriver): LegacyOutboxSource {
   };
 }
 
-export function openLegacySources(): LegacySources | null {
-  const kv = openMobileSqliteDriver(LEGACY_KV_DATABASE, {
-    cachePragmas: false,
-  });
-  const pendingInput = openMobileSqliteDriver(LEGACY_PENDING_INPUT_DATABASE, {
-    cachePragmas: false,
-  });
-  const dispatch = openMobileSqliteDriver(LEGACY_DISPATCH_DATABASE, {
-    cachePragmas: false,
-  });
-  if (!kv || !pendingInput || !dispatch) return null;
+export type OpenedLegacySources = LegacySources & { close(): void };
+
+export function openLegacySources(): OpenedLegacySources | null {
+  const opened: MobileSqliteDriver[] = [];
+  const close = () => {
+    for (const driver of opened.splice(0)) {
+      try {
+        driver.close();
+      } catch {}
+    }
+  };
+  const open = (name: string) => {
+    const driver = openMobileSqliteDriver(name, { cachePragmas: false });
+    if (driver) opened.push(driver);
+    return driver;
+  };
+  const kv = open(LEGACY_KV_DATABASE);
+  const pendingInput = kv && open(LEGACY_PENDING_INPUT_DATABASE);
+  const dispatch = pendingInput && open(LEGACY_DISPATCH_DATABASE);
+  if (!kv || !pendingInput || !dispatch) {
+    close();
+    return null;
+  }
   return {
     kv: [sqliteLegacyKvSource(kv), sqliteLegacyKvSource(pendingInput)],
     outbox: [sqliteLegacyOutboxSource(dispatch)],
+    close,
   };
+}
+
+export async function migrateLegacyStorageOnDevice(
+  db: SqliteDriver,
+): Promise<MigrationResult> {
+  const sources = openLegacySources();
+  if (!sources)
+    return {
+      status: "failed",
+      error: new Error("The legacy databases could not be opened"),
+    };
+  try {
+    return await migrateLegacyStorage(db, sources);
+  } finally {
+    sources.close();
+  }
 }

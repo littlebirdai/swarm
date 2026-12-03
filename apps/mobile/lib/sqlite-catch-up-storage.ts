@@ -1,6 +1,6 @@
 import type { SqliteDriver } from "@platform/engine/sqlite";
 import type { CatchUpStorage } from "@codecast/notifications/catch-up";
-import { mobileCacheDriver } from "./sqlite-cache";
+import { DURABLE_META_TABLE_SQL, mobileCacheDriver } from "./sqlite-cache";
 import { openMobileSqliteDriver } from "./sqlite-driver";
 import { LEGACY_KV_DATABASE } from "./sqlite-migration";
 
@@ -12,15 +12,16 @@ export function createSqliteCatchUpStorage(
   db: SqliteDriver,
   legacy: LegacyCatchUpSource | null,
 ): CatchUpStorage {
+  db.exec(DURABLE_META_TABLE_SQL);
   const read = db.prepare<{ value: string }>(
-    "SELECT value FROM meta WHERE key = ?",
+    "SELECT value FROM durable_meta WHERE key = ?",
   );
   const write = db.prepare(`
-    INSERT INTO meta (key, value) VALUES (?, ?)
+    INSERT INTO durable_meta (key, value) VALUES (?, ?)
     ON CONFLICT (key) DO UPDATE SET value = excluded.value
   `);
   const adopt = db.prepare(
-    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
+    "INSERT INTO durable_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
   );
   return {
     async getItem(key) {
@@ -68,14 +69,24 @@ export function sqliteLegacyCatchUpSource(
   };
 }
 
+function legacyKvCatchUpSource(): LegacyCatchUpSource {
+  return {
+    async getItem(key) {
+      const legacy = openMobileSqliteDriver(LEGACY_KV_DATABASE, {
+        cachePragmas: false,
+      });
+      if (!legacy) return null;
+      try {
+        return await sqliteLegacyCatchUpSource(legacy).getItem(key);
+      } finally {
+        legacy.close();
+      }
+    },
+  };
+}
+
 export function openSqliteCatchUpStorage(): CatchUpStorage | null {
   const db = mobileCacheDriver();
   if (!db) return null;
-  const legacy = openMobileSqliteDriver(LEGACY_KV_DATABASE, {
-    cachePragmas: false,
-  });
-  return createSqliteCatchUpStorage(
-    db,
-    legacy ? sqliteLegacyCatchUpSource(legacy) : null,
-  );
+  return createSqliteCatchUpStorage(db, legacyKvCatchUpSource());
 }

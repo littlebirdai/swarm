@@ -18,6 +18,7 @@ export type SqliteOutbox = {
   enqueue(entry: OutboxEntry): void;
   remove(id: string): void;
   load(): OutboxEntry[];
+  close(): void;
 };
 
 export function decodeStoredOutboxEntry(value: string): OutboxEntry | null {
@@ -71,6 +72,10 @@ export function createSqliteOutbox(
         removeRow.run(accountId, row.id);
       }
       return entries;
+    },
+    close() {
+      for (const statement of [upsert, removeRow, readRows])
+        statement.finalize?.();
     },
   };
 }

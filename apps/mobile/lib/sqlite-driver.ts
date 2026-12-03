@@ -14,7 +14,7 @@ export type ExpoSqliteExecuteResult<Row> = {
 };
 
 export type ExpoSqliteStatement = {
-  executeSync<Row>(...params: SqlValue[]): ExpoSqliteExecuteResult<Row>;
+  executeSync<Row>(params: SqlValue[]): ExpoSqliteExecuteResult<Row>;
   finalizeSync(): void;
 };
 
@@ -30,7 +30,8 @@ type ExpoSqliteModule = {
 
 export type MobileSqliteDriver = SqliteDriver & { close(): void };
 
-const CACHE_PRAGMAS = "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;";
+const BUSY_TIMEOUT_PRAGMA = "PRAGMA busy_timeout = 5000;";
+const CACHE_PRAGMAS = `PRAGMA journal_mode = WAL; ${BUSY_TIMEOUT_PRAGMA}`;
 
 function expoStatement<Row>(
   statement: ExpoSqliteStatement,
@@ -39,7 +40,7 @@ function expoStatement<Row>(
     params: SqlValue[],
     read: (result: ExpoSqliteExecuteResult<Row>) => Value,
   ): Value {
-    const result = statement.executeSync<Row>(...params);
+    const result = statement.executeSync<Row>(params);
     try {
       return read(result);
     } finally {
@@ -121,7 +122,9 @@ export function openMobileSqliteDriver(
   let database: ExpoSqliteDatabase | null = null;
   try {
     database = sqlite.openDatabaseSync(databaseName);
-    if (options.cachePragmas) database.execSync(CACHE_PRAGMAS);
+    database.execSync(
+      options.cachePragmas ? CACHE_PRAGMAS : BUSY_TIMEOUT_PRAGMA,
+    );
     return expoSqliteDriver(database);
   } catch (error) {
     console.warn(`[sqlite] ${databaseName} could not be opened`, error);

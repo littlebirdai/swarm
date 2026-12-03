@@ -22,9 +22,17 @@ export const NO_COLLECTION_RULES: CollectionRules = {
   isDetailPinned: () => false,
 };
 
+export const DURABLE_META_TABLE_SQL = `
+  CREATE TABLE IF NOT EXISTS durable_meta (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+`;
+
 export function prepareMobileCache(db: SqliteDriver): void {
   openSchema(db, false);
   db.exec(OUTBOX_TABLE_SQL);
+  db.exec(DURABLE_META_TABLE_SQL);
 }
 
 type CollectionWrite = ReturnType<typeof collectionStorage>["write"];

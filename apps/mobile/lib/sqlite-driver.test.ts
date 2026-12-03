@@ -11,6 +11,12 @@ import {
   type ExpoSqliteExecuteResult,
 } from "./sqlite-driver";
 
+function expoBindParams(params: unknown[]): unknown[] {
+  const normalized = params.length > 1 ? params : params[0];
+  if (normalized == null) return [];
+  return Array.isArray(normalized) ? normalized : [normalized];
+}
+
 function expoDatabase(db: Database): ExpoSqliteDatabase & {
   unresetResults(): number;
 } {
@@ -20,8 +26,15 @@ function expoDatabase(db: Database): ExpoSqliteDatabase & {
     prepareSync(source) {
       const statement = db.prepare(source);
       return {
-        executeSync<Row>(...params: Array<string | number | null>) {
-          const rows = statement.all(...params) as Row[];
+        executeSync<Row>(...params: unknown[]) {
+          const bound = expoBindParams(params);
+          if (bound.length !== statement.paramsCount)
+            throw new Error(
+              `expected ${statement.paramsCount} values, got ${bound.length}`,
+            );
+          const rows = statement.all(
+            ...(bound as Array<string | number | null>),
+          ) as Row[];
           const changes = db.query("SELECT changes() AS n").get() as {
             n: number;
           };
@@ -93,10 +106,36 @@ describe("expo-sqlite driver", () => {
     expect(fake.unresetResults()).toBe(0);
   });
 
+  test("the stand-in drops a lone null passed as a spread argument, as expo-sqlite does", () => {
+    const fake = expoDatabase(new Database(":memory:"));
+    const statement = fake.prepareSync("SELECT ? AS v");
+    const spread = statement.executeSync as (...params: unknown[]) => unknown;
+    expect(() => spread(null)).toThrow("expected 1 values, got 0");
+    statement.finalizeSync();
+  });
+
   for (const [label, db] of drivers()) {
     describe(label, () => {
       db.exec("CREATE TABLE item (name TEXT PRIMARY KEY)");
       const insert = db.prepare("INSERT INTO item VALUES (?)");
+
+      test("binds a single null positional parameter", () => {
+        db.exec("CREATE TABLE IF NOT EXISTS nullable (v TEXT)");
+        db.exec("DELETE FROM nullable");
+        expect(
+          db.prepare("INSERT INTO nullable VALUES (?)").run(null),
+        ).toMatchObject({ changes: 1 });
+        expect(
+          db.prepare<{ v: string | null }>("SELECT ? AS v").get(null),
+        ).toEqual({ v: null });
+        expect(
+          db
+            .prepare<{ v: string | null }>(
+              "SELECT v FROM nullable WHERE v IS ?",
+            )
+            .all(null),
+        ).toEqual([{ v: null }]);
+      });
 
       test("commits a transaction and rolls back a failed one", () => {
         db.exec("DELETE FROM item");
@@ -123,6 +162,77 @@ describe("expo-sqlite driver", () => {
           db.transaction(() => insert.run("second"))();
         })();
         expect(names(db)).toEqual(["outer", "second"]);
+      });
+
+      test("rolls back the middle of three levels when the outer catches its error", () => {
+        db.exec("DELETE FROM item");
+        db.transaction(() => {
+          insert.run("outer");
+          try {
+            db.transaction(() => {
+              insert.run("middle");
+              db.transaction(() => insert.run("inner"))();
+              throw new Error("middle");
+            })();
+          } catch {}
+          insert.run("after");
+        })();
+        expect(names(db)).toEqual(["after", "outer"]);
+      });
+
+      test("runs three levels of after-commit callbacks in registration order", () => {
+        db.exec("DELETE FROM item");
+        const seen: string[] = [];
+        transactAfterCommit(db, (outer) => {
+          outer(() => seen.push("outer"));
+          transactAfterCommit(db, (middle) => {
+            middle(() => seen.push("middle"));
+            transactAfterCommit(db, (inner) => {
+              insert.run("deep");
+              inner(() => seen.push("inner"));
+            });
+          });
+          expect(seen).toEqual([]);
+        });
+        expect(seen).toEqual(["outer", "middle", "inner"]);
+        expect(names(db)).toEqual(["deep"]);
+      });
+
+      test("an after-commit callback can start a fresh transaction", () => {
+        db.exec("DELETE FROM item");
+        const seen: string[] = [];
+        transactAfterCommit(db, (first) => {
+          insert.run("first");
+          first(() => {
+            transactAfterCommit(db, (second) => {
+              insert.run("second");
+              second(() => seen.push(names(db).join()));
+            });
+          });
+        });
+        expect(seen).toEqual(["first,second"]);
+        expect(names(db)).toEqual(["first", "second"]);
+      });
+
+      test("rolls back when COMMIT fails and accepts the next transaction", () => {
+        db.exec("DELETE FROM item");
+        db.exec(`
+          PRAGMA foreign_keys = ON;
+          CREATE TABLE IF NOT EXISTS parent (id TEXT PRIMARY KEY);
+          CREATE TABLE IF NOT EXISTS child (
+            parent_id TEXT REFERENCES parent (id) DEFERRABLE INITIALLY DEFERRED
+          );
+        `);
+        const orphan = db.prepare("INSERT INTO child VALUES (?)");
+        expect(() =>
+          db.transaction(() => {
+            insert.run("lost");
+            orphan.run("missing");
+          })(),
+        ).toThrow();
+        expect(names(db)).toEqual([]);
+        db.transaction(() => insert.run("next"))();
+        expect(names(db)).toEqual(["next"]);
       });
 
       test("rolls back nested work when the outer transaction fails", () => {
