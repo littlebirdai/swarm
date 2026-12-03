@@ -12,18 +12,14 @@ import {
 } from "./searchCore";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import { fetchMessageSearchPool } from "./lib/sessionSearchPool";
-import {
-  resolveReadScope,
-  scopeLabels,
-  type ReadScope,
-} from "./lib/sessionSearchScope";
-import { clampInt, etagOf } from "./lib/cli-etag";
+import { resolveReadScope } from "./lib/sessionSearchScope";
+import { clampInt, etagOf } from "./lib/cli-etag.helpers";
 import {
   buildFeedRows,
   sessionEtagParts,
   type FeedConversation,
   type FeedRow,
-} from "./lib/cli-feed-rows";
+} from "./lib/cli-feed-rows.reads";
 
 export const feedForCLI = query({
   args: {
@@ -407,11 +403,18 @@ export const feedForCLI = query({
       offset + Math.min(limit, 100),
     );
 
+    const etagSessions = [];
+    for (const conv of allConversations)
+      etagSessions.push(
+        sessionEtagParts(
+          conv,
+          await classifier.rowFields(conv),
+          scope.contentVisible(conv),
+        ),
+      );
     const etag = etagOf({
       scope: projectPath || "global",
-      sessions: allConversations.map((conv) =>
-        sessionEtagParts(conv, managedMap.get(conv._id.toString())),
-      ),
+      sessions: etagSessions,
     });
     if (args.if_none_match !== undefined && args.if_none_match === etag) {
       return { unchanged: true as const, etag };
@@ -435,6 +438,7 @@ export const feedForCLI = query({
 
 const TEAM_FEED_SCAN_FACTOR = 3;
 const TEAM_FEED_SCAN_MAX = 150;
+const TEAM_FEED_MAX_SESSIONS = 400;
 
 export const teamFeedForCLI = query({
   args: {
@@ -463,9 +467,6 @@ export const teamFeedForCLI = query({
     if ("error" in scope) return { error: scope.error };
 
     const perMemberLimit = clampInt(args.per_member_limit, 1, 50, 20);
-    const effectiveTeamIdSet = new Set(
-      scope.teamIds.map((id) => id.toString()),
-    );
     const meKey = authUserId.toString();
 
     const candidates = [
@@ -494,53 +495,55 @@ export const teamFeedForCLI = query({
       members = candidates.filter((u) => picked.has(u._id.toString()));
     }
 
-    const ownInScope = (conv: FeedConversation) => {
-      if (!scope.ownTeamId) return true;
-      const convTeamId = conv.team_id?.toString();
-      return !!convTeamId && effectiveTeamIdSet.has(convTeamId);
-    };
-    const inScope = (member: Doc<"users">, conv: FeedConversation) =>
-      member._id.toString() === meKey
-        ? ownInScope(conv)
-        : scope.isVisible(conv);
-
     const classifier = cliSessionClassifier(ctx, Date.now());
+    const memberLimit = Math.max(
+      1,
+      Math.min(
+        perMemberLimit,
+        Math.floor(TEAM_FEED_MAX_SESSIONS / Math.max(members.length, 1)),
+      ),
+    );
     const scanSize = Math.min(
-      perMemberLimit * TEAM_FEED_SCAN_FACTOR,
+      memberLimit * TEAM_FEED_SCAN_FACTOR,
       TEAM_FEED_SCAN_MAX,
     );
-    const grouped: Array<{
-      member: Doc<"users">;
-      conversations: FeedConversation[];
-      statuses: Array<string | undefined>;
-    }> = [];
-    for (const member of members) {
-      const recent = await ctx.db
-        .query("conversations")
-        .withIndex("by_user_updated", (q) => q.eq("user_id", member._id))
-        .order("desc")
-        .take(scanSize);
-      const conversations: FeedConversation[] = [];
-      const statuses: Array<string | undefined> = [];
-      for (const conv of recent) {
-        if (conversations.length >= perMemberLimit) break;
-        if (!inScope(member, conv)) continue;
-        const facts = await classifier.managedFor(conv);
-        if (args.live_only && !classifier.isLiveManaged(facts)) continue;
-        conversations.push(conv);
-        statuses.push(facts.session?.agent_status);
-      }
-      grouped.push({ member, conversations, statuses });
-    }
+    const grouped = await Promise.all(
+      members.map(async (member) => {
+        const recent = await ctx.db
+          .query("conversations")
+          .withIndex("by_user_updated", (q) => q.eq("user_id", member._id))
+          .order("desc")
+          .take(scanSize);
+        const conversations: FeedConversation[] = [];
+        for (const conv of recent) {
+          if (conversations.length >= memberLimit) break;
+          if (!scope.isVisible(conv)) continue;
+          if (
+            args.live_only &&
+            !classifier.isLiveManaged(await classifier.managedFor(conv))
+          )
+            continue;
+          conversations.push(conv);
+        }
+        const parts = [];
+        for (const conv of conversations)
+          parts.push(
+            sessionEtagParts(
+              conv,
+              await classifier.rowFields(conv),
+              scope.contentVisible(conv),
+            ),
+          );
+        return { member, conversations, parts };
+      }),
+    );
 
     const etag = etagOf({
       me: meKey,
-      members: grouped.map(({ member, conversations, statuses }) => [
+      members: grouped.map(({ member, parts }) => [
         member._id,
         member.name ?? member.email ?? null,
-        conversations.map((conv, i) =>
-          sessionEtagParts(conv, { agent_status: statuses[i] }),
-        ),
+        parts,
       ]),
     });
     if (args.if_none_match !== undefined && args.if_none_match === etag) {

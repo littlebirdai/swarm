@@ -175,7 +175,7 @@ import { onRoomLine, roomTakesTurns, type RoundResult } from "./chatRounds";
 import { openaiFetch } from "./lib/openai";
 import { upsertRead, touchThreadReads } from "./lib/chatReadState";
 import { notifyChat, channelAudience } from "./lib/chatNotify";
-import { answerWithEtag, etagOf } from "./lib/cli-etag";
+import { answerWithEtag, etagOf } from "./lib/cli-etag.helpers";
 import {
   channelDeltaArgs,
   type ChannelReadAnswer,

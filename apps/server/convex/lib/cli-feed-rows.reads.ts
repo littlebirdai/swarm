@@ -56,9 +56,12 @@ export type FeedRow = {
 export type FeedConversation = Doc<"conversations">;
 export type FeedClassifier = ReturnType<typeof cliSessionClassifier>;
 
+export type FeedRowState = Awaited<ReturnType<FeedClassifier["rowFields"]>>;
+
 export function sessionEtagParts(
   conv: FeedConversation,
-  managed: { agent_status?: string } | undefined,
+  state: FeedRowState,
+  contentVisible: boolean,
 ) {
   return [
     conv._id,
@@ -69,7 +72,25 @@ export function sessionEtagParts(
     conv.idle_summary ?? null,
     conv.status ?? null,
     conv.inbox_pinned_at ?? null,
-    managed?.agent_status ?? null,
+    state,
+    conv.inbox_killed_at ?? null,
+    conv.thread_state_status ?? null,
+    conv.settle_verdict ?? null,
+    conv.settle_verdict_at ?? null,
+    conv.has_pending_messages ?? null,
+    conv.session_error ?? null,
+    conv.pending_api_error ?? null,
+    conv.inbox_dismissed_at ?? null,
+    conv.inbox_snoozed_until ?? null,
+    conv.owner_user_id ?? null,
+    conv.owner_device_id ?? null,
+    conv.worktree_name ?? null,
+    conv.worktree_status ?? null,
+    conv.git_branch ?? null,
+    conv.recent_files ?? null,
+    conv.execution_protocol_state ?? null,
+    conv.watch_adopt?.phase ?? null,
+    contentVisible,
   ];
 }
 

@@ -9791,7 +9791,7 @@
   "apps/server/convex/lib/claudeSubagentSession.ts": {
     "swarm/no-comments": 4
   },
-  "apps/server/convex/lib/cli-feed-rows.ts": {
+  "apps/server/convex/lib/cli-feed-rows.reads.ts": {
     "swarm/no-comments": 19
   },
   "apps/server/convex/lib/cliErrorStatus.test.ts": {

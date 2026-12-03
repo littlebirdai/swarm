@@ -8,7 +8,7 @@ import {
   threadSummariesFor,
   type ThreadSummary,
 } from "./chat-rows.reads";
-import { etagOf } from "./cli-etag";
+import { clampInt, etagOf } from "./cli-etag.helpers";
 
 type ReadCtx = Pick<QueryCtx, "db">;
 
@@ -86,13 +86,26 @@ function maxChangedAt(rows: Doc<"chat_messages">[], floor: number): number {
   return cursor;
 }
 
+function byCreatedAt(a: Doc<"chat_messages">, b: Doc<"chat_messages">) {
+  return a.created_at - b.created_at || a._creationTime - b._creationTime;
+}
+
+function uniqueById(rows: Doc<"chat_messages">[]): Doc<"chat_messages">[] {
+  const byId = new Map<string, Doc<"chat_messages">>();
+  for (const row of rows) byId.set(row._id.toString(), row);
+  return [...byId.values()];
+}
+
 async function repliesForRoots(
   ctx: ReadCtx,
   roots: Doc<"chat_messages">[],
 ): Promise<Doc<"chat_messages">[]> {
   const replies: Doc<"chat_messages">[] = [];
-  for (const root of roots) {
-    if (root.thread_root_id || replies.length >= MAX_REPLIES_PER_READ) continue;
+  const newestFirst = [...roots].sort((a, b) => byCreatedAt(b, a));
+  for (const root of newestFirst) {
+    if (root.thread_root_id) continue;
+    const room = MAX_REPLIES_PER_READ - replies.length;
+    if (room <= 0) break;
     const page = await ctx.db
       .query("chat_messages")
       .withIndex("by_thread_created", (q: any) =>
@@ -100,16 +113,26 @@ async function repliesForRoots(
       )
       .order("desc")
       .take(REPLIES_PER_THREAD);
-    for (const row of page.reverse()) if (readableRow(row)) replies.push(row);
+    const belonging = page.filter(
+      (row) => row.channel_id === root.channel_id && readableRow(row),
+    );
+    replies.push(...belonging.slice(0, room));
   }
-  return replies.slice(0, MAX_REPLIES_PER_READ);
+  return replies.sort(byCreatedAt);
+}
+
+function safeScanCeiling(fresh: Doc<"chat_messages">[]): number {
+  const freshCap = fresh[fresh.length - 1].created_at;
+  for (let i = fresh.length - 1; i >= 0; i--)
+    if (fresh[i].created_at < freshCap) return fresh[i].created_at;
+  return freshCap;
 }
 
 async function changedRowsSince(
   ctx: ReadCtx,
   channelId: Id<"chat_channels">,
   after: number,
-): Promise<{ rows: Doc<"chat_messages">[]; scanFull: boolean }> {
+): Promise<{ rows: Doc<"chat_messages">[]; ceiling: number | null }> {
   const fresh = await ctx.db
     .query("chat_messages")
     .withIndex("by_channel_created", (q: any) =>
@@ -124,13 +147,16 @@ async function changedRowsSince(
     )
     .order("desc")
     .take(INCREMENTAL_EDIT_WINDOW);
+  const ceiling =
+    fresh.length >= INCREMENTAL_NEW_SCAN ? safeScanCeiling(fresh) : null;
   const byId = new Map<string, Doc<"chat_messages">>();
-  for (const row of [...older, ...fresh])
-    if (changedAtOf(row) > after) byId.set(row._id.toString(), row);
-  return {
-    rows: [...byId.values()],
-    scanFull: fresh.length >= INCREMENTAL_NEW_SCAN,
-  };
+  for (const row of [...older, ...fresh]) {
+    const changedAt = changedAtOf(row);
+    if (changedAt <= after) continue;
+    if (ceiling !== null && changedAt > ceiling) continue;
+    byId.set(row._id.toString(), row);
+  }
+  return { rows: [...byId.values()], ceiling };
 }
 
 function takeOldestChanges(
@@ -153,12 +179,12 @@ export async function readChannelPage(
   args: ChannelReadArgs,
   paging: { paginate: boolean },
 ): Promise<ChannelReadResult> {
-  const limit = Math.min(Math.max(args.limit ?? 50, 1), 100);
+  const limit = clampInt(args.limit, 1, 100, 50);
   const wantsReplies = args.include_replies === true;
 
   if (args.after !== undefined) {
     const after = args.after;
-    const { rows, scanFull } = await changedRowsSince(ctx, channel._id, after);
+    const { rows, ceiling } = await changedRowsSince(ctx, channel._id, after);
     const relevant = rows.filter(
       (row) => readableRow(row) && (showsInChannel(row) || wantsReplies),
     );
@@ -185,17 +211,22 @@ export async function readChannelPage(
       const root = await ctx.db.get(rootId);
       if (root && root.channel_id === channel._id) roots.push(root);
     }
-    const reactions = await reactionsFor(ctx, [...messages, ...replies]);
+    const shown = uniqueById([...messages, ...replies]);
+    const reactions = await reactionsFor(ctx, shown);
     const threads = await threadSummariesFor(ctx, roots);
-    const authors = await authorsFor(ctx, [...messages, ...replies]);
-    const cursor = maxChangedAt(taken, after);
+    const authors = await authorsFor(ctx, shown);
+    const takenCursor = maxChangedAt(taken, after);
+    const cursor =
+      ceiling !== null && !truncated
+        ? Math.max(takenCursor, ceiling)
+        : takenCursor;
     const payload = {
       messages,
       ...(wantsReplies ? { replies } : {}),
       reactions,
       threads,
       authors,
-      has_more: truncated || scanFull,
+      has_more: truncated || ceiling !== null,
       next_cursor: null as string | null,
       unavailable: false,
       incremental: true as const,
@@ -237,8 +268,9 @@ export async function readChannelPage(
         ),
       )
     : [];
-  const reactions = await reactionsFor(ctx, [...messages, ...replies]);
-  const authors = await authorsFor(ctx, [...messages, ...replies]);
+  const shown = uniqueById([...messages, ...replies]);
+  const reactions = await reactionsFor(ctx, shown);
+  const authors = await authorsFor(ctx, shown);
   const payload = {
     messages,
     ...(wantsReplies ? { replies } : {}),
@@ -248,7 +280,7 @@ export async function readChannelPage(
     has_more: !page.isDone,
     next_cursor: page.isDone || !paging.paginate ? null : page.continueCursor,
     unavailable: false,
-    cursor: maxChangedAt([...messages, ...replies], 0),
+    cursor: maxChangedAt(shown, 0),
   };
   return payload;
 }

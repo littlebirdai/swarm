@@ -362,3 +362,153 @@ describe("chat channel list for the CLI", () => {
     expect(afterLine.etag).not.toBe(afterRead.etag);
   });
 });
+
+describe("chat read edges for the CLI", () => {
+  test("a reply filed under a root from another channel is never read with that root", async () => {
+    const f = await fixture();
+    const root = await say(f.alice, f.general, "root in general");
+    await say(f.bob, f.general, "real reply", root);
+    await f.t.run(({ db }) =>
+      db.insert("chat_messages", {
+        team_id: f.team,
+        channel_id: f.random,
+        thread_root_id: root,
+        user_id: f.aliceId,
+        content: "stray reply from random",
+        created_at: clock + 1,
+        updated_at: clock + 1,
+      }),
+    );
+    const read = await f.bob.query(api.chat.listMessages, {
+      channel_id: f.general,
+      include_replies: true,
+    });
+    expect(contents(read.replies)).toEqual(["real reply"]);
+  });
+
+  test("a broadcast reply's reactions are listed once", async () => {
+    const f = await fixture();
+    const root = await say(f.alice, f.general, "root");
+    tick();
+    const sent = await f.bob.mutation(api.chat.sendMessage, {
+      channel_id: f.general,
+      content: "also in the channel",
+      thread_root_id: root,
+      broadcast: true,
+    });
+    const broadcast = sent.message_id as Id<"chat_messages">;
+    await f.alice.mutation(api.chat.toggleReaction, {
+      message_id: broadcast,
+      emoji: "👍",
+    });
+    const read = await f.bob.query(api.chat.listMessages, {
+      channel_id: f.general,
+      include_replies: true,
+    });
+    expect(contents(read.messages)).toContain("also in the channel");
+    expect(contents(read.replies)).toContain("also in the channel");
+    expect(
+      read.reactions.filter((row) => row.message_id === broadcast),
+    ).toHaveLength(1);
+  });
+
+  test("the reply cap keeps the newest threads and returns replies oldest first", async () => {
+    const f = await fixture();
+    await f.t.run(async ({ db }) => {
+      let at = clock;
+      for (let thread = 0; thread < 11; thread++) {
+        at += 1;
+        const root = await db.insert("chat_messages", {
+          team_id: f.team,
+          channel_id: f.general,
+          user_id: f.aliceId,
+          content: `root ${thread}`,
+          created_at: at,
+          updated_at: at,
+        });
+        for (let i = 0; i < 50; i++) {
+          at += 1;
+          await db.insert("chat_messages", {
+            team_id: f.team,
+            channel_id: f.general,
+            thread_root_id: root,
+            user_id: f.aliceId,
+            content: `reply ${thread}.${i}`,
+            created_at: at,
+            updated_at: at,
+          });
+        }
+      }
+    });
+    const read = await f.bob.query(api.chat.listMessages, {
+      channel_id: f.general,
+      include_replies: true,
+    });
+    const replies = read.replies ?? [];
+    expect(replies).toHaveLength(500);
+    expect(contents(replies)).not.toContain("reply 0.49");
+    expect(contents(replies)).toContain("reply 10.49");
+    expect(contents(replies).at(0)).toBe("reply 1.0");
+    expect(contents(replies).at(-1)).toBe("reply 10.49");
+  });
+
+  test("a full new-line scan never moves the cursor past the rows it did not read", async () => {
+    const f = await fixture();
+    const base = await f.bob.query(api.chat.listMessages, {
+      channel_id: f.general,
+    });
+    const after = base.cursor;
+    await f.t.run(async ({ db }) => {
+      const line = (content: string, created_at: number, extra = {}) =>
+        db.insert("chat_messages", {
+          team_id: f.team,
+          channel_id: f.general,
+          user_id: f.aliceId,
+          content,
+          created_at,
+          updated_at: created_at,
+          ...extra,
+        });
+      const threadRoot = await line("thread root", after - 1);
+      for (let i = 1; i <= 500; i++) {
+        if (i === 300) {
+          await line("edited late", after + i, {
+            edited_at: after + 700,
+          });
+          continue;
+        }
+        await line(`reply ${i}`, after + i, { thread_root_id: threadRoot });
+      }
+      for (let i = 501; i <= 505; i++) await line(`unscanned ${i}`, after + i);
+    });
+
+    const seen: string[] = [];
+    let cursor = after;
+    for (let pageNo = 0; pageNo < 10; pageNo++) {
+      const delta = await f.bob.query(api.chat.listMessages, {
+        channel_id: f.general,
+        after: cursor,
+      });
+      expect(delta.cursor).toBeGreaterThan(cursor);
+      expect(delta.cursor).toBeLessThanOrEqual(after + 700);
+      if (pageNo === 0) {
+        expect(delta.messages).toEqual([]);
+        expect(delta.cursor).toBe(after + 499);
+        expect(delta.has_more).toBe(true);
+      }
+      seen.push(...contents(delta.messages));
+      cursor = delta.cursor;
+      if (!delta.has_more) break;
+    }
+    expect(seen.sort()).toEqual(
+      [
+        "edited late",
+        "unscanned 501",
+        "unscanned 502",
+        "unscanned 503",
+        "unscanned 504",
+        "unscanned 505",
+      ].sort(),
+    );
+  });
+});
