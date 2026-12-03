@@ -8577,7 +8577,7 @@
     "swarm/no-comments": 394
   },
   "apps/server/convex/chat.ts": {
-    "swarm/no-comments": 1094
+    "swarm/no-comments": 1090
   },
   "apps/server/convex/chatAccess.ts": {
     "swarm/no-comments": 69
@@ -8649,7 +8649,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/cliFeed.ts": {
-    "swarm/no-comments": 55
+    "swarm/no-comments": 32
   },
   "apps/server/convex/cliInbox.ts": {
     "swarm/no-comments": 65
@@ -9790,6 +9790,9 @@
   },
   "apps/server/convex/lib/claudeSubagentSession.ts": {
     "swarm/no-comments": 4
+  },
+  "apps/server/convex/lib/cli-feed-rows.reads.ts": {
+    "swarm/no-comments": 19
   },
   "apps/server/convex/lib/cliErrorStatus.test.ts": {
     "swarm/no-comments": 3
