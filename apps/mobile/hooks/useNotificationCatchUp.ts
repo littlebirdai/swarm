@@ -5,6 +5,7 @@ import { useConvex } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { CONVEX_URL } from "@/lib/convex";
 import { useAuth } from "@/lib/auth";
+import { openSqliteCatchUpStorage } from "@/lib/sqlite-catch-up-storage";
 import {
   type CatchUpStorage,
   type CatchUpWatermark,
@@ -29,19 +30,11 @@ import {
 // and either can happen without the other (a phone on the lock screen regains
 // signal; a foregrounded app is still offline).
 
-// The KV store the rest of the mobile cache uses. Guarded require for the same
-// reason idbCache.native guards it: expo-sqlite resolves its native module at
-// module-eval time, and an OTA update can land this JS on a binary built before
-// that module existed. No store means no watermark, which means no replay —
-// never a crash on launch.
-let storage: CatchUpStorage | null = null;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  storage = require("expo-sqlite/kv-store").default as CatchUpStorage;
-} catch {
-  storage =
-    ((globalThis as any).__CODECAST_TEST_KV_STORAGE__ as CatchUpStorage) ??
-    null;
+let openedStorage: CatchUpStorage | null | undefined;
+
+function catchUpStorage(): CatchUpStorage | null {
+  if (openedStorage === undefined) openedStorage = openSqliteCatchUpStorage();
+  return openedStorage;
 }
 
 function backendHost(url: string): string {
@@ -104,8 +97,10 @@ function updateWatermark(
 ): Promise<void> {
   const next = writes.then(
     async () => {
-      const current = await loadWatermark(storage!, HOST, userId);
-      await saveWatermark(storage!, HOST, userId, apply(current));
+      const storage = catchUpStorage();
+      if (!storage) return;
+      const current = await loadWatermark(storage, HOST, userId);
+      await saveWatermark(storage, HOST, userId, apply(current));
     },
     () => {},
   );
@@ -124,6 +119,7 @@ export function useNotificationCatchUp(): {
 
   const run = useCallback(async () => {
     const userId = userRef.current;
+    const storage = catchUpStorage();
     if (!userId || !storage || running.current) return;
     running.current = true;
     try {
@@ -179,7 +175,7 @@ export function useNotificationCatchUp(): {
   const recordLivePush = useCallback((data: unknown) => {
     const stamp = readPushStamp(data);
     const userId = userRef.current;
-    if (!stamp || !userId || !storage) return;
+    if (!stamp || !userId || !catchUpStorage()) return;
     void updateWatermark(userId, (current) =>
       recordDelivered(HOST, current, stamp),
     );

@@ -7198,7 +7198,7 @@
   "apps/mobile/hooks/useNotificationCatchUp.ts": {
     "react/immutability": 1,
     "react/refs": 1,
-    "swarm/no-comments": 44
+    "swarm/no-comments": 39
   },
   "apps/mobile/hooks/usePushNotifications.ts": {
     "react-hooks/exhaustive-deps": 2,
@@ -7373,7 +7373,7 @@
     "swarm/no-comments": 12
   },
   "apps/mobile/lib/nativeDeps.guard.test.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 13
   },
   "apps/mobile/lib/nativePasskey.ts": {
     "swarm/no-comments": 4

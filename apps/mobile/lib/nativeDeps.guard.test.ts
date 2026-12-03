@@ -100,7 +100,6 @@ describe("native dependency convention", () => {
     "lib/asrCapture.ts",
     "lib/clipboard.ts", // falls back to the React Native clipboard, not to null
     "lib/dispatch-outbox.ts", // must reject, not return null: the send journal fails honestly
-    "hooks/useNotificationCatchUp.ts", // falls back to a storage shim under test
   ]);
 
   test("a lazy require of a native package goes through optionalNative", () => {
