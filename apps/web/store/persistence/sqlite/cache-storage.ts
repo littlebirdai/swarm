@@ -10,7 +10,13 @@ import type { CacheStorage } from "../storage";
 import { collectionStorage } from "./collections";
 import { messageStorage } from "./messages";
 import type { CachedDocDetailRef, SqliteFlushBatchPayload } from "./protocol";
-import { openSchema, type AfterCommit, type SqliteDriver } from "./schema";
+import {
+  clearCacheTables,
+  openSchema,
+  transactAfterCommit,
+  type AfterCommit,
+  type SqliteDriver,
+} from "./schema";
 
 export type SqliteCacheStorage = Omit<
   CacheStorage,
@@ -57,26 +63,13 @@ export function createSqliteCache(
   let hydrating = false;
   let purging: Promise<void> | undefined;
   function clear() {
-    db.exec(`
-      DELETE FROM message_rows;
-      DELETE FROM conversation_meta;
-      DELETE FROM collection_rows;
-      DELETE FROM meta;
-    `);
+    clearCacheTables(db);
     generation++;
     collections.resetRetention();
     messages.resetRetention();
   }
-  function transact<Result>(
-    body: (afterCommit: AfterCommit) => Result,
-  ): Result {
-    const committed: Array<() => void> = [];
-    const result = db.transaction(() =>
-      body((callback) => committed.push(callback)),
-    )();
-    for (const callback of committed) callback();
-    return result;
-  }
+  const transact = <Result>(body: (afterCommit: AfterCommit) => Result) =>
+    transactAfterCommit(db, body);
   async function read<Result>(
     load: (afterCommit: AfterCommit) => Result,
   ): Promise<Result | null> {

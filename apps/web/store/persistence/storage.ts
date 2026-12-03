@@ -7,20 +7,12 @@ import type { ScopeReplicaDisk } from "../scope-replica-hydrate";
 import type { OutboxEnqueueFn, OutboxEntry } from "@platform/engine";
 import type { Patch } from "mutative";
 import type { PendingMessages } from "../pendingMessageJournal";
+import type {
+  CachedConversation,
+  CachedDocDetailRef,
+} from "@codecast/persistence/cached-rows";
 
-export type CachedConversation = {
-  messages: any[];
-  pagination: any;
-  latestTimestamp: number;
-  // Present when the navigator list was persisted for this conversation.
-  userMessages?: any[];
-};
-
-export type CachedDocDetailRef = {
-  _id: string;
-  workspace?: string;
-  cachedAt?: number | null;
-};
+export type { CachedConversation, CachedDocDetailRef };
 
 export type ScopeStorage = {
   onRotation?(callback: () => void): () => void;

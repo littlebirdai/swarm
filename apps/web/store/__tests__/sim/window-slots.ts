@@ -207,7 +207,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
       "process-wide counter: ids stay unique across windows and no window reads another's value",
   },
   "store/orgSlice.ts:NO_REVERT_TREE_KINDS": CONSTANT,
-  "store/pendingMessageJournal.ts:sequence": {
+  "../../packages/persistence/src/pending-message-journal.ts:sequence": {
     shared: "process-wide counter: journal stamps stay unique across windows",
   },
   "store/stageSplit.ts:idCounter": {
@@ -226,10 +226,13 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "hooks/use-sync-change-feed.ts:applyTally": "window",
   "hooks/use-sync-change-feed.ts:flushTimer": "window",
   "hooks/use-sync-change-feed.ts:sessions": "window",
-  "store/idb-collection-diff.ts:authorizedDeletes": DISK_LEDGER,
+  "../../packages/persistence/src/collection-diff.ts:authorizedDeletes":
+    DISK_LEDGER,
   "store/cache-events.ts:REPORTED": CONSTANT,
-  "store/idb-collection-diff.ts:snapshotDrops": DISK_LEDGER,
-  "store/idb-collection-diff.ts:landedSnapshots": DISK_LEDGER,
+  "../../packages/persistence/src/collection-diff.ts:snapshotDrops":
+    DISK_LEDGER,
+  "../../packages/persistence/src/collection-diff.ts:landedSnapshots":
+    DISK_LEDGER,
   "store/deferred-cache-policy.ts:HYDRATION_ON_READ_KEYS": CONSTANT,
   "store/deferred-cache-policy.ts:deferredWindow": "window",
   "store/clientSyncRegistry.ts:REPLICATED_COLLECTION_SET": CONSTANT,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { diffMessageTail } from "../persistence/messageTailDiff";
+import { diffMessageTail } from "../src/message-tail-diff";
 
 describe("message tail diff", () => {
   const first = { _id: "a", images: [{ data: "image bytes" }] };

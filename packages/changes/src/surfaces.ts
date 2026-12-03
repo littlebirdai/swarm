@@ -57,6 +57,7 @@ const PACKAGE_AREAS = [
   "org",
   "org-templates",
   "pages",
+  "persistence",
   "policy",
   "projects",
   "provider-adapter",

@@ -58,6 +58,7 @@
     "@codecast/org": "workspace:*",
     "@codecast/org-templates": "workspace:*",
     "@codecast/pages": "workspace:*",
+    "@codecast/persistence": "workspace:*",
     "@codecast/policy": "workspace:*",
     "@codecast/projects": "workspace:*",
     "@codecast/provider-keys": "workspace:*",

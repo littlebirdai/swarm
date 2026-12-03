@@ -5,6 +5,8 @@ import type {
 } from "../../scope-commit";
 import type { Patch } from "mutative";
 import type { CachedConversation } from "../storage";
+import type { CachedDocDetailRef } from "@codecast/persistence/cached-rows";
+import type { CacheEpoch } from "@codecast/persistence/sqlite/cache-epoch";
 
 export const SQLITE_WORKER_TIMEOUT_MS = 2500;
 export const SQLITE_LOCK_PREFIX = "codecast-sqlite-lock";
@@ -13,20 +15,7 @@ export const SQLITE_EPOCH_STORAGE_KEY = "codecast:sqlite-cache-epoch:v1";
 export const SQLITE_OPFS_DIR_PREFIX = "codecast-sqlite-";
 export const SQLITE_DB_FILENAME = "/cache.sqlite3";
 
-export type CachedDocDetailRef = {
-  _id: string;
-  workspace?: string;
-  cachedAt?: number | null;
-};
-
-export type CacheEpoch = {
-  schemaVersion: number;
-  accountEpoch: number;
-  generation: number;
-  principal: string | null;
-  copyLineage: number;
-  updatedAt: number;
-};
+export type { CachedDocDetailRef, CacheEpoch };
 
 export function epochId(
   epoch: Pick<CacheEpoch, "schemaVersion" | "accountEpoch" | "generation">,
