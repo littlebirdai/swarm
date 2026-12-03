@@ -302,6 +302,7 @@
       "name": "@codecast/relay-app",
       "version": "0.0.1",
       "dependencies": {
+        "@codecast/ext-runner": "workspace:*",
         "@codecast/relay": "workspace:*",
         "@codecast/relay-contract": "workspace:*",
         "effect": "catalog:",

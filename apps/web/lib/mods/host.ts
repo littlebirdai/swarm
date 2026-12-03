@@ -43,10 +43,13 @@ import {
   resolveColorThemeKey,
 } from "../theme/colorTheme";
 import { setThemePreview, THEME_PREVIEW_MS } from "../theme/preview";
+import { readState, writeState } from "./mod-device-state";
 
 export type ModRow = {
   _id: string;
   name: string;
+  user_id?: string;
+  team_id?: string;
   title?: string;
   description?: string;
   manifest: ModManifest;
@@ -66,6 +69,7 @@ export type ModRow = {
     error?: string;
     at: number;
   }[];
+  has_server?: boolean;
   /** Which declared secrets the author has set, and when; never a value. */
   secrets_set?: { name: string; at: number }[];
   updated_at: number;
@@ -96,6 +100,11 @@ export type HostBridge = {
     method: "connector.read" | "http.fetch",
     args: unknown[],
   ) => Promise<unknown>;
+  callServerHalf: (
+    modId: string,
+    name: string,
+    payload: unknown,
+  ) => Promise<unknown>;
 };
 
 let bridge: HostBridge | null = null;
@@ -120,9 +129,6 @@ export const modLoadTiming = {
   retryBase: 5000,
   retryMax: 60000,
 };
-/** The most one mod may keep in $.state on a device. */
-const STATE_CAP = 200_000;
-
 // -- Data ---------------------------------------------------------------------
 
 /** A cheap fingerprint of an answer (FNV-1a over its JSON), to tell whether a re-read changed anything. */
@@ -137,37 +143,6 @@ function signature(v: unknown): string {
 /** What postMessage can carry: plain data only (drops functions, symbols, cycles). */
 function plain<T>(v: T): T {
   return JSON.parse(JSON.stringify(v ?? null));
-}
-
-// -- State (the mod's own values) ---------------------------------------------
-
-function stateKey(modId: string): string {
-  const uid = String(
-    (useInboxStore.getState() as any).currentUser?._id ?? "anon",
-  );
-  return `codecast-mod-state:${uid}:${modId}`;
-}
-function readState(modId: string): Record<string, unknown> {
-  try {
-    return JSON.parse(localStorage.getItem(stateKey(modId)) || "{}");
-  } catch {
-    return {};
-  }
-}
-/** Returns whether the stored value changed. Refuses a write that would take the mod past its cap. */
-function writeState(modId: string, key: string, value: unknown): boolean {
-  const all = readState(modId);
-  if (JSON.stringify(all[key] ?? null) === JSON.stringify(value ?? null))
-    return false;
-  if (value === undefined || value === null) delete all[key];
-  else all[key] = value;
-  const text = JSON.stringify(all);
-  if (text.length > STATE_CAP)
-    throw new Error(
-      `a mod keeps at most ${STATE_CAP / 1000} KB in $.state on a device`,
-    );
-  localStorage.setItem(stateKey(modId), text);
-  return true;
 }
 
 /** An in-app path: one leading slash, never `//host` (which leaves the app). */
@@ -714,6 +689,12 @@ export class ModRuntime {
           );
         if (!bridge) throw new Error("not connected");
         return await bridge.callServer(this.id, method, args);
+      }
+      case "server.call": {
+        if (!this.row.has_server)
+          throw new Error(`${this.row.name} has no server half`);
+        if (!bridge) throw new Error("not connected");
+        return await bridge.callServerHalf(this.id, String(a0), a1 ?? null);
       }
       case "http.fetch": {
         // Only a fetch naming a secret reaches the host; the server checks the secret's origins.

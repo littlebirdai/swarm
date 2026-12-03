@@ -42,6 +42,7 @@ export type RunnerHostAdapters = {
   readonly lookup?: HostLookup;
   readonly secret?: (
     name: string,
+    requestOrigin: string,
   ) => { readonly value: string; readonly origin: string } | undefined;
   readonly sendToSession?: (params: unknown) => Promise<unknown>;
   readonly startSession?: (params: unknown) => Promise<unknown>;
@@ -181,7 +182,7 @@ async function serveCall(
           secretRef.prefix === undefined ? "" : text(secretRef.prefix);
         if (!validHeaderName(header) || !validHeaderValue(prefix))
           return { ok: false, body: "Invalid secret header" };
-        const record = adapters.secret?.(name);
+        const record = adapters.secret?.(name, net.origin);
         demand(driver, checkSecret(grants, name, record?.origin, net.origin));
         if (!validHeaderValue(record!.value))
           return { ok: false, body: "Invalid secret value" };

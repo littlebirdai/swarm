@@ -61,12 +61,20 @@ export const webList = query({
     // The local half runs in a daemon, never in the page: the web learns only that one exists.
     // Where it runs names the author's machines, so only the author sees that.
     return rows.map(
-      ({ local_code, local_off, local_devices, ...row }: any) => ({
+      ({
+        local_code,
+        local_off,
+        local_devices,
+        server_code,
+        server_hash,
+        ...row
+      }: any) => ({
         ...row,
         ...(String(row.user_id) === String(userId)
           ? { local_off, local_devices }
           : {}),
         has_local: !!local_code,
+        has_server: !!server_code,
         owner_name: owners.get(String(row.user_id))?.name ?? undefined,
         is_mine: String(row.user_id) === String(userId),
       }),
@@ -117,6 +125,8 @@ export const cliPush = mutation({
     code: v.string(),
     local_code: v.optional(v.string()),
     local_hash: v.optional(v.string()),
+    server_code: v.optional(v.string()),
+    server_hash: v.optional(v.string()),
     source: v.optional(v.any()),
     publish: v.optional(v.boolean()),
     note: v.optional(v.string()),
@@ -130,10 +140,15 @@ export const cliPush = mutation({
     if (!check.ok)
       return { error: `codecast-mod.json: ${check.errors.join("; ")}` };
     const manifest = check.manifest;
-    if (args.code.length > MAX_CODE)
-      return {
-        error: `the bundle is ${Math.round(args.code.length / 1000)} KB; a mod holds at most ${MAX_CODE / 1000} KB`,
-      };
+    for (const [part, code] of [
+      ["the bundle", args.code],
+      ["the local half", args.local_code],
+      ["the server half", args.server_code],
+    ] as const)
+      if (code !== undefined && code.length > MAX_CODE)
+        return {
+          error: `${part} is ${Math.round(code.length / 1000)} KB; a mod holds at most ${MAX_CODE / 1000} KB`,
+        };
     const shared = args.shared;
     // Any team named must be one the author belongs to, shared or not: a row
     // tagged with a stranger's team would land in that team's lists.
@@ -154,6 +169,8 @@ export const cliPush = mutation({
         code: args.code,
         local_code: args.local_code,
         local_hash: args.local_hash,
+        server_code: args.server_code,
+        server_hash: args.server_hash,
         title: manifest.title,
         description: manifest.description,
         rev,
@@ -176,6 +193,8 @@ export const cliPush = mutation({
         code: args.code,
         local_code: args.local_code,
         local_hash: args.local_hash,
+        server_code: args.server_code,
+        server_hash: args.server_hash,
         rev,
         version,
         enabled: true,
@@ -191,6 +210,8 @@ export const cliPush = mutation({
         code: args.code,
         local_code: args.local_code,
         local_hash: args.local_hash,
+        server_code: args.server_code,
+        server_hash: args.server_hash,
         source: args.source,
         note: args.note,
         created_at: now,
@@ -394,6 +415,8 @@ export const cliRollback = mutation({
       code: row.code,
       local_code: row.local_code,
       local_hash: row.local_hash,
+      server_code: row.server_code,
+      server_hash: row.server_hash,
       title: row.manifest?.title,
       description: row.manifest?.description,
       rev,

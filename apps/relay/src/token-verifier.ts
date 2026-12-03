@@ -7,8 +7,8 @@ import * as Layer from "effect/Layer";
 const envelope = /^v1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]{43})$/u;
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-export function hmacVerifier(key: Uint8Array, previousKey?: Uint8Array) {
-  const verify = (token: string) => {
+export function signedPayloadReader(key: Uint8Array, previousKey?: Uint8Array) {
+  return (token: string): string | null => {
     const parts = envelope.exec(token);
     if (!parts) return null;
     const [, payload, signature] = parts;
@@ -34,6 +34,10 @@ export function hmacVerifier(key: Uint8Array, previousKey?: Uint8Array) {
       return null;
     }
   };
+}
+
+export function hmacVerifier(key: Uint8Array, previousKey?: Uint8Array) {
+  const verify = signedPayloadReader(key, previousKey);
   return Layer.effect(
     TokenVerifier,
     Effect.succeed(TokenVerifier.of({ verify })),

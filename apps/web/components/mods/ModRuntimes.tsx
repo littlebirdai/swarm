@@ -85,6 +85,20 @@ export function ModRuntimes() {
           json: res.json,
         };
       },
+      callServerHalf: async (modId, name, payload) => {
+        const res = await convex.action(api.extDispatch.runServer, {
+          mod_id: modId,
+          name,
+          payload_json: JSON.stringify(payload ?? null),
+        });
+        if (!res.ok)
+          throw new Error(
+            res.missingCapability
+              ? `${res.error ?? "denied"} (${res.missingCapability})`
+              : (res.error ?? `the server half ended ${res.phase ?? "failed"}`),
+          );
+        return res.value ?? null;
+      },
     });
     return () => setModBridge(null);
   }, [convex]);

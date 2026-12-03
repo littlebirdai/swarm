@@ -32,6 +32,8 @@ export const modTables = {
     // a new hash restarts it on every machine that runs it.
     local_code: v.optional(v.string()),
     local_hash: v.optional(v.string()),
+    server_code: v.optional(v.string()),
+    server_hash: v.optional(v.string()),
     // The author's machines (by device name) the local half is turned off on.
     local_off: v.optional(v.array(v.string())),
     // What each machine's daemon last said the local half is doing there,
@@ -70,6 +72,8 @@ export const modTables = {
     code: v.string(),
     local_code: v.optional(v.string()),
     local_hash: v.optional(v.string()),
+    server_code: v.optional(v.string()),
+    server_hash: v.optional(v.string()),
     // The source files as written, path -> text, so a version can be read,
     // forked and diffed without the author's folder.
     source: v.optional(v.any()),

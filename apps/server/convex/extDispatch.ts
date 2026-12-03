@@ -15,6 +15,7 @@ import { heldKeysFor } from "./lib/accessKeys";
 import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
 import { authorizeExtensionCall } from "@codecast/mods/ext-grants";
 import type { Id } from "./_generated/dataModel";
+import { extRunRelayConfig, signExtRunToken } from "./lib/extRunToken";
 
 const FETCH_TIMEOUT_MS = 20_000;
 const MAX_RESPONSE = 1_000_000;
@@ -245,5 +246,182 @@ export const call = action({
         error: err instanceof Error ? err.message : String(err),
       };
     }
+  },
+});
+
+const SERVER_CAPABILITY_RE =
+  /^(read|write|events|net|secret|model):|^sessions\.(send|start)$/;
+const MAX_PAYLOAD_JSON = 256_000;
+const RUN_TIMEOUT_MS = 130_000;
+export const SERVER_RUN_LIMITS = { cpuTimeoutMs: 2_000, wallTimeoutMs: 30_000 };
+
+type ServerSecretRef = { name: string; origins: string[] };
+
+type ServerRunTarget =
+  | {
+      ok: true;
+      mod_id: Id<"mods">;
+      extension_id: string;
+      source: string;
+      grants: string[];
+      secrets: ServerSecretRef[];
+    }
+  | { ok: false; error: string };
+
+export type ServerRunAnswer = {
+  ok: boolean;
+  value?: unknown;
+  logs?: string[];
+  phase?: string;
+  error?: string;
+  missingCapability?: string;
+};
+
+function secretRefs(
+  manifest: ModManifest,
+  grants: readonly string[],
+): ServerSecretRef[] {
+  const refs: ServerSecretRef[] = [];
+  for (const grant of grants) {
+    if (!grant.startsWith("secret:")) continue;
+    const name = grant.slice("secret:".length);
+    const declared = manifest.secrets?.find((secret) => secret.name === name);
+    const origins = (declared?.origins ?? []).filter(
+      (candidate) =>
+        candidate.startsWith("https://") && grants.includes(`net:${candidate}`),
+    );
+    if (origins.length) refs.push({ name, origins });
+  }
+  return refs;
+}
+
+export const serverRunTarget = internalQuery({
+  args: { mod_id: v.id("mods"), user_id: v.id("users") },
+  handler: async (ctx, args): Promise<ServerRunTarget> => {
+    const mod = await ctx.db.get(args.mod_id);
+    if (!mod || !(await reachesMod(ctx, args.user_id, mod)))
+      return { ok: false, error: "this mod is not one you run" };
+    if (!mod.server_code)
+      return { ok: false, error: `${mod.name} has no server half` };
+    if (!mod.enabled) return { ok: false, error: `${mod.name} is turned off` };
+    const workspace = dispatchScope(mod).key;
+    const held = await heldKeysFor(ctx, args.user_id);
+    if (!held.has(workspace))
+      return {
+        ok: false,
+        error: "the caller has no access to this workspace",
+      };
+    const grant = grantStateOf(
+      await grantRowFor(ctx, workspace, mod.name),
+      mod.name,
+      workspace,
+    );
+    if (grant.phase !== "granted")
+      return {
+        ok: false,
+        error: `the extension grant for ${mod.name} is ${grant.phase}`,
+      };
+    const grants = grant.capabilities.filter((capability) =>
+      SERVER_CAPABILITY_RE.test(capability),
+    );
+    return {
+      ok: true,
+      mod_id: mod._id,
+      extension_id: mod.name,
+      source: mod.server_code,
+      grants,
+      secrets: secretRefs(mod.manifest as ModManifest, grants),
+    };
+  },
+});
+
+export const runServer = action({
+  args: {
+    mod_id: v.id("mods"),
+    name: v.string(),
+    payload_json: v.optional(v.string()),
+  },
+  handler: async (ctx, args): Promise<ServerRunAnswer> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return { ok: false, error: "Not signed in" };
+    const payloadJson = args.payload_json ?? "null";
+    if (payloadJson.length > MAX_PAYLOAD_JSON)
+      return { ok: false, error: "the payload is too large" };
+    let payload: unknown;
+    try {
+      payload = JSON.parse(payloadJson);
+    } catch {
+      return { ok: false, error: "payload_json is not JSON" };
+    }
+    const target: ServerRunTarget = await ctx.runQuery(
+      internal.extDispatch.serverRunTarget,
+      { mod_id: args.mod_id, user_id: userId },
+    );
+    if (!target.ok) return { ok: false, error: target.error };
+    const relay = extRunRelayConfig();
+    if (!relay)
+      return {
+        ok: false,
+        error:
+          "server halves are not configured on this deployment (RELAY_URL, RELAY_AUDIENCE, RELAY_HMAC_KEY)",
+      };
+    const secrets: Record<string, { value: string; origins: string[] }> = {};
+    for (const ref of target.secrets) {
+      const enc: string | null = await ctx.runQuery(
+        internal.modSecrets.secretValueEnc,
+        { mod_id: target.mod_id, name: ref.name },
+      );
+      const value = enc ? await decryptModSecret(enc) : null;
+      if (value) secrets[ref.name] = { value, origins: ref.origins };
+    }
+    const token = await signExtRunToken(relay, target.extension_id, Date.now());
+    let response: Response;
+    try {
+      response = await fetch(`${relay.url}/ext/run`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          extensionId: target.extension_id,
+          source: target.source,
+          entry: { kind: "action", name: args.name },
+          payload,
+          grants: target.grants,
+          caller: { read: [], write: [] },
+          secrets,
+          limits: SERVER_RUN_LIMITS,
+        }),
+        signal: AbortSignal.timeout(RUN_TIMEOUT_MS),
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        error: `the relay did not answer: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+    let body: any;
+    try {
+      body = await response.json();
+    } catch {
+      return { ok: false, error: `the relay answered ${response.status}` };
+    }
+    if (!response.ok)
+      return {
+        ok: false,
+        error: String(body?.error ?? `the relay answered ${response.status}`),
+      };
+    const phase = String(body?.phase ?? "failed");
+    return {
+      ok: phase === "completed",
+      ...(body?.value !== undefined ? { value: body.value } : {}),
+      logs: Array.isArray(body?.logs) ? body.logs.map(String) : [],
+      phase,
+      ...(body?.reason !== undefined ? { error: String(body.reason) } : {}),
+      ...(body?.missingCapability !== undefined
+        ? { missingCapability: String(body.missingCapability) }
+        : {}),
+    };
   },
 });

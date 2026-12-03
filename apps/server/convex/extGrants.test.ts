@@ -438,3 +438,95 @@ describe("approve grants exactly the list the admin names", () => {
     ]);
   });
 });
+
+test("the CLI lists and moves grants only in the workspace it names explicitly", async () => {
+  const t = serverTest();
+  const token = "c".repeat(64);
+  const { member, team } = await t.run(async (ctx) => {
+    const rows = fixtureRows(ctx.db, "ext-grants-cli");
+    const member = await rows.user({ name: "Member" });
+    const team = await rows.team({ name: "Team" });
+    await rows.membership(member, team);
+    await rows.token(member, token);
+    return { member, team };
+  });
+  expect(
+    await t.query(api.extGrants.cliListGrants, { api_token: token }),
+  ).toEqual({ error: "name a workspace: --team or personal" });
+  await asUser(t, member).mutation(api.extGrants.requestInstall, {
+    workspace: `user:${member}`,
+    extension_id: "pager",
+    version_range: ">=0",
+    capabilities: ["net:https://api.pager.test"],
+  });
+  expect(
+    await t.mutation(api.extGrants.cliMoveGrant, {
+      api_token: token,
+      personal: true,
+      extension_id: "pager",
+      move: "approve",
+    }),
+  ).toEqual({
+    error:
+      "approve names the capabilities it grants (--capability, or --no-capabilities)",
+  });
+  await asUser(t, member).mutation(api.extGrants.requestInstall, {
+    workspace: `user:${member}`,
+    extension_id: "pager",
+    version_range: ">=0",
+    capabilities: ["net:https://api.pager.test", "sessions.start"],
+  });
+  const approved = await t.mutation(api.extGrants.cliMoveGrant, {
+    api_token: token,
+    personal: true,
+    extension_id: "pager",
+    move: "approve",
+    capabilities: ["net:https://api.pager.test"],
+  });
+  expect(approved).toMatchObject({
+    workspace: `user:${member}`,
+    state: "granted",
+    capabilities: ["net:https://api.pager.test"],
+  });
+  for (const [move, state] of [
+    ["suspend", "suspended"],
+    ["resume", "granted"],
+    ["revoke", "revoked"],
+  ] as const)
+    expect(
+      await t.mutation(api.extGrants.cliMoveGrant, {
+        api_token: token,
+        personal: true,
+        extension_id: "pager",
+        move,
+      }),
+    ).toMatchObject({ state });
+  const personal = await t.query(api.extGrants.cliListGrants, {
+    api_token: token,
+    personal: true,
+  });
+  expect(personal).toMatchObject({
+    workspace: `user:${member}`,
+    grants: [{ extension_id: "pager", state: "revoked", capabilities: [] }],
+  });
+  expect(
+    await t.query(api.extGrants.cliListGrants, {
+      api_token: token,
+      team_id: team,
+    }),
+  ).toEqual({ workspace: `team:${team}`, grants: [] });
+  expect(
+    await t.mutation(api.extGrants.cliMoveGrant, {
+      api_token: token,
+      team_id: team,
+      extension_id: "pager",
+      move: "suspend",
+    }),
+  ).toMatchObject({ error: expect.any(String) });
+  expect(
+    await t.query(api.extGrants.cliListGrants, {
+      api_token: "x".repeat(64),
+      personal: true,
+    }),
+  ).toEqual({ error: "Unauthorized" });
+});

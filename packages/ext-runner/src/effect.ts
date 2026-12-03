@@ -83,6 +83,7 @@ export class ExtRunner extends Context.Service<
   {
     run(
       request: RunRequest,
+      overrides?: RunnerHostAdapters,
     ): Effect.Effect<RunResult, RunnerRequestError | RunnerClosedError>;
     live(): Effect.Effect<number>;
   }
@@ -107,12 +108,19 @@ export class ExtRunner extends Context.Service<
             running.delete(cancel);
           };
         };
-        const run = Effect.fn("ExtRunner.run")(function* (request: RunRequest) {
+        const run = Effect.fn("ExtRunner.run")(function* (
+          request: RunRequest,
+          overrides: RunnerHostAdapters = {},
+        ) {
           if (closed) return yield* new RunnerClosedError();
           const problem = validate(request);
           if (problem !== undefined)
             return yield* new RunnerRequestError({ reason: problem });
-          return yield* runSandboxed(request, adapters, track);
+          return yield* runSandboxed(
+            request,
+            { ...adapters, ...overrides },
+            track,
+          );
         });
         const live = Effect.fn("ExtRunner.live")(function* () {
           return running.size;

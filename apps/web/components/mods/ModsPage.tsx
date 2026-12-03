@@ -23,6 +23,7 @@ import {
   type SwitchRow,
 } from "../consequential/ConsequentialSwitch";
 import { modernButton } from "../ui/modernLook";
+import { ModGrantsPanel } from "./ModGrantsPanel";
 
 function Chip({ icon, children }: { icon: string; children: React.ReactNode }) {
   return (
@@ -723,6 +724,7 @@ export function ModsPage() {
           </section>
         </>
       ) : null}
+      <ModGrantsPanel />
     </PageFrame>
   );
 }

@@ -315,6 +315,7 @@ export type ModManifest = {
    * and reaches the app through what it publishes and the calls the UI makes.
    */
   local?: { main: string; description?: string };
+  server?: string;
   /** What agents should know to use this mod well (its objects, its fences, when to reach for them), usually from AGENTS.md beside the manifest. Every session the mod applies to starts with it, and `cast mod guide` prints it. */
   agents?: string;
 };
@@ -364,6 +365,7 @@ export function validateManifest(raw: unknown): ManifestCheck {
     "objects",
     "themes",
     "local",
+    "server",
     "agents",
     "secrets",
     "$schema",
@@ -527,6 +529,11 @@ export function validateManifest(raw: unknown): ManifestCheck {
         if (!["main", "description"].includes(key))
           errors.push(`local has an unknown key "${key}"`);
   }
+  if (
+    m.server !== undefined &&
+    (typeof m.server !== "string" || !/\.(t|j)sx?$/.test(m.server))
+  )
+    errors.push(`server must name the server module, e.g. "server.ts"`);
   if (m.objects !== undefined) {
     if (!isList(m.objects)) errors.push("objects must be a list");
     else
@@ -656,6 +663,17 @@ export function secretFor(
       error: `${name} is sent only to ${secret.origins.join(", ")}, not ${origin}`,
     };
   return { ok: true, secret };
+}
+
+export function serverCapabilitiesOf(manifest: ModManifest): string[] {
+  const fetch = manifest.permissions?.fetch;
+  const origins = Array.isArray(fetch)
+    ? fetch.filter((origin) => origin.startsWith("https://"))
+    : [];
+  const secrets = (manifest.secrets ?? [])
+    .filter((secret) => secret.origins.some((o) => origins.includes(o)))
+    .map((secret) => `secret:${secret.name}`);
+  return [...origins.map((origin) => `net:${origin}`), ...secrets].sort();
 }
 
 export function canReadConnector(
@@ -861,6 +879,7 @@ export const MOD_METHODS = [
   "local.get",
   "local.meta",
   "local.call",
+  "server.call",
   "http.fetch",
   "connector.read",
   "me",

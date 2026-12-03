@@ -6,6 +6,8 @@ export interface ServerConfig extends RelayOptions {
   key: Uint8Array;
   previousKey?: Uint8Array;
   drainMs: number;
+  maxConcurrentExtRuns: number;
+  extBodyTimeoutMs: number;
 }
 
 export function readConfig(
@@ -55,6 +57,8 @@ export function readConfig(
     hostname,
     port: integer("RELAY_PORT", 3100, 0, 65535),
     drainMs: integer("RELAY_DRAIN_MS", 2000, 1, 30000),
+    maxConcurrentExtRuns: integer("RELAY_MAX_EXT_RUNS", 8, 1, 256),
+    extBodyTimeoutMs: integer("RELAY_EXT_BODY_TIMEOUT_MS", 10000, 1, 60000),
     handshakeMs: integer("RELAY_HANDSHAKE_MS", 5000, 1, 30000),
     retryAfterMs: integer("RELAY_RETRY_AFTER_MS", 5000, 0, 60000),
     signalTtlMs: integer("RELAY_SIGNAL_TTL_MS", 15000, 1, 120000),

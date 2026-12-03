@@ -41,8 +41,11 @@ export function inspectModSource(
   files: Record<string, string>,
   manifest: ModManifest,
 ): ModInspection {
+  const server = manifest.server?.replace(/^\.\//, "");
   const text = Object.entries(files)
-    .filter(([p]) => /\.(t|j)sx?$/.test(p) && !p.endsWith(".d.ts"))
+    .filter(
+      ([p]) => /\.(t|j)sx?$/.test(p) && !p.endsWith(".d.ts") && p !== server,
+    )
     .map(([, t]) => t)
     .join("\n");
   const hooks: string[] = [];

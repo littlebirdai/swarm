@@ -210,6 +210,38 @@ export function register(on: any) {
     expect(r2.tree).toBeUndefined();
   });
 
+  test("the server half is bundled on its own, without the SDK, for the relay's sandbox", async () => {
+    const files = scaffoldFiles("server-half");
+    const manifest = JSON.parse(files["codecast-mod.json"]);
+    const dir = writeMod("server-half", {
+      ...files,
+      "codecast-mod.json": JSON.stringify({ ...manifest, server: "server.ts" }),
+      "server.ts": `import { double } from "./math";\nextension.action("double", (_ctx, payload) => double(payload.n));\n`,
+      "math.ts": `export const double = (n: number) => n * 2;\n`,
+    });
+    const build = await buildMod(dir);
+    if (!build.ok) throw new Error(build.errors.join("\n"));
+    expect(build.server?.hash).toMatch(/\S+/);
+    const actions = new Map<string, (ctx: unknown, payload: any) => unknown>();
+    vm.runInNewContext(build.server!.code, {
+      extension: {
+        action: (
+          name: string,
+          handler: (ctx: unknown, payload: any) => unknown,
+        ) => actions.set(name, handler),
+      },
+    });
+    expect([...actions.keys()]).toEqual(["double"]);
+    expect(actions.get("double")!({}, { n: 21 })).toBe(42);
+    expect(build.server!.code).not.toContain("codecast-mod");
+
+    fs.rmSync(path.join(dir, "server.ts"));
+    const missing = await buildMod(dir);
+    expect(missing.ok ? [] : missing.errors).toEqual([
+      "the server module server.ts does not exist",
+    ]);
+  });
+
   test("the build refuses code that needs a grant the manifest does not give", async () => {
     const dir = writeMod("t", {
       "codecast-mod.json": JSON.stringify({
