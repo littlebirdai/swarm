@@ -207,6 +207,7 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
     offset = 0;
     head = "";
     documentMark = undefined;
+    decoder.reset?.();
   };
 
   const verifyHead = Effect.fn("transcript.verifyHead")(function* (
@@ -312,20 +313,24 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
   });
 
   const attach = Effect.fn("transcript.attach")(function* () {
-    const opened = yield* Effect.uninterruptible(
-      io("transcript-open", (signal) => reader.open(spec.transcript, signal)),
+    return yield* Effect.uninterruptible(
+      Effect.gen(function* () {
+        const opened = yield* io("transcript-open", (signal) =>
+          reader.open(spec.transcript, signal),
+        );
+        if (!opened) return undefined;
+        if (ended) {
+          yield* closeQuietly(opened);
+          return undefined;
+        }
+        if (!sameFile(identity, opened.identity)) {
+          identity = opened.identity;
+          reset();
+        }
+        handle = opened;
+        return opened;
+      }),
     );
-    if (!opened) return undefined;
-    if (ended) {
-      yield* closeQuietly(opened);
-      return undefined;
-    }
-    if (!sameFile(identity, opened.identity)) {
-      identity = opened.identity;
-      reset();
-    }
-    handle = opened;
-    return opened;
   });
 
   const pump = Effect.fn("transcript.pump")(function* () {
@@ -392,7 +397,7 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
     return outcome;
   });
 
-  watch = yield* Effect.uninterruptible(
+  yield* Effect.uninterruptible(
     Effect.try({
       try: () =>
         reader.watch(spec.transcript, () => {
@@ -402,14 +407,15 @@ export const openTranscript = Effect.fn("transcript.open")(function* (
       catch: (cause) =>
         processError("transcript-watch", describe(cause) || "watch", cause),
     }).pipe(
-      Effect.tap(() =>
-        Scope.addFinalizer(
+      Effect.tap((created) => {
+        watch = created;
+        return Scope.addFinalizer(
           scope,
           Effect.sync(() => {
             scopeClosed = true;
           }).pipe(Effect.andThen(teardown), Effect.asVoid),
-        ),
-      ),
+        );
+      }),
     ),
   );
 

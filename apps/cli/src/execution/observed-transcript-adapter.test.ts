@@ -565,6 +565,78 @@ describe("observed transcript projection", () => {
     }
   });
 
+  test("preserves an active Claude turn across a multi-turn rotation replay", async () => {
+    const path = transcriptFile("claude-rotate.jsonl");
+    const u1 = claudeLine({
+      type: "user",
+      uuid: "u1",
+      message: { role: "user", content: "first" },
+    });
+    const a1 = claudeLine({
+      type: "assistant",
+      uuid: "a1",
+      message: {
+        id: "m1",
+        role: "assistant",
+        model: "claude-test",
+        content: [{ type: "text", text: "done one" }],
+        stop_reason: "end_turn",
+      },
+    });
+    const u2 = claudeLine({
+      type: "user",
+      uuid: "u2",
+      message: { role: "user", content: "second" },
+    });
+    const a2 = claudeLine({
+      type: "assistant",
+      uuid: "a2",
+      message: {
+        id: "m2",
+        role: "assistant",
+        model: "claude-test",
+        content: [{ type: "text", text: "done two" }],
+        stop_reason: "end_turn",
+      },
+    });
+    writeFileSync(path, `${[u1, a1, u2].join("\n")}\n`);
+    const adapter = observedTranscriptAdapter({
+      agent: "claude",
+      version: "1.0.0",
+      transcript: { pollMillis: 10 },
+    });
+    try {
+      const opened = await adapter.observe(spec(path));
+      if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+      const iterator = opened.session.events[Symbol.asyncIterator]();
+      const initial = await read(iterator, 6);
+      expect(initial.map(({ kind, turn }) => [kind, turn])).toEqual([
+        ["turn.started", "u1"],
+        ["message.user", "u1"],
+        ["message.assistant", "u1"],
+        ["turn.ended", "u1"],
+        ["turn.started", "u2"],
+        ["message.user", "u2"],
+      ]);
+      const rotated = transcriptFile("claude-rotate-next.jsonl");
+      writeFileSync(rotated, `${[u1, a1, u2, a2].join("\n")}\n`);
+      renameSync(rotated, path);
+      const after = await read(iterator, 2);
+      expect(after.map(({ kind, turn }) => [kind, turn])).toEqual([
+        ["message.assistant", "u2"],
+        ["turn.ended", "u2"],
+      ]);
+      expect(after[1]).toMatchObject({
+        kind: "turn.ended",
+        turn: "u2",
+        body: { reason: "end_turn" },
+      });
+      await opened.session.close();
+    } finally {
+      await adapter.dispose();
+    }
+  });
+
   test("starts watching a directory once it appears", async () => {
     const parent = transcriptFile("later");
     const path = join(parent, "session.jsonl");

@@ -51,6 +51,7 @@ export interface TranscriptDecoder {
     text: string,
     position: { readonly offset: number },
   ): readonly TranscriptEntry[];
+  reset?(): void;
 }
 
 export interface TranscriptPasteRequest {

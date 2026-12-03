@@ -109,7 +109,11 @@ export function nodeTranscriptReader(
         if (closed || retry) return;
         retry = setTimeout(() => {
           retry = undefined;
-          if (establish()) onChange();
+          try {
+            if (establish()) onChange();
+          } catch {
+            schedule();
+          }
         }, retryMillis);
         retry.unref?.();
       };
@@ -344,7 +348,9 @@ export function settledMessages(
   }
   if (agent === "grok") {
     const last = messages.at(-1);
-    return last?.role === "assistant" && !last.stopReason
+    return last?.role === "assistant" &&
+      !last.stopReason &&
+      !last.toolResults?.length
       ? messages.slice(0, -1)
       : messages;
   }
@@ -357,8 +363,8 @@ export function transcriptDecoder(
 ): TranscriptDecoder {
   const provesTurns = turnProving.has(agent);
   if (lineFramed.has(agent)) {
-    const project = transcriptProjector(agent, openTurn);
-    const codexState: { model?: string } = {};
+    let project = transcriptProjector(agent, openTurn);
+    let codexState: { model?: string } = {};
     return {
       framing: "lines",
       provesTurns,
@@ -372,6 +378,10 @@ export function transcriptDecoder(
           offset,
           queued: entry.type === "attachment",
         });
+      },
+      reset() {
+        project = transcriptProjector(agent, null);
+        codexState = {};
       },
     };
   }

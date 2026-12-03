@@ -12,6 +12,7 @@ import {
   createProviderAdapter,
   type TranscriptObservation,
   type TranscriptPasteRequest,
+  type TranscriptReader,
 } from "../src";
 import { ProviderAdapter, providerAdapterLayer } from "../src/effect";
 import { transcriptContract } from "./transcript-contract";
@@ -738,6 +739,46 @@ describe("observed transcript facade", () => {
       expect(await pending).toEqual({ done: true, value: undefined });
       expect(files.watcherCount(transcriptPath)).toBe(0);
       expect(await opened.session.close()).toEqual({ status: "closed" });
+    }),
+  );
+
+  it.effect("closes a handle whose open resolves after session close", () =>
+    Effect.promise(async () => {
+      const openStarted = Promise.withResolvers<void>();
+      const finishOpen = Promise.withResolvers<void>();
+      let handleClosed = false;
+      const reader: TranscriptReader = {
+        identify: async () => undefined,
+        open: async () => {
+          openStarted.resolve();
+          await finishOpen.promise;
+          return {
+            identity: { dev: 1, ino: 99 },
+            stat: async () => ({ size: 0, modified: 0 }),
+            read: async () => new Uint8Array(),
+            close: async () => {
+              handleClosed = true;
+            },
+          };
+        },
+        watch: () => ({ close: () => undefined }),
+      };
+      const adapter = createProviderAdapter({
+        provider,
+        retainRaw,
+        transcript: { reader, decoder: () => lineDecoder(), pollMillis: 10 },
+      });
+      try {
+        const opened = await adapter.observe(observeSpec);
+        if (opened.status !== "opened") throw new Error(JSON.stringify(opened));
+        await openStarted.promise;
+        const closing = opened.session.close();
+        finishOpen.resolve();
+        expect(await closing).toEqual({ status: "closed" });
+        expect(handleClosed).toBe(true);
+      } finally {
+        await adapter.dispose();
+      }
     }),
   );
 
