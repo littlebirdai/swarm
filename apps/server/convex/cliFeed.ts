@@ -193,20 +193,24 @@ export const feedForCLI = query({
       if (args.end_time !== undefined) qq = qq.lte("updated_at", args.end_time);
       return qq;
     };
-    let ownConversations = labelConvIds
-      ? labeledConvs.filter(
-          (c) => c.user_id.toString() === authUserId.toString(),
-        )
-      : await ctx.db
-          .query("conversations")
-          .withIndex("by_user_updated", (q) =>
-            boundByWindow(q.eq("user_id", authUserId)),
+    const readsOnlyTeammate =
+      filterUserId !== null && filterUserId !== authUserId.toString();
+    let ownConversations = readsOnlyTeammate
+      ? []
+      : labelConvIds
+        ? labeledConvs.filter(
+            (c) => c.user_id.toString() === authUserId.toString(),
           )
-          .order("desc")
-          .take(fetchLimit);
+        : await ctx.db
+            .query("conversations")
+            .withIndex("by_user_updated", (q) =>
+              boundByWindow(q.eq("user_id", authUserId)),
+            )
+            .order("desc")
+            .take(fetchLimit);
 
     // Merge in query-matched conversations that might be older
-    if (queryMatchedOwnConversations.length > 0) {
+    if (!readsOnlyTeammate && queryMatchedOwnConversations.length > 0) {
       const existingIds = new Set(
         ownConversations.map((c) => c._id.toString()),
       );
@@ -222,6 +226,7 @@ export const feedForCLI = query({
       const visibleTeamMembers = teamUsers.filter(
         (u) =>
           u._id.toString() !== authUserId.toString() &&
+          (filterUserId === null || u._id.toString() === filterUserId) &&
           (u.activity_visibility || "detailed") !== "hidden",
       );
 
