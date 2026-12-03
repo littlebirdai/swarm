@@ -5624,6 +5624,12 @@ cliRoute("/cli/mods/local-device", async (ctx, body) =>
 cliRoute("/cli/mods/grant", async (ctx, body) =>
   ctx.runMutation((api as any).modLocal.cliSetLocalGrant, body),
 );
+cliRoute("/cli/mods/grants", async (ctx, body) =>
+  ctx.runQuery((api as any).extGrants.cliListGrants, body),
+);
+cliRoute("/cli/mods/grant-move", async (ctx, body) =>
+  ctx.runMutation((api as any).extGrants.cliMoveGrant, body),
+);
 cliRoute("/cli/mods/secret-set", async (ctx, body) =>
   ctx.runAction((api as any).modSecrets.cliSet, body),
 );

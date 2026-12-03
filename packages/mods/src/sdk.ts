@@ -209,6 +209,10 @@ function makeApi(key: string | undefined, origin: Origin): any {
     ui: {
       invalidate: (k?: string) => post({ type: "invalidate", key: k ?? key }),
     },
+    server: {
+      call: (name: string, payload?: unknown) =>
+        call(key, "server.call", [name, payload ?? null], origin),
+    },
   };
   const nouns = new Map<string, unknown>();
   return new Proxy(

@@ -28,9 +28,12 @@ RESEND_API_KEY=
 # RELAY_AUDIENCE: an ID you choose. RELAY_HMAC_KEY: at least 32 random bytes,
 # unpadded base64url: openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
 # RELAY_PUBLIC_URL: ws://127.0.0.1:3100 for a local relay.
+# RELAY_URL: the relay's HTTP origin, where mods' server halves run
+# (http://127.0.0.1:3100 for a local relay). Unset, server halves are refused.
 RELAY_AUDIENCE=
 RELAY_HMAC_KEY=
 RELAY_PUBLIC_URL=
+RELAY_URL=
 
 # Session participant limits (optional). Milliseconds. The defaults are
 # 15 minutes for an idle Drive or Type rung and 7 days for a share link.

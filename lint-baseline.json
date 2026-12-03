@@ -25603,13 +25603,16 @@
     "swarm/no-comments": 13
   },
   "apps/web/lib/mods/host.ts": {
-    "swarm/no-comments": 53
+    "swarm/no-comments": 50
   },
   "apps/web/lib/mods/iconName.ts": {
     "swarm/no-comments": 1
   },
   "apps/web/lib/mods/label.ts": {
     "swarm/no-comments": 4
+  },
+  "apps/web/lib/mods/mod-device-state.ts": {
+    "swarm/no-comments": 2
   },
   "apps/web/lib/mods/objects.render.test.tsx": {
     "swarm/no-comments": 5

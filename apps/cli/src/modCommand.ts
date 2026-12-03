@@ -23,6 +23,7 @@ import { MOD_NAME_RE } from "@codecast/mods/mods";
 import { webBaseUrl } from "./config/readLocalConfig.js";
 import { localDeviceName, localHash } from "./mods/local-identity.js";
 import { registerModGrantCommand } from "./mods/grant-command.js";
+import { registerModGrantsCommand } from "./mods/grants-command.js";
 import { notFoundLine } from "./argChecks.js";
 
 const cwd = () => process.env.CODECAST_CWD || process.cwd();
@@ -133,6 +134,8 @@ async function push(
     code: build.code,
     local_code: build.local?.code,
     local_hash: build.local?.hash,
+    server_code: build.server?.code,
+    server_hash: build.server?.hash,
     source: opts.publish ? build.source : undefined,
     publish: opts.publish ?? false,
     note: opts.note,
@@ -755,6 +758,7 @@ export function registerModCommand(program: Command, deps: PublishDeps): void {
     });
 
   registerModGrantCommand(mod, deps);
+  registerModGrantsCommand(mod, deps);
 
   mod
     .command("local")

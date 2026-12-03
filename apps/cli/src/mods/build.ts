@@ -27,6 +27,7 @@ export type ModBuild =
       manifest: ModManifest;
       code: string;
       local?: { code: string; hash: string };
+      server?: { code: string; hash: string };
       source: Record<string, string>;
       inspection: ModInspection;
       warnings: string[];
@@ -152,6 +153,24 @@ export async function buildMod(dirArg: string): Promise<ModBuild> {
       };
     local = { code: built.code, hash: localHash(built.code) };
   }
+  let server: { code: string; hash: string } | undefined;
+  if (manifest.server) {
+    const serverMain = path.join(dir, manifest.server);
+    if (!fs.existsSync(serverMain))
+      return {
+        ok: false,
+        dir,
+        errors: [`the server module ${manifest.server} does not exist`],
+      };
+    const built = await bundle(serverMain, "server");
+    if (!built.ok)
+      return {
+        ok: false,
+        dir,
+        errors: built.errors.map((e) => `${manifest.server}: ${e}`),
+      };
+    server = { code: built.code, hash: localHash(built.code) };
+  }
   const source = readModSource(dir);
   const inspection = inspectModSource(source, manifest);
   const warnings: string[] = [...ui.warnings];
@@ -170,7 +189,17 @@ export async function buildMod(dirArg: string): Promise<ModBuild> {
       ),
     };
   }
-  return { ok: true, manifest, code, local, source, inspection, warnings, dir };
+  return {
+    ok: true,
+    manifest,
+    code,
+    local,
+    server,
+    source,
+    inspection,
+    warnings,
+    dir,
+  };
 }
 
 /**
@@ -181,7 +210,7 @@ export async function buildMod(dirArg: string): Promise<ModBuild> {
  */
 async function bundle(
   main: string,
-  target: "browser" | "sandbox",
+  target: "browser" | "sandbox" | "server",
 ): Promise<
   | { ok: true; code: string; warnings: string[] }
   | { ok: false; errors: string[] }
@@ -191,7 +220,9 @@ async function bundle(
   const entry = path.join(tmp, "entry.ts");
   fs.writeFileSync(
     entry,
-    `import * as mod from ${JSON.stringify(main)};\nimport { start } from ${JSON.stringify(sdk)};\nstart((mod as any).register);\n`,
+    target === "server"
+      ? `import ${JSON.stringify(main)};\n`
+      : `import * as mod from ${JSON.stringify(main)};\nimport { start } from ${JSON.stringify(sdk)};\nstart((mod as any).register);\n`,
   );
   try {
     const result = await Bun.build({

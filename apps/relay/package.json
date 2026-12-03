@@ -10,6 +10,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@codecast/ext-runner": "workspace:*",
     "@codecast/relay": "workspace:*",
     "@codecast/relay-contract": "workspace:*",
     "effect": "catalog:"

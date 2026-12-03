@@ -338,6 +338,9 @@ declare module "codecast-mod" {
       ): Promise<{ value: unknown; device: string | null; at: number } | null>;
       call<T = unknown>(method: string, args?: unknown): Promise<T>;
     };
+    server: {
+      call<T = unknown>(name: string, payload?: unknown): Promise<T>;
+    };
     /**
      * Fetch from an origin listed under permissions.fetch. Runs in the sandbox, so the server must allow CORS.
      * Naming one of the manifest's `secrets` sends the request from codecast's server instead, with that key
@@ -465,6 +468,7 @@ declare module "codecast-mod" {
     }[];
     /** The local half: a module the daemon runs on each of your machines (cast mod revoke stops it on one). */
     local?: { main: string; description?: string };
+    server?: string;
     /**
      * New kinds of first-class objects. Each gets `<prefix>-<n>` short ids that render as live pills
      * everywhere, a list page (/objects/<prefix>), a page per object (/o/<prefix>-<n>), and

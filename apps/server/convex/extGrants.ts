@@ -11,6 +11,7 @@ import {
 import { validateExtCollections } from "@codecast/mods/ext-collections";
 import { grantRowFor, grantStateOf } from "./lib/extGrantRows";
 import { failOpenLocalCalls } from "./lib/localModGrant";
+import { verifyApiToken } from "@platform/auth/convex";
 import type { Doc, Id } from "./_generated/dataModel";
 
 const EXTENSION_ID_RE = /^[a-z0-9][a-z0-9._-]{0,79}$/;
@@ -199,6 +200,60 @@ export async function machineFacts(
   };
 }
 
+export type GrantMove =
+  | "approve"
+  | "suspend"
+  | "resume"
+  | "revoke"
+  | "uninstall";
+
+export async function moveGrant(
+  ctx: any,
+  userId: Id<"users">,
+  workspace: string,
+  extensionId: string,
+  move: GrantMove,
+  options: { capabilities?: string[]; machineId?: string } = {},
+) {
+  if (move === "approve" || move === "resume") {
+    const row =
+      move === "resume" || options.capabilities === undefined
+        ? await grantRowFor(ctx, workspace, extensionId)
+        : null;
+    const machine = await machineFacts(
+      ctx,
+      userId,
+      options.machineId ?? row?.machine_id,
+    );
+    return applyGrantEvent(ctx, userId, workspace, extensionId, (actor, now) =>
+      move === "resume"
+        ? { type: "resume", actor, ...machine, now }
+        : {
+            type: "approve_grant",
+            actor,
+            capabilities:
+              options.capabilities ?? row?.requested_capabilities ?? [],
+            ...machine,
+            now,
+          },
+    );
+  }
+  const result = await applyGrantEvent(
+    ctx,
+    userId,
+    workspace,
+    extensionId,
+    (actor, now) => ({ type: move, actor, now }),
+  );
+  await failOpenLocalCalls(
+    ctx,
+    workspace,
+    extensionId,
+    `the extension grant is ${result.state}`,
+  );
+  return result;
+}
+
 export const approveGrant = mutation({
   args: {
     ...target,
@@ -207,19 +262,16 @@ export const approveGrant = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await requireUser(ctx);
-    const machine = await machineFacts(ctx, userId, args.machine_id);
-    return applyGrantEvent(
+    return moveGrant(
       ctx,
       userId,
       args.workspace,
       args.extension_id,
-      (actor, now) => ({
-        type: "approve_grant",
-        actor,
+      "approve",
+      {
         capabilities: args.capabilities,
-        ...machine,
-        now,
-      }),
+        machineId: args.machine_id,
+      },
     );
   },
 });
@@ -251,45 +303,17 @@ export const updateGrantCapabilities = mutation({
   },
 });
 
-export const resumeGrant = mutation({
-  args: target,
-  handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
-    const row = await grantRowFor(ctx, args.workspace, args.extension_id);
-    const machine = await machineFacts(ctx, userId, row?.machine_id);
-    return applyGrantEvent(
-      ctx,
-      userId,
-      args.workspace,
-      args.extension_id,
-      (actor, now) => ({ type: "resume", actor, ...machine, now }),
-    );
-  },
-});
-
-function simpleMove(type: "suspend" | "revoke" | "uninstall") {
+function simpleMove(move: "suspend" | "resume" | "revoke" | "uninstall") {
   return mutation({
     args: target,
     handler: async (ctx, args) => {
       const userId = await requireUser(ctx);
-      const result = await applyGrantEvent(
-        ctx,
-        userId,
-        args.workspace,
-        args.extension_id,
-        (actor, now) => ({ type, actor, now }),
-      );
-      await failOpenLocalCalls(
-        ctx,
-        args.workspace,
-        args.extension_id,
-        `the extension grant is ${result.state}`,
-      );
-      return result;
+      return moveGrant(ctx, userId, args.workspace, args.extension_id, move);
     },
   });
 }
 
+export const resumeGrant = simpleMove("resume");
 export const suspendGrant = simpleMove("suspend");
 export const revokeGrant = simpleMove("revoke");
 export const uninstallGrant = simpleMove("uninstall");
@@ -336,5 +360,76 @@ export const listWorkspaceGrants = query({
       )
       .take(200);
     return rows.map(publicGrant);
+  },
+});
+
+async function cliUser(ctx: any, apiToken: string) {
+  const verified = await verifyApiToken(ctx, apiToken);
+  return verified ? (verified.userId as Id<"users">) : null;
+}
+
+const cliWorkspaceArgs = {
+  api_token: v.string(),
+  team_id: v.optional(v.id("teams")),
+  personal: v.optional(v.boolean()),
+};
+
+function cliWorkspaceKey(
+  userId: Id<"users">,
+  args: { team_id?: Id<"teams">; personal?: boolean },
+): string | null {
+  if (args.team_id) return `team:${String(args.team_id)}`;
+  return args.personal ? `user:${String(userId)}` : null;
+}
+
+export const cliListGrants = query({
+  args: cliWorkspaceArgs,
+  handler: async (ctx, args) => {
+    const userId = await cliUser(ctx, args.api_token);
+    if (!userId) return { error: "Unauthorized" };
+    const workspace = cliWorkspaceKey(userId, args);
+    if (!workspace) return { error: "name a workspace: --team or personal" };
+    if (!(await mayRead(ctx, userId, workspace)))
+      return { error: "you have no access to that workspace" };
+    const rows = await ctx.db
+      .query("ext_grants")
+      .withIndex("by_workspace_extension", (q) => q.eq("workspace", workspace))
+      .take(200);
+    return { workspace, grants: rows.map(publicGrant) };
+  },
+});
+
+export const cliMoveGrant = mutation({
+  args: {
+    ...cliWorkspaceArgs,
+    extension_id: v.string(),
+    move: v.union(
+      v.literal("approve"),
+      v.literal("suspend"),
+      v.literal("resume"),
+      v.literal("revoke"),
+    ),
+    capabilities: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, args) => {
+    const userId = await cliUser(ctx, args.api_token);
+    if (!userId) return { error: "Unauthorized" };
+    const workspace = cliWorkspaceKey(userId, args);
+    if (!workspace) return { error: "name a workspace: --team or personal" };
+    try {
+      return {
+        workspace,
+        ...(await moveGrant(
+          ctx,
+          userId,
+          workspace,
+          args.extension_id,
+          args.move,
+          { capabilities: args.capabilities },
+        )),
+      };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
   },
 });

@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { permissionsSig, secretFor, validateManifest } from "../src/mods";
+import {
+  permissionsSig,
+  secretFor,
+  serverCapabilitiesOf,
+  validateManifest,
+} from "../src/mods";
 import { inspectModSource } from "../src/inspect";
 
 describe("mods contract guards", () => {
@@ -20,6 +25,32 @@ describe("mods contract guards", () => {
     expect(
       validateManifest({ name: "bugs", fences: [{ lang: "bug" }] }).ok,
     ).toBe(true);
+  });
+
+  test("a server half names a script module", () => {
+    expect(validateManifest({ name: "bugs", server: "server.ts" }).ok).toBe(
+      true,
+    );
+    for (const server of ["server.json", "", 3, { main: "server.ts" }])
+      expect(validateManifest({ name: "bugs", server }).ok).toBe(false);
+  });
+
+  test("a server half asks for its https fetch origins and the secrets bound to them", () => {
+    expect(
+      serverCapabilitiesOf({
+        name: "bugs",
+        permissions: {
+          fetch: ["https://api.linear.app", "http://localhost:3000"],
+        },
+        secrets: [
+          { name: "LINEAR_KEY", origins: ["https://api.linear.app"] },
+          { name: "DEV_KEY", origins: ["http://localhost:3000"] },
+        ],
+      }),
+    ).toEqual(["net:https://api.linear.app", "secret:LINEAR_KEY"]);
+    expect(
+      serverCapabilitiesOf({ name: "bugs", permissions: { fetch: "*" } }),
+    ).toEqual([]);
   });
 
   test("the permissions signature changes when grants widen and not when they reorder", () => {
