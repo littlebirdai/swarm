@@ -30,7 +30,7 @@ import {
   frameToBytes,
   type RemotePaneConnection,
   type RemotePaneFrame,
-} from "@codecast/web/lib/terminal/remotePane";
+} from "@codecast/client-models/terminal/remote-pane";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import { themedStyles, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";

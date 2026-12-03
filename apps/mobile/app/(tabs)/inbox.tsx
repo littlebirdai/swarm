@@ -65,7 +65,7 @@ import {
 import {
   partitionTriggerInbox,
   type TaskRow,
-} from "@codecast/web/components/triggerTasks";
+} from "@codecast/client-models/trigger-tasks";
 import { DecisionsBadge } from "@/components/decisions/DecisionsBadge";
 import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";
 import { SearchResults } from "@/components/search/SearchResults";

@@ -36,6 +36,7 @@ const DIRS = [
   "lib",
   "store",
   "../../packages/client-store/src",
+  "../../packages/client-models/src",
   "../../packages/client-hooks/src",
 ];
 // Derived from the registry: a collection declares `workspaceScoped: true`
@@ -70,7 +71,7 @@ const ALLOWED = new Map<string, string>([
     "merges a server snapshot with live rows, no enumeration by workspace",
   ],
   [
-    "lib/taskActions.ts",
+    "../../packages/client-models/src/task-actions.ts",
     "short_id LOOKUP for a write the server re-authorizes",
   ],
   [

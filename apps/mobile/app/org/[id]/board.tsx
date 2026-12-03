@@ -56,7 +56,7 @@ import {
 import {
   parentName,
   standingLineOf,
-} from "@codecast/web/components/org/orgMeta";
+} from "@codecast/client-models/org/org-meta";
 import {
   FEED_KIND_META,
   type FeedKind,

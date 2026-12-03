@@ -30,7 +30,7 @@ import {
   fleetBandFor,
   fleetCountedSessions,
   fleetSessionsWakeSig,
-} from "@codecast/web/components/fleetBands";
+} from "@codecast/client-models/fleet-bands";
 import { teamMembersOf } from "@codecast/team/active-team";
 import { filterToWorkspace } from "@codecast/team/workspace-scope";
 import {
@@ -43,7 +43,7 @@ import {
   ORG_STATE_META,
   standingLineOf,
   standingWaits,
-} from "@codecast/web/components/org/orgMeta";
+} from "@codecast/client-models/org/org-meta";
 import {
   ORG_STATE_ORDER,
   type OrgPerson,

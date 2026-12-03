@@ -28,7 +28,7 @@ import {
   type OrgSession,
   type OrgTree,
 } from "./orgTypes";
-import type { ZoomLevel } from "./orgZoom";
+import type { ZoomLevel } from "@codecast/client-models/org/org-zoom-level";
 
 export type OrgProductSource = {
   initiatives: readonly InitiativeRow[];

@@ -24,6 +24,7 @@ const DIRS = [
   "lib",
   "store",
   "../../packages/client-store/src",
+  "../../packages/client-models/src",
   "../../packages/client-hooks/src",
 ];
 

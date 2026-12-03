@@ -23,7 +23,7 @@ import {
   initiativesOfProject,
   initiativeProgress,
 } from "@codecast/inbox/initiatives";
-import { projectDefaultSessionOf } from "@codecast/web/lib/projectDefaultSession";
+import { projectDefaultSessionOf } from "@codecast/client-models/project-default-session";
 import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
 import type { OrgTree } from "@codecast/org/org-types";
 import { isOnProjectBoard } from "@codecast/tasks";

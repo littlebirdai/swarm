@@ -59,7 +59,7 @@ import {
   sourceActivity,
   sourceHealth,
   type HealthTone,
-} from "@codecast/web/components/ops/sourceHealth";
+} from "@codecast/client-models/ops/source-health";
 import { formatValue } from "@codecast/ingest/metric-model";
 import type { OpsGroup, OpsSource, OpsWatch } from "@codecast/ingest/ops-types";
 

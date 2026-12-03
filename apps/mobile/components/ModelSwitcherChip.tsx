@@ -18,7 +18,7 @@ import {
   modelOptionKey,
   modelFitsAgent,
   effortGlyph,
-} from "@codecast/web/lib/modelSwitch";
+} from "@codecast/client-models/model-switch";
 import { ModelEffortSheet } from "@/components/ModelEffortSheet";
 import {
   Theme,

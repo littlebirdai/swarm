@@ -23,7 +23,7 @@ import {
   answerNotes,
   answerTone,
   answersInline,
-} from "@codecast/web/components/simple/lane";
+} from "@codecast/client-models/simple/lane";
 import {
   ROUTINE_NOTIFY_OFF,
   approvalSettledWords,
@@ -31,7 +31,7 @@ import {
   isRoutineYes,
   planForCard,
   yesWords,
-} from "@codecast/web/lib/hostedApproval";
+} from "@codecast/client-models/hosted-approval";
 import {
   APPROVAL_REFUSED,
   useOneAnswer,

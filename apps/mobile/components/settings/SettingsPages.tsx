@@ -20,7 +20,7 @@ import {
   resolveShowCharacters,
 } from "@codecast/inbox/ui-pref-defaults";
 import { useSettingsData } from "@codecast/client-hooks/use-sync-settings";
-import { LANE_COPY } from "@codecast/web/components/simple/lane";
+import { LANE_COPY } from "@codecast/client-models/simple/lane";
 import { PlanPage } from "@/components/hosted/PlanPage";
 import { MailPage } from "@/components/hosted/MailPage";
 import { VaultPage } from "./VaultPage";

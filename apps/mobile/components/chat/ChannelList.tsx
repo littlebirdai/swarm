@@ -19,7 +19,7 @@ import { useChatRail } from "@codecast/web/hooks/useChatSync";
 import {
   isChatRailLive,
   subscribeChatRailLive,
-} from "@codecast/web/lib/chatLive";
+} from "@codecast/client-models/chat-live";
 import {
   useInboxStore,
   type ChatRailChannel,

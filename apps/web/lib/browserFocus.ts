@@ -30,21 +30,9 @@ const FOCUS_REQUEST_TIMEOUT_MS = 40_000;
 // An open can start the bridge host, navigate, and carry logins.
 const REOPEN_REQUEST_TIMEOUT_MS = 75_000;
 
-/**
- * The 8-char tab id from a `cast browser` row's output, e.g.
- * "tab 4A2CDC7E — next: cast browser snapshot". Last mention wins: when a
- * wedged tab was replaced mid-command, the later line names the tab the
- * command actually ended on. The bare word is required so recovery hints like
- * "cast browser close --tab 4A2CDC7E" don't count as an acted-on tab.
- */
-export function extractBrowserTabId(output: string): string | null {
-  if (!output) return null;
-  const clean = output.replace(/\x1b\[[0-9;]*m/g, "");
-  const matches = [...clean.matchAll(/(?:^|[^-\w])tab ([0-9A-Fa-f]{8})\b/g)];
-  return matches.length ? matches[matches.length - 1][1] : null;
-}
-
 /** Warm the endpoint cache (e.g. on pill render) so the click itself is fast. */
+export { extractBrowserTabId } from "@codecast/client-models/browser-tab-id";
+
 export function prefetchBrowserFocusEndpoint(convex: ConvexReactClient): void {
   void getTerminalEndpoint(convex).catch(() => null);
 }

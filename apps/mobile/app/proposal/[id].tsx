@@ -46,13 +46,13 @@ import {
 import { useSyncOrgProposal } from "@codecast/web/hooks/useSyncOrgProposals";
 import { useOrgScope } from "@codecast/client-hooks/use-sync-org-tree";
 import { useActiveWorkspaceKey } from "@codecast/client-hooks/use-workspace-collection";
-import { proposalWorkspace } from "@codecast/web/components/org/staffingModel";
+import { proposalWorkspace } from "@codecast/client-models/org/staffing-model";
 import {
   useProposalChanges,
   useProposalTree,
 } from "@codecast/web/components/org/proposalHooks";
 import { useProposalEntries } from "@codecast/web/components/org/proposalLedgerModel";
-import { proposalProgressWords } from "@codecast/web/components/org/proposalSubjects";
+import { proposalProgressWords } from "@codecast/client-models/org/proposal-subjects";
 import type { OrgProposalListRow } from "@codecast/org/org-staffing-types";
 import { looksAfter, structureOf, type Shift } from "@/lib/proposalStructure";
 

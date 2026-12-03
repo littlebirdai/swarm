@@ -19,7 +19,7 @@ import {
   themeLabelOf,
 } from "@/components/settings/SettingsPages";
 import { useInboxStore } from "@codecast/client-store/inbox-store";
-import { LANE_COPY, meterWords } from "@codecast/web/components/simple/lane";
+import { LANE_COPY, meterWords } from "@codecast/client-models/simple/lane";
 import { usePlanMeter } from "@codecast/web/components/simple/usePlanFigures";
 import { useLaneMailAbilities } from "@codecast/web/components/simple/useLaneMail";
 import { useSecrets } from "@codecast/web/hooks/useSyncSecrets";

@@ -12,9 +12,9 @@ import {
   ghostsFor,
   withScopeNames,
   type OrgGhostOptions,
-} from "@codecast/web/components/org/orgGhostsFor";
-import { roleNodeId } from "@codecast/web/components/org/orgLayout";
-import { parentName } from "@codecast/web/components/org/orgMeta";
+} from "@codecast/client-models/org/org-ghosts-for";
+import { roleNodeId } from "@codecast/client-models/org/org-layout";
+import { parentName } from "@codecast/client-models/org/org-meta";
 import type { OrgProposalChange } from "@codecast/org/org-staffing-types";
 import type { OrgRole, OrgTree } from "@codecast/org/org-types";
 

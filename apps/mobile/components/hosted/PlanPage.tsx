@@ -31,7 +31,7 @@ import {
   usageHeadline,
   workedTimes,
   type SupportWords,
-} from "@codecast/web/components/simple/lane";
+} from "@codecast/client-models/simple/lane";
 import { useBilling } from "@codecast/web/components/simple/billing";
 import {
   planDay,
