@@ -14722,7 +14722,7 @@
     "react-hooks/exhaustive-deps": 2,
     "react/purity": 1,
     "react/refs": 4,
-    "swarm/no-comments": 146,
+    "swarm/no-comments": 135,
     "swarm/no-native-title-with-aria-label": 1
   },
   "apps/web/components/DetailSplitLayout.tsx": {
@@ -24597,7 +24597,7 @@
     "swarm/no-comments": 96
   },
   "apps/web/lib/desktop.ts": {
-    "swarm/no-comments": 503,
+    "swarm/no-comments": 501,
     "swarm/no-raw-resize-observer": 1
   },
   "apps/web/lib/desktopAgentDock.ts": {
