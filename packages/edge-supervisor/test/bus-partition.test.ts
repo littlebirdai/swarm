@@ -1,8 +1,10 @@
 import { expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as PubSub from "effect/PubSub";
+import * as Scope from "effect/Scope";
 import { withLive } from "effect/testing/TestClock";
 import type { EdgeJson } from "@codecast/edge-contract";
 import {
@@ -152,5 +154,65 @@ it.effect(
       );
       expect(malformed).toBeInstanceOf(BusValidationError);
       expect(malformed.kind).toBe("ingest.uplink.submit");
+    }).pipe(Effect.provide(SupervisorBus.layer)),
+);
+
+const permits = (requestId: string) =>
+  ({
+    kind: "edge.permits.next",
+    request_id: requestId,
+    session: "session-1",
+    request: {
+      v: 1,
+      session: "session-1",
+      run: 1,
+      fencing_token: "lease-1",
+    },
+  }) as const;
+
+it.effect(
+  "a subscriber that closes mid-fan-out does not stop delivery to its siblings",
+  () =>
+    Effect.gen(function* () {
+      const bus = yield* SupervisorBus;
+      const slow = yield* bus.subscribe(["edge.permits.next"]);
+      const closing = yield* Scope.make();
+      yield* bus.subscribe(["edge.permits.next"]).pipe(Scope.provide(closing));
+      const sibling = yield* bus.subscribe(["edge.permits.next"]);
+      for (let index = 0; index < 1_024; index++)
+        yield* bus.publish(permits(`fill-${index}`));
+      expect(yield* PubSub.takeAll(sibling)).toHaveLength(1_024);
+
+      yield* Effect.forkChild(
+        PubSub.take(sibling).pipe(
+          Effect.flatMap((message) =>
+            message.kind === "edge.permits.next"
+              ? bus.publish({
+                  kind: "edge.permits.next.result",
+                  request_id: message.request_id,
+                  session: message.session,
+                  ok: true,
+                  response: { v: 1, status: "empty" },
+                })
+              : Effect.void,
+          ),
+        ),
+        { startImmediately: true },
+      );
+      const pending = yield* Effect.forkChild(
+        bus.request(
+          permits("permits-1"),
+          "edge.permits.next.result",
+          (response) => response.request_id === "permits-1",
+        ),
+        { startImmediately: true },
+      );
+      yield* Effect.yieldNow;
+      expect(pending.pollUnsafe()).toBeUndefined();
+
+      yield* Scope.close(closing, Exit.void);
+      expect(yield* PubSub.takeAll(slow)).toHaveLength(1_024);
+      const reply = yield* live(Fiber.join(pending), "the permits reply");
+      expect(reply).toMatchObject({ ok: true, request_id: "permits-1" });
     }).pipe(Effect.provide(SupervisorBus.layer)),
 );

@@ -14,7 +14,7 @@ export class DeadlineHeap<T> {
   }
 
   set(item: T, deadline: number): void {
-    if (deadline === Infinity) {
+    if (!Number.isFinite(deadline)) {
       this.delete(item);
       return;
     }

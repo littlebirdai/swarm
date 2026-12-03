@@ -152,3 +152,31 @@ it.effect("rows already pending before the first retain are counted", () =>
     expect(refusals()).toBe(1);
   }),
 );
+
+it.effect(
+  "rows published without a recorded weight count toward the global byte cap",
+  () =>
+    Effect.gen(function* () {
+      const rowWeight = 400_000;
+      const { writer: target, refusals } = writer(rowWeight);
+      const pending: Pending = {};
+      yield* retain(target, pending, "s0", 1);
+      expect(pending.s0).toHaveLength(1);
+      const unweighed = Math.ceil(TRANSCRIPT_PENDING_GLOBAL_BYTES / rowWeight);
+      for (let index = 0; index < unweighed / 4; index++)
+        target.publishPending(
+          pending,
+          `external${index}`,
+          Array.from({ length: 4 }, (_, row) => ({
+            uuid: `external-${index}-${row}`,
+            role: "assistant",
+            content: "x",
+            filePath: FILE,
+            fileSize: 1,
+          })),
+        );
+      yield* retain(target, pending, "fresh", 1);
+      expect(pending.fresh).toBeUndefined();
+      expect(refusals()).toBe(1);
+    }),
+);

@@ -170,7 +170,9 @@ export function createTranscriptBatchWriter<
         ledger.global.count -= before.count;
         ledger.sessions.delete(sessionId);
       }
-      if (rows.length) {
+      if (rows.some((row) => !retainedWeights.has(row)))
+        ledgers.delete(pending);
+      else if (rows.length) {
         let bytes = 0;
         for (const row of rows) bytes += retainedWeights.get(row) ?? 0;
         ledger.sessions.set(sessionId, { bytes, count: rows.length });
@@ -195,8 +197,13 @@ export function createTranscriptBatchWriter<
       publish(pending, sessionId, remaining);
   };
 
-  const weightOf = async (row: object) =>
-    retainedWeights.get(row) ?? (await host.retainedWeight(row));
+  const weightOf = async (row: object) => {
+    const known = retainedWeights.get(row);
+    if (known !== undefined) return known;
+    const weight = await host.retainedWeight(row);
+    retainedWeights.set(row, weight);
+    return weight;
+  };
 
   async function ledgerFor(pending: Pending): Promise<Ledger> {
     const known = ledgers.get(pending);
@@ -210,9 +217,7 @@ export function createTranscriptBatchWriter<
     for (const [sessionId, rows] of Object.entries(pending)) {
       let bytes = 0;
       for (const row of rows) {
-        const weight = await weightOf(row);
-        retainedWeights.set(row, weight);
-        bytes += weight;
+        bytes += await weightOf(row);
         if (++checked % 128 === 0) {
           await yieldToLoop();
           host.checkDeadline();

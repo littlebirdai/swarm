@@ -607,6 +607,7 @@ export function openConnection(
   }
   const settle = guard(
     Effect.suspend(() => {
+      if (closed) return Effect.void;
       if (faulted) return recover;
       if (overflowed) return end(1013);
       return flush();

@@ -562,7 +562,8 @@ export class SupervisorBus extends Context.Service<
         yield* answer(message);
         const targets = [...everything, ...(byKind.get(message.kind) ?? [])];
         for (const target of targets) {
-          if (!(yield* PubSub.publish(target.pubsub, message))) return false;
+          if (closed) return false;
+          yield* PubSub.publish(target.pubsub, message);
         }
         return !closed;
       });

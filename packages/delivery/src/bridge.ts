@@ -38,20 +38,13 @@ export function deliveryBridgeLayer(
       const bus = yield* SupervisorBus;
       const subscription = yield* bus.subscribe([
         "edge.permits.next",
-        "edge.permits.next.result",
         "edge.delivery.start",
-        "edge.delivery.start.result",
         "edge.delivery.settle",
-        "edge.delivery.settle.result",
         "edge.takeover.ack",
-        "edge.takeover.ack.result",
         "edge.blob.get",
-        "edge.blob.get.result",
         "provider.deliver",
         "provider.deliver.cancel",
-        "provider.deliver.result",
         "provider.recover",
-        "provider.recover.result",
       ]);
       const edgePool = makeHandlerPool(limits.edge);
       const providerPool = makeHandlerPool(limits.provider);
