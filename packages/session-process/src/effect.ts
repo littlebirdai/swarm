@@ -139,7 +139,16 @@ export class SessionProcess extends Context.Service<
       SessionProcess,
       Effect.gen(function* () {
         const bus = yield* SupervisorBus;
-        const subscription = yield* bus.subscribe();
+        const subscription = yield* bus.subscribe([
+          "session.process.register",
+          "session.process.reconcile",
+          "session.process.validate",
+          "session.process.reap_orphans",
+          "session.process.forget",
+          "session.process.teardown",
+          "session.process.stop_local",
+          "session.process.kill_panes",
+        ]);
         const host = options.host;
         const cache = host ? makeSessionProcessCache(host) : undefined;
         const discovery =
@@ -565,7 +574,6 @@ export class SessionProcess extends Context.Service<
               const message = yield* PubSub.take(subscription);
               yield* dispatchBusCommand(message);
             }),
-            { disableYield: true },
           ),
           { startImmediately: true },
         );

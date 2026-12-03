@@ -144,9 +144,19 @@ const uplinkFailureFields = {
   spool_path: Schema.optionalKey(Schema.String),
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const transcriptMessagesSchema = Schema.declare(
+  (value): value is ReadonlyArray<Record<string, unknown>> =>
+    Array.isArray(value) && value.every(isRecord),
+  { expected: "an array of transcript message records" },
+);
+
 const transcriptWriteSchema = Schema.Struct({
   conversation_id: nonEmpty,
-  messages: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
+  messages: transcriptMessagesSchema,
   echo_ids: Schema.optionalKey(Schema.Boolean),
 });
 
@@ -451,11 +461,9 @@ export class SupervisorBus extends Context.Service<
   SupervisorBus,
   {
     publish(message: BusMessage): Effect.Effect<void, BusValidationError>;
-    subscribe(): Effect.Effect<
-      PubSub.Subscription<BusMessage>,
-      never,
-      Scope.Scope
-    >;
+    subscribe(
+      kinds?: ReadonlyArray<BusMessageKind>,
+    ): Effect.Effect<PubSub.Subscription<BusMessage>, never, Scope.Scope>;
     stream<K extends BusMessageKind>(kind: K): Stream.Stream<BusMessageOf<K>>;
     request<K extends BusRequestKind, R extends BusRequestKind>(
       message: BusMessageOf<K>,
@@ -468,8 +476,48 @@ export class SupervisorBus extends Context.Service<
   static readonly layer = Layer.effect(
     SupervisorBus,
     Effect.gen(function* () {
-      const pubsub = yield* PubSub.bounded<BusMessage>(BUS_CAPACITY);
-      yield* Effect.addFinalizer(() => PubSub.shutdown(pubsub));
+      type Route = { readonly pubsub: PubSub.PubSub<BusMessage> };
+      const everything = new Set<Route>();
+      const byKind = new Map<BusMessageKind, Set<Route>>();
+
+      type Waiter = {
+        readonly requestKind: BusMessageKind;
+        readonly responseKind: BusMessageKind;
+        readonly match: (response: BusMessage) => boolean;
+        readonly answer: Deferred.Deferred<BusMessage, BusUnavailableError>;
+      };
+      const waiters = new Map<string, Waiter>();
+      let closed = false;
+      yield* Effect.addFinalizer(() =>
+        Effect.suspend(() => {
+          closed = true;
+          const waiting = [...waiters.values()];
+          waiters.clear();
+          const routes = new Set(everything);
+          for (const group of byKind.values())
+            for (const route of group) routes.add(route);
+          everything.clear();
+          byKind.clear();
+          return Effect.forEach(
+            waiting,
+            (waiter) =>
+              Deferred.fail(
+                waiter.answer,
+                new BusUnavailableError({
+                  kind: waiter.requestKind,
+                  reason: "closed",
+                }),
+              ),
+            { discard: true },
+          ).pipe(
+            Effect.andThen(
+              Effect.forEach(routes, (route) => PubSub.shutdown(route.pubsub), {
+                discard: true,
+              }),
+            ),
+          );
+        }),
+      );
 
       const decode = Effect.fn("SupervisorBus.decode")(function* (
         message: BusMessage,
@@ -494,71 +542,75 @@ export class SupervisorBus extends Context.Service<
         );
       });
 
+      const answer = (message: BusMessage) => {
+        if (!("request_id" in message)) return Effect.void;
+        const waiter = waiters.get(message.request_id);
+        if (
+          !waiter ||
+          message.kind !== waiter.responseKind ||
+          !waiter.match(message)
+        )
+          return Effect.void;
+        waiters.delete(message.request_id);
+        return Deferred.succeed(waiter.answer, message);
+      };
+
+      const route = Effect.fn("SupervisorBus.route")(function* (
+        message: BusMessage,
+      ) {
+        if (closed) return false;
+        yield* answer(message);
+        const targets = [...everything, ...(byKind.get(message.kind) ?? [])];
+        for (const target of targets) {
+          if (closed) return false;
+          yield* PubSub.publish(target.pubsub, message);
+        }
+        return !closed;
+      });
+
       const publish = Effect.fn("SupervisorBus.publish")(function* (
         message: BusMessage,
       ) {
-        const validated = yield* decode(message);
-        yield* PubSub.publish(pubsub, validated);
+        yield* route(yield* decode(message));
       });
 
-      const subscribe = () => PubSub.subscribe(pubsub);
+      const subscribe = Effect.fn("SupervisorBus.subscribe")(function* (
+        kinds?: ReadonlyArray<BusMessageKind>,
+      ) {
+        const pubsub = yield* PubSub.bounded<BusMessage>(BUS_CAPACITY);
+        const target: Route = { pubsub };
+        const groups =
+          kinds === undefined
+            ? [everything]
+            : [...new Set(kinds)].map((kind) => {
+                let group = byKind.get(kind);
+                if (!group) {
+                  group = new Set();
+                  byKind.set(kind, group);
+                }
+                return group;
+              });
+        if (closed) yield* PubSub.shutdown(pubsub);
+        else for (const group of groups) group.add(target);
+        yield* Effect.addFinalizer(() =>
+          Effect.suspend(() => {
+            for (const group of groups) group.delete(target);
+            return PubSub.shutdown(pubsub);
+          }),
+        );
+        return yield* PubSub.subscribe(pubsub);
+      });
 
       const stream = <K extends BusMessageKind>(
         kind: K,
       ): Stream.Stream<BusMessageOf<K>> =>
-        Stream.fromPubSub(pubsub).pipe(
+        Stream.unwrap(
+          Effect.map(subscribe([kind]), Stream.fromSubscription),
+        ).pipe(
           Stream.filter(
             (message): message is BusMessageOf<K> => message.kind === kind,
           ),
         );
-
-      type Waiter = {
-        readonly requestKind: BusMessageKind;
-        readonly responseKind: BusMessageKind;
-        readonly match: (response: BusMessage) => boolean;
-        readonly answer: Deferred.Deferred<BusMessage, BusUnavailableError>;
-      };
-      const waiters = new Map<string, Waiter>();
-      let closed = false;
-      yield* Effect.addFinalizer(() =>
-        Effect.suspend(() => {
-          closed = true;
-          const waiting = [...waiters.values()];
-          waiters.clear();
-          return Effect.forEach(
-            waiting,
-            (waiter) =>
-              Deferred.fail(
-                waiter.answer,
-                new BusUnavailableError({
-                  kind: waiter.requestKind,
-                  reason: "closed",
-                }),
-              ),
-            { discard: true },
-          );
-        }),
-      );
-      const responses = yield* PubSub.subscribe(pubsub);
-      yield* Effect.forkScoped(
-        Effect.forever(
-          Effect.gen(function* () {
-            const next = yield* PubSub.take(responses);
-            if (!("request_id" in next)) return;
-            const waiter = waiters.get(next.request_id);
-            if (
-              !waiter ||
-              next.kind !== waiter.responseKind ||
-              !waiter.match(next)
-            )
-              return;
-            waiters.delete(next.request_id);
-            yield* Deferred.succeed(waiter.answer, next);
-          }),
-          { disableYield: true },
-        ),
-        { startImmediately: true },
-      );
 
       const unavailable = (
         kind: string,
@@ -617,7 +669,7 @@ export class SupervisorBus extends Context.Service<
           register(requestId, waiter),
           () =>
             decode(sent).pipe(
-              Effect.flatMap((validated) => PubSub.publish(pubsub, validated)),
+              Effect.flatMap(route),
               Effect.catchCause(
                 (cause): Effect.Effect<boolean, BusRequestError> =>
                   closed && Cause.hasInterruptsOnly(cause)

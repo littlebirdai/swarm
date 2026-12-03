@@ -10,7 +10,31 @@ export type ClientSignal = Extract<RelayClientFrame, { type: Signal["type"] }>;
 export type Publication = {
   frame: Signal;
   sourceTtl: (now: number, monotonicNow: bigint) => number;
+  encode: (ttl: number) => string;
 };
+
+export function makePublication(
+  frame: Signal,
+  sourceTtl: Publication["sourceTtl"],
+): Publication {
+  let body: string | undefined;
+  let lastTtl = Number.NaN;
+  let lastText = "";
+  return {
+    frame,
+    sourceTtl,
+    encode: (ttl) => {
+      if (ttl === lastTtl) return lastText;
+      if (body === undefined) {
+        const { ttl_ms: _ttl, ...rest } = frame;
+        body = JSON.stringify(rest).slice(1);
+      }
+      lastTtl = ttl;
+      lastText = `{"ttl_ms":${ttl},${body}`;
+      return lastText;
+    },
+  };
+}
 
 export function stampSignal(
   signal: ClientSignal,
@@ -51,30 +75,28 @@ export function publicationFor(
   currentDeadline: () => number,
   sentAt: bigint,
 ): Publication {
-  return {
-    frame,
-    sourceTtl: (now, monotonicNow) =>
-      frame.ttl_ms === 0
-        ? 0
-        : Math.min(
-            sourceDeadline - now,
-            currentDeadline() - now,
-            frame.ttl_ms - Number(monotonicNow - sentAt) / 1e6,
-          ),
-  };
+  return makePublication(frame, (now, monotonicNow) =>
+    frame.ttl_ms === 0
+      ? 0
+      : Math.min(
+          sourceDeadline - now,
+          currentDeadline() - now,
+          frame.ttl_ms - Number(monotonicNow - sentAt) / 1e6,
+        ),
+  );
 }
 
-export function signalAtSend(
+export function textAtSend(
   publication: Publication,
   recipientTtl: number,
   now: number,
   monotonicNow: bigint,
-): Signal | null {
+): string | null {
   if (!(recipientTtl > 0)) return null;
   const { frame } = publication;
-  if (frame.ttl_ms === 0) return frame;
+  if (frame.ttl_ms === 0) return publication.encode(0);
   const ttl = Math.floor(
     Math.min(recipientTtl, publication.sourceTtl(now, monotonicNow)),
   );
-  return ttl > 0 ? ({ ...frame, ttl_ms: ttl } as Signal) : null;
+  return ttl > 0 ? publication.encode(ttl) : null;
 }

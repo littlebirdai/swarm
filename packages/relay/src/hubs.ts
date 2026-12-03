@@ -6,7 +6,10 @@ import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
 import type { Publication } from "./signals";
 
-type Receive = (publication: Publication) => Effect.Effect<void>;
+export interface HubSubscriber {
+  offer: (publication: Publication) => boolean;
+  settle: Effect.Effect<void>;
+}
 
 export interface HubSubscription {
   publish: (publication: Publication) => Effect.Effect<void>;
@@ -14,7 +17,7 @@ export interface HubSubscription {
   close: Effect.Effect<void>;
 }
 
-type Hub = { subscribers: Map<Receive, string>; latest?: Publication };
+type Hub = { subscribers: Map<HubSubscriber, string>; latest?: Publication };
 
 export function hubKey(hub: RelayHub): string {
   return `${hub.kind}:${hub.id}`;
@@ -26,7 +29,7 @@ export class HubRegistry extends Service<
     subscribe: (
       hub: RelayHub,
       subjectKey: string,
-      receive: Receive,
+      subscriber: HubSubscriber,
       connectionScope: Scope.Scope,
     ) => Effect.Effect<HubSubscription | null>;
   }
@@ -41,7 +44,7 @@ export class HubRegistry extends Service<
         const subscribe = Effect.fn("HubRegistry.subscribe")(function* (
           hub: RelayHub,
           subjectKey: string,
-          receive: Receive,
+          subscriber: HubSubscriber,
           connectionScope: Scope.Scope,
         ) {
           const key = hubKey(hub);
@@ -61,11 +64,11 @@ export class HubRegistry extends Service<
           if (subjectCount >= maxPerSubject) return null;
 
           const scope = yield* Scope.fork(connectionScope);
-          subscribers.set(receive, subjectKey);
+          subscribers.set(subscriber, subjectKey);
           yield* Scope.addFinalizer(
             scope,
             Effect.sync(() => {
-              subscribers.delete(receive);
+              subscribers.delete(subscriber);
               if (subscribers.size === 0) hubs.delete(key);
             }),
           );
@@ -75,8 +78,10 @@ export class HubRegistry extends Service<
           ) {
             if (publication.frame.type === "terminal_frame")
               current.latest = publication;
-            for (const deliver of subscribers.keys())
-              yield* deliver(publication);
+            const due: Effect.Effect<void>[] = [];
+            for (const recipient of subscribers.keys())
+              if (recipient.offer(publication)) due.push(recipient.settle);
+            for (const settle of due) yield* settle;
           });
           return {
             publish,

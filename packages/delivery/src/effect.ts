@@ -114,7 +114,12 @@ export class Delivery extends Context.Service<
       Effect.gen(function* () {
         const bus = yield* SupervisorBus;
         const scope = yield* Effect.scope;
-        const subscription = yield* bus.subscribe();
+        const subscription = yield* bus.subscribe([
+          "delivery.wake",
+          "delivery.stop",
+          "provider.receipt",
+          "provider.deliver.result",
+        ]);
 
         const owns = (session: string) =>
           options.session === undefined || options.session === session;
@@ -751,7 +756,6 @@ export class Delivery extends Context.Service<
                 }
               }
             }),
-            { disableYield: true },
           ),
           { startImmediately: true },
         );

@@ -7,6 +7,7 @@ import * as Queue from "effect/Queue";
 import { PreventSchedulerYield } from "effect/References";
 import * as Scope from "effect/Scope";
 import { isolateConnection, openConnection } from "./connection";
+import { DeadlineHeap } from "./deadline-heap";
 import { HubRegistry } from "./hubs";
 
 export interface RelaySocket {
@@ -56,6 +57,8 @@ export class Relay extends Service<
   }
 }
 
+type Entry = ReturnType<typeof openConnection>;
+
 function makeRelay(options: RelayOptions) {
   return Effect.gen(function* () {
     const scope = yield* Effect.scope;
@@ -63,14 +66,21 @@ function makeRelay(options: RelayOptions) {
     const registry = yield* HubRegistry;
     const verifier = yield* TokenVerifier;
     const wake = yield* Queue.sliding<void>(1);
-    const connections = new Set<ReturnType<typeof openConnection>>();
+    const connections = new Set<Entry>();
+    const deadlines = new DeadlineHeap<Entry>();
+    let scheduledFor = Infinity;
     const subjectCounts = new Map<string, number>();
     let unauthenticated = 0;
     let authenticated = 0;
     let draining = false;
 
-    const deadlineChanged = () => {
-      Queue.offerUnsafe(wake, undefined);
+    const track = (entry: Entry) => {
+      if (!connections.has(entry)) return;
+      deadlines.set(entry, entry.deadline());
+      if (deadlines.earliest() < scheduledFor) {
+        scheduledFor = -Infinity;
+        Queue.offerUnsafe(wake, undefined);
+      }
     };
     const isDraining = () => draining;
     const unavailable = {
@@ -107,6 +117,10 @@ function makeRelay(options: RelayOptions) {
       const connectionScope = yield* Scope.fork(scope);
       unauthenticated++;
       let admitted: string | undefined;
+      let entry: Entry | undefined;
+      const deadlineChanged = () => {
+        if (entry) track(entry);
+      };
       const admit = (key: string) => {
         const count = subjectCounts.get(key) ?? 0;
         if (
@@ -120,7 +134,7 @@ function makeRelay(options: RelayOptions) {
         admitted = key;
         return true;
       };
-      const entry = openConnection(
+      const opened = openConnection(
         socket,
         connectionScope,
         clock,
@@ -130,11 +144,13 @@ function makeRelay(options: RelayOptions) {
         { admit, isDraining, deadlineChanged },
         unavailable,
       );
-      connections.add(entry);
+      entry = opened;
+      connections.add(opened);
       yield* Scope.addFinalizer(
         connectionScope,
         Effect.gen(function* () {
-          connections.delete(entry);
+          connections.delete(opened);
+          deadlines.delete(opened);
           if (admitted === undefined) {
             unauthenticated--;
           } else {
@@ -143,12 +159,11 @@ function makeRelay(options: RelayOptions) {
             if (count === 1) subjectCounts.delete(admitted);
             else subjectCounts.set(admitted, count - 1);
           }
-          deadlineChanged();
-          yield* entry.dispose;
+          yield* opened.dispose;
         }),
       );
-      deadlineChanged();
-      const { receive, writable, disconnected } = entry.connection;
+      track(opened);
+      const { receive, writable, disconnected } = opened.connection;
       return {
         receive: (message: unknown) => receive(message).pipe(inSocketOrder),
         writable: writable.pipe(inSocketOrder),
@@ -158,13 +173,14 @@ function makeRelay(options: RelayOptions) {
 
     yield* Effect.forever(
       Effect.gen(function* () {
+        scheduledFor = -Infinity;
         const now = clock.currentTimeMillisUnsafe();
-        let earliest = Infinity;
-        for (const connection of connections) {
-          if (connection.deadline() <= now)
-            yield* connection.expire(now).pipe(inSocketOrder);
-          earliest = Math.min(earliest, connection.deadline());
+        for (const connection of deadlines.takeDue(now)) {
+          yield* connection.expire(now).pipe(inSocketOrder);
+          track(connection);
         }
+        const earliest = deadlines.earliest();
+        scheduledFor = earliest;
         const changed = Queue.take(wake);
         if (earliest === Infinity) yield* changed;
         else

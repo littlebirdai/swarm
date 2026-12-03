@@ -36,7 +36,16 @@ export function deliveryBridgeLayer(
   return Layer.effectDiscard(
     Effect.gen(function* () {
       const bus = yield* SupervisorBus;
-      const subscription = yield* bus.subscribe();
+      const subscription = yield* bus.subscribe([
+        "edge.permits.next",
+        "edge.delivery.start",
+        "edge.delivery.settle",
+        "edge.takeover.ack",
+        "edge.blob.get",
+        "provider.deliver",
+        "provider.deliver.cancel",
+        "provider.recover",
+      ]);
       const edgePool = makeHandlerPool(limits.edge);
       const providerPool = makeHandlerPool(limits.provider);
       const cancellable = new Map<string, AbortController>();
@@ -238,7 +247,6 @@ export function deliveryBridgeLayer(
                 break;
             }
           }),
-          { disableYield: true },
         ),
         { startImmediately: true },
       );

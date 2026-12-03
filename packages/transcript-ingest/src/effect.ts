@@ -75,7 +75,11 @@ export class TranscriptIngest extends Context.Service<
       TranscriptIngest,
       Effect.gen(function* () {
         const bus = yield* SupervisorBus;
-        const subscription = yield* bus.subscribe();
+        const subscription = yield* bus.subscribe([
+          "ingest.transcript.enqueue",
+          "ingest.transcript.drain",
+          "ingest.transcript.stop",
+        ]);
         const host = options.host;
         const claudeSyncs = new Map<string, TranscriptInvalidator>();
         const cursorSyncs = new Map<string, TranscriptInvalidator>();
@@ -247,7 +251,6 @@ export class TranscriptIngest extends Context.Service<
               const message = yield* PubSub.take(subscription);
               yield* dispatchBusCommand(message);
             }),
-            { disableYield: true },
           ),
           { startImmediately: true },
         );
