@@ -15,7 +15,7 @@ import type {
   PresenceAction,
   PresenceChallengeState,
   PresenceGrant,
-} from "@codecast/secrets/secrets";
+} from "./secrets";
 
 type Status = PresenceChallengeState["status"];
 

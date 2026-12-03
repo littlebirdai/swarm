@@ -5,7 +5,7 @@ import {
   confirmPresenceViaWeb,
   type OpenedChallenge,
   type PresenceHandoffDeps,
-} from "../presenceHandoff";
+} from "../src/presence-handoff";
 
 type Status = "pending" | "granted" | "used" | "expired";
 

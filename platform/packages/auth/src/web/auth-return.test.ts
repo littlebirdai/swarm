@@ -1,6 +1,7 @@
-// The way back after a sign-in that only looked lost (lib/authReturn).
 import { beforeEach, describe, expect, test } from "bun:test";
-import { noteAuthLeave, RETURN_TTL_MS, takeAuthReturn } from "../authReturn";
+import { AUTH_RETURN_TTL_MS as RETURN_TTL_MS, createAuthReturn } from "./auth-return";
+
+const { noteAuthLeave, takeAuthReturn } = createAuthReturn({ storageKey: "test.authReturn" });
 
 const store = new Map<string, string>();
 (globalThis as any).sessionStorage = {

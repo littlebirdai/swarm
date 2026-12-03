@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import {
-  OAUTH_STARTED_KEY,
-  OAUTH_STARTED_TTL_MS,
-  oauthJustFailed,
-} from "./oauthReturn";
+import { OAUTH_STARTED_TTL_MS, createOAuthStartFlag } from "./oauth-return";
+
+const OAUTH_STARTED_KEY = "test-oauth-started";
+const { oauthJustFailed } = createOAuthStartFlag({ storageKey: OAUTH_STARTED_KEY });
 
 function memStore(init: Record<string, string> = {}) {
   const data = { ...init };

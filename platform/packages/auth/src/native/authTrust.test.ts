@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { authRenderDecision, localBootTrust, shouldClearMemoryFor } from "./authTrust";
+import {
+  authRenderDecision,
+  confirmedSignedOut,
+  localBootTrust,
+  shouldClearMemoryFor,
+  shouldReleaseSplash,
+} from "./authTrust";
+import { namespacedAuthKey } from "../auth-storage-key";
 
 const id = { principalId: "userA", subject: "userA|sess1" };
 
@@ -196,5 +203,72 @@ describe("authRenderDecision", () => {
         isAuthenticated: true,
       }),
     ).toBe("children");
+  });
+});
+
+describe("shouldReleaseSplash", () => {
+  test("a warm cache with local trust releases so the inbox paints from disk", () => {
+    expect(
+      shouldReleaseSplash({ hydrated: true, authDecision: "children" }),
+    ).toBe(true);
+  });
+
+  test("hydration still in flight keeps the splash up — never a skeleton inbox", () => {
+    expect(
+      shouldReleaseSplash({ hydrated: false, authDecision: "children" }),
+    ).toBe(false);
+  });
+
+  test("auth still reading the trust anchor keeps the splash up", () => {
+    expect(shouldReleaseSplash({ hydrated: true, authDecision: "blank" })).toBe(
+      false,
+    );
+  });
+
+  test("storage failure still releases so the error is reachable", () => {
+    expect(
+      shouldReleaseSplash({ hydrated: true, authDecision: "storage-failure" }),
+    ).toBe(true);
+  });
+});
+
+describe("confirmedSignedOut", () => {
+  test("is true only when auth settled with no session and no token", () => {
+    expect(
+      confirmedSignedOut({
+        isLoading: false,
+        isAuthenticated: false,
+        hasToken: false,
+      }),
+    ).toBe(true);
+    expect(
+      confirmedSignedOut({
+        isLoading: true,
+        isAuthenticated: false,
+        hasToken: false,
+      }),
+    ).toBe(false);
+    expect(
+      confirmedSignedOut({
+        isLoading: false,
+        isAuthenticated: false,
+        hasToken: true,
+      }),
+    ).toBe(false);
+    expect(
+      confirmedSignedOut({
+        isLoading: false,
+        isAuthenticated: true,
+        hasToken: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("namespacedAuthKey", () => {
+  test("strips punctuation from the deployment URL like @convex-dev/auth", () => {
+    expect(namespacedAuthKey("__convexAuthJWT", "https://a-b.convex.cloud")).toBe(
+      "__convexAuthJWT_httpsabconvexcloud",
+    );
   });
 });

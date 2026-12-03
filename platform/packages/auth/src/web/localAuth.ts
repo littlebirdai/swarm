@@ -1,4 +1,5 @@
 import { useAuthToken } from "@convex-dev/auth/react";
+import { CONVEX_AUTH_JWT_KEY, authStorageNamespace } from "../auth-storage-key";
 
 /**
  * Local first auth signal.
@@ -19,14 +20,11 @@ import { useAuthToken } from "@convex-dev/auth/react";
 // `${key}_${namespace}` with non alphanumerics stripped from the namespace,
 // which defaults to the deployment URL. Pinned by the contract test: if a
 // package upgrade changes this layout, offline boot silently breaks.
-export const CONVEX_AUTH_JWT_KEY = "__convexAuthJWT";
 export const CONVEX_AUTH_REFRESH_TOKEN_KEY = "__convexAuthRefreshToken";
 export const CONVEX_AUTH_OAUTH_VERIFIER_KEY = "__convexAuthOAuthVerifier";
 export const CONVEX_AUTH_SERVER_STATE_KEY = "__convexAuthServerStateFetchTime";
 
-export function authStorageNamespace(convexUrl: string): string {
-  return convexUrl.replace(/[^a-zA-Z0-9]/g, "");
-}
+export { CONVEX_AUTH_JWT_KEY, authStorageNamespace };
 
 export type LocalAuth = {
   namespace: string;

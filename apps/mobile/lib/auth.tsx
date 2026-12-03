@@ -29,24 +29,24 @@ import {
   useInboxStore,
 } from "@codecast/web/store/inboxStore";
 import { purgeLocalCache } from "@codecast/web/store/idb-cache";
-import { parseAccessIdentity } from "./cachePrincipal";
 import { openPrincipalDispatchOutbox } from "./dispatch-outbox";
 import * as SplashScreen from "expo-splash-screen";
 import {
   authRenderDecision,
   confirmedSignedOut,
   localBootTrust,
+  parseAccessIdentity,
   shouldClearMemoryFor,
   shouldReleaseSplash,
-} from "./authTrust";
+  unlockVerdict,
+} from "@platform/auth/native";
 import { bootMark } from "./bootProfile";
 import { STORE_SHOTS } from "./storeShots/flag";
 import { setCatchUpToken } from "./foregroundResume";
-import { unlockVerdict } from "./biometricLock";
 
 const BIOMETRIC_ENABLED_KEY = "biometric_enabled";
 // The last principal this device verified with the server — the owner of the
-// SQLite cache. Local-first boot trust anchors on it (see lib/authTrust).
+// SQLite cache. Local-first boot trust anchors on it (see @platform/auth/native).
 const LAST_PRINCIPAL_KEY = "last_verified_principal";
 
 export interface AuthContextType {
@@ -77,7 +77,7 @@ export interface AuthContextType {
   enableBiometric: () => Promise<void>;
   disableBiometric: () => Promise<void>;
   // The system's check (Face ID, Touch ID, or the device passcode when those
-  // fail). True when the app may open; see lib/biometricLock for the phone
+  // fail). True when the app may open; see @platform/auth/native for the phone
   // that has nothing to check against.
   authenticateWithBiometric: () => Promise<boolean>;
 }

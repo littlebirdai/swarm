@@ -1,13 +1,9 @@
-// ct-74162: the fetchToken wrapper retries a refresh that failed in transit and
-// leaves a real refusal alone. The library-level path (pristine Convex Auth
-// throws, the ct-91563 patch returns the old token) is covered here directly;
-// lib/__tests__/authRefreshOffline.test.ts renders the whole auth root.
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import {
   installRefreshRetry,
   isRefreshInTransit,
   retryRefreshInTransit,
-} from "./authRefreshRetry";
+} from "./auth-refresh-retry";
 
 const fakeWindow = new EventTarget();
 let onLine = true;
@@ -41,7 +37,7 @@ beforeEach(() => {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-describe("retryRefreshInTransit (ct-74162)", () => {
+describe("retryRefreshInTransit", () => {
   test("a refresh that throws in transit (pristine library) is retried, at most once a second, and never rejects", async () => {
     const calls: number[] = [];
     const wrapped = retryRefreshInTransit(async ({ forceRefreshToken }) => {
@@ -124,11 +120,11 @@ describe("retryRefreshInTransit (ct-74162)", () => {
 
   test("classifies transit failures", () => {
     expect(isRefreshInTransit(new TypeError("Failed to fetch"))).toBe(true);
-    expect(
-      isRefreshInTransit(
-        Object.assign(new Error("x"), { codecastInTransit: true }),
-      ),
-    ).toBe(true);
+    const flagged = Object.assign(new Error("[Request ID: 1] Server Error"), {
+      inTransit: true,
+    });
+    expect(isRefreshInTransit(flagged, { inTransitFlag: "inTransit" })).toBe(true);
+    expect(isRefreshInTransit(flagged)).toBe(false);
     expect(isRefreshInTransit(new Error('{"code":"ExpiredInQueue"}'))).toBe(
       true,
     );

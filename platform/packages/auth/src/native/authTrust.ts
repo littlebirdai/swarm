@@ -68,3 +68,18 @@ export function authRenderDecision(opts: {
   }
   return opts.isLoading || opts.isAuthenticated ? "blank" : "children";
 }
+
+export function confirmedSignedOut(opts: {
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  hasToken: boolean;
+}): boolean {
+  return !opts.isLoading && !opts.isAuthenticated && !opts.hasToken;
+}
+
+export function shouldReleaseSplash(opts: {
+  hydrated: boolean;
+  authDecision: AuthRenderDecision;
+}): boolean {
+  return opts.hydrated && opts.authDecision !== "blank";
+}

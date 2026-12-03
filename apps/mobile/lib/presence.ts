@@ -2,7 +2,7 @@
 // the app (lib/passkeyCeremony). A binary built before that sheet, or one the
 // OS cannot vouch for codecast.sh, hands off to the web's /confirm page in the
 // in-app browser instead, watched over this app's Convex client
-// (web/lib/presenceHandoff).
+// (@codecast/secrets/presence-handoff).
 import * as WebBrowser from "expo-web-browser";
 import { api } from "@codecast/convex/convex/_generated/api";
 import {
@@ -15,7 +15,7 @@ import {
   confirmPresenceViaWeb,
   type OpenedChallenge,
   type PresenceHandoffDeps,
-} from "@codecast/web/lib/presenceHandoff";
+} from "@codecast/secrets/presence-handoff";
 import { convex } from "@/lib/convex";
 import { nativePasskeyDeps } from "@/lib/nativePasskey";
 import {

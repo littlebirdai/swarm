@@ -7246,12 +7246,6 @@
     "react/set-state-in-effect": 3,
     "swarm/no-comments": 90
   },
-  "apps/mobile/lib/authTrust.ts": {
-    "swarm/no-comments": 32
-  },
-  "apps/mobile/lib/biometricLock.ts": {
-    "swarm/no-comments": 6
-  },
   "apps/mobile/lib/bootFonts.ts": {
     "swarm/no-comments": 2
   },
@@ -7260,9 +7254,6 @@
   },
   "apps/mobile/lib/bundleGraph.guard.test.ts": {
     "swarm/no-comments": 19
-  },
-  "apps/mobile/lib/cachePrincipal.ts": {
-    "swarm/no-comments": 8
   },
   "apps/mobile/lib/calls/callKit.ts": {
     "swarm/no-comments": 78
@@ -7407,12 +7398,6 @@
   },
   "apps/mobile/lib/orgRows.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/mobile/lib/passkeyCeremony.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/mobile/lib/passkeyCeremony.ts": {
-    "swarm/no-comments": 19
   },
   "apps/mobile/lib/perfProbe.ts": {
     "swarm/no-comments": 13
@@ -23109,9 +23094,6 @@
   "apps/web/lib/__tests__/authRefreshOverload.test.ts": {
     "swarm/no-comments": 27
   },
-  "apps/web/lib/__tests__/authReturn.test.ts": {
-    "swarm/no-comments": 1
-  },
   "apps/web/lib/__tests__/autoScribe.test.ts": {
     "swarm/no-comments": 7
   },
@@ -23469,9 +23451,6 @@
   },
   "apps/web/lib/__tests__/prerenderConfig.guard.test.ts": {
     "swarm/no-comments": 4
-  },
-  "apps/web/lib/__tests__/presenceHandoff.test.ts": {
-    "swarm/no-comments": 3
   },
   "apps/web/lib/__tests__/productViewRefs.test.ts": {
     "swarm/no-comments": 2
@@ -23922,15 +23901,6 @@
   },
   "apps/web/lib/authPrincipal.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/lib/authRefreshRetry.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/lib/authRefreshRetry.ts": {
-    "swarm/no-comments": 21
-  },
-  "apps/web/lib/authReturn.ts": {
-    "swarm/no-comments": 11
   },
   "apps/web/lib/authRoot.tsx": {
     "swarm/no-comments": 4
@@ -25636,9 +25606,6 @@
   "apps/web/lib/oauthChromeIos.guard.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/lib/oauthReturn.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/web/lib/openIntent.test.ts": {
     "swarm/no-comments": 15
   },
@@ -25746,9 +25713,6 @@
   },
   "apps/web/lib/prView.ts": {
     "swarm/no-comments": 67
-  },
-  "apps/web/lib/presenceHandoff.ts": {
-    "swarm/no-comments": 24
   },
   "apps/web/lib/productViewRefs.ts": {
     "swarm/no-comments": 21
@@ -29895,6 +29859,9 @@
   "packages/search/test/terms.test.ts": {
     "swarm/no-comments": 4
   },
+  "packages/secrets/src/presence-handoff.ts": {
+    "swarm/no-comments": 24
+  },
   "packages/secrets/src/secretRules.ts": {
     "swarm/no-comments": 24
   },
@@ -29909,6 +29876,9 @@
   },
   "packages/secrets/src/vaultMessages.ts": {
     "swarm/no-comments": 6
+  },
+  "packages/secrets/test/presence-handoff.test.ts": {
+    "swarm/no-comments": 3
   },
   "packages/secrets/test/secretShapes.test.ts": {
     "swarm/no-comments": 3
