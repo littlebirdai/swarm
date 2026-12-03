@@ -26,7 +26,7 @@ import { showsBlockedBadge } from "@codecast/web/store/inbox/utils/session-class
 import { apiErrorBadge } from "@codecast/web/lib/apiErrorBadge";
 import { resolveImageThumbs } from "@codecast/web/lib/uiPrefDefaults";
 import { useAckAssignment } from "@codecast/web/hooks/useAckAssignment";
-import { threadStateView } from "@codecast/web/lib/threadState";
+import { threadStateView } from "@codecast/sessions/thread-state-view";
 import { gestureHandler } from "@/lib/gestureHandler";
 import { sessionRowPropsEqual } from "@/lib/session-row-equal";
 import * as Haptics from "expo-haptics";

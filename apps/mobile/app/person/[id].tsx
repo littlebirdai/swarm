@@ -38,7 +38,7 @@ import {
   memberAvatarUrl,
 } from "@codecast/web/lib/liveEntities";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
-import { compactAge } from "@codecast/web/lib/threadState";
+import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   ORG_STATE_META,
   standingLineOf,
@@ -50,7 +50,7 @@ import {
   type OrgRole,
   type OrgSession,
   type OrgTree,
-} from "@codecast/web/components/org/orgTypes";
+} from "@codecast/org/org-types";
 import {
   localTimeLine,
   memberPresenceVisual,

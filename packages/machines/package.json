@@ -21,7 +21,10 @@
     "./systemResources": "./src/systemResources.ts",
     "./teamHosts": "./src/teamHosts.ts",
     "./worker-health": "./src/worker-health.ts",
-    "./worktrees": "./src/worktrees.ts"
+    "./worktrees": "./src/worktrees.ts",
+    "./migration-plan": "./src/migration-plan.ts",
+    "./resource-types": "./src/resource-types.ts",
+    "./resource-model": "./src/resource-model.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"

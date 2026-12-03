@@ -11,7 +11,7 @@ import type {
   OrgRole,
   OrgSession,
   OrgTree,
-} from "@codecast/web/components/org/orgTypes";
+} from "@codecast/org/org-types";
 
 type Branch = ReturnType<typeof buildBranches>[number];
 

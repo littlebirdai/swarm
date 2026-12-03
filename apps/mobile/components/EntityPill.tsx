@@ -32,7 +32,7 @@ import { identityLine, identityRowOf } from "@codecast/web/lib/sessionIdentity";
 import { useIdentityPrefs } from "@codecast/web/hooks/useIdentityPrefs";
 import { MobileIdentityFace } from "@/components/identity";
 import { useMessageLongPress } from "@/components/MessageLongPress";
-import { deployTitle } from "@codecast/web/lib/line/deployWords";
+import { deployTitle } from "@codecast/line/deploy-words";
 import { repoObjectTitle } from "@codecast/web/lib/repoObjects";
 import {
   deployPillState,

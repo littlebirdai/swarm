@@ -13,12 +13,17 @@
     "./metricMonitor": "./src/metricMonitor.ts",
     "./moments": "./src/moments.ts",
     "./sanitizeText": "./src/sanitizeText.ts",
-    "./volumeWatch": "./src/volumeWatch.ts"
+    "./volumeWatch": "./src/volumeWatch.ts",
+    "./ops-types": "./src/ops-types.ts",
+    "./metric-model": "./src/metric-model.ts",
+    "./metric-stats": "./src/metric-stats.ts",
+    "./metric-series": "./src/metric-series.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
   },
   "dependencies": {
+    "@codecast/goals": "workspace:*",
     "@codecast/replay": "workspace:*",
     "@codecast/signals": "workspace:*",
     "@codecast/triggers": "workspace:*"

@@ -53,7 +53,7 @@ import {
 import { useSyncRuns } from "@codecast/web/hooks/useSyncRuns";
 import { useSyncTeamShipFeeds } from "@codecast/web/hooks/useSessionShipState";
 import { useActiveWorkspaceKey } from "@codecast/web/hooks/useWorkspaceCollection";
-import { compactAge } from "@codecast/web/lib/threadState";
+import { compactAge } from "@codecast/sessions/thread-state-view";
 import { flowBySlug, type AppFlow } from "@codecast/web/lib/line/flowPool";
 import { defaultFlowOf, takesSessionChange } from "@codecast/flows/flowPool";
 import {

@@ -20,7 +20,7 @@ import {
   fmtClock,
   fmtDuration,
   taskStateLabel,
-} from "@codecast/web/components/triggerCadence";
+} from "@codecast/triggers/trigger-cadence";
 
 // The mobile TRIGGERS dock — the phone twin of GlobalSessionPanel's TriggerDock.
 // Every armed schedule lives in this one collapsible line docked at the top of

@@ -55,10 +55,7 @@ import {
 } from "@codecast/web/hooks/useSyncOps";
 import { replayOffset } from "@codecast/web/components/ops/issueSamples";
 import { replayRefId } from "@codecast/entities";
-import type {
-  OpsGroup,
-  OpsSample,
-} from "@codecast/web/components/ops/opsTypes";
+import type { OpsGroup, OpsSample } from "@codecast/ingest/ops-types";
 
 const KIND_WORD: Record<string, string> = {
   error: "error",

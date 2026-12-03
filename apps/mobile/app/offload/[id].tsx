@@ -44,17 +44,13 @@ import {
   movable,
   useOffloadReview,
 } from "@codecast/web/components/resources/offloadReviewState";
-import {
-  fmtAgo,
-  fmtBytes,
-  fmtCpu,
-} from "@codecast/web/components/resources/resourceModel";
+import { fmtAgo, fmtBytes, fmtCpu } from "@codecast/machines/resource-model";
 import { SPREAD_CEILING, loadShift } from "@codecast/web/lib/resourceOffload";
 import {
   ROW_STATUS_LABEL,
   isRowActive,
   type MigrationRowStatus,
-} from "@codecast/web/lib/migrationPlan";
+} from "@codecast/machines/migration-plan";
 import type {
   OffloadCandidate,
   OffloadDestination,
@@ -63,7 +59,7 @@ import type {
   OffloadRun,
   ResourceSession,
   StayingSession,
-} from "@codecast/web/components/resources/types";
+} from "@codecast/machines/resource-types";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const pct = (n: number | undefined) =>

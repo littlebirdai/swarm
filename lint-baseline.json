@@ -17534,12 +17534,6 @@
   "apps/web/components/deploys/__tests__/DeployDetail.mount.test.tsx": {
     "swarm/no-comments": 2
   },
-  "apps/web/components/deploys/deployRecord.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/components/deploys/deployRecord.ts": {
-    "swarm/no-comments": 9
-  },
   "apps/web/components/deploys/deployRefLook.tsx": {
     "swarm/no-comments": 4
   },
@@ -19323,20 +19317,11 @@
   "apps/web/components/ops/metricModel.test.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/components/ops/metricModel.ts": {
-    "swarm/no-comments": 80
-  },
   "apps/web/components/ops/metricRound10.test.ts": {
     "swarm/no-comments": 4
   },
   "apps/web/components/ops/metricRound9.test.ts": {
     "swarm/no-comments": 3
-  },
-  "apps/web/components/ops/metricSeries.ts": {
-    "swarm/no-comments": 29
-  },
-  "apps/web/components/ops/metricStats.ts": {
-    "swarm/no-comments": 9
   },
   "apps/web/components/ops/metricTestFixtures.ts": {
     "swarm/no-comments": 1
@@ -19383,9 +19368,6 @@
   },
   "apps/web/components/ops/opsSnooze.ts": {
     "swarm/no-comments": 16
-  },
-  "apps/web/components/ops/opsTypes.ts": {
-    "swarm/no-comments": 53
   },
   "apps/web/components/ops/parts.tsx": {
     "swarm/ime-safe-key-handlers": 1,
@@ -19879,9 +19861,6 @@
   "apps/web/components/org/orgStaffingFixture.ts": {
     "swarm/no-comments": 17
   },
-  "apps/web/components/org/orgStaffingTypes.ts": {
-    "swarm/no-comments": 36
-  },
   "apps/web/components/org/orgTemplateHire.tsx": {
     "react/preserve-manual-memoization": 1,
     "swarm/no-comments": 22
@@ -19891,9 +19870,6 @@
   },
   "apps/web/components/org/orgTemplateSpec.ts": {
     "swarm/no-comments": 17
-  },
-  "apps/web/components/org/orgTypes.ts": {
-    "swarm/no-comments": 32
   },
   "apps/web/components/org/orgViewport.test.ts": {
     "swarm/no-comments": 30
@@ -20383,12 +20359,6 @@
   "apps/web/components/resources/resourceModel.test.ts": {
     "swarm/no-comments": 1
   },
-  "apps/web/components/resources/resourceModel.ts": {
-    "swarm/no-comments": 25
-  },
-  "apps/web/components/resources/types.ts": {
-    "swarm/no-comments": 41
-  },
   "apps/web/components/reviewContext.ts": {
     "swarm/no-comments": 14
   },
@@ -20496,12 +20466,6 @@
   "apps/web/components/secrets/useSwapValue.mount.test.tsx": {
     "react/immutability": 2,
     "swarm/no-comments": 8
-  },
-  "apps/web/components/secrets/vaultModel.test.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/web/components/secrets/vaultModel.ts": {
-    "swarm/no-comments": 35
   },
   "apps/web/components/sessionMap/MapControls.tsx": {
     "swarm/no-comments": 6,
@@ -21233,12 +21197,6 @@
   },
   "apps/web/components/trial/TrialStopActs.tsx": {
     "swarm/no-comments": 10
-  },
-  "apps/web/components/triggerCadence.test.ts": {
-    "swarm/no-comments": 3
-  },
-  "apps/web/components/triggerCadence.ts": {
-    "swarm/no-comments": 36
   },
   "apps/web/components/triggerStrip.ts": {
     "swarm/no-comments": 12
@@ -25212,9 +25170,6 @@
   "apps/web/lib/line/decisionOutcome.ts": {
     "swarm/no-comments": 24
   },
-  "apps/web/lib/line/deployWords.ts": {
-    "swarm/no-comments": 3
-  },
   "apps/web/lib/line/diffFold.ts": {
     "swarm/no-comments": 10
   },
@@ -25500,9 +25455,6 @@
   "apps/web/lib/liveScreenMap.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/lib/liveness.ts": {
-    "swarm/no-comments": 30
-  },
   "apps/web/lib/loadCastPlayer.ts": {
     "swarm/no-comments": 3
   },
@@ -25520,9 +25472,6 @@
   },
   "apps/web/lib/machinePicker.ts": {
     "swarm/no-comments": 40
-  },
-  "apps/web/lib/madeLine.ts": {
-    "swarm/no-comments": 10
   },
   "apps/web/lib/makeRole.ts": {
     "swarm/no-comments": 3
@@ -25591,12 +25540,6 @@
     "swarm/no-comments": 12
   },
   "apps/web/lib/middleTruncate.ts": {
-    "swarm/no-comments": 12
-  },
-  "apps/web/lib/migrationPlan.test.ts": {
-    "swarm/no-comments": 2
-  },
-  "apps/web/lib/migrationPlan.ts": {
     "swarm/no-comments": 12
   },
   "apps/web/lib/modelSwitch.test.ts": {
@@ -26461,9 +26404,6 @@
   },
   "apps/web/lib/threadRows.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/lib/threadState.ts": {
-    "swarm/no-comments": 27
   },
   "apps/web/lib/timelineRail.ts": {
     "swarm/no-comments": 1
@@ -29217,6 +29157,9 @@
   "packages/hosted-assistant/src/assistant.ts": {
     "swarm/no-comments": 50
   },
+  "packages/hosted-assistant/src/made-line.ts": {
+    "swarm/no-comments": 10
+  },
   "packages/hosted-assistant/test/assistant.replyAsks.test.ts": {
     "swarm/no-comments": 2
   },
@@ -29240,6 +29183,9 @@
   },
   "packages/inbox/src/inboxSplit.ts": {
     "swarm/no-comments": 27
+  },
+  "packages/inbox/src/session-liveness.ts": {
+    "swarm/no-comments": 30
   },
   "packages/inbox/test/commandsSession.test.ts": {
     "swarm/no-comments": 2
@@ -29268,11 +29214,23 @@
   "packages/ingest/src/ingest.ts": {
     "swarm/no-comments": 80
   },
+  "packages/ingest/src/metric-model.ts": {
+    "swarm/no-comments": 80
+  },
+  "packages/ingest/src/metric-series.ts": {
+    "swarm/no-comments": 29
+  },
+  "packages/ingest/src/metric-stats.ts": {
+    "swarm/no-comments": 9
+  },
   "packages/ingest/src/metricMonitor.ts": {
     "swarm/no-comments": 23
   },
   "packages/ingest/src/moments.ts": {
     "swarm/no-comments": 55
+  },
+  "packages/ingest/src/ops-types.ts": {
+    "swarm/no-comments": 53
   },
   "packages/ingest/src/sanitizeText.ts": {
     "swarm/no-comments": 13
@@ -29321,6 +29279,12 @@
   },
   "packages/line/src/ciFailures.ts": {
     "swarm/no-comments": 15
+  },
+  "packages/line/src/deploy-record.ts": {
+    "swarm/no-comments": 9
+  },
+  "packages/line/src/deploy-words.ts": {
+    "swarm/no-comments": 3
   },
   "packages/line/src/deploys.ts": {
     "swarm/no-comments": 40
@@ -29376,6 +29340,9 @@
   "packages/line/test/changeCard.test.ts": {
     "swarm/no-comments": 6
   },
+  "packages/line/test/deploy-record.test.ts": {
+    "swarm/no-comments": 1
+  },
   "packages/line/test/expectations.test.ts": {
     "swarm/no-comments": 11
   },
@@ -29415,11 +29382,20 @@
   "packages/machines/src/machineSwitch.ts": {
     "swarm/no-comments": 17
   },
+  "packages/machines/src/migration-plan.ts": {
+    "swarm/no-comments": 12
+  },
   "packages/machines/src/moveRehearsal.ts": {
     "swarm/no-comments": 15
   },
   "packages/machines/src/peerTransport.ts": {
     "swarm/no-comments": 16
+  },
+  "packages/machines/src/resource-model.ts": {
+    "swarm/no-comments": 25
+  },
+  "packages/machines/src/resource-types.ts": {
+    "swarm/no-comments": 41
   },
   "packages/machines/src/resourceOffloadIntent.ts": {
     "swarm/no-comments": 1
@@ -29438,6 +29414,9 @@
   },
   "packages/machines/test/checkouts.test.ts": {
     "swarm/no-comments": 1
+  },
+  "packages/machines/test/migration-plan.test.ts": {
+    "swarm/no-comments": 2
   },
   "packages/memory/src/index.ts": {
     "swarm/no-comments": 36
@@ -29543,6 +29522,12 @@
   },
   "packages/org/src/headOfPeoplePrompt.ts": {
     "swarm/no-comments": 16
+  },
+  "packages/org/src/org-staffing-types.ts": {
+    "swarm/no-comments": 36
+  },
+  "packages/org/src/org-types.ts": {
+    "swarm/no-comments": 32
   },
   "packages/org/src/orgAreas.ts": {
     "swarm/no-comments": 62
@@ -29931,6 +29916,9 @@
   "packages/secrets/src/secrets.ts": {
     "swarm/no-comments": 103
   },
+  "packages/secrets/src/vault-model.ts": {
+    "swarm/no-comments": 35
+  },
   "packages/secrets/src/vaultMessages.ts": {
     "swarm/no-comments": 6
   },
@@ -29939,6 +29927,9 @@
   },
   "packages/secrets/test/secrets.test.ts": {
     "swarm/no-comments": 16
+  },
+  "packages/secrets/test/vault-model.test.ts": {
+    "swarm/no-comments": 1
   },
   "packages/sessions/src/agentStatus.ts": {
     "swarm/no-comments": 231
@@ -29987,6 +29978,9 @@
   },
   "packages/sessions/src/taskStats.ts": {
     "swarm/no-comments": 7
+  },
+  "packages/sessions/src/thread-state-view.ts": {
+    "swarm/no-comments": 27
   },
   "packages/sessions/src/threadState.ts": {
     "swarm/no-comments": 39
@@ -30162,6 +30156,9 @@
   "packages/transcript-ingest/test/retry-queue.test.ts": {
     "swarm/no-comments": 88
   },
+  "packages/triggers/src/trigger-cadence.ts": {
+    "swarm/no-comments": 36
+  },
   "packages/triggers/src/triggerEvents.ts": {
     "swarm/no-comments": 72
   },
@@ -30170,6 +30167,9 @@
   },
   "packages/triggers/src/triggerPrecheck.ts": {
     "swarm/no-comments": 31
+  },
+  "packages/triggers/test/trigger-cadence.test.ts": {
+    "swarm/no-comments": 3
   },
   "packages/triggers/test/triggerEvents.test.ts": {
     "swarm/no-comments": 8

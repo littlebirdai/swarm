@@ -43,8 +43,8 @@ import {
   subInitiatives,
 } from "@codecast/web/lib/initiatives";
 import { sessionsUnder } from "@codecast/web/components/org/goalsLayout";
-import type { OrgTree } from "@codecast/web/components/org/orgTypes";
-import { agoOf } from "@codecast/web/lib/threadState";
+import type { OrgTree } from "@codecast/org/org-types";
+import { agoOf } from "@codecast/sessions/thread-state-view";
 import { mdeWords, standingWord } from "@codecast/goals/metricStanding";
 import {
   INITIATIVE_STATUSES,

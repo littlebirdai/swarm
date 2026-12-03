@@ -29,7 +29,9 @@
     "./problemScore": "./src/problemScore.ts",
     "./proposalCard": "./src/proposalCard.ts",
     "./regretRates": "./src/regretRates.ts",
-    "./superseded": "./src/superseded.ts"
+    "./superseded": "./src/superseded.ts",
+    "./deploy-record": "./src/deploy-record.ts",
+    "./deploy-words": "./src/deploy-words.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.3"
@@ -43,6 +45,7 @@
     "@codecast/messages": "workspace:*",
     "@codecast/org": "workspace:*",
     "@codecast/pull-requests": "workspace:*",
+    "@codecast/sessions": "workspace:*",
     "@codecast/signals": "workspace:*",
     "@codecast/tasks": "workspace:*",
     "@platform/evals": "file:../../platform/packages/evals"

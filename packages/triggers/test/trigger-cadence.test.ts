@@ -7,7 +7,7 @@ import {
   isTaskOverdue,
   readableTimes,
   taskStateLabel,
-} from "./triggerCadence";
+} from "../src/trigger-cadence";
 
 describe("humanizeDurationToken", () => {
   test("expands unit abbreviations to words", () => {

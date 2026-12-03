@@ -56,6 +56,7 @@
     "@codecast/tasks": "workspace:*",
     "@codecast/team": "workspace:*",
     "@codecast/time": "workspace:*",
+    "@codecast/triggers": "workspace:*",
     "@codecast/usage": "workspace:*",
     "@codecast/web": "workspace:*",
     "@convex-dev/auth": "0.0.79",

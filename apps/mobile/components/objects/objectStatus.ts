@@ -4,7 +4,7 @@
 import type FontAwesome from "@expo/vector-icons/FontAwesome";
 import type { Palette } from "@/constants/Theme";
 import type { SessionData } from "@/components/session-item";
-import type { OrgSession } from "@codecast/web/components/org/orgTypes";
+import type { OrgSession } from "@codecast/org/org-types";
 import {
   INITIATIVE_HEALTH_LABEL,
   INITIATIVE_STATUS_LABEL,

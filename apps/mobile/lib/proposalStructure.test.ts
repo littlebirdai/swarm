@@ -3,7 +3,7 @@ import { ORG_FIXTURE } from "@codecast/web/components/org/orgFixture";
 import type {
   OrgChange,
   OrgProposalChange,
-} from "@codecast/web/components/org/orgStaffingTypes";
+} from "@codecast/org/org-staffing-types";
 import { looksAfter, structureOf } from "./proposalStructure";
 
 let seq = 0;

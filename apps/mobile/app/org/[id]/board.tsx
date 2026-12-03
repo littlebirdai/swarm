@@ -44,7 +44,7 @@ import {
   useRoleBrief,
   type ScopeRef,
 } from "@codecast/web/hooks/useScopeQueries";
-import { compactAge } from "@codecast/web/lib/threadState";
+import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   FEED_NEUTRAL_TONE,
   feedKindsFor,
@@ -62,7 +62,7 @@ import {
   type FeedKind,
   type FeedRow,
 } from "@codecast/web/components/org/scope/scopeTypes";
-import type { OrgRole, OrgTree } from "@codecast/web/components/org/orgTypes";
+import type { OrgRole, OrgTree } from "@codecast/org/org-types";
 import {
   parseStandingSection,
   projectsWithLines,

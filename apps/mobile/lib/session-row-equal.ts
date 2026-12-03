@@ -1,5 +1,5 @@
 import { rowSigExcluding } from "@codecast/web/store/wakeSig";
-import { agentStatusAt } from "@codecast/web/lib/liveness";
+import { agentStatusAt } from "@codecast/inbox/session-liveness";
 
 // Row fields that move on every daemon beat or model call without changing
 // anything a row draws by themselves. The heartbeat's one visible effect, the

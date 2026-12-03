@@ -54,7 +54,7 @@ import {
   type ReportTask,
   type StepState,
 } from "@codecast/web/lib/line/runReport";
-import { compactAge } from "@codecast/web/lib/threadState";
+import { compactAge } from "@codecast/sessions/thread-state-view";
 import { Text as RNText, TextInput } from "@/components/Themed";
 import {
   Spacing,

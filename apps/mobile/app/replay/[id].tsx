@@ -75,7 +75,7 @@ import {
   useSyncOpsReplay,
   useSyncOpsReplays,
 } from "@codecast/web/hooks/useSyncOps";
-import type { OpsReplay } from "@codecast/web/components/ops/opsTypes";
+import type { OpsReplay } from "@codecast/ingest/ops-types";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const WebViewComp: any = optionalNative(

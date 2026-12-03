@@ -54,7 +54,7 @@ import {
   fmtDuration,
   readableTimes,
   triggerEventLabel,
-} from "@codecast/web/components/triggerCadence";
+} from "@codecast/triggers/trigger-cadence";
 import {
   triggerArmLedger,
   triggerRunNowLedger,

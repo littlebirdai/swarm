@@ -10,7 +10,7 @@ import { Text } from "@/components/Themed";
 import { Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
-import type { OrgTree } from "@codecast/web/components/org/orgTypes";
+import type { OrgTree } from "@codecast/org/org-types";
 import { canEditRole } from "@codecast/web/lib/scopePage";
 import {
   ledgerLines,

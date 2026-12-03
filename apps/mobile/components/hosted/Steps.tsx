@@ -32,7 +32,7 @@ import {
   madeLineParts,
   notePreview,
   routineState,
-} from "@codecast/web/lib/madeLine";
+} from "@codecast/hosted-assistant/made-line";
 import { hostedApprovalState } from "@codecast/web/lib/hostedApproval";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { useTriggers } from "@codecast/web/hooks/useSyncTriggers";

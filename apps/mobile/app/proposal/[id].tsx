@@ -29,7 +29,7 @@ import {
   SectionLabel,
   objectStyles,
 } from "@/components/objects/ObjectParts";
-import { compactAge } from "@codecast/web/lib/threadState";
+import { compactAge } from "@codecast/sessions/thread-state-view";
 import {
   ProposalBatchContext,
   ProposalBody,
@@ -53,7 +53,7 @@ import {
 } from "@codecast/web/components/org/proposalHooks";
 import { useProposalEntries } from "@codecast/web/components/org/proposalLedgerModel";
 import { proposalProgressWords } from "@codecast/web/components/org/proposalSubjects";
-import type { OrgProposalListRow } from "@codecast/web/components/org/orgStaffingTypes";
+import type { OrgProposalListRow } from "@codecast/org/org-staffing-types";
 import { looksAfter, structureOf, type Shift } from "@/lib/proposalStructure";
 
 export default function ProposalScreen() {

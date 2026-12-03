@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   SECRET_VERSION_TTL_MS,
   type SecretMeta,
-} from "@codecast/secrets/secrets";
-import { findSecrets } from "@codecast/secrets/secretShapes";
+  type SecretVersionMeta,
+} from "../src/secrets";
+import { findSecrets } from "../src/secretShapes";
 import {
   classifyPaste,
   fillRequest,
@@ -27,7 +28,7 @@ import {
   whereUsed,
   withVaultReferences,
   envPairLabel,
-} from "./vaultModel";
+} from "../src/vault-model";
 
 describe("parseEnvText", () => {
   test("reads assignments and skips everything else", () => {
@@ -524,7 +525,7 @@ describe("stagedSwap", () => {
     ]);
   });
   test("a rotate counts one more kept value; Previous waits until it has loaded", () => {
-    const out = stagedSwap(
+    const out = stagedSwap<{ kind: string }, SecretVersionMeta>(
       row,
       { kind: "rotated", fingerprint: "fp-new" },
       { me: "Ada", now: 100 },
