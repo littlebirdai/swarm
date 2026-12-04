@@ -3,7 +3,7 @@
 //
 // It is an OPAQUE SINGLE-USE NONCE and nothing else. The state used to carry
 // the workspace and the user the installation binds to, base64 JSON that
-// anyone could write: a forged state named any Codecast principal, and the
+// anyone could write: a forged state named any Swarm principal, and the
 // callback bound an installation to it. The nonce names an install intent the
 // server minted for an authenticated caller (githubApp.getInstallUrl), so the
 // callback reads identity out of its own database instead of out of the

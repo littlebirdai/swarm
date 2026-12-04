@@ -31,7 +31,7 @@ async function token(claims: Record<string, unknown> = {}, subject = "new-apple"
 function fixture(verify = false, tables: Record<string, any[]> = {}) {
   const sent: any[] = [];
   const config = createAuthConfig({
-    redirect: { deepLinkSchemes: ["codecast://"], siteUrl: "https://codecast.sh" },
+    redirect: { deepLinkSchemes: ["swarm://"], siteUrl: "https://swarm.littlebird.ai" },
     appleNative: { audience: "fixture.app" },
     github: { scope: "read:user user:email" },
     password: { emailVerification: verify, sendOtp: async (args) => { sent.push(args); } },
@@ -202,11 +202,11 @@ describe("installed auth library identity persistence", () => {
 });
 
 describe("redirect boundaries", () => {
-  const redirect = makeRedirectCallback({ deepLinkSchemes: ["codecast://", "exp+codecast://"], siteUrl: "https://codecast.sh/" });
-  test.each(["https://codecast.sh.evil.test/", "https://codecast.sh@evil.test/", "//evil.test/", "/\\evil.test/", "http://codecast.sh/", "javascript:alert(1)", "https://codecast.sh:444/", "https://user@codecast.sh/"])("rejects %s", async (redirectTo) => {
+  const redirect = makeRedirectCallback({ deepLinkSchemes: ["swarm://", "exp+swarm://"], siteUrl: "https://swarm.littlebird.ai/" });
+  test.each(["https://swarm.littlebird.ai.evil.test/", "https://swarm.littlebird.ai@evil.test/", "//evil.test/", "/\\evil.test/", "http://swarm.littlebird.ai/", "javascript:alert(1)", "https://swarm.littlebird.ai:444/", "https://user@swarm.littlebird.ai/"])("rejects %s", async (redirectTo) => {
     await expect(redirect({ redirectTo })).rejects.toThrow("Invalid redirectTo");
   });
-  test.each(["/inbox", "?code=123", "https://codecast.sh/auth/callback", "codecast://auth/callback", "exp+codecast://auth/callback"])("preserves intended target %s", async (redirectTo) => {
+  test.each(["/inbox", "?code=123", "https://swarm.littlebird.ai/auth/callback", "swarm://auth/callback", "exp+swarm://auth/callback"])("preserves intended target %s", async (redirectTo) => {
     expect(await redirect({ redirectTo })).toContain(redirectTo);
   });
   test("missing SITE_URL fails closed for web URLs", async () => {
@@ -218,7 +218,7 @@ describe("redirect boundaries", () => {
 describe("OAuth proof sources", () => {
   function providers() {
     const config = createAuthConfig({
-      redirect: { deepLinkSchemes: [], siteUrl: "https://codecast.sh" },
+      redirect: { deepLinkSchemes: [], siteUrl: "https://swarm.littlebird.ai" },
       github: { scope: "read:user user:email" },
       google: {},
       apple: {},

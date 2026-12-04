@@ -3,7 +3,7 @@
 // @swarm/pages/pageData); a publish stores the declaration on
 // page_state_config (pageData.applySet), and the rows live in page_state.
 //
-// The page's runtime (lib/castData.ts) subscribes to `list` and `get` over
+// The page's runtime (lib/swarmData.ts) subscribes to `list` and `get` over
 // Convex's own WebSocket, so a write reaches every open copy of the page
 // without polling. These functions are public and reachable without the page,
 // so every call carries what the page holds (its gate tokens, and the owner,

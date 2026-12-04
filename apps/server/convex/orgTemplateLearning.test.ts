@@ -23,11 +23,11 @@ import { performListLessons, performUpsertInstance } from "./orgTemplates";
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
-const ME = "users_me" as any; // admin of the Codecast team: the publisher
+const ME = "users_me" as any; // admin of the Swarm team: the publisher
 const DANA = "users_dana" as any; // admin of Acme
 const MATE = "users_mate" as any; // Acme member
 const ACME = "teams_acme" as any,
-  CODECAST = "teams_codecast" as any;
+  SWARM = "teams_swarm" as any;
 const WS = `team:${ACME}`;
 const P = "projects_p",
   ROLE = "org_roles_cmo",
@@ -82,7 +82,7 @@ const release = (
 const template = (releases: any[]) => ({
   _id: "org_templates_growth",
   template_id: "growth",
-  workspace: "codecast",
+  workspace: "swarm",
   name: "CMO",
   description: "d",
   latest: { version: releases.at(-1).version, digest: releases.at(-1).digest },
@@ -139,13 +139,13 @@ function fixtures(over: Record<string, any[]> = {}) {
       ],
       teams: [
         { _id: ACME, name: "Acme Robotics" },
-        { _id: CODECAST, name: "Codecast" },
+        { _id: SWARM, name: "Swarm" },
       ],
       team_memberships: [
         {
           _id: "team_memberships_1",
           user_id: ME,
-          team_id: CODECAST,
+          team_id: SWARM,
           role: "admin",
           joined_at: 1,
         },
@@ -290,7 +290,7 @@ const optIn = (db: any) =>
   performSetLearning(ctx(db), DANA, { team_id: ACME, enabled: true });
 
 beforeEach(() => {
-  process.env.SWARM_TEMPLATES_TEAM_ID = CODECAST;
+  process.env.SWARM_TEMPLATES_TEAM_ID = SWARM;
 });
 afterEach(() => {
   delete process.env.SWARM_TEMPLATES_TEAM_ID;
@@ -361,7 +361,7 @@ describe("the pass reads only what opted in", () => {
     ).rejects.toThrow(/Forbidden/);
     await expect(
       performPassPlan(ctx(db), ME, { template_id: "nope", now: NOW }),
-    ).rejects.toThrow(/No Codecast template/);
+    ).rejects.toThrow(/No Swarm template/);
     expect(
       await performPassPlan(ctx(db), ME, { template_id: "growth", now: NOW }),
     ).toMatchObject({ instances: [], remaining: 0 });
@@ -465,7 +465,7 @@ describe("the pass reads only what opted in", () => {
       "Check the live page before calling a page shipped",
     );
   });
-  test("a workspace's own template of the same id is not Codecast's to learn from", async () => {
+  test("a workspace's own template of the same id is not Swarm's to learn from", async () => {
     const own = {
       ...template([release("2.0.0", D1, "stable")]),
       _id: "org_templates_own",
@@ -589,7 +589,7 @@ describe("filing what was learned", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       template_id: "growth",
-      workspace: "codecast",
+      workspace: "swarm",
       from_workspace: WS,
       source: "learning",
       kind: "redirect",
@@ -616,7 +616,7 @@ describe("filing what was learned", () => {
     });
     const [forPublisher] = await performListLessons(ctx(db), ME, {
       template_id: "growth",
-      as_codecast: true,
+      as_swarm: true,
     });
     expect(forPublisher).toMatchObject({
       body: clean.lesson,
@@ -689,7 +689,7 @@ describe("what the publisher reads", () => {
   const lesson = (n: number, over: Record<string, any> = {}) => ({
     _id: `org_template_lessons_${n}`,
     template_id: "growth",
-    workspace: "codecast",
+    workspace: "swarm",
     from_workspace: WS,
     instance_key: "key-acme",
     release: { version: "2.0.0", digest: D1 },

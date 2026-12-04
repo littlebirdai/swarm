@@ -296,7 +296,7 @@ function shapeWork(
     // The plan's own stored progress counts every task under it; the window's
     // tasks hold only the open ones and the ones written lately, so a plan
     // whose work landed months ago read as "0 of 75" here against 88 of 164 on
-    // its page (Codecast pl-313, 2026-09-21), and a run abandoned it as never
+    // its page (Swarm pl-313, 2026-09-21), and a run abandoned it as never
     // started. The window count stands in only where the row carries none.
     const counted = { total: mine.length, done: 0, in_progress: 0, open: 0 };
     for (const t of mine) {
@@ -886,7 +886,7 @@ async function longRunningSessions(
   // doing between wakes, and the scan reads only rows whose status is active
   // and that nobody dismissed from the inbox: a weekly job is parked six days
   // in seven, and a loop a person has reviewed is often tidied away. Two of
-  // Codecast's four routine driven growth sessions were missing for that
+  // Swarm's four routine driven growth sessions were missing for that
   // reason (2026-09-21). Such a session is read from its own row here, with
   // its helpers uncounted (null, not zero), when it belongs to this workspace.
   type Candidate = {
@@ -3300,7 +3300,7 @@ const acceptedRow = <T>(
   );
 
 /** A link of the accepted row as a source: its label is the words said and
- *  its href the address, read by the one parser (a codecast link is the
+ *  its href the address, read by the one parser (a swarm link is the
  *  object it opens). A label that is only an address adds no words, and an
  *  href that is no address leaves the label as it reads alone. */
 function linkSource(e: OrgEvidenceLink): IntentSource {

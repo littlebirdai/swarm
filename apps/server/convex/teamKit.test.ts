@@ -542,7 +542,7 @@ describe("removal and consent", () => {
     const { ctxFor, tables } = harness(await seed());
     const slug = `authored/${TEAM_A}/skill/kit-web-e2e`;
     const detail =
-      "~/.claude/skills/kit-web-e2e exists and was not written by codecast";
+      "~/.claude/skills/kit-web-e2e exists and was not written by swarm";
     await run(reportKitApplied, ctxFor(null), {
       api_token: TOKENS[ALICE],
       device_id: "alice-mac",

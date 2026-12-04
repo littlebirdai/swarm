@@ -105,7 +105,7 @@ describe("hosted stops in the inbox", () => {
 
   test("reuses unchanged inputs and invalidates for either store collection", () => {
     let reads = 0;
-    const row = { agent_type: "codecast" };
+    const row = { agent_type: "swarm" };
     const sessions = {
       get a() {
         reads++;
@@ -126,8 +126,8 @@ describe("hosted stops in the inbox", () => {
 
   test("a hosted conversation that ended on a notice files as stopped, any other row as an ask", () => {
     const rows = [
-      { _id: "a", agent_type: "codecast" },
-      { _id: "b", agent_type: "codecast" },
+      { _id: "a", agent_type: "swarm" },
+      { _id: "b", agent_type: "swarm" },
       { _id: "c", agent_type: "claude_code" },
     ];
     const messages: Record<string, any[]> = {
@@ -148,9 +148,9 @@ describe("hosted stops in the inbox", () => {
   // opened, then moved it. The engine's stamp on the row decides.
   test("the row's own stop stamp decides without the transcript, and a cleared stamp beats an old notice", () => {
     const rows = [
-      { _id: "a", agent_type: "codecast", hosted_stop: "error" },
-      { _id: "b", agent_type: "codecast", hosted_stop: null },
-      { _id: "c", agent_type: "codecast" },
+      { _id: "a", agent_type: "swarm", hosted_stop: "error" },
+      { _id: "b", agent_type: "swarm", hosted_stop: null },
+      { _id: "c", agent_type: "swarm" },
     ];
     const messages: Record<string, any[]> = {
       b: [own, notice],

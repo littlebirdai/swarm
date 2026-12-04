@@ -328,7 +328,7 @@ test("a backlog larger than a cron run resumes from its checkpoint and wakes the
     const rows = fixtureRows(db, "pending-cron-checkpoint");
     const owner = await rows.user();
     const conversation = await rows.conversation(owner, {
-      agent_type: "codecast",
+      agent_type: "swarm",
     });
     for (let i = 0; i < firstRun + 3; i++)
       await db.insert("pending_messages", {

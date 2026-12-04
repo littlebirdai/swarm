@@ -130,7 +130,7 @@ export const projectTables = {
             ),
           }),
         ),
-        // Money the trial was billed outside codecast's own accounting (shadow
+        // Money the trial was billed outside swarm's own accounting (shadow
         // harnesses and evals on an API key), recorded by `swarm line trial
         // spend add`; `billed_by` names the key or account that billed it. It
         // counts toward the dispatcher's cap with the rest of billed money.

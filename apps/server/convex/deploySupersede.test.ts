@@ -68,7 +68,7 @@ const open = (
   repository: REPO,
   status,
   trigger: "person",
-  source: "codecast",
+  source: "swarm",
   event_ids: [],
   carries: [],
   created_at,

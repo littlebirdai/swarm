@@ -1437,7 +1437,7 @@ describe("org.analysisInputs", () => {
         {
           _id: "ot1",
           template_id: "eng-lead",
-          workspace: "codecast",
+          workspace: "swarm",
           name: "Engineering Lead",
           description: `Leads one  project.\n${"x".repeat(ANALYSIS_CAPS.template_description_chars)}`,
           ...release("1.1.0", "a".repeat(64), "st1"),
@@ -1453,7 +1453,7 @@ describe("org.analysisInputs", () => {
         {
           _id: "ot3",
           template_id: "no-files",
-          workspace: "codecast",
+          workspace: "swarm",
           name: "No files",
           description: "Published without a snapshot",
           ...release("1.0.0", "c".repeat(64)),
@@ -1488,7 +1488,7 @@ describe("org.analysisInputs", () => {
       },
     ]);
     expect(r.truncated.templates).toBe(false);
-    // A personal workspace sees Codecast's only.
+    // A personal workspace sees Swarm's only.
     expect(
       (
         await computeAnalysisInputs(ctxOf(db), ME as any, undefined, NOW)
@@ -2347,7 +2347,7 @@ describe("org.analysisInputs", () => {
       org_templates: many(ANALYSIS_CAPS.templates + 5, (i) => ({
         _id: `ot_c${i}`,
         template_id: `t${i}`,
-        workspace: "codecast",
+        workspace: "swarm",
         name: `T${i}`,
         description: "x",
         latest: { version: "1.0.0", digest: "a".repeat(64) },
@@ -2640,7 +2640,7 @@ describe("swarm org apply", () => {
           {
             kind: "role",
             name: "Line lead",
-            handle: "codecast-line",
+            handle: "swarm-line",
             scope: { projects: ["pr-1"] },
             caps: { hands_per_day: 6, cards: 3 },
             line: "feature",
@@ -2654,7 +2654,7 @@ describe("swarm org apply", () => {
     });
     expect(applied).toMatchObject({
       status: "applied",
-      role: { handle: "codecast-line" },
+      role: { handle: "swarm-line" },
     });
     if (applied.status !== "applied" || !applied.role)
       throw new Error("Expected an applied hire");

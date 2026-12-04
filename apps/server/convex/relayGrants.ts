@@ -1,7 +1,7 @@
 import {
   base64urlDecode,
   base64urlEncode,
-} from "@swarm/connectors/codecastSignature";
+} from "@swarm/connectors/swarmSignature";
 import {
   RELAY_GRANT_VERSION,
   RELAY_MAX_GRANTS_PER_TOKEN,

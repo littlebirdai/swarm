@@ -134,10 +134,10 @@ describe("a shared cloud park from the CLI", () => {
     };
     const result = await (createSessionFromCli as any)._handler(ctx, {
       agent_type: "codex",
-      project_path: "/home/ubuntu/work/codecast",
+      project_path: "/home/ubuntu/work/swarm",
       cloud_workspace: "shared",
       cloud_device_id,
-      cloud_checkout_path: "/home/ubuntu/work/codecast",
+      cloud_checkout_path: "/home/ubuntu/work/swarm",
     });
     return await db.get(result.conversation_id);
   };
@@ -155,7 +155,7 @@ describe("a shared cloud park from the CLI", () => {
       owner_device_id: host.device_id,
       cloud_workspace: "shared",
       cloud_placement: "pending",
-      cloud_checkout_path: "/home/ubuntu/work/codecast",
+      cloud_checkout_path: "/home/ubuntu/work/swarm",
     });
   });
 

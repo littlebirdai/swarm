@@ -52,7 +52,7 @@ export const ANALYSIS_CAPS = {
   goal_decisions_per_member: 120,
   /** The landing read (readLanding): commits per repository over its own window, newest first; at the cap the search says so. */
   landing_commits_per_repo: 1200,
-  /** The templates the workspace may hire (its own and Codecast's), one line each: under 4 KB of the inputs at both caps. */
+  /** The templates the workspace may hire (its own and Swarm's), one line each: under 4 KB of the inputs at both caps. */
   templates: 12,
   template_description_chars: 160,
 } as const;

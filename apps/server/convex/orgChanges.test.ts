@@ -940,7 +940,7 @@ describe("org history remaining change kinds", () => {
       label: "the ads session",
       href: "https://swarm.littlebird.ai/conversation/jx7abcd",
     };
-    // A link keeps its label as the words said, and a codecast address reads as the object it opens.
+    // A link keeps its label as the words said, and a swarm address reads as the object it opens.
     const said = { kind: "session", ref: "jx7abcd", quote: "the ads session" };
     const owner = {
       kind: "initiative_owner",

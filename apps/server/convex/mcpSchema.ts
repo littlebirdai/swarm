@@ -1,4 +1,4 @@
-// Codecast for outside agents (docs/architecture/agent-mcp.md). Spliced into
+// Swarm for outside agents (docs/architecture/agent-mcp.md). Spliced into
 // schema.ts as `...mcpTables`.
 //
 // A grant is its own row, never an api_tokens row: a CLI token authorizes every

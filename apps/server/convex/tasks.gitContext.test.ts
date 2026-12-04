@@ -97,18 +97,18 @@ describe("resolveTaskGitContext git_root consistency", () => {
 });
 
 // THE WRONG-TEAM LAUNCH BUG (ct-52745): a Union task that pins no path was
-// opened while the viewer had a codecast session on screen. The client sent the
+// opened while the viewer had a swarm session on screen. The client sent the
 // viewer's repo as the seed, the seed won, and three sessions ran in
-// ~/src/codecast and were routed to the Codecast team. A seed from outside the
+// ~/src/swarm and were routed to the Swarm team. A seed from outside the
 // task's team is only a last resort.
 describe("resolveTaskGitContext: a seed from another team never beats the task's team", () => {
   const USER = "users_1";
   const UNION = "teams_union";
-  const CODECAST = "teams_codecast";
+  const SWARM = "teams_swarm";
   const mappings = [
     {
-      team_id: CODECAST,
-      path_prefix: "/Users/ashot/src/codecast",
+      team_id: SWARM,
+      path_prefix: "/Users/ashot/src/swarm",
       auto_share: true,
     },
     {
@@ -128,8 +128,8 @@ describe("resolveTaskGitContext: a seed from another team never beats the task's
     ...over,
   });
   const viewer = {
-    project_path: "/Users/ashot/src/codecast",
-    git_root: "/Users/ashot/src/codecast",
+    project_path: "/Users/ashot/src/swarm",
+    git_root: "/Users/ashot/src/swarm",
   };
 
   test("a task that pins nothing launches in its team's mapped directory, not the viewer's repo", async () => {
@@ -183,7 +183,7 @@ describe("resolveTaskGitContext: a seed from another team never beats the task's
       [mappings[0]],
       viewer,
     );
-    expect(r.project_path).toBe("/Users/ashot/src/codecast");
+    expect(r.project_path).toBe("/Users/ashot/src/swarm");
   });
 
   test("a personal task keeps the seed", async () => {
@@ -194,6 +194,6 @@ describe("resolveTaskGitContext: a seed from another team never beats the task's
       mappings,
       viewer,
     );
-    expect(r.project_path).toBe("/Users/ashot/src/codecast");
+    expect(r.project_path).toBe("/Users/ashot/src/swarm");
   });
 });

@@ -36,7 +36,7 @@ const SHORT = formatMachineSwitchNotice({
   fromLabel: "MacBook-Pro-182",
 });
 const LONG =
-  "[codecast] This session just moved to a different machine. It now runs on ubuntu@host in /home/ubuntu/src/app (previously /Users/a/src/app).";
+  "[swarm] This session just moved to a different machine. It now runs on ubuntu@host in /home/ubuntu/src/app (previously /Users/a/src/app).";
 const STOPPED = `<task-notification>
 <task-id>w2y717k0s</task-id>
 <status>stopped</status>

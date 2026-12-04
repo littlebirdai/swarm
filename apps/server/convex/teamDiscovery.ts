@@ -1,6 +1,6 @@
 // Finding your team by work email (decision sd-432 / sd-453).
 //
-// Teams on codecast form on day one or not at all: nobody has ever invited a
+// Teams on swarm form on day one or not at all: nobody has ever invited a
 // second person into a one-person team, and coworkers kept signing up alone
 // (seven littlebird.ai accounts outside the Littlebird team on 2026-10-06).
 // So a team admin can let people at the company's email domain find the team
@@ -70,7 +70,7 @@ export const myWorkDomain = query({
 
 /**
  * For an admin whose team is not findable yet: their proven work domain and
- * how many accounts at that domain use codecast outside the team (a count,
+ * how many accounts at that domain use swarm outside the team (a count,
  * never names). Null when there is nothing to suggest. Scans the users table,
  * so the client asks once per view rather than subscribing: that table is
  * written on every heartbeat.

@@ -2,27 +2,27 @@ const { test, expect } = require("bun:test");
 const { resolveDesktopConfig, DesktopConfigError } = require("./config");
 
 const base = () => ({
-  productName: "Codecast",
-  appId: "sh.codecast.desktop",
-  protocol: "codecast",
-  urls: { prod: "https://codecast.sh", local: "https://local.codecast.sh" },
-  update: { baseUrl: "https://dl.codecast.sh/desktop/", teamId: "WRG9THCK9Q" },
+  productName: "Swarm",
+  appId: "ai.littlebird.swarm.desktop",
+  protocol: "swarm",
+  urls: { prod: "https://swarm.littlebird.ai", local: "https://local.swarm.littlebird.ai" },
+  update: { baseUrl: "https://dl.swarm.littlebird.ai/desktop/", teamId: "WRG9THCK9Q" },
 });
 
 test("a full config resolves with derived names", () => {
   const cfg = resolveDesktopConfig(base());
-  expect(cfg.slug).toBe("codecast");
-  expect(cfg.bridgeGlobal).toBe("__CODECAST_ELECTRON__");
-  expect(cfg.events.navigate).toBe("codecast-navigate");
-  expect(cfg.events.newSession).toBe("__CODECAST_NEW_SESSION");
+  expect(cfg.slug).toBe("swarm");
+  expect(cfg.bridgeGlobal).toBe("__SWARM_ELECTRON__");
+  expect(cfg.events.navigate).toBe("swarm-navigate");
+  expect(cfg.events.newSession).toBe("__SWARM_NEW_SESSION");
   expect(cfg.env).toEqual({
-    url: "CODECAST_URL",
-    userData: "CODECAST_USER_DATA",
-    claimProtocol: "CODECAST_CLAIM_PROTOCOL",
+    url: "SWARM_URL",
+    userData: "SWARM_USER_DATA",
+    claimProtocol: "SWARM_CLAIM_PROTOCOL",
   });
-  expect(cfg.localDevHost).toBe("local.codecast.sh");
-  expect(cfg.trustedHosts.sort()).toEqual(["codecast.sh", "local.codecast.sh"]);
-  expect(cfg.update.baseUrl).toBe("https://dl.codecast.sh/desktop");
+  expect(cfg.localDevHost).toBe("local.swarm.littlebird.ai");
+  expect(cfg.trustedHosts.sort()).toEqual(["local.swarm.littlebird.ai", "swarm.littlebird.ai"]);
+  expect(cfg.update.baseUrl).toBe("https://dl.swarm.littlebird.ai/desktop");
   expect(cfg.update.channel).toBe("latest");
   expect(cfg.update.intervalMs).toBe(3600000);
   expect(cfg.menu.newSessionLabel).toBe("New Session");
@@ -36,8 +36,8 @@ test("required fields fail loudly", () => {
     delete c[key];
     expect(() => resolveDesktopConfig(c)).toThrow(DesktopConfigError);
   }
-  expect(() => resolveDesktopConfig({ ...base(), urls: { prod: "http://codecast.sh" } })).toThrow(/https/);
-  expect(() => resolveDesktopConfig({ ...base(), appId: "codecast" })).toThrow(/reverse DNS/);
+  expect(() => resolveDesktopConfig({ ...base(), urls: { prod: "http://swarm.littlebird.ai" } })).toThrow(/https/);
+  expect(() => resolveDesktopConfig({ ...base(), appId: "swarm" })).toThrow(/reverse DNS/);
   expect(() => resolveDesktopConfig({ ...base(), protocol: "9bad" })).toThrow(/scheme/);
 });
 

@@ -45,7 +45,7 @@ async function tables(overrides: Record<string, any[]> = {}) {
       },
     ],
     teams: [
-      { _id: TEAM, name: "Codecast" },
+      { _id: TEAM, name: "Swarm" },
       { _id: OTHER_TEAM, name: "Somebody else" },
     ],
     team_memberships: [
@@ -190,7 +190,7 @@ describe("resolving a pull request", () => {
       number: 42,
     });
     expect(result.pull_request?.id).toBe("pr_1");
-    expect(result.pull_request?.codecast_url).toBe(
+    expect(result.pull_request?.swarm_url).toBe(
       "https://swarm.littlebird.ai/pr/codecast-sh/codecast/42",
     );
     expect(result.pull_request?.url).toBe(

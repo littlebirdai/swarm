@@ -692,7 +692,7 @@ export function registerMigrateCommand(program: Command): void {
           api,
           token,
           row.conversation_id,
-          `[codecast] Brought from ${os.hostname()} to this machine, the same way a move carries a working tree: ${landed.map((b) => `${b.local} → ${b.remote} (${b.kind === "repo" ? "repository" : "folder, without what git ignores"})`).join("; ")}.`,
+          `[swarm] Brought from ${os.hostname()} to this machine, the same way a move carries a working tree: ${landed.map((b) => `${b.local} → ${b.remote} (${b.kind === "repo" ? "repository" : "folder, without what git ignores"})`).join("; ")}.`,
         );
       }
       if (brought.some((b) => b.error)) process.exit(3);

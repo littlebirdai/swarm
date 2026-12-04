@@ -19,7 +19,7 @@ import { SOURCE_PROVIDERS, type SourceProvider } from "@swarm/ingest/ingest";
 export type ExternalEventSource =
   | "github"
   | "linear"
-  | "codecast"
+  | "swarm"
   | "git"
   | IngestSourceProvider;
 
@@ -342,8 +342,8 @@ export function externalEventRowToExternalEvent(
     source:
       row.source === "linear"
         ? "linear"
-        : row.source === "codecast"
-          ? "codecast"
+        : row.source === "swarm"
+          ? "swarm"
           : row.source === "git"
             ? "git"
             : row.source && INGEST_SOURCES.has(row.source)

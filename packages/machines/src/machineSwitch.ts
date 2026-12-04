@@ -7,13 +7,13 @@
 // PURE isomorphic data — no Node or DOM APIs.
 
 /** First line of the picker-time switch notice. Parallel to AGENT_SWITCH_NOTICE_PREFIX. */
-export const MACHINE_SWITCH_NOTICE_PREFIX = "[codecast] Now running on";
+export const MACHINE_SWITCH_NOTICE_PREFIX = "[swarm] Now running on";
 
 /** First line of the destination daemon's reorientation notice (sessionMoveNotice.ts). */
-export const MACHINE_MOVE_NOTICE_PREFIX = "[codecast] This session just moved";
+export const MACHINE_MOVE_NOTICE_PREFIX = "[swarm] This session just moved";
 
 const SHORT_LINE_RE =
-  /^\[codecast\] Now running on (.+?)(?: \(was (.+?)\))?\.\s*$/;
+  /^\[swarm\] Now running on (.+?)(?: \(was (.+?)\))?\.\s*$/;
 const LONG_MACHINE_RE =
   /moved to a different machine\. It now runs on (.+?) in \S/;
 

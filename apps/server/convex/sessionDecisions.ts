@@ -2800,7 +2800,7 @@ const ANSWERED_PAGE_MAX = 100;
 /**
  * `swarm decide ls --answered-since <t> --team <t>`: the cards answered on one
  * team's work since a moment, oldest answer first, so a reader outside
- * codecast can follow what people ruled with a cursor (Union's ops agent
+ * swarm can follow what people ruled with a cursor (Union's ops agent
  * reads it into her feed, ct-70247). A card counts when it is bound to a task
  * in the team's workspace that the caller may read. Read member by member
  * through by_user_status_resolved (a card's user_id is the asking session's

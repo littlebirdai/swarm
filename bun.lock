@@ -21,8 +21,7 @@
       "name": "@swarm/cli",
       "version": "1.1.265",
       "bin": {
-        "codecast": "./dist/main.js",
-        "cast": "./dist/main.js",
+        "swarm": "./dist/main.js",
       },
       "dependencies": {
         "@anthropic-ai/claude-agent-sdk": "0.3.319",

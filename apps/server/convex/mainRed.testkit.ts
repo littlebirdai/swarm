@@ -20,7 +20,7 @@ export const failure = (test: string | null, job = "test-cli"): CiFailure => ({
   line: null,
   excerpt: "Expected: 1\nReceived: 2",
 });
-/** The jobs of a run as the jobs API lists them: the named jobs failed, the rest passed, and `verify`, which needs them all, failed with them (as every real codecast red does). */
+/** The jobs of a run as the jobs API lists them: the named jobs failed, the rest passed, and `verify`, which needs them all, failed with them (as every real swarm red does). */
 export const jobsFailing = (...failed: string[]) => [
   ...["test-cli", "test-web"].map((name) => ({
     name,

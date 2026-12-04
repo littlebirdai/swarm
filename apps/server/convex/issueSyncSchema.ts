@@ -49,7 +49,7 @@ export const issueSyncSourceKindValidator = v.union(
 );
 
 export const issueSyncTables = {
-  /** S1.3: one imported container -> one codecast project. */
+  /** S1.3: one imported container -> one swarm project. */
   issue_sync_sources: defineTable({
     provider: issueProviderValidator,
     kind: issueSyncSourceKindValidator,

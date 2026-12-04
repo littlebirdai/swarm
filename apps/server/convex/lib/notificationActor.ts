@@ -6,7 +6,7 @@
 // snapshot on the notification row is the override; for rows written before
 // that field was filled, the message's `external_author` is the same face.
 //
-// A line a codecast session typed (origin "agent") is stored under the human
+// A line a swarm session typed (origin "agent") is stored under the human
 // the session ran as. The bell names the session (the row's actor_name), and
 // must not wear that human's photo: it carries the session instead, so every
 // client draws the session's agent mark, as the chat transcript does.

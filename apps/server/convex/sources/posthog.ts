@@ -1,5 +1,5 @@
 // The PostHog adapter (docs/architecture/external-data.md X7). PostHog stays
-// the analytics product: codecast keeps watched metrics, not events. This
+// the analytics product: swarm keeps watched metrics, not events. This
 // module is the PostHog side of three things:
 //
 //   - a watch's value: a HogQL query (POST /query/) or a saved insight, read

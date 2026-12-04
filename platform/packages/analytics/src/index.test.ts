@@ -39,10 +39,10 @@ describe("resolveConfig", () => {
 describe("superProperties", () => {
   it("platform and environment always; app only when named", () => {
     expect(superProperties(resolveConfig(base))).toEqual({ platform: "web", environment: "production" });
-    expect(superProperties(resolveConfig({ ...base, appName: "codecast" }))).toEqual({
+    expect(superProperties(resolveConfig({ ...base, appName: "swarm" }))).toEqual({
       platform: "web",
       environment: "production",
-      app: "codecast",
+      app: "swarm",
     });
   });
 });

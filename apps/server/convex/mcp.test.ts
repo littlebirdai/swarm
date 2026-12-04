@@ -1,4 +1,4 @@
-// Codecast for outside agents: the /mcp read tools answer exactly what the
+// Swarm for outside agents: the /mcp read tools answer exactly what the
 // account can read in the app, and the OAuth path (register, consent, code,
 // token, refresh, disconnect) holds its rules. docs/architecture/agent-mcp.md.
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -27,7 +27,7 @@ import {
 
 beforeAll(() => {
   process.env.MCP_OAUTH_ENABLED = "1";
-  process.env.MCP_PUBLIC_ORIGIN = "https://codecast.test";
+  process.env.MCP_PUBLIC_ORIGIN = "https://swarm.test";
 });
 
 const OWNER_TOKEN = "owner-cast-token-" + "x".repeat(20);
@@ -254,7 +254,7 @@ describe("mcp read tools", () => {
     const r = await rpc(t, null, "initialize", {});
     expect(r.status).toBe(401);
     expect(r.headers.get("www-authenticate")).toContain(
-      'resource_metadata="https://codecast.test/.well-known/oauth-protected-resource"',
+      'resource_metadata="https://swarm.test/.well-known/oauth-protected-resource"',
     );
   });
 
@@ -636,12 +636,12 @@ describe("mcp oauth", () => {
     ).json()) as any;
     expect(meta.code_challenge_methods_supported).toEqual(["S256"]);
     expect(meta.registration_endpoint).toBe(
-      "https://codecast.test/oauth/register",
+      "https://swarm.test/oauth/register",
     );
     const res = (await (
       await t.fetch("/.well-known/oauth-protected-resource")
     ).json()) as any;
-    expect(res.resource).toBe("https://codecast.test/mcp");
+    expect(res.resource).toBe("https://swarm.test/mcp");
   });
 
   test("code, token, read, refresh, reuse and disconnect", async () => {

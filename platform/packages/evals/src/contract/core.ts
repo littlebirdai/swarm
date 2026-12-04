@@ -1,6 +1,6 @@
 // The neutral wire contract every product's eval views share: the primitives,
 // the index row (RunRowCore) and the analysis shapes. A product's own row is
-// RunRowCore plus its fields (codecast: RunRow = RunRowCore & CodecastRunFields).
+// RunRowCore plus its fields (swarm: RunRow = RunRowCore & SwarmRunFields).
 // PURE isomorphic data: no Node or DOM APIs, no imports outside this folder.
 
 import type { EvalFlip, EvalRunSet, EvalSeparation } from "./evalResult";
@@ -43,7 +43,7 @@ function fnv8(s: string): string {
  * sha or a token stands as itself; any other batch name is a label someone
  * chose, which may say what the batch was about, so the address carries its
  * hash instead (`_1a2b3c4d`). Addresses can reach places that persist and
- * sync (codecast's tab list), and only identifiers may go there.
+ * sync (swarm's tab list), and only identifiers may go there.
  */
 export function evalsBatchRef(batch: string): string;
 export function evalsBatchRef(batch: string | null | undefined): string | null;
@@ -78,7 +78,7 @@ void _separationKinds;
  * attribution and the views read. A product's own row adds its fields to it.
  */
 export interface RunRowCore {
-  /** The rep's id (codecast: the folder name, `<surface>-<freeze8>-seed<rep>-<stamp>`). */
+  /** The rep's id (swarm: the folder name, `<surface>-<freeze8>-seed<rep>-<stamp>`). */
   id: string;
   surface: string;
   freezeId: string;

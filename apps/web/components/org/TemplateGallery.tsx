@@ -261,7 +261,7 @@ function TemplateCard({
 }) {
   const routines: TemplateRoutine[] = t.manifest.routines;
   const acts = routines.filter((r) => r.mode === "apply").length;
-  const byCodecast = t.workspace === "codecast";
+  const byCodecast = t.workspace === "swarm";
   const leads = isDefaultLeadTemplate(t.template_id);
   return (
     <article

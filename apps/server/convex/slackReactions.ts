@@ -1,4 +1,4 @@
-// A codecast reaction mirrored into Slack, under the name of whoever reacted.
+// A swarm reaction mirrored into Slack, under the name of whoever reacted.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";

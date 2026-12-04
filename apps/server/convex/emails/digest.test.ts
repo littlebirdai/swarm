@@ -405,7 +405,7 @@ describe("notificationDigest template", () => {
 
 // ---------------------------------------------------------------------------
 // Sweep: the loop and the suppression rules come from @platform/email, the
-// reads and writes below them are codecast's. These cases pin that wiring —
+// reads and writes below them are swarm's. These cases pin that wiring —
 // who gets skipped, what gets persisted, and what the delivery action is
 // handed — so a change on either side of the seam shows up here.
 // ---------------------------------------------------------------------------

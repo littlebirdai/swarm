@@ -188,7 +188,7 @@ export const createSource = mutation({
     promote: v.optional(v.array(transitionValidator)),
     /**
      * app only: where the app answers. Makes the workspace's app connection in
-     * the same step, with no secret: codecast signs every request (X8). An
+     * the same step, with no secret: swarm signs every request (X8). An
      * existing connection to the same base url is kept as it is.
      */
     base_url: v.optional(v.string()),
@@ -214,7 +214,7 @@ export const createSource = mutation({
       );
     if (name === GITHUB_CI_SOURCE_NAME)
       invalidScope(
-        `${GITHUB_CI_SOURCE_NAME} is the name codecast gives CI on a repository's default branch; it creates that source itself`,
+        `${GITHUB_CI_SOURCE_NAME} is the name swarm gives CI on a repository's default branch; it creates that source itself`,
       );
     if (args.provider === "app") {
       // The app connection (base url and secret) is the workspace's one row

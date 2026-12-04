@@ -95,7 +95,7 @@ describe("every template", () => {
       expect(email.html).toContain("[data-ogsc]");
 
       // The wordmark and footer are part of the shared layout.
-      expect(email.html).toContain("codecast");
+      expect(email.html).toContain("swarm");
       expect(email.html).toContain("swarm.littlebird.ai");
 
       // Only https links.

@@ -55,7 +55,7 @@ async function verifyHireFlow() {
   const catalog = [
     {
       template_id: "eng-lead",
-      workspace: "codecast",
+      workspace: "swarm",
       name: "Engineering Lead",
       description: "Leads one project",
       latest: { version: "1.0.0", digest: "e".repeat(64) },
@@ -74,7 +74,7 @@ async function verifyHireFlow() {
     },
     {
       template_id: "growth",
-      workspace: "codecast",
+      workspace: "swarm",
       name: "CMO",
       description: "One project CMO",
       latest: { version: "2.0.0", digest: "a".repeat(64) },

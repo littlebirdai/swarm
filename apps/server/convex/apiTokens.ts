@@ -1,7 +1,7 @@
 // API tokens: mint, hash, verify, revoke, and the device binding.
 //
 // The logic lives in @platform/auth/convex — it was extracted from this file.
-// What stays here is codecast's: the change-tracking function builders, the
+// What stays here is swarm's: the change-tracking function builders, the
 // analytics funnel events, and the two extra fields `swarm login` needs back
 // from a setup-token exchange.
 //

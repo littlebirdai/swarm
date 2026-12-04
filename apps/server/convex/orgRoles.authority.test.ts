@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { performCreateRole, performSetAuthority } from "./orgRoles";
 
-// Authority outside codecast (org-hire.md H4): a person grants and revokes it,
+// Authority outside swarm (org-hire.md H4): a person grants and revokes it,
 // the list replaces whole, and expiry comes from the grant's cadence. Same
 // human only gate as trust and caps.
 

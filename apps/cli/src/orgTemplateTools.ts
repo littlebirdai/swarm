@@ -312,7 +312,7 @@ export async function releaseDraft(
   const workspace = boundary(receipt);
   // The row a release lands in: Codecast's library, else this workspace's own copy (created by the first release).
   const target = options.codecast
-    ? "codecast"
+    ? "swarm"
     : receipt.workspace.kind === "team"
       ? `team:${receipt.workspace.id}`
       : `user:${receipt.workspace.id}`;
@@ -382,8 +382,8 @@ export async function releaseDraft(
     receipt,
   };
   if (
-    visible?.workspace === "codecast" &&
-    target !== "codecast" &&
+    visible?.workspace === "swarm" &&
+    target !== "swarm" &&
     receipt.instanceId
   ) {
     const files = [

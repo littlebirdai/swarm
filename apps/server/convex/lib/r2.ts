@@ -4,10 +4,10 @@
 // which and how a URL into it is minted.
 //
 // Two buckets, kept apart on purpose:
-//   media            codecast-media, behind the public media.swarm.littlebird.ai
+//   media            swarm-media, behind the public media.swarm.littlebird.ai
 //                    domain: published pages' video, addressed by content hash
 //                    so a URL is only known to someone who has the page.
-//   call recordings  codecast-call-recordings, with no public domain at all.
+//   call recordings  swarm-call-recordings, with no public domain at all.
 //                    A huddle's video is read only through a short-lived URL
 //                    minted after the same access check the call page runs,
 //                    and its credentials can touch nothing else.
@@ -40,7 +40,7 @@ export type R2Bucket = {
   bucket: string;
 };
 
-/** codecast-media, or null when media hosting is not configured. */
+/** swarm-media, or null when media hosting is not configured. */
 export function mediaBucketFromEnv():
   | (R2Bucket & { publicBase: string })
   | null {
@@ -52,7 +52,7 @@ export function mediaBucketFromEnv():
     endpoint,
     accessKeyId,
     secretAccessKey,
-    bucket: process.env.R2_BUCKET || "codecast-media",
+    bucket: process.env.R2_BUCKET || "swarm-media",
     publicBase: (
       process.env.MEDIA_PUBLIC_BASE || "https://media.swarm.littlebird.ai"
     ).replace(/\/$/, ""),
@@ -71,13 +71,13 @@ export function callRecordingsBucketFromEnv(): R2Bucket | null {
   return { endpoint, accessKeyId, secretAccessKey, bucket };
 }
 
-/** The private session replays bucket (codecast-replays, external-data.md
+/** The private session replays bucket (swarm-replays, external-data.md
  *  X5), or null when replays are not configured. Like call recordings: the
  *  account endpoint, and a token scoped to this bucket alone. Lifecycle
  *  rules expire REPLAYS_ROOT and MOMENTS_30D_ROOT after 30 days. */
 export function replaysBucketFromEnv(): R2Bucket | null {
   const endpoint = process.env.R2_ENDPOINT;
-  const bucket = process.env.REPLAYS_R2_BUCKET || "codecast-replays";
+  const bucket = process.env.REPLAYS_R2_BUCKET || "swarm-replays";
   const accessKeyId = process.env.REPLAYS_R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.REPLAYS_R2_SECRET_ACCESS_KEY;
   if (!endpoint || !accessKeyId || !secretAccessKey) return null;

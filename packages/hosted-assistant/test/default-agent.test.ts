@@ -33,9 +33,7 @@ describe("defaultAgentType", () => {
 
   test("the viewer's own pick, in the Convex spelling only", () => {
     expect(defaultAgentType(state({ default_agent: "codex" }))).toBe("codex");
-    expect(defaultAgentType(state({ default_agent: "codecast" }))).toBe(
-      "codecast",
-    );
+    expect(defaultAgentType(state({ default_agent: "swarm" }))).toBe("swarm");
     expect(defaultAgentType(state({ default_agent: "claude" }))).toBe(
       "claude_code",
     );
@@ -46,7 +44,7 @@ describe("defaultAgentType", () => {
 
   test("no machine at all defaults to the hosted assistant, once the roster has answered", () => {
     expect(defaultAgentType(state({ default_agent: "codex" }, []))).toBe(
-      "codecast",
+      "swarm",
     );
     expect(defaultAgentType(state({}, [], false))).toBe("claude_code");
     expect(hasNoMachine({ machineRoster: [], machineRosterLive: false })).toBe(
@@ -86,7 +84,7 @@ describe("newConversationAgentType", () => {
 
   test("a machine-less account always starts the hosted assistant", () => {
     expect(newConversationAgentType(state({}, []), "claude_code")).toBe(
-      "codecast",
+      "swarm",
     );
   });
 });

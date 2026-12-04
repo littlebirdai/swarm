@@ -633,7 +633,7 @@ export const requestBrowserSync = mutation({
       throw new Error(
         args.via_device_id
           ? `device ${args.via_device_id.slice(0, 8)} is not one of your online laptops`
-          : "No online laptop can carry your logins — start the codecast daemon on your laptop (or wake it) and retry",
+          : "No online laptop can carry your logins — start the swarm daemon on your laptop (or wake it) and retry",
       );
     }
     const commandId = await ctx.db.insert("daemon_commands", {
@@ -693,7 +693,7 @@ export const commandOutcome = query({
  * What the host's git credential helper prints, or why it cannot.
  *
  * A cloud host has no GitHub credential of its own until a human grants its
- * device key on GitHub. The codecast GitHub App is already installed on the
+ * device key on GitHub. The swarm GitHub App is already installed on the
  * repositories these sessions work in, and an installation token pushes over
  * https, so the host can ask for one per fetch and per push instead. The
  * token is short lived (GitHub expires it within the hour), is scoped to the
@@ -752,7 +752,7 @@ export async function hostGitInstallationFor(
   }
   if (args.host !== undefined && args.host !== "github.com") {
     return {
-      reason: `${args.host} is not github.com — the codecast app only holds GitHub credentials`,
+      reason: `${args.host} is not github.com — the swarm app only holds GitHub credentials`,
     };
   }
   const repository = parseOwnerRepo(args.repository);
@@ -765,8 +765,8 @@ export async function hostGitInstallationFor(
   if (!installation) {
     return {
       reason:
-        `the codecast GitHub App is not installed on ${repository} for you — install it on that repository ` +
-        `from codecast settings, integrations, or grant this host's device key from settings, devices`,
+        `the swarm GitHub App is not installed on ${repository} for you — install it on that repository ` +
+        `from swarm settings, integrations, or grant this host's device key from settings, devices`,
     };
   }
   return {
@@ -904,7 +904,7 @@ export const hostGitCredential = action({
           reason:
             allowed === false
               ? `your GitHub account${who} cannot push to ${resolved.repository}, so the ${resolved.account_login} installation will not push for you`
-              : `the ${resolved.account_login} installation covers ${resolved.repository}, but GitHub could not confirm that you may push there — link your GitHub account in codecast settings and retry`,
+              : `the ${resolved.account_login} installation covers ${resolved.repository}, but GitHub could not confirm that you may push there — link your GitHub account in swarm settings and retry`,
         };
       }
     }
@@ -924,7 +924,7 @@ export const hostGitCredential = action({
     } catch (e) {
       return {
         reason:
-          `the codecast GitHub App on ${resolved.account_login} could not mint a push token for ${args.repository}: ` +
+          `the swarm GitHub App on ${resolved.account_login} could not mint a push token for ${args.repository}: ` +
           `${(e as Error)?.message ?? "no reason given"}`,
       };
     }
@@ -935,7 +935,7 @@ export const hostGitCredential = action({
     if (grantsContentsWrite(minted.permissions) !== true) {
       return {
         reason:
-          `the codecast GitHub App on ${resolved.account_login} cannot write to ${args.repository} ` +
+          `the swarm GitHub App on ${resolved.account_login} cannot write to ${args.repository} ` +
           `(its contents permission is ${minted.permissions?.contents ?? "unknown"}) — an owner of ${resolved.account_login} ` +
           `accepts the App's write permission on GitHub, under installed GitHub Apps`,
       };

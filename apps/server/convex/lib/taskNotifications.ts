@@ -161,7 +161,7 @@ async function foldMachineAssignment(
 // Field writes push through lib/taskWrite.patchTask (every synced-field write
 // on a task goes through it, never a raw patch). Comments and new tasks
 // schedule here: the inbound path (issueSync.applyRemote) never schedules a
-// push, which is what keeps provider and codecast from echoing at each other
+// push, which is what keeps provider and swarm from echoing at each other
 // (S4.1).
 
 export async function schedulePushComment(

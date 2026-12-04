@@ -1,5 +1,5 @@
 import { conversationTeamTier } from "./lib/conversation-access.rules";
-// Live query tabs: a sheet tab whose cells are a query over codecast data
+// Live query tabs: a sheet tab whose cells are a query over swarm data
 // (tasks, sessions, pull requests or metric watches), refreshed on demand.
 //
 // The cells a refresh writes are readable by everyone who can read the sheet,

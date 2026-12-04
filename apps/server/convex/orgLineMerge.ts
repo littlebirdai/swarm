@@ -564,7 +564,7 @@ export async function recordReviewVerdictCore(
   const ids = await callerIds(ctx, userId, String(args.session_id ?? ""));
   if (!ids.size)
     throw new Error(
-      "This session is not one of your sessions codecast knows: a review verdict is recorded from the reviewer station's own session",
+      "This session is not one of your sessions swarm knows: a review verdict is recorded from the reviewer station's own session",
     );
   const runs: any[] = args.run_id
     ? [await ctx.db.get(args.run_id as Id<"workflow_runs">)].filter(

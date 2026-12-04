@@ -516,7 +516,7 @@ export function egressPatch(
   } else if (status === "ready" && !row.stop_reason) {
     // Finished without anyone asking: LiveKit's ceiling, a share that
     // ended, or LiveKit closing the room's file (most often because the
-    // media room emptied before codecast's own stop got there). The caller
+    // media room emptied before swarm's own stop got there). The caller
     // says which it saw (endedBecause); with nothing seen it is "ended".
     set(
       "stop_reason",

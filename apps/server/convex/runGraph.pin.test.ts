@@ -1,8 +1,8 @@
 import { insertDevice } from "../test-helpers/device.testkit";
 // Every run pins the graph it started on (ct-98653). A workflows row is one per
-// (user, slug), so two checkouts that push `change` (codecast's template and
+// (user, slug), so two checkouts that push `change` (swarm's template and
 // union-mobile's line) rewrite one row all day. On 2026-11-21 Union's push of a
-// graph with no decide__decide closed a live Codecast run's Decide card
+// graph with no decide__decide closed a live Swarm run's Decide card
 // ("Replaced · station removed") while the run sat paused there. Through the
 // real mutations under convex-test: two checkouts push the same slug,
 // interleaved, and each run's card, resume, agent set and supersession come
@@ -27,8 +27,8 @@ const api = anyApi as any;
 const TOKEN = "p".repeat(64);
 const T0 = 1_790_000_000_000;
 
-// Codecast's change: a Decide gate presented by the review station, Claude only.
-const CODECAST = {
+// Swarm's change: a Decide gate presented by the review station, Claude only.
+const SWARM = {
   name: "change",
   slug: "change",
   label: "Change",
@@ -82,21 +82,21 @@ const origin = (
   graph_hash: hash,
   nodes: nodes.map((n) => ({ id: n.id, h: `${hash}-${n.id}` })),
 });
-// `swarm flow run apps/cli/src/workflow/templates/change.cast --team Codecast --task ...`: a file push from codecast's checkout.
-const codecastAt = (
+// `swarm flow run apps/cli/src/workflow/templates/change.cast --team Swarm --task ...`: a file push from swarm's checkout.
+const swarmAt = (
   nodes: Array<{ id: string } & Record<string, any>>,
   hash: string,
 ) => ({
-  ...CODECAST,
+  ...SWARM,
   nodes,
   origin: origin(
-    "/code/codecast",
+    "/code/swarm",
     "apps/cli/src/workflow/templates/change.swarm",
     hash,
     nodes,
   ),
 });
-const codecastPush = codecastAt(CODECAST.nodes, "hc");
+const swarmPush = swarmAt(SWARM.nodes, "hc");
 const unionPush = (n: number) => ({
   ...UNION,
   origin: origin(
@@ -198,25 +198,25 @@ describe("two checkouts push the same slug, interleaved", () => {
   test("each run's card, resume and supersession come from its own graph, and the other repo's push leaves its open decision open", async () => {
     const { push, start, daemon, card, pauseAt, standing } = await setup();
     await push(unionPush(1));
-    const codecastRun = await start(codecastPush);
+    const swarmRun = await start(swarmPush);
     const unionRun = await start(unionPush(2));
-    await pauseAt(codecastRun, "decide__decide");
-    // Union pushes again after the Codecast run stopped at Decide, the row now Union's graph with no decide__decide.
+    await pauseAt(swarmRun, "decide__decide");
+    // Union pushes again after the Swarm run stopped at Decide, the row now Union's graph with no decide__decide.
     await push(unionPush(3));
 
-    expect(await standing(codecastRun, "decide__decide")).toEqual({
+    expect(await standing(swarmRun, "decide__decide")).toEqual({
       run: null,
       decision: null,
     });
-    expect(ids((await card(codecastRun)).nodes)).toEqual(ids(CODECAST.nodes));
+    expect(ids((await card(swarmRun)).nodes)).toEqual(ids(SWARM.nodes));
     expect(ids((await card(unionRun)).nodes)).toEqual(ids(UNION.nodes));
 
     // A resumed runner reads its own graph and its own checkout's file, never the row's.
-    const resumed = await daemon(codecastRun);
-    expect(ids(resumed.workflow.nodes)).toEqual(ids(CODECAST.nodes));
-    expect(resumed.workflow.source).toBe(CODECAST.source);
+    const resumed = await daemon(swarmRun);
+    expect(ids(resumed.workflow.nodes)).toEqual(ids(SWARM.nodes));
+    expect(resumed.workflow.source).toBe(SWARM.source);
     expect(resumed.workflow.origin).toMatchObject({
-      root: "/code/codecast",
+      root: "/code/swarm",
       file: "apps/cli/src/workflow/templates/change.swarm",
     });
     const other = await daemon(unionRun);
@@ -228,7 +228,7 @@ describe("two checkouts push the same slug, interleaved", () => {
 
   test("a run from before pins reads the row as before: Union's push still closes its card", async () => {
     const { t, push, start, pauseAt, standing } = await setup();
-    const old = await start(codecastPush);
+    const old = await start(swarmPush);
     await t.run((ctx) =>
       ctx.db.patch(old as any, { graph_version_id: undefined }),
     );
@@ -252,9 +252,9 @@ describe("two checkouts push the same slug, interleaved", () => {
         ],
       });
     });
-    // Union's Codex station would refuse this machine; the Codecast graph the run starts on has none.
+    // Union's Codex station would refuse this machine; the Swarm graph the run starts on has none.
     const runId = await start(
-      codecastPush,
+      swarmPush,
       () =>
         t.mutation(api.workflows.upsert, { api_token: TOKEN, ...unionPush(1) }),
       { detach: true, run_on_device: "laptop" },
@@ -267,10 +267,10 @@ describe("two checkouts push the same slug, interleaved", () => {
 
   test("a runner that loaded a newer graph of its own moves the pin onto that version", async () => {
     const { t, push, start, card } = await setup();
-    const runId = await start(codecastPush);
-    const edited = codecastAt(
+    const runId = await start(swarmPush);
+    const edited = swarmAt(
       [
-        ...CODECAST.nodes,
+        ...SWARM.nodes,
         { id: "verify", label: "Verify", shape: "box", type: "agent" },
       ],
       "hc2",
@@ -291,21 +291,21 @@ describe("a version is its graph pushed from one place", () => {
   test("a second worktree's push of the same graph is its own version, so its run's daemon reads its own checkout", async () => {
     const { t, start, daemon } = await setup();
     const at = (root: string) => ({
-      ...CODECAST,
+      ...SWARM,
       origin: origin(
         root,
         "apps/cli/src/workflow/templates/change.swarm",
         "hc",
-        CODECAST.nodes,
+        SWARM.nodes,
       ),
     });
-    const first = await start(at("/code/codecast/.swarm/worktrees/s1"));
-    const second = await start(at("/code/codecast/.swarm/worktrees/s2"));
+    const first = await start(at("/code/swarm/.swarm/worktrees/s1"));
+    const second = await start(at("/code/swarm/.swarm/worktrees/s2"));
     expect((await daemon(first)).workflow.origin.root).toBe(
-      "/code/codecast/.swarm/worktrees/s1",
+      "/code/swarm/.swarm/worktrees/s1",
     );
     expect((await daemon(second)).workflow.origin.root).toBe(
-      "/code/codecast/.swarm/worktrees/s2",
+      "/code/swarm/.swarm/worktrees/s2",
     );
     // The graph itself is kept once, and no version carries it inline.
     const kept = await t.run(async (ctx) => ({
@@ -321,22 +321,22 @@ describe("a version is its graph pushed from one place", () => {
 describe("a pinned run's own line still supersedes it (line-versions.md LV1)", () => {
   test("its checkout's later push that makes Decide an agent's station is line changed; another repository's push leaves it open", async () => {
     const { push, start, pauseAt, standing } = await setup();
-    const runId = await start(codecastPush);
+    const runId = await start(swarmPush);
     await pauseAt(runId, "decide__decide");
     await push(unionPush(1));
     expect(await standing(runId, "decide__decide")).toEqual({
       run: null,
       decision: null,
     });
-    const agentDecides = codecastAt(
-      CODECAST.nodes.map((n) =>
+    const agentDecides = swarmAt(
+      SWARM.nodes.map((n) =>
         n.id === "decide__decide" ? { ...n, type: "agent", shape: "box" } : n,
       ),
       "hc2",
     );
     await push(agentDecides);
     await push(unionPush(2));
-    // v1 Codecast, v2 Union, v3 Codecast's agent Decide: the version that replaced the gate, by its number.
+    // v1 Swarm, v2 Union, v3 Swarm's agent Decide: the version that replaced the gate, by its number.
     expect((await standing(runId, "decide__decide")).run).toEqual({
       why: "line_changed",
       by: "v3",
@@ -345,10 +345,10 @@ describe("a pinned run's own line still supersedes it (line-versions.md LV1)", (
 
   test("its checkout's later push without the station it stands at is station removed", async () => {
     const { push, start, pauseAt, standing } = await setup();
-    const runId = await start(codecastPush);
+    const runId = await start(swarmPush);
     await pauseAt(runId, "decide__decide");
-    const dropped = codecastAt(
-      CODECAST.nodes.filter((n) => n.id !== "decide__decide"),
+    const dropped = swarmAt(
+      SWARM.nodes.filter((n) => n.id !== "decide__decide"),
       "hc3",
     );
     await push(dropped);
@@ -358,18 +358,18 @@ describe("a pinned run's own line still supersedes it (line-versions.md LV1)", (
   });
 });
 
-// `swarm flow run change` and `swarm flow run change --library` in the Codecast team ran Union's outreach/line/change.cast
+// `swarm flow run change` and `swarm flow run change --library` in the Swarm team ran Union's outreach/line/change.cast
 // (row td7ezsej), while `--dry-run` and `swarm flow show change` showed the library's graph. Both push the graph they
 // resolved with no file (the shipped template, or the library's copy outside any checkout).
 describe("a run pins what it resolved, never what the shared row last held", () => {
   const LIBRARY = {
-    ...CODECAST,
+    ...SWARM,
     source:
       "digraph change {\n  // the library's\n  review -> decide__decide\n}\n",
   };
 
   for (const [what, body] of [
-    ["a plain run (the shipped template)", CODECAST],
+    ["a plain run (the shipped template)", SWARM],
     ["--library (the library's copy)", LIBRARY],
   ] as const) {
     test(`${what}, after another checkout pushed the slug`, async () => {
@@ -379,7 +379,7 @@ describe("a run pins what it resolved, never what the shared row last held", () 
       await push(unionPush(2));
       const got = await daemon(runId);
       expect(got.workflow.source).toBe(body.source);
-      expect(ids(got.workflow.nodes)).toEqual(ids(CODECAST.nodes));
+      expect(ids(got.workflow.nodes)).toEqual(ids(SWARM.nodes));
       // No file this run read: never the origin Union's push left on the row.
       expect(got.workflow.origin).toBeUndefined();
       expect((await card(runId)).source).toBe(body.source);
@@ -389,13 +389,13 @@ describe("a run pins what it resolved, never what the shared row last held", () 
   }
 });
 
-// Codecast's main path is a run from no file: `swarm flow run change` resolves the built-in template. A card is stale
+// Swarm's main path is a run from no file: `swarm flow run change` resolves the built-in template. A card is stale
 // only when the graph its run would resume with no longer has its gate, and a run pinned from no file resumes with
 // its own pinned graph, which nothing replaces. One person, one active team pointer, every push to one row.
 describe("a run pinned from no file is never superseded", () => {
-  test("Union's no-file push of a graph without the station leaves Codecast's open decision open", async () => {
+  test("Union's no-file push of a graph without the station leaves Swarm's open decision open", async () => {
     const { push, start, pauseAt, standing } = await setup();
-    const runId = await start(CODECAST);
+    const runId = await start(SWARM);
     await pauseAt(runId, "decide__decide");
     await push(UNION);
     expect(await standing(runId, "decide__decide")).toEqual({
@@ -406,7 +406,7 @@ describe("a run pinned from no file is never superseded", () => {
 
   test("nor does a web save, or its own team's later built-in push without the station: it resumes with the graph it pinned", async () => {
     const { t, owner, push, start, pauseAt, standing, daemon } = await setup();
-    const runId = await start(CODECAST);
+    const runId = await start(SWARM);
     await pauseAt(runId, "decide__decide");
     await t
       .withIdentity({ subject: `${owner}|s` })
@@ -415,8 +415,8 @@ describe("a run pinned from no file is never superseded", () => {
         source: "digraph change { // the web\n}\n",
       });
     await push({
-      ...CODECAST,
-      nodes: CODECAST.nodes.filter((n) => n.id !== "decide__decide"),
+      ...SWARM,
+      nodes: SWARM.nodes.filter((n) => n.id !== "decide__decide"),
       source: "digraph change { // dropped\n}\n",
     });
     expect(await standing(runId, "decide__decide")).toEqual({
@@ -432,8 +432,8 @@ describe("a run pinned from no file is never superseded", () => {
 describe("a library run resumes with the library's current version, so its saves supersede it", () => {
   test("another checkout's push leaves it open; a library save without the station is station removed", async () => {
     const { push, start, pauseAt, standing } = await setup();
-    await push({ ...codecastPush, save: true, library: true });
-    const runId = await start(codecastPush);
+    await push({ ...swarmPush, save: true, library: true });
+    const runId = await start(swarmPush);
     await pauseAt(runId, "decide__decide");
     await push(unionPush(1));
     expect(await standing(runId, "decide__decide")).toEqual({
@@ -441,8 +441,8 @@ describe("a library run resumes with the library's current version, so its saves
       decision: null,
     });
     await push({
-      ...codecastAt(
-        CODECAST.nodes.filter((n) => n.id !== "decide__decide"),
+      ...swarmAt(
+        SWARM.nodes.filter((n) => n.id !== "decide__decide"),
         "hc3",
       ),
       save: true,
@@ -462,23 +462,23 @@ describe("a version's changes", () => {
       h: (id: string) => string,
       hash: string,
     ) => ({
-      ...CODECAST,
+      ...SWARM,
       nodes,
       origin: {
         ...origin(root, "change.swarm", hash, nodes),
         nodes: nodes.map((n) => ({ id: n.id, h: h(n.id) })),
       },
     });
-    await push(at("/code/codecast/s1", CODECAST.nodes, (id) => `a-${id}`, "a"));
+    await push(at("/code/swarm/s1", SWARM.nodes, (id) => `a-${id}`, "a"));
     // A second worktree's first push of the same graph: its line has no version before, so the row's is the basis.
-    await push(at("/code/codecast/s2", CODECAST.nodes, (id) => `a-${id}`, "a"));
+    await push(at("/code/swarm/s2", SWARM.nodes, (id) => `a-${id}`, "a"));
     await push(unionPush(1));
     // Its own checkout again, with only Review moved: measured against its line, not Union's version in between.
     await push(unionPush(2));
     await push(
       at(
-        "/code/codecast/s1",
-        CODECAST.nodes.map((n) =>
+        "/code/swarm/s1",
+        SWARM.nodes.map((n) =>
           n.id === "review" ? { ...n, label: "Review it" } : n,
         ),
         (id) => (id === "review" ? "b-review" : `a-${id}`),
@@ -497,7 +497,7 @@ describe("a version's changes", () => {
 describe("a run's own line is read through its index, however many other versions came between", () => {
   test("after 55 pushes from other checkouts, its checkout's push without the station still supersedes it", async () => {
     const { push, start, pauseAt, standing } = await setup();
-    const runId = await start(codecastPush);
+    const runId = await start(swarmPush);
     await pauseAt(runId, "decide__decide");
     for (let i = 1; i <= 55; i++) await push(unionPush(i));
     expect(await standing(runId, "decide__decide")).toEqual({
@@ -505,8 +505,8 @@ describe("a run's own line is read through its index, however many other version
       decision: null,
     });
     await push(
-      codecastAt(
-        CODECAST.nodes.filter((n) => n.id !== "decide__decide"),
+      swarmAt(
+        SWARM.nodes.filter((n) => n.id !== "decide__decide"),
         "hc3",
       ),
     );
@@ -519,9 +519,9 @@ describe("a run's own line is read through its index, however many other version
 describe("a graph is kept once, and goes with its row", () => {
   test("a push of a graph its line already has keeps no new graph; removing the row removes its graphs", async () => {
     const { t, owner, push } = await setup();
-    await push(codecastPush);
+    await push(swarmPush);
     // The same graph_hash with another label: the line's newest version stands, and no graph row is left over.
-    await push({ ...codecastPush, label: "Change, renamed" });
+    await push({ ...swarmPush, label: "Change, renamed" });
     const graphs = () =>
       t.run(
         async (ctx) =>
@@ -538,29 +538,29 @@ describe("a graph is kept once, and goes with its row", () => {
 // Runs created with no version named (the sweep, the trial, a live flow, the web's Run, an older CLI) pin the
 // version the row stands at, never the newest by time: a place that pushes a graph again keeps its old version.
 describe("a run started with no version named pins the version the row stands at", () => {
-  test("Codecast pushes G1, Union G2, Codecast G1 again: the run is Codecast's", async () => {
+  test("Swarm pushes G1, Union G2, Swarm G1 again: the run is Swarm's", async () => {
     const { t, owner, push, daemon } = await setup();
-    const { id } = await push(codecastPush);
+    const { id } = await push(swarmPush);
     await push(unionPush(1));
-    await push(codecastPush);
+    await push(swarmPush);
     const runId = await t.run(async (ctx) => {
       const { createRunCore } = await import("./workflow_runs");
       return (
         await createRunCore(ctx as any, owner, {
           workflow_name: "change",
           workflow_id: id,
-          project_path: "/code/codecast",
+          project_path: "/code/swarm",
         })
       ).run_id;
     });
     const got = await daemon(runId);
-    expect(ids(got.workflow.nodes)).toEqual(ids(CODECAST.nodes));
-    expect(got.workflow.origin.root).toBe("/code/codecast");
+    expect(ids(got.workflow.nodes)).toEqual(ids(SWARM.nodes));
+    expect(got.workflow.origin.root).toBe("/code/swarm");
   });
 
   test("a run started from the web's Run, paused at Decide, stays open through Union's push", async () => {
     const { t, owner, push, pauseAt, standing } = await setup();
-    const { id } = await push(codecastPush);
+    const { id } = await push(swarmPush);
     const runId = await t
       .withIdentity({ subject: `${owner}|s` })
       .mutation(api.workflow_runs.create, { workflow_id: id });
@@ -576,7 +576,7 @@ describe("a run started with no version named pins the version the row stands at
 describe("a trial card on a run pinned from no file", () => {
   test("is never a stale gate: its run resumes with its own graph", async () => {
     const { t, push, start, pauseAt } = await setup();
-    const runId = await start(CODECAST);
+    const runId = await start(SWARM);
     await pauseAt(runId, "decide__decide");
     await push(UNION);
     const stale = await t.run(async (ctx) =>
@@ -593,7 +593,7 @@ describe("a trial card on a run pinned from no file", () => {
 describe("the version list, the card's label and a restore number versions alike", () => {
   test("each version is listed by its own number, older ones by their place", async () => {
     const { t, push } = await setup();
-    const { id } = await push(codecastPush);
+    const { id } = await push(swarmPush);
     // Two versions from before numbers, older than the first push.
     await t.run(async (ctx) => {
       const by = (await ctx.db.query("users").first())!._id;
@@ -628,14 +628,14 @@ describe("the row stands at the version its runs would read", () => {
         await createRunCore(ctx, owner, {
           workflow_name: "change",
           workflow_id: id as any,
-          project_path: "/code/codecast",
+          project_path: "/code/swarm",
         })
       ).run_id;
     });
 
   test("a flow pinned to the library and back to its repo runs from its checkout's file again", async () => {
     const { t, owner, push, daemon } = await setup();
-    const { id } = await push(codecastPush);
+    const { id } = await push(swarmPush);
     await t.mutation(api.flowVersions.fromCli, {
       api_token: TOKEN,
       op: "pin",
@@ -644,7 +644,7 @@ describe("the row stands at the version its runs would read", () => {
     });
     // A save while in the library: a version of its own, from no file, which the row stands at.
     const { origin: _o, ...saved } = {
-      ...codecastPush,
+      ...swarmPush,
       goal: "saved in the library",
     };
     await push({ ...saved, save: true });
@@ -655,22 +655,22 @@ describe("the row stands at the version its runs would read", () => {
       to: "repo",
     });
     const got = await daemon(await runNamingNoVersion(t, owner, id));
-    expect(got.workflow.origin?.root).toBe("/code/codecast");
-    expect(ids(got.workflow.nodes)).toEqual(ids(CODECAST.nodes));
+    expect(got.workflow.origin?.root).toBe("/code/swarm");
+    expect(ids(got.workflow.nodes)).toEqual(ids(SWARM.nodes));
   });
 
   test("a web settings edit of a flow pushed from a file leaves its later runs on the file", async () => {
     const { t, owner, push, daemon } = await setup();
-    const { id } = await push(codecastPush);
+    const { id } = await push(swarmPush);
     const { origin: _o, ...edit } = {
-      ...codecastPush,
+      ...swarmPush,
       goal: "edited in line settings",
     };
     await t
       .withIdentity({ subject: `${owner}|s` })
       .mutation(api.workflows.webUpsert, edit);
     const got = await daemon(await runNamingNoVersion(t, owner, id));
-    expect(got.workflow.origin?.root).toBe("/code/codecast");
+    expect(got.workflow.origin?.root).toBe("/code/swarm");
     expect(got.workflow.origin?.file).toBe(
       "apps/cli/src/workflow/templates/change.swarm",
     );
@@ -680,16 +680,16 @@ describe("the row stands at the version its runs would read", () => {
     const { t, push, daemon } = await setup();
     await push(unionPush(1));
     // `swarm flow run change` on a CLI from before runs named their version: the template from no file, then a run.
-    const { origin: _o, ...template } = codecastPush;
+    const { origin: _o, ...template } = swarmPush;
     const { id } = await push(template);
     const { run_id } = await t.mutation(api.workflow_runs.createFromCli, {
       api_token: TOKEN,
       workflow_name: "change",
       workflow_id: id,
-      project_path: "/code/codecast",
+      project_path: "/code/swarm",
     });
     const got = await daemon(run_id);
-    expect(ids(got.workflow.nodes)).toEqual(ids(CODECAST.nodes));
+    expect(ids(got.workflow.nodes)).toEqual(ids(SWARM.nodes));
     expect(got.workflow.origin?.root).not.toBe(
       "/code/union-mobile/.swarm/worktrees/s1",
     );
@@ -698,7 +698,7 @@ describe("the row stands at the version its runs would read", () => {
   test("a flow saved to the library from its file, then pinned to its repo, runs from that file", async () => {
     const { t, owner, push, daemon } = await setup();
     // `swarm flow save` from the checkout: the flow starts in the library, with no version from a file.
-    const { id } = await push({ ...codecastPush, library: true });
+    const { id } = await push({ ...swarmPush, library: true });
     await t.mutation(api.flowVersions.fromCli, {
       api_token: TOKEN,
       op: "pin",
@@ -706,13 +706,13 @@ describe("the row stands at the version its runs would read", () => {
       to: "repo",
     });
     const got = await daemon(await runNamingNoVersion(t, owner, id));
-    expect(got.workflow.origin?.root).toBe("/code/codecast");
-    expect(ids(got.workflow.nodes)).toEqual(ids(CODECAST.nodes));
+    expect(got.workflow.origin?.root).toBe("/code/swarm");
+    expect(ids(got.workflow.nodes)).toEqual(ids(SWARM.nodes));
   });
 
   test("a library flow's run starts on its current version, whatever version the row stands at", async () => {
     const { t, push } = await setup();
-    const { id } = await push(codecastPush);
+    const { id } = await push(swarmPush);
     // A library flow from before the row recorded where it stands: version_id names its file version.
     const libraryId = await t.run(async (ctx) => {
       const by = (await ctx.db.query("users").first())!._id;
@@ -752,9 +752,9 @@ describe("removing a flow removes the graphs it kept, a batch at a time", () => 
     const { t, owner, push } = await setup();
     for (let i = 0; i < 20; i++)
       await push({
-        ...codecastPush,
+        ...swarmPush,
         goal: `goal ${i}`,
-        origin: { ...codecastPush.origin, graph_hash: `h${i}` },
+        origin: { ...swarmPush.origin, graph_hash: `h${i}` },
       });
     const graphs = () =>
       t.run(

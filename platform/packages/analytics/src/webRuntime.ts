@@ -13,7 +13,7 @@ import {
   type ResolvedAnalyticsConfig,
 } from "./index";
 import { createTrackGate, resolveOptOut, type TrackGate } from "./catalog";
-import { createCodecastSink, resolveSinkTarget, type CodecastSink } from "./codecast";
+import { createSwarmSink, resolveSinkTarget, type SwarmSink } from "./swarm";
 import { isInjectedScriptStack, setupErrorCapture } from "./errors";
 import { scrubPosthogEvent, scrubSentryBreadcrumb, scrubSentryEvent } from "./scrub";
 
@@ -22,7 +22,7 @@ let initialized = false;
 let optedOut = false;
 let gate: TrackGate | null = null;
 const preInit = createPreInitBuffer();
-let codecast: CodecastSink | null = null;
+let swarm: SwarmSink | null = null;
 
 /**
  * The browser's Do Not Track signal. A browser has no env, so this is the whole
@@ -174,20 +174,20 @@ export function initAnalytics(input: AnalyticsConfig) {
     });
   }
 
-  // Codecast follows Sentry's rules: off in development, the same unactionable
+  // Swarm follows Sentry's rules: off in development, the same unactionable
   // list. It has no global handler of its own, so it asks errors.ts for the one
   // listener pair; an app that wires setupErrorToasts owns that pair instead,
-  // and its captureError (this module's) reaches codecast below.
-  const codecastTarget = codecastTargetOf(config);
-  if (codecastTarget?.ingestKey && !isDev) {
-    codecast = createCodecastSink({
-      ingestKey: codecastTarget.ingestKey,
-      endpoint: codecastTarget.endpoint,
+  // and its captureError (this module's) reaches swarm below.
+  const swarmTarget = swarmTargetOf(config);
+  if (swarmTarget?.ingestKey && !isDev) {
+    swarm = createSwarmSink({
+      ingestKey: swarmTarget.ingestKey,
+      endpoint: swarmTarget.endpoint,
       release: config.release,
       environment: config.environment,
       scrubUrl: scrub,
     });
-    setupErrorCapture(reportToCodecast);
+    setupErrorCapture(reportToSwarm);
   }
 
   // An opted-out browser never loads PostHog at all: no init, no persistence
@@ -225,7 +225,7 @@ export function identifyUser(userId: string, traits?: Record<string, unknown>) {
     return;
   }
   if (config?.sentryDsn) setSentryUser({ id: userId, ...traits });
-  codecast?.setUser({
+  swarm?.setUser({
     id: userId,
     ...(typeof traits?.email === "string" ? { email: traits.email } : {}),
     ...(typeof traits?.name === "string" ? { name: traits.name } : {}),
@@ -239,7 +239,7 @@ export function resetUser() {
     return;
   }
   if (config?.sentryDsn) setSentryUser(null);
-  codecast?.setUser(null);
+  swarm?.setUser(null);
   if (config?.posthogKey && !optedOut) posthog.reset();
 }
 
@@ -258,7 +258,7 @@ export function track(event: string, properties?: Record<string, unknown>) {
 
 export function captureError(error: Error, context?: Record<string, unknown>) {
   if (config?.sentryDsn) captureSentryException(error, { extra: context });
-  reportToCodecast(error, context);
+  reportToSwarm(error, context);
 }
 
 /**
@@ -271,25 +271,25 @@ export function isUnactionableError(message: string, extra: (string | RegExp)[] 
   return isTranslatedDomError(message);
 }
 
-function reportToCodecast(error: Error, context?: Record<string, unknown>) {
-  if (!codecast) return;
+function reportToSwarm(error: Error, context?: Record<string, unknown>) {
+  if (!swarm) return;
   if (isUnactionableError(error?.message ?? String(error), config?.extraIgnoreErrors)) return;
-  codecast.captureError(error, context ? { context } : undefined);
+  swarm.captureError(error, context ? { context } : undefined);
 }
 
-/** The key and door from the explicit fields, then codecast.json; null (no sink) when a codecast.json does not parse. */
-function codecastTargetOf(config: { codecastIngestKey?: string; codecastEndpoint?: string; codecastConfig?: unknown }) {
+/** The key and door from the explicit fields, then swarm.json; null (no sink) when a swarm.json does not parse. */
+function swarmTargetOf(config: { swarmIngestKey?: string; swarmEndpoint?: string; swarmConfig?: unknown }) {
   try {
-    return resolveSinkTarget({ ingestKey: config.codecastIngestKey, endpoint: config.codecastEndpoint, config: config.codecastConfig });
+    return resolveSinkTarget({ ingestKey: config.swarmIngestKey, endpoint: config.swarmEndpoint, config: config.swarmConfig });
   } catch (e) {
-    console.warn(`[analytics] ${(e as Error).message}; codecast reporting is off`);
+    console.warn(`[analytics] ${(e as Error).message}; swarm reporting is off`);
     return null;
   }
 }
 
-/** The codecast sink initAnalytics created, or null when no ingest key was given (or in development). */
-export function getCodecastSink(): CodecastSink | null {
-  return codecast;
+/** The swarm sink initAnalytics created, or null when no ingest key was given (or in development). */
+export function getSwarmSink(): SwarmSink | null {
+  return swarm;
 }
 
 export function _resetRuntimeForTests() {
@@ -297,8 +297,8 @@ export function _resetRuntimeForTests() {
   initialized = false;
   optedOut = false;
   gate = null;
-  codecast?.close();
-  codecast = null;
+  swarm?.close();
+  swarm = null;
   preInit.clear();
 }
 

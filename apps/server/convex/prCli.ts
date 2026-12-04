@@ -33,7 +33,7 @@ import {
   PASSING_CONCLUSIONS,
   type CheckEntry,
 } from "./lib/gitRefs";
-import { parsePrRef, codecastPrUrl } from "@swarm/pull-requests/prRefs";
+import { parsePrRef, swarmPrUrl } from "@swarm/pull-requests/prRefs";
 import { pullRequestsLinkedToConversation } from "./lib/prSessions";
 import { canAccessConversation, canAccessTask } from "./lib/access";
 
@@ -281,7 +281,7 @@ async function compactRow(ctx: any, pr: PR, session?: any) {
     session_short_id: shepherdSession?.short_id ?? null,
     updated_at: pr.updated_at,
     url: prUrl(pr.repository, pr.number),
-    codecast_url: codecastPrUrl(pr.repository, pr.number),
+    swarm_url: swarmPrUrl(pr.repository, pr.number),
   };
 }
 
@@ -412,7 +412,7 @@ export const show = query({
     const unresolved = [];
     for (const comment of open) {
       // A comment an agent wrote through the CLI carries no GitHub username,
-      // only the session that wrote it. Name that session, the way codecast
+      // only the session that wrote it. Name that session, the way swarm
       // names an agent everywhere else, instead of leaving the author blank.
       let author = comment.author_github_username ?? null;
       if (!author && comment.conversation_id) {
@@ -746,7 +746,7 @@ export const findComment = query({
 //
 // A review is a person's judgement. It goes out under the caller's own GitHub
 // token or it does not go out at all: posting it as the app would put the
-// codecast bot's name on an opinion a person formed, which is a different
+// swarm bot's name on an opinion a person formed, which is a different
 // claim than the one they made. A merge or a close is an operation rather
 // than an opinion, so those fall back to the installation token when the
 // caller has not connected GitHub, and say whose name they went out under.
@@ -853,11 +853,11 @@ async function operationToken(
       pr_id: actor.pr.id,
     },
   );
-  return installation ? { token: installation, as: "the codecast app" } : null;
+  return installation ? { token: installation, as: "the swarm app" } : null;
 }
 
 const NO_TOKEN =
-  "No GitHub token to act with: this account has not connected GitHub and the repository has no codecast installation.";
+  "No GitHub token to act with: this account has not connected GitHub and the repository has no swarm installation.";
 
 // What a merge-like verb may carry: the head the person looked at. GitHub
 // refuses when the branch has moved since, so a push that lands while they

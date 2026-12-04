@@ -647,12 +647,12 @@ describe("a person assigning a task to a role tells it", () => {
     const c = await setup([task(7, { title: "Fix the pricing copy" })]);
     await c.update({ short_id: "ct-7", assignee: "@ads" });
     expect(await c.read("pending_messages")).toHaveLength(1);
-    // codecast's envelope, never bare: bare, the role's thread painted it as
+    // swarm's envelope, never bare: bare, the role's thread painted it as
     // its host's own typed words.
     expect((await c.read("pending_messages"))[0]).toMatchObject({
       conversation_id: c.standingAds,
       content:
-        '<session-message from="unknown" name="codecast">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
+        '<session-message from="unknown" name="swarm">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
       status: "pending",
     });
   });
@@ -713,7 +713,7 @@ describe("a person assigning a task to a role tells it", () => {
     );
     expect(rows).toHaveLength(1);
     expect(rows[0].content).toBe(
-      '<session-message from="unknown" name="codecast">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
+      '<session-message from="unknown" name="swarm">\nAshot assigned you ct-7 "Fix the pricing copy"\n</session-message>',
     );
   });
 

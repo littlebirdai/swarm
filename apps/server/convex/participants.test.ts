@@ -435,7 +435,7 @@ test("only the machine owner grants Type, and only to a teammate", async () => {
 });
 
 test("a hosted session takes input from its owner only", async () => {
-  const w = await world({ agent_type: "codecast" });
+  const w = await world({ agent_type: "swarm" });
   expect(await w.mine(w.ids.teammate)).toMatchObject({ rung: "suggest" });
   expect(await w.canSend(w.ids.teammate)).toBe(false);
   expect(await w.canSend(w.ids.owner)).toBe(true);
@@ -567,7 +567,7 @@ test("an assigned owner sees the requests they are notified about", async () => 
 });
 
 test("a request for a rung that cannot be granted is refused", async () => {
-  const hosted = await world({ agent_type: "codecast" });
+  const hosted = await world({ agent_type: "swarm" });
   expect(await hosted.mine(hosted.ids.teammate)).toMatchObject({
     can_request_drive: false,
   });

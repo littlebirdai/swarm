@@ -988,7 +988,7 @@ async function parentIssueId(
 /**
  * The provider-side identity of our assignee: every email the user is known
  * by (Linear matches on any of them — the address someone signs into Linear
- * with is often not their codecast login) and their GitHub login.
+ * with is often not their swarm login) and their GitHub login.
  */
 async function providerAssignee(
   ctx: any,
@@ -1314,7 +1314,7 @@ export const newTaskPushContext = internalQuery({
   handler: async (ctx, args) => {
     const task = await ctx.db.get(args.task_id);
     // Ephemeral bookkeeping (task-graph.md TG9) never becomes a provider
-    // issue: outsiders would see it, and codecast cannot take it back.
+    // issue: outsiders would see it, and swarm cannot take it back.
     if (!task || task.external || task.ephemeral || !task.project_id)
       return null;
     const source = await ctx.db

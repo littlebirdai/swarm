@@ -414,7 +414,7 @@ async function fileEditRows(
 }
 
 /**
- * Resolve git blame output to codecast sessions. The CLI sends the unique
+ * Resolve git blame output to swarm sessions. The CLI sends the unique
  * full SHAs from `git blame --porcelain` (plus, optionally, the texts of
  * uncommitted lines); this maps each to the conversation that produced it.
  *

@@ -1,10 +1,10 @@
 // Expo push receipts. A push ticket only says Expo accepted the message; the
 // outcome at Apple or Google arrives later as a receipt, and that is where a
 // broken credential shows (InvalidCredentials when the APNs key Expo signs
-// with is revoked). Codecast once ran for two weeks on a deleted APNs key with
+// with is revoked). Swarm once ran for two weeks on a deleted APNs key with
 // every ticket "ok", so every accepted ticket is kept here until a sweep reads
 // its receipt: a dead token is cleared, and any other failure is reported to
-// codecast's own external data as an error group, which promotes to the line
+// swarm's own external data as an error group, which promotes to the line
 // the first time it appears and again whenever it regresses.
 import { v } from "convex/values";
 import { internalAction, internalMutation, internalQuery } from "./functions";
@@ -116,7 +116,7 @@ export async function clearPushTokenIfCurrent(
 }
 
 /**
- * Files push failures as error groups in codecast's own backend source, keyed
+ * Files push failures as error groups in swarm's own backend source, keyed
  * by error code. The source is the one whose ingest key sits in
  * SWARM_BACKEND_INGEST_KEY; without it the failure only reaches the log.
  */

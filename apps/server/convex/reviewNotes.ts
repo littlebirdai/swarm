@@ -133,7 +133,7 @@ export const add = mutation({
       resolved: false,
       created_at: now,
       updated_at: now,
-      codecast_origin: true,
+      swarm_origin: true,
       workspace: data.workspaceKey,
       git_root: args.git_root,
       diff_identity: args.diff_identity,

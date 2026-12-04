@@ -24,7 +24,7 @@ export interface CadenceFilter {
 
 /**
  * What a cadence toggle offers: "all" under the view's own words for it, then
- * the product's filters (EvalsHost.cadences), which are codecast's unless the
+ * the product's filters (EvalsHost.cadences), which are swarm's unless the
  * host names its own. A product with none gets no toggle.
  */
 export const cadenceItems = (all: string, own: readonly CadenceFilter[] = WALL_CADENCES.slice(1)): CadenceFilter[] => (own.length ? [{ key: DEFAULT_WALL_CADENCE, label: all }, ...own] : []);
@@ -130,8 +130,8 @@ export type MovedLine = { href: string; text: string };
 /**
  * Where an event's line goes, and what it says. A host's own kinds (the
  * second parameter of OverviewResponse) are drawn by `own`, whose line comes
- * back as it made it, so a host's extra fields (codecast's mark) reach the
- * view (codecast: a sim failure opens its sim run, through the host's wall
+ * back as it made it, so a host's extra fields (swarm's mark) reach the
+ * view (swarm: a sim failure opens its sim run, through the host's wall
  * slot). A case reads by the product's own noun.
  */
 export function movedLine<M = never, L extends MovedLine = MovedLine>(href: EvalsHrefs, e: MovedEvent | M, own?: (e: M) => L, noun: CaseNoun = FREEZE_NOUN): MovedLine | L {

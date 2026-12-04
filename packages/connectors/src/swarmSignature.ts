@@ -1,52 +1,52 @@
-// Codecast-signed requests (docs/architecture/external-data.md X8, "Signed
-// requests"). Codecast signs every request it makes to a product's app
+// Swarm-signed requests (docs/architecture/external-data.md X8, "Signed
+// requests"). Swarm signs every request it makes to a product's app
 // connector (the manifest, a reader, an action, a watch poll) with one
 // Ed25519 key, and publishes the public half at
-// <codecast site>/.well-known/codecast-keys.json. A product verifies the
+// <swarm site>/.well-known/swarm-keys.json. A product verifies the
 // signature against that key set and needs no shared secret at all: nothing
-// to paste into codecast, nothing to set in its own deployment.
+// to paste into swarm, nothing to set in its own deployment.
 //
 // This module is the one statement of the scheme: the headers, the canonical
-// string, signing and verifying. Codecast signs with it (convex/lib/
-// codecastSigning.ts) and the verifiers are checked against it: the copy in
-// @platform/analytics/codecast-verify and Union's inline copy are drift
-// tested against the vectors below (codecastSignature.drift.test.ts).
+// string, signing and verifying. Swarm signs with it (convex/lib/
+// swarmSigning.ts) and the verifiers are checked against it: the copy in
+// @platform/analytics/swarm-verify and Union's inline copy are drift
+// tested against the vectors below (swarmSignature.drift.test.ts).
 //
 // The canonical string is seven lines joined by "\n", in this order:
 //
-//   codecast-signature-v1
+//   swarm-signature-v1
 //   <METHOD, uppercase>
-//   <path and query exactly as requested, e.g. /api/codecast/jobs?limit=5>
+//   <path and query exactly as requested, e.g. /api/swarm/jobs?limit=5>
 //   <lowercase hex sha256 of the body bytes; of the empty string when there is no body>
-//   <Codecast-Timestamp: unix seconds, decimal>
-//   <Codecast-Source: the source's short id, src-N>
-//   <Codecast-Workspace: the source's workspace key, team:<id> or user:<id>>
-//   <Codecast-Nonce: 16 random bytes, base64url>
+//   <Swarm-Timestamp: unix seconds, decimal>
+//   <Swarm-Source: the source's short id, src-N>
+//   <Swarm-Workspace: the source's workspace key, team:<id> or user:<id>>
+//   <Swarm-Nonce: 16 random bytes, base64url>
 //
-// Codecast-Signature is the base64url (no padding) Ed25519 signature of that
-// string's UTF-8 bytes, under the key Codecast-Key-Id names.
+// Swarm-Signature is the base64url (no padding) Ed25519 signature of that
+// string's UTF-8 bytes, under the key Swarm-Key-Id names.
 //
 // Pure: WebCrypto only (crypto.subtle Ed25519, present in Convex's runtime,
 // Bun, Node 20+ and current browsers), no node or convex imports.
 
-export const SIGNATURE_SCHEME = "codecast-signature-v1";
+export const SIGNATURE_SCHEME = "swarm-signature-v1";
 
 export const SIGNATURE_HEADERS = {
-  signature: "Codecast-Signature",
-  keyId: "Codecast-Key-Id",
-  timestamp: "Codecast-Timestamp",
-  source: "Codecast-Source",
-  workspace: "Codecast-Workspace",
-  nonce: "Codecast-Nonce",
+  signature: "Swarm-Signature",
+  keyId: "Swarm-Key-Id",
+  timestamp: "Swarm-Timestamp",
+  source: "Swarm-Source",
+  workspace: "Swarm-Workspace",
+  nonce: "Swarm-Nonce",
 } as const;
 
-/** Where codecast publishes its public keys, under its Convex site origin. */
-export const SWARM_KEYS_PATH = "/.well-known/codecast-keys.json";
+/** Where swarm publishes its public keys, under its Convex site origin. */
+export const SWARM_KEYS_PATH = "/.well-known/swarm-keys.json";
 
 /** A request is accepted this far either side of the verifier's clock, and a nonce is remembered this long. */
 export const SIGNATURE_WINDOW_MS = 5 * 60_000;
 
-/** The deployment env var holding codecast's signing key(s), on codecast's side only. */
+/** The deployment env var holding swarm's signing key(s), on swarm's side only. */
 export const SWARM_SIGNING_KEY_ENV = "SWARM_SIGNING_KEY";
 
 export interface CanonicalParts {
@@ -129,7 +129,7 @@ export function base64urlDecode(text: string): Bytes | null {
 // ── Keys ──
 
 /** An Ed25519 key as a JWK. `d` is the private half; a published key never carries it. */
-export interface CodecastJwk {
+export interface SwarmJwk {
   kty: "OKP";
   crv: "Ed25519";
   x: string;
@@ -139,15 +139,15 @@ export interface CodecastJwk {
   use?: "sig";
 }
 
-export interface CodecastJwks {
-  keys: CodecastJwk[];
+export interface SwarmJwks {
+  keys: SwarmJwk[];
 }
 
 const ED25519 = { name: "Ed25519" } as const;
 const KID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 
-function isEd25519Jwk(value: unknown): value is CodecastJwk {
-  const k = value as Partial<CodecastJwk> | null;
+function isEd25519Jwk(value: unknown): value is SwarmJwk {
+  const k = value as Partial<SwarmJwk> | null;
   return (
     !!k &&
     typeof k === "object" &&
@@ -166,7 +166,7 @@ function isEd25519Jwk(value: unknown): value is CodecastJwk {
  * have not seen), then drop the old one once its last requests are past the
  * 5 minute window. Throws with what is wrong, never with key material.
  */
-export function parseSigningKeys(raw: string): CodecastJwk[] {
+export function parseSigningKeys(raw: string): SwarmJwk[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -191,7 +191,7 @@ export function parseSigningKeys(raw: string): CodecastJwk[] {
 }
 
 /** The public key set to publish: every key, without its private half. */
-export function publicJwks(keys: readonly CodecastJwk[]): CodecastJwks {
+export function publicJwks(keys: readonly SwarmJwk[]): SwarmJwks {
   return {
     keys: keys.map((k) => ({
       kty: "OKP",
@@ -205,8 +205,8 @@ export function publicJwks(keys: readonly CodecastJwk[]): CodecastJwks {
 }
 
 /** The keys in a fetched JWKS document that this scheme can use. */
-export function jwksKeys(doc: unknown): CodecastJwk[] {
-  const keys = (doc as Partial<CodecastJwks> | null)?.keys;
+export function jwksKeys(doc: unknown): SwarmJwk[] {
+  const keys = (doc as Partial<SwarmJwks> | null)?.keys;
   return Array.isArray(keys)
     ? keys
         .filter(isEd25519Jwk)
@@ -217,7 +217,7 @@ export function jwksKeys(doc: unknown): CodecastJwk[] {
 /** A new private signing key (for `SWARM_SIGNING_KEY`). The kid defaults to the date it was made. */
 export async function generateSigningKey(
   kid = `ck-${new Date().toISOString().slice(0, 10)}`,
-): Promise<CodecastJwk> {
+): Promise<SwarmJwk> {
   const pair = (await crypto.subtle.generateKey(ED25519, true, [
     "sign",
     "verify",
@@ -232,7 +232,7 @@ export async function generateSigningKey(
 // Imported keys by kid and key bytes: a process signs or verifies many times with one key.
 const imported = new Map<string, Promise<CryptoKey>>();
 
-function importKey(k: CodecastJwk, use: "sign" | "verify"): Promise<CryptoKey> {
+function importKey(k: SwarmJwk, use: "sign" | "verify"): Promise<CryptoKey> {
   const id = `${use}:${k.kid}:${k.x}`;
   let key = imported.get(id);
   if (!key) {
@@ -265,9 +265,9 @@ export function newNonce(): string {
 }
 
 /** The signature headers for one request, under `key` (a private JWK). */
-export async function signCodecastRequest(
+export async function signSwarmRequest(
   req: SignInput,
-  key: CodecastJwk,
+  key: SwarmJwk,
   opts: { now?: number; nonce?: string } = {},
 ): Promise<Record<string, string>> {
   if (!key.d) throw new Error("signing needs a private key");
@@ -297,7 +297,7 @@ export async function signCodecastRequest(
 
 // ── Verifying ──
 
-/** A source the verifying app belongs to, from its codecast.json. */
+/** A source the verifying app belongs to, from its swarm.json. */
 export interface ExpectedSource {
   id: string;
   workspace: string;
@@ -310,8 +310,8 @@ export interface VerifyInput {
   /** Header lookup, case-insensitive as HTTP is. */
   header: (name: string) => string | null | undefined;
   /** Public keys (a fetched JWKS's keys). */
-  keys: readonly CodecastJwk[];
-  /** The sources this app accepts calls for: Codecast-Source and Codecast-Workspace must match one. */
+  keys: readonly SwarmJwk[];
+  /** The sources this app accepts calls for: Swarm-Source and Swarm-Workspace must match one. */
   sources: readonly ExpectedSource[];
   now?: number;
   /**
@@ -325,8 +325,8 @@ export type VerifyResult =
   | { ok: true; kid: string; source: string; workspace: string }
   | { ok: false; error: string; unknownKid?: string };
 
-/** Whether a request was signed by codecast for one of this app's sources. */
-export async function verifyCodecastRequest(
+/** Whether a request was signed by swarm for one of this app's sources. */
+export async function verifySwarmRequest(
   input: VerifyInput,
 ): Promise<VerifyResult> {
   const h = (name: string) => input.header(name)?.trim() ?? "";
@@ -339,16 +339,16 @@ export async function verifyCodecastRequest(
   if (!signature || !kid || !timestamp || !source || !workspace || !nonce)
     return {
       ok: false,
-      error: "not a codecast-signed request: a signature header is missing",
+      error: "not a swarm-signed request: a signature header is missing",
     };
   if (!/^\d{1,12}$/.test(timestamp))
-    return { ok: false, error: "bad Codecast-Timestamp" };
+    return { ok: false, error: "bad Swarm-Timestamp" };
   const now = input.now ?? Date.now();
   const at = Number(timestamp) * 1000;
   if (Math.abs(now - at) > SIGNATURE_WINDOW_MS)
     return {
       ok: false,
-      error: "Codecast-Timestamp is outside the 5 minute window",
+      error: "Swarm-Timestamp is outside the 5 minute window",
     };
   if (
     !input.sources.some((s) => s.id === source && s.workspace === workspace)
@@ -359,11 +359,10 @@ export async function verifyCodecastRequest(
     };
   }
   const key = input.keys.find((k) => k.kid === kid);
-  if (!key)
-    return { ok: false, error: `no codecast key ${kid}`, unknownKid: kid };
+  if (!key) return { ok: false, error: `no swarm key ${kid}`, unknownKid: kid };
   const sig = base64urlDecode(signature);
   if (!sig || sig.length !== 64)
-    return { ok: false, error: "bad Codecast-Signature" };
+    return { ok: false, error: "bad Swarm-Signature" };
   const canonical = canonicalSignatureString({
     method: input.method,
     pathAndQuery: input.pathAndQuery,

@@ -1,5 +1,5 @@
 // Server side PostHog capture over plain fetch. No React, no browser, no
-// Convex imports. Lifted from codecast packages/convex/convex/analytics.ts
+// Convex imports. Lifted from swarm packages/convex/convex/analytics.ts
 // (identified events) and packages/web/server/index.ts (personless events).
 //
 // Fire and forget: wrap capture in something that cannot fail the caller
@@ -54,7 +54,7 @@ export interface ServerAnalytics {
   /** POST endpoint the payloads go to. */
   endpoint: string;
   /**
-   * Identified event. distinct_id must be the app's user id (codecast: the
+   * Identified event. distinct_id must be the app's user id (swarm: the
    * Convex users._id string) so server and client events merge into one
    * PostHog person.
    */

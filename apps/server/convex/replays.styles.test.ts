@@ -128,7 +128,7 @@ describe("a stylesheet the capture names", () => {
   test("the player manifest signs each sheet beside the chunks", async () => {
     const bucket = {
       endpoint: "https://acct.r2.cloudflarestorage.com",
-      bucket: "codecast-replays",
+      bucket: "swarm-replays",
       accessKeyId: "rk",
       secretAccessKey: "rs",
     } as any;

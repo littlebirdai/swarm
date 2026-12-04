@@ -17,7 +17,7 @@ test("reads this app's latest verdict and ignores every other app", () => {
   // The LAST verdict for us wins: an older one describes a setting since changed.
   expect(parseVerdict(log, "email.whisk.desktop")).toBe("banner");
   expect(parseVerdict(log, "com.apple.ScriptEditor2")).toBe("none");
-  expect(parseVerdict(log, "sh.codecast.desktop")).toBeNull();
+  expect(parseVerdict(log, "ai.littlebird.swarm.desktop")).toBeNull();
 });
 
 test("nothing to read, junk, or an unfamiliar verdict never reads as good news", () => {

@@ -9,19 +9,19 @@ import { BISECT_CADENCE, makeVerdict, statusPassRule, upTo, type VerdictRun } fr
 
 // The analysis library on synthetic records: the verdict `check` prints, the
 // flips between batches, prompt epochs, and Tier 0 attribution. Moved from
-// codecast's history/analysis.test.ts with its cases as they were; this
-// prelude binds the names those cases call to codecast's policy (a rep
+// swarm's history/analysis.test.ts with its cases as they were; this
+// prelude binds the names those cases call to swarm's policy (a rep
 // passes by status, a dry one by the pass rule at 0.7; every rep carries its
-// ruler) and a product row with codecast's own fields, so the cases also
+// ruler) and a product row with swarm's own fields, so the cases also
 // prove the analysis takes a product's row as it is. git and the prompt files
 // are fakes; nothing reads the disk.
 
-/** A product's row: the core and the fields codecast adds. */
+/** A product's row: the core and the fields swarm adds. */
 type RunRow = RunRowCore & { sourceHash: string | null; guard: Record<'served' | 'unserved' | 'live' | 'refused' | 'unknown' | 'help', number>; scoreVersions: number };
 const isGuard = (v: unknown) => !!v && typeof v === 'object' && ['served', 'unserved', 'live', 'refused', 'unknown', 'help'].every((k) => typeof (v as Record<string, unknown>)[k] === 'number');
 const runRowProblems = (value: unknown) => rowProblems(value, { ...RUN_ROW_CORE_FIELDS, sourceHash: 'string?', guard: { name: 'guard', ok: isGuard }, scoreVersions: 'number' });
 
-/** heads.json as codecast writes it: the attribution reads each head's twin, reason and nearest commit. */
+/** heads.json as swarm writes it: the attribution reads each head's twin, reason and nearest commit. */
 type HeadsFile = AttributionHeads & { updatedAt: string; mainLine: string[]; heads: Record<string, { on: string; how: string | null; pinned: boolean }> };
 
 const verdict = makeVerdict<VerdictRun>({ passed: statusPassRule(0.7), ruler: (r) => r.ruler ?? null });
@@ -68,7 +68,7 @@ function verdictHistory(): Rep[] {
 }
 
 // The batch verdicts `check` prints, by the regression each one flags. The
-// printed lines are codecast's CLI (commands/verdict.ts verdictLinesOf) and
+// printed lines are swarm's CLI (commands/verdict.ts verdictLinesOf) and
 // are tested there, over this same history.
 const VERDICT_SNAPSHOT: Array<{ batch: string; against?: string; baselineBatches?: number; regression: boolean }> = [
   { batch: '2026-09-01T00:00:00.000Z', regression: false },

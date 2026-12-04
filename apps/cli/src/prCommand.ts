@@ -26,7 +26,7 @@ import { fmt, c, icons } from "./colors.js";
 import {
   parsePrRef,
   extractRepoFromRemoteUrl,
-  codecastPrUrl,
+  swarmPrUrl,
   checkLabel,
 } from "@swarm/pull-requests/prRefs";
 import { commandGroup } from "./commandGroups.js";
@@ -428,7 +428,7 @@ export function formatPrShow(data: any, now: number = Date.now()): string {
 
   const rows = [
     line("url", pr.url),
-    line("page", pr.codecast_url),
+    line("page", pr.swarm_url),
     line(
       "branch",
       pr.head_ref
@@ -1034,11 +1034,8 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
       });
       if (!result.pull_request) fail(noMatch(locator));
       const url =
-        result.pull_request.codecast_url ??
-        codecastPrUrl(
-          result.pull_request.repository,
-          result.pull_request.number,
-        );
+        result.pull_request.swarm_url ??
+        swarmPrUrl(result.pull_request.repository, result.pull_request.number);
       console.log(url);
       if (!options.print) {
         try {

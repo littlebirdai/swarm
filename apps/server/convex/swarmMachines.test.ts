@@ -5,7 +5,7 @@ import { getFunctionName } from "convex/server";
 import type { Id } from "./_generated/dataModel";
 import { dispatch } from "./dispatch";
 import { makeFakeDb } from "./testDb";
-import { bindDevice, castMachineUserData, startHeld } from "./castMachines";
+import { bindDevice, swarmMachineUserData, startHeld } from "./swarmMachines";
 import { sha256Hex } from "./lib/awsSigV4";
 import {
   claimCloudWake,
@@ -48,7 +48,7 @@ function setup(extra: Record<string, any[]> = {}) {
       tasks: [],
       session_owners: [],
       pending_messages: [],
-      cast_machines: [],
+      swarm_machines: [],
       devices: [],
       users: [{ _id: ME }],
       team_memberships: [],
@@ -72,7 +72,7 @@ function setup(extra: Record<string, any[]> = {}) {
       args: [
         {
           session_id: "stub-1",
-          agent_type: "codecast",
+          agent_type: "swarm",
           first_message: "hello",
           first_message_client_id: "c1",
           ...args,
@@ -93,7 +93,7 @@ describe("Cast on a swarm machine", () => {
     try {
       await create();
     } catch {}
-    expect(db._tables.cast_machines).toEqual([]);
+    expect(db._tables.swarm_machines).toEqual([]);
     expect(
       db._tables.conversations.every((c: any) => c.agent_type !== "pi"),
     ).toBe(true);
@@ -124,7 +124,7 @@ describe("waking a swarm machine", () => {
 
   test("queued work on an asleep machine schedules a server wake", async () => {
     const { ctx, scheduled } = setup({
-      cast_machines: [machineRow],
+      swarm_machines: [machineRow],
       devices: [asleep()],
     });
     expect(
@@ -139,7 +139,10 @@ describe("waking a swarm machine", () => {
   test("the wake uses the swarm keys and refuses when the running cap is full", async () => {
     process.env.SWARM_MACHINES_AWS_ACCESS_KEY_ID = "AKIATEST";
     process.env.SWARM_MACHINES_AWS_SECRET_ACCESS_KEY = "secret";
-    const { ctx } = setup({ cast_machines: [machineRow], devices: [asleep()] });
+    const { ctx } = setup({
+      swarm_machines: [machineRow],
+      devices: [asleep()],
+    });
     await requestRemoteWake(ctx, { user_id: ME, owner_device_id: "machine-1" });
     const device = ctx.db._tables.devices[0];
     await ctx.db.patch(device._id, {
@@ -175,19 +178,19 @@ describe("waking a swarm machine", () => {
 
 test("first-boot script refuses values that could break out of it", () => {
   expect(() =>
-    castMachineUserData({
+    swarmMachineUserData({
       site: "https://x.example",
       proxyKey: "castm_ab'; rm -rf /",
       setupToken: "t",
     }),
   ).toThrow();
-  const script = castMachineUserData({
+  const script = swarmMachineUserData({
     site: "https://convex.swarm.littlebird.ai",
     proxyKey: "castm_abc",
     setupToken: "tok_123",
   });
   expect(script).toContain(
-    "https://convex.swarm.littlebird.ai/cli/cast/anthropic",
+    "https://convex.swarm.littlebird.ai/cli/swarm/anthropic",
   );
   expect(script).toContain("swarm login tok_123");
 });

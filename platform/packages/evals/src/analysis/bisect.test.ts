@@ -11,19 +11,19 @@ import { makeVerdict, statusPassRule, type VerdictRun } from './verdict';
 // C(0)..C(6), freeze A breaking somewhere inside it, B and D passing
 // throughout as the controls, and a fake `check` that writes index rows the
 // way the real one resumes a named batch (only the seeds a batch lacks run).
-// Moved from codecast's bisect/bisect.test.ts: the plan, Tier 1 and the
-// probe reading. The runner, its state and its refusals stay codecast's and
+// Moved from swarm's bisect/bisect.test.ts: the plan, Tier 1 and the
+// probe reading. The runner, its state and its refusals stay swarm's and
 // are tested there; where a case asked the runner whether a plan can start,
 // it asks planSearchable, the rule the runner reads. This prelude binds the
-// names the cases call to codecast's policy and a product row with
-// codecast's own fields. Nothing here makes a worktree or spends anything.
+// names the cases call to swarm's policy and a product row with
+// swarm's own fields. Nothing here makes a worktree or spends anything.
 
-/** A product's row: the core and the fields codecast adds. */
+/** A product's row: the core and the fields swarm adds. */
 type RunRow = RunRowCore & { sourceHash: string | null; guard: Record<'served' | 'unserved' | 'live' | 'refused' | 'unknown' | 'help', number>; scoreVersions: number };
 const isGuard = (v: unknown) => !!v && typeof v === 'object' && ['served', 'unserved', 'live', 'refused', 'unknown', 'help'].every((k) => typeof (v as Record<string, unknown>)[k] === 'number');
 const runRowProblems = (value: unknown) => rowProblems(value, { ...RUN_ROW_CORE_FIELDS, sourceHash: 'string?', guard: { name: 'guard', ok: isGuard }, scoreVersions: 'number' });
 
-/** A check as codecast's runner hands it: the render's fields, plus a budget and a stop file. */
+/** A check as swarm's runner hands it: the render's fields, plus a budget and a stop file. */
 type ProbeEnv = CoreProbeEnv<RenderCheck & { budget?: number; stopFile?: string }>;
 
 /** What the plan reads beyond its args: the rows, git, prompts, heads and the recorded spend per rep. */

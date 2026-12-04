@@ -40,7 +40,7 @@ async function setup() {
   const claim = async (body: Record<string, unknown>) =>
     (await post("/cli/claim-auth", body)).json();
   // What the page does on Authorize: mint, then relay (the localhost POST fails).
-  const authorize = async (nonce = NONCE, urlDevice = "Codecast Desktop") => {
+  const authorize = async (nonce = NONCE, urlDevice = "Swarm Desktop") => {
     const { token } = await asVictim.mutation(api.apiTokens.createToken, {
       name: urlDevice,
     });
@@ -118,7 +118,7 @@ describe("registered swarm auth requests", () => {
     // Signed-out callers learn nothing.
     expect(await t.query(api.cliAuth.requestInfo, { nonce: NONCE })).toBeNull();
 
-    await authorize(NONCE, "Codecast Desktop");
+    await authorize(NONCE, "Swarm Desktop");
     const relayRow = await t.run(
       async (ctx) => (await ctx.db.query("cli_auth_requests").first())!,
     );

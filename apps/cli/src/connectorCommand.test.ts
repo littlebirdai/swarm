@@ -18,7 +18,7 @@ const MANIFEST = {
       name: "history.search",
       title: "Search history",
       method: "GET",
-      path: "/codecast/history",
+      path: "/swarm/history",
       input: {
         type: "object",
         properties: { q: { type: "string" }, limit: { type: "integer" } },
@@ -31,7 +31,7 @@ const MANIFEST = {
       name: "jobs.rerun",
       title: "Rerun a job",
       method: "POST",
-      path: "/codecast/jobs/rerun",
+      path: "/swarm/jobs/rerun",
       input: { type: "object", properties: { id: { type: "string" } } },
       idempotent: false,
       risk: "high",

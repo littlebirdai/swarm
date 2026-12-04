@@ -593,7 +593,7 @@ Subcommands:
     description: `Sources: the feeds of errors, jobs, checks and metrics from a running product
 
   swarm sources ls
-  swarm sources add sdk|http <name>        Prints its ingest key and records it in codecast.json
+  swarm sources add sdk|http <name>        Prints its ingest key and records it in swarm.json
   swarm sources add sentry <name> --org <slug> [--projects a,b]
   swarm sources add posthog <name> [--project-id <id>]
   swarm sources add app <name> --base-url <url>   The product's connector (swarm connector), no secret
@@ -603,7 +603,7 @@ Subcommands:
   swarm sources set <source> --judge-on api|subscription     Where its judges make model calls
   swarm sources key rotate <source>
 
-add and key rotate record the source in the checkout's codecast.json (--write
+add and key rotate record the source in the checkout's swarm.json (--write
 <path>, --no-write), which the product commits and reads instead of env vars.
 An app source is called with codecast's signature, so it needs no secret.
 Sentry and PostHog read through the workspace's connection, which holds the

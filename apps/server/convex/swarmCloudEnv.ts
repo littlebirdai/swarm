@@ -1,12 +1,12 @@
-// `swarm cloud` on codecast's account: a laptop asks for a machine of its own,
-// and this backend launches it in codecast's AWS account (the swarm machines
-// account, lib/castMachineAws.ts) from the `cast-cloud-env` launch template,
+// `swarm cloud` on swarm's account: a laptop asks for a machine of its own,
+// and this backend launches it in swarm's AWS account (the swarm machines
+// account, lib/swarmMachineAws.ts) from the `cast-cloud-env` launch template,
 // with the laptop's public key authorized for the ubuntu login. From then on
-// the laptop treats it as an ordinary registered host (provider "codecast")
+// the laptop treats it as an ordinary registered host (provider "swarm")
 // and reaches it over SSH; only the EC2 calls a host needs (describe, start,
 // stop) come here, because the laptop holds no AWS keys for the account.
 //
-// One HTTP route, /cli/cast/env-machine, answers all four operations for the
+// One HTTP route, /cli/swarm/env-machine, answers all four operations for the
 // caller's own machine only. Its describe answer has the shape of `aws ec2
 // describe-instances`, so the CLI's host code reads it unchanged.
 //
@@ -20,19 +20,19 @@ import { internalMutation, internalQuery } from "./functions";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
-import { SWARM_MACHINE_REGION, ec2, Ec2Error } from "./lib/castMachineAws";
-import { castMachinesEnabledFor } from "./castMachines";
+import { SWARM_MACHINE_REGION, ec2, Ec2Error } from "./lib/swarmMachineAws";
+import { swarmMachinesEnabledFor } from "./swarmMachines";
 
 export const SWARM_ENV_LAUNCH_TEMPLATE = "cast-cloud-env";
 export const SWARM_ENV_TAG = {
-  Key: "codecast-role",
+  Key: "swarm-role",
   Value: "cast-cloud-env",
 } as const;
 /** These machines running at once, across everyone. */
 export const SWARM_ENV_MAX_RUNNING = 10;
-export const SWARM_ENV_PATH = "/cli/cast/env-machine";
+export const SWARM_ENV_PATH = "/cli/swarm/env-machine";
 
-const refs = () => (internal as any).castCloudEnv;
+const refs = () => (internal as any).swarmCloudEnv;
 
 /** An OpenSSH public key and nothing else: it is written into a boot script. */
 export function validPublicKey(key: string): boolean {
@@ -102,10 +102,10 @@ export const callerMachine = internalQuery({
     const userId = (await verifyApiToken(ctx, args.api_token))?.userId;
     if (!userId) return null;
     const row = await ctx.db
-      .query("cast_env_machines")
+      .query("swarm_env_machines")
       .withIndex("by_user", (q: any) => q.eq("user_id", userId))
       .first();
-    return { user_id: userId, enabled: castMachinesEnabledFor(userId), row };
+    return { user_id: userId, enabled: swarmMachinesEnabledFor(userId), row };
   },
 });
 
@@ -118,7 +118,7 @@ export const recordMachine = internalMutation({
   },
   handler: async (ctx, args) => {
     const row = await ctx.db
-      .query("cast_env_machines")
+      .query("swarm_env_machines")
       .withIndex("by_user", (q: any) => q.eq("user_id", args.user_id))
       .first();
     const now = Date.now();
@@ -130,7 +130,7 @@ export const recordMachine = internalMutation({
     };
     if (row) await ctx.db.patch(row._id, fields);
     else
-      await ctx.db.insert("cast_env_machines", {
+      await ctx.db.insert("swarm_env_machines", {
         user_id: args.user_id,
         region: SWARM_MACHINE_REGION,
         created_at: now,
@@ -180,7 +180,7 @@ export const envMachineRoute = httpAction(async (ctx, request) => {
     return json(
       {
         error:
-          "swarm cloud machines on codecast's account are not open to this account yet; pass --host <id> to use a machine of your own",
+          "swarm cloud machines on swarm's account are not open to this account yet; pass --host <id> to use a machine of your own",
       },
       403,
     );
@@ -218,7 +218,7 @@ export const envMachineRoute = httpAction(async (ctx, request) => {
         "TagSpecification.1.ResourceType": "instance",
         "TagSpecification.1.Tag.1.Key": SWARM_ENV_TAG.Key,
         "TagSpecification.1.Tag.1.Value": SWARM_ENV_TAG.Value,
-        "TagSpecification.1.Tag.2.Key": "codecast-user",
+        "TagSpecification.1.Tag.2.Key": "swarm-user",
         "TagSpecification.1.Tag.2.Value": String(me.user_id),
         "TagSpecification.1.Tag.3.Key": "Name",
         "TagSpecification.1.Tag.3.Value": `cast-cloud-${String(me.user_id).slice(-8)}`,
@@ -255,7 +255,7 @@ export const envMachineRoute = httpAction(async (ctx, request) => {
     return json({ instance_id: id, ...described(inst) });
   } catch (e) {
     const code = e instanceof Ec2Error ? e.code : "Failed";
-    console.warn("cast_env_machine_failed", { op: body.op, code });
+    console.warn("swarm_env_machine_failed", { op: body.op, code });
     if (code === "InvalidInstanceID.NotFound")
       return json({ instance_id: me.row?.instance_id, Reservations: [] });
     return json({ error: `AWS refused (${code})` }, 502);

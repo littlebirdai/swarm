@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { runScrub, scrubPosthogEvent, scrubSentryBreadcrumb, scrubSentryEvent } from "./scrub";
-import { createCodecastSink } from "./codecast";
+import { createSwarmSink } from "./swarm";
 
 // What an app passes as config.scrubUrl: its secret paths, rewritten wherever
 // they appear in a string.
@@ -67,9 +67,9 @@ describe("Sentry", () => {
   });
 });
 
-describe("the codecast sink", () => {
+describe("the swarm sink", () => {
   it("reports an error on a secret page by the page's shape", () => {
-    const sink = createCodecastSink({
+    const sink = createSwarmSink({
       ingestKey: "cc_ing_x",
       endpoint: "https://ingest.test/cli/ingest",
       scrubUrl: scrub,

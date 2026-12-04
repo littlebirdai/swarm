@@ -22,7 +22,7 @@ export const conversationFields = {
     v.literal("antigravity"),
     // The hosted assistant (plan pl-840): Convex actions run its turns and
     // no device ever claims the row (convex/assistant).
-    v.literal("codecast"),
+    v.literal("swarm"),
   ),
   session_id: v.string(),
   slug: v.optional(v.string()),

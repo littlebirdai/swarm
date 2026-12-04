@@ -25,8 +25,8 @@ describe("resend transport", () => {
     const { impl, calls } = fakeFetch(200);
     const t = createResendTransport({
       apiKey: "re_key",
-      from: "Codecast <support@codecast.sh>",
-      replyTo: "support@codecast.sh",
+      from: "Swarm <support@swarm.littlebird.ai>",
+      replyTo: "support@swarm.littlebird.ai",
       fetch: impl,
     });
     await t.send(MESSAGE, { tag: "digest", headers: { "List-Unsubscribe": "<https://u>" } });
@@ -37,9 +37,9 @@ describe("resend transport", () => {
     expect((calls[0].init?.headers as Record<string, string>).Authorization).toBe("Bearer re_key");
     const body = JSON.parse(calls[0].init?.body as string);
     expect(body).toEqual({
-      from: "Codecast <support@codecast.sh>",
+      from: "Swarm <support@swarm.littlebird.ai>",
       to: ["dev@example.com"],
-      reply_to: "support@codecast.sh",
+      reply_to: "support@swarm.littlebird.ai",
       subject: "Hello",
       html: "<p>hi</p>",
       text: "hi",

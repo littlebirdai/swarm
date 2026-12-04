@@ -182,7 +182,7 @@ describe("Slack OAuth installation integration", () => {
     },
   );
 
-  test("cannot take a Slack workspace already owned by another Codecast team", async () => {
+  test("cannot take a Slack workspace already owned by another Swarm team", async () => {
     const ctx = context();
     await ctx.db.insert("slack_installations", {
       workspace_id: "slack-team",

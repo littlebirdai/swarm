@@ -87,5 +87,5 @@
     },
     { "key": "lessons_filed_7d", "label": "Lesson signals filed, last 7 days" }
   ],
-  "learn": { "review": "codecast" }
+  "learn": { "review": "swarm" }
 }

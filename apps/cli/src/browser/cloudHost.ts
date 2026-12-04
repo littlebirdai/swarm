@@ -63,7 +63,7 @@ export interface CloudHost {
   /** Stable id: an EC2 instance id, or a Scaleway server uuid. */
   id: string;
   /** codecast: an EC2 machine in codecast's own account (`swarm cloud`), woken and stopped through the backend. */
-  provider: "aws" | "scaleway-mac" | "codecast" | "namespace";
+  provider: "aws" | "scaleway-mac" | "swarm" | "namespace";
   region: string;
   profile?: string;
   platform?: "linux" | "darwin";

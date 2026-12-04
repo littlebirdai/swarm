@@ -50,7 +50,7 @@ const base = {
   sentryDsn: "https://dsn@example.ingest.sentry.io/1",
   environment: "production" as const,
   platform: "web",
-  appName: "codecast",
+  appName: "swarm",
 };
 
 beforeEach(() => {
@@ -106,7 +106,7 @@ describe("initAnalytics (web)", () => {
     expect(options.disable_session_recording).toBe(true);
     expect(options.capture_dead_clicks).toBe(false);
     expect(last(phCalls, "register")).toEqual([
-      { platform: "web", environment: "production", app: "codecast" },
+      { platform: "web", environment: "production", app: "swarm" },
     ]);
   });
 
@@ -118,7 +118,7 @@ describe("initAnalytics (web)", () => {
     expect(options.enabled).toBe(true);
     expect(options.tracesSampleRate).toBeUndefined();
     expect(options.integrations).toBeUndefined();
-    expect(options.initialScope.tags).toEqual({ platform: "web", app: "codecast" });
+    expect(options.initialScope.tags).toEqual({ platform: "web", app: "swarm" });
   });
 
   it("gives Sentry an ignoreErrors list that drops unactionable noise and keeps real bugs", () => {
@@ -211,7 +211,7 @@ describe("initAnalytics (web)", () => {
       exception: { values: [{ type: "TypeError", value: "boom", stacktrace: { frames: filenames.map((filename) => ({ filename })) } }] },
     });
     expect(beforeSend(event(["<anonymous>", "<anonymous>", "<anonymous>"]))).toBeNull();
-    const app = event(["<anonymous>", "https://codecast.sh/assets/index-abc.js"]);
+    const app = event(["<anonymous>", "https://swarm.littlebird.ai/assets/index-abc.js"]);
     expect(beforeSend(app)).toBe(app);
     const bare = { exception: { values: [{ type: "TypeError", value: "boom" }] } };
     expect(beforeSend(bare)).toBe(bare);
@@ -499,7 +499,7 @@ describe("setupErrorToasts", () => {
 
     // One frame from the bundle makes it the app's error.
     const app = new TypeError("x is not a function");
-    app.stack = ["TypeError: x is not a function", "    at Array.sort (<anonymous>)", "    at render (https://codecast.sh/assets/index-abc.js:1:2)"].join("\n");
+    app.stack = ["TypeError: x is not a function", "    at Array.sort (<anonymous>)", "    at render (https://swarm.littlebird.ai/assets/index-abc.js:1:2)"].join("\n");
     handlers.unhandledrejection({ reason: app, preventDefault: () => {} });
     expect(toasts.length).toBe(1);
   });
@@ -534,10 +534,10 @@ describe("setupErrorToasts", () => {
   });
 });
 
-describe("codecast reporting (initAnalytics codecastIngestKey)", () => {
+describe("swarm reporting (initAnalytics swarmIngestKey)", () => {
   type Handler = (e: any) => void;
   let handlers: Record<string, Handler>;
-  const withKey = { ...base, codecastIngestKey: "cc_ing_test", codecastEndpoint: "https://ingest.test/cli/ingest", release: "9.9.9" };
+  const withKey = { ...base, swarmIngestKey: "cc_ing_test", swarmEndpoint: "https://ingest.test/cli/ingest", release: "9.9.9" };
 
   beforeEach(() => {
     handlers = {};
@@ -556,20 +556,20 @@ describe("codecast reporting (initAnalytics codecastIngestKey)", () => {
 
   const heard = () => {
     const items: any[] = [];
-    web.getCodecastSink()!.onError((item: any) => items.push(item));
+    web.getSwarmSink()!.onError((item: any) => items.push(item));
     return items;
   };
 
   it("creates no sink without a key or in development", () => {
     web.initAnalytics(base);
-    expect(web.getCodecastSink()).toBeNull();
+    expect(web.getSwarmSink()).toBeNull();
     web._resetForTests();
     web.initAnalytics({ ...withKey, environment: "development" });
-    expect(web.getCodecastSink()).toBeNull();
+    expect(web.getSwarmSink()).toBeNull();
     expect(handlers.error).toBeUndefined();
   });
 
-  it("captureError reaches Sentry and codecast together", () => {
+  it("captureError reaches Sentry and swarm together", () => {
     web.initAnalytics(withKey);
     const items = heard();
     web.captureError(new Error("boom"), { where: "test" });
@@ -579,7 +579,7 @@ describe("codecast reporting (initAnalytics codecastIngestKey)", () => {
     expect(items[0].context).toEqual({ where: "test" });
   });
 
-  it("reports uncaught errors to codecast alone when the app wires no toasts", () => {
+  it("reports uncaught errors to swarm alone when the app wires no toasts", () => {
     web.initAnalytics(withKey);
     const items = heard();
     handlers.error({ error: new Error("uncaught"), message: "uncaught", preventDefault: () => {} });

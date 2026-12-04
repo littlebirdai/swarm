@@ -37,7 +37,7 @@ export interface HostReadiness {
   };
   /** Login files present on the host that a laptop pushed (agent-auth-origin.json), as tool ids. */
   logins?: string[];
-  cast_version?: string;
+  swarm_version?: string;
   run_ends_at?: number;
   at: number;
 }
@@ -97,7 +97,7 @@ export interface CloudHostReport {
   instance_id: string;
   /** The instance's own name (its AWS Name tag): what tells hosts apart in a picker. */
   name?: string;
-  provider: "aws" | "scaleway-mac" | "codecast" | "namespace";
+  provider: "aws" | "scaleway-mac" | "swarm" | "namespace";
   region?: string;
   instance_type?: string;
   state: "running" | "stopped" | "pending" | "stopping" | "missing" | "unknown";

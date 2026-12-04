@@ -5,8 +5,8 @@ import { SignJWT, exportJWK, generateKeyPair } from "jose";
 
 export const SAML_IDP_ENTITY = "https://idp.acme.dev/saml";
 export const SAML_IDP_SSO_URL = "https://idp.acme.dev/saml/sso";
-export const SITE_URL = "https://app.codecast.test";
-export const CONVEX_SITE_URL = "https://convex.codecast.test";
+export const SITE_URL = "https://app.swarm.test";
+export const CONVEX_SITE_URL = "https://convex.swarm.test";
 export const ACS_URL = `${CONVEX_SITE_URL}/auth/sso/callback/saml`;
 export const SP_ENTITY = `${CONVEX_SITE_URL}/auth/sso/saml/metadata`;
 export const OIDC_REDIRECT_URI = `${CONVEX_SITE_URL}/auth/sso/callback/oidc`;

@@ -1,6 +1,6 @@
 // The DOM half of the replay recorder (./replay, replayDom option): rrweb's
 // record, configured to cost as little as rrweb can, so a replay plays back
-// visually in codecast's player. Loaded on demand only when the app turns DOM
+// visually in swarm's player. Loaded on demand only when the app turns DOM
 // mode on; with it off, nothing here (and no rrweb) reaches the page.
 //
 // What it leaves out, and why:
@@ -13,7 +13,7 @@
 //   them are what a person reproducing a bug looks at.
 // - Linked stylesheets' text. rrweb copies every <link rel=stylesheet> into
 //   each snapshot by default, which was three quarters of a snapshot (60 ms
-//   and 4.5 MB on the codecast inbox, 16 ms and 1.5 MB without). The link
+//   and 4.5 MB on the swarm inbox, 16 ms and 1.5 MB without). The link
 //   stays as an href and the recorder uploads each sheet once when the DOM
 //   ships (./replay uploadStyles); the player puts it back.
 //

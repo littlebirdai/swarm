@@ -393,7 +393,7 @@ describe("capabilitySupport", () => {
     },
     // The hosted assistant runs in codecast's backend and reads no file on
     // any machine: every kind is honestly unsupported.
-    codecast: {
+    swarm: {
       snippet: "unsupported",
       skill: "unsupported",
       command: "unsupported",
@@ -684,12 +684,12 @@ describe("pinned agents", () => {
   });
 
   it("the hosted assistant is pinnable but unpinned by default", () => {
-    expect(pinnedAgentIds(undefined)).not.toContain("codecast");
-    expect(pinnedAgentIds(["codecast", "claude"], pinnableAgentIds())).toEqual([
+    expect(pinnedAgentIds(undefined)).not.toContain("swarm");
+    expect(pinnedAgentIds(["swarm", "claude"], pinnableAgentIds())).toEqual([
       "claude",
-      "codecast",
+      "swarm",
     ]);
-    expect(isPinnableAgentId("codecast")).toBe(true);
+    expect(isPinnableAgentId("swarm")).toBe(true);
     expect(isPinnableAgentId("claude")).toBe(true);
     expect(isPinnableAgentId("claude_code")).toBe(false);
     expect(isPinnableAgentId("toString")).toBe(false);
@@ -720,7 +720,7 @@ describe("picker options vs launch options", () => {
     ).toEqual(AGENT_LAUNCH_OPTIONS.map((o) => o.id));
     const hosted = AGENT_PICKER_OPTIONS.filter((o) => o.hosted);
     expect(hosted).toEqual([
-      { id: "codecast", convexType: "codecast", label: "Cast", hosted: true },
+      { id: "swarm", convexType: "swarm", label: "Swarm", hosted: true },
     ]);
     for (const o of AGENT_PICKER_OPTIONS) {
       expect(o.convexType).toBe(AGENT_CLIENTS[o.id].convexId);
@@ -735,15 +735,15 @@ describe("picker options vs launch options", () => {
       ),
     ).toEqual(["claude"]);
     expect(
-      pinnedPickerOptions(["claude"], "codecast", pinnableAgentIds()).map(
+      pinnedPickerOptions(["claude"], "swarm", pinnableAgentIds()).map(
         (o) => o.id,
       ),
-    ).toEqual(["claude", "codecast"]);
+    ).toEqual(["claude", "swarm"]);
     expect(
-      pinnedPickerOptions(["codecast", "codex"], null, pinnableAgentIds()).map(
+      pinnedPickerOptions(["swarm", "codex"], null, pinnableAgentIds()).map(
         (o) => o.id,
       ),
-    ).toEqual(["codex", "codecast"]);
+    ).toEqual(["codex", "swarm"]);
   });
 });
 
@@ -754,7 +754,7 @@ describe("agentDisplayName", () => {
     expect(agentDisplayName(undefined)).toBe("Claude");
     expect(agentDisplayName("codex_cli")).toBe("Codex");
     expect(agentDisplayName("muse")).toBe("Muse Spark");
-    expect(agentDisplayName("codecast")).toBe("Cast");
+    expect(agentDisplayName("swarm")).toBe("Swarm");
   });
 
   it("passes through a value the registry does not know", () => {
@@ -767,36 +767,36 @@ describe("agentDisplayName", () => {
 // behind it: it names itself and translates like any client, the new-
 // conversation pickers offer it, but no launch list, execution boundary or
 // local-run lookup accepts it rather than inventing a binary or a pane.
-describe("the hosted codecast client", () => {
+describe("the hosted swarm client", () => {
   it("translates both ways and is the only hosted client", () => {
-    expect(fromConvexAgentType("codecast")).toBe("codecast");
-    expect(toConvexAgentType("codecast")).toBe("codecast");
-    expect(AGENT_CLIENTS.codecast.displayName).toBe("Cast");
+    expect(fromConvexAgentType("swarm")).toBe("swarm");
+    expect(toConvexAgentType("swarm")).toBe("swarm");
+    expect(AGENT_CLIENTS.swarm.displayName).toBe("Swarm");
     expect(
       Object.keys(AGENT_CLIENTS).filter((id) => isHostedAgentType(id)),
-    ).toEqual(["codecast"]);
+    ).toEqual(["swarm"]);
     expect(isHostedAgentType("claude_code")).toBe(false);
     expect(isHostedAgentType(undefined)).toBe(false);
   });
 
   it("stays out of every local path: pickers, pins, execution and local lookups", () => {
-    expect("codecast" in LOCAL_AGENT_CLIENTS).toBe(false);
+    expect("swarm" in LOCAL_AGENT_CLIENTS).toBe(false);
+    expect(AGENT_LAUNCH_OPTIONS.some((o) => o.id === ("swarm" as string))).toBe(
+      false,
+    );
     expect(
-      AGENT_LAUNCH_OPTIONS.some((o) => o.id === ("codecast" as string)),
-    ).toBe(false);
-    expect(
-      pinnedLaunchOptions(["codecast", "claude"], "codecast").map((o) => o.id),
+      pinnedLaunchOptions(["swarm", "claude"], "swarm").map((o) => o.id),
     ).toEqual(["claude"]);
-    expect(() => parseExecutionAgentClientId("codecast")).toThrow(
+    expect(() => parseExecutionAgentClientId("swarm")).toThrow(
       InvalidExecutionAgentTypeError,
     );
-    expect(() => localAgentClient("codecast")).toThrow(HostedAgentClientError);
+    expect(() => localAgentClient("swarm")).toThrow(HostedAgentClientError);
     expect(localAgentClient("codex")).toBe(LOCAL_AGENT_CLIENTS.codex);
-    expect(agentSupportsExecutionTransport("codecast", "hosted")).toBe(true);
-    expect(agentSupportsExecutionTransport("codecast", "tmux")).toBe(false);
-    expect(agentSupportsFork("codecast")).toBe(false);
-    expect(agentForksNatively("codecast")).toBe(false);
-    expect(capabilitySupport("skill", "codecast")).toBe("unsupported");
+    expect(agentSupportsExecutionTransport("swarm", "hosted")).toBe(true);
+    expect(agentSupportsExecutionTransport("swarm", "tmux")).toBe(false);
+    expect(agentSupportsFork("swarm")).toBe(false);
+    expect(agentForksNatively("swarm")).toBe(false);
+    expect(capabilitySupport("skill", "swarm")).toBe("unsupported");
   });
 });
 

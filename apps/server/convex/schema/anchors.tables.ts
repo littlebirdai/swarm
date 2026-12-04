@@ -50,12 +50,12 @@ export const anchorTables = {
   // Slack adapter can resolve channel → anchor with a single indexed lookup.
   anchor_channels: defineTable({
     anchor_id: v.id("anchors"),
-    // "codecast" binds an anchor to a chat channel INSIDE codecast. These rows are
+    // "swarm" binds an anchor to a chat channel INSIDE swarm. These rows are
     // an override, not the wiring: a chat channel with no row resolves to its
     // team's anchor through `anchors.by_team`, so mentioning the anchor works with
     // no setup step and no row written per channel that could drift.
-    surface: v.union(v.literal("slack"), v.literal("codecast")),
-    // Slack: the channel id (e.g. "C0123"). codecast: the chat_channels _id.
+    surface: v.union(v.literal("slack"), v.literal("swarm")),
+    // Slack: the channel id (e.g. "C0123"). swarm: the chat_channels _id.
     // Unique per surface.
     channel_key: v.string(),
     // Slack workspace/team id, for multi-workspace installs.

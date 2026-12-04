@@ -1,7 +1,7 @@
 // The plain host: every slot a view reads, drawn with the area's own ev-*
 // rules and nothing else, so a product with no router, key registry, sheet
 // or tooltip of its own still gets a working area. A host replaces any of
-// them (codecast: its router, key registry, KeyCap, Radix sheet and the
+// them (swarm: its router, key registry, KeyCap, Radix sheet and the
 // daemon's connection screens); resolveEvalsHost fills the rest from here.
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';

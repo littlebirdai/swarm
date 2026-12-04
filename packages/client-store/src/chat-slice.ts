@@ -131,7 +131,7 @@ export type ChatChannelRow = {
  *  direction and every content control (convex slack_channel_links). */
 /** A person in the team's Slack workspace (slack_users), for the composer's
  *  @ popup and the People popup. `_id` is their Slack user id. A person
- *  matched to a teammate carries `codecast_user_id`; the popup then offers the
+ *  matched to a teammate carries `swarm_user_id`; the popup then offers the
  *  teammate, never a second entry. */
 export type ChatSlackPersonRow = {
   _id: string;
@@ -142,8 +142,8 @@ export type ChatSlackPersonRow = {
   real_name: string | null;
   avatar_url: string | null;
   email: string | null;
-  codecast_user_id: string | null;
-  codecast_user_name: string | null;
+  swarm_user_id: string | null;
+  swarm_user_name: string | null;
   mapped_by: "email" | "manual" | null;
 };
 

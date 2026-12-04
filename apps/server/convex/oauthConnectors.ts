@@ -77,7 +77,7 @@ const linear: ProviderConfig = {
     clientSecret: "LINEAR_OAUTH_CLIENT_SECRET",
   },
   tokenAuth: "body",
-  // actor: "app" attributes our writes to the Codecast app rather than to
+  // actor: "app" attributes our writes to the Swarm app rather than to
   // whoever happened to connect the workspace — the person who clicked
   // Connect should not appear as the author of every synced comment.
   authorizeExtra: { prompt: "consent", actor: "app" },

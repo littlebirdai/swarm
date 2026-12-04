@@ -6,7 +6,7 @@ import { googleOAuthTables } from "./googleOAuthSchema";
 import { mcpTables } from "./mcpSchema";
 import { mcpBrokerTables } from "./mcpBrokerSchema";
 import { assistantTables } from "./assistantSchema";
-import { castMachineTables } from "./castMachinesSchema";
+import { swarmMachineTables } from "./swarmMachinesSchema";
 import { dataSyncTables } from "./dataSyncSchema";
 import { oauthConnectorTables } from "./oauthConnectorsSchema";
 import { issueSyncTables } from "./issueSyncSchema";
@@ -262,7 +262,7 @@ export default defineSchema(
     ...agentTables,
     ...expectationTables,
     ...assistantTables,
-    ...castMachineTables,
+    ...swarmMachineTables,
     ...dataSyncTables,
   },
   {

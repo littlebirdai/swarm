@@ -1,7 +1,7 @@
 # @platform/assistant
 
 The storage-free half of a hosted assistant: the parts any app hosting one
-shares, with the app keeping its storage and wiring. Codecast is the first
+shares, with the app keeping its storage and wiring. Swarm is the first
 consumer (`packages/convex/convex/assistant`, build spec
 `docs/architecture/hosted-assistant.md` there); Averil can adopt it on its own
 schedule.
@@ -36,5 +36,5 @@ a form it then cannot read back, and ignores the whole lockfile.
 - `turnRowRules` needs to know which user rows your app writes for an
   approval answer and for a routine fire.
 - `fakeWhisk` (`./testkit`) answers Whisk functions by path for tests.
-- `callKey` salts the model's call id with codecast's prefix; it stays fixed
+- `callKey` salts the model's call id with swarm's prefix; it stays fixed
   so a call in flight across a deploy keeps its idempotency key.

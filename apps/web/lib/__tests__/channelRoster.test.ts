@@ -10,7 +10,7 @@ const team = [
 const person = (
   slack_user_id: string,
   name: string,
-  codecast_user_id: string | null = null,
+  swarm_user_id: string | null = null,
 ) => ({
   _id: slack_user_id,
   team_id: "t",
@@ -20,8 +20,8 @@ const person = (
   real_name: null,
   avatar_url: null,
   email: null,
-  codecast_user_id,
-  codecast_user_name: null,
+  swarm_user_id,
+  swarm_user_name: null,
   mapped_by: null,
 });
 const link = (ids?: string[]) =>

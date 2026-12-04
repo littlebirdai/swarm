@@ -113,7 +113,7 @@ export type OrgTemplate = {
   evidence?: TemplateEvidenceCheck[];
   ledgers?: TemplateLedger[];
   scoreboard?: TemplateScoreboardKey[];
-  learn?: { review: "codecast" | "publisher" };
+  learn?: { review: "swarm" | "publisher" };
   instance_file?: string;
   tools?: TemplateTool[];
 };
@@ -648,7 +648,7 @@ export function validateTemplate(value: unknown): OrgTemplate {
   }
   if ("learn" in row) {
     const learn = object(row.learn, ["review"], "Learn");
-    if (learn.review !== "codecast" && learn.review !== "publisher")
+    if (learn.review !== "swarm" && learn.review !== "publisher")
       throw new Error("learn.review must be codecast or publisher");
   }
   if ("tools" in row) {

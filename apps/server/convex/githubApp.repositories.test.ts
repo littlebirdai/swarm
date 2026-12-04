@@ -1,4 +1,4 @@
-// GitHub's `installation_repositories` delivery is how codecast learns that a
+// GitHub's `installation_repositories` delivery is how swarm learns that a
 // person changed which repositories the App may see on GitHub's settings
 // page. The handler used to be an empty branch, so an install that gained a
 // repository kept its old list and every "not in this workspace" answer stood

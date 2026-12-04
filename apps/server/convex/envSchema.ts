@@ -57,7 +57,7 @@ export const envTables = {
     session_id: v.optional(v.string()),
     task_id: v.optional(v.string()),
     goal_id: v.optional(v.id("initiatives")),
-    /** The case set the attempt ran on, when codecast supplied it (env_heldout.version). */
+    /** The case set the attempt ran on, when swarm supplied it (env_heldout.version). */
     cases_version: v.optional(v.string()),
     /** The same, as held attempts filed before dev sets were recorded: read-only, never written. */
     held_version: v.optional(v.string()),
@@ -98,7 +98,7 @@ export const envTables = {
     split: v.optional(caseSetSplitValidator),
     version: v.string(),
     label: v.optional(v.string()),
-    /** Opaque to codecast, handed to the runner beside the cases (a split seed, a calibration). */
+    /** Opaque to swarm, handed to the runner beside the cases (a split seed, a calibration). */
     meta: v.optional(v.string()),
     size: v.number(),
     /** Cases written so far; the set is live once it equals size. */

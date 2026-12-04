@@ -15,7 +15,7 @@ export interface RefusalInput {
    *  the caller is in a personal workspace and must pick one. */
   scoped: boolean;
   /** How to pick a scope, shown when `scoped` is false.
-   *  Codecast: "--team <name|id> (cast chat channels --team lists yours)". */
+   *  Swarm: "--team <name|id> (swarm chat channels --team lists yours)". */
   pickHint?: string;
 }
 

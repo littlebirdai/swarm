@@ -269,7 +269,7 @@ describe("message provenance by path", () => {
 
   test("a terminal line reads typed only in a session the daemon saw a person run: not the Agent SDK's, -p's or an unknown one's", async () => {
     const { conv, echo, originator } = await seed();
-    // An Agent SDK session (sdk-ts / sdk-py) started outside codecast carries no mark, and neither does an unknown entrypoint.
+    // An Agent SDK session (sdk-ts / sdk-py) started outside swarm carries no mark, and neither does an unknown entrypoint.
     for (const cli_flags of [
       undefined,
       "--print",

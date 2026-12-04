@@ -20,9 +20,9 @@ import type { ReplayEvent } from "@swarm/replay/replay";
 import type { OpsEvent, OpsGroup, OpsReplay } from "@swarm/ingest/ops-types";
 import { formatCallTime } from "@swarm/entities";
 import {
-  formatCodecastConfig,
-  mergeCodecastConfig,
-} from "@swarm/connectors/codecastConfig";
+  formatSwarmConfig,
+  mergeSwarmConfig,
+} from "@swarm/connectors/swarmConfig";
 
 export { bucketSeries };
 
@@ -452,29 +452,29 @@ export function ingestEndpoint(convexUrl: string): string {
   return `${convexUrl.replace(/\/+$/, "")}/cli/ingest`;
 }
 
-/** A source as codecast.json records it. */
+/** A source as swarm.json records it. */
 export type ConfigSource = { name: string; id: string; workspace: string };
 
-/** The codecast.json a product commits for a source: no secrets, so no env vars (external-data.md X1). */
-export function codecastJsonFor(
+/** The swarm.json a product commits for a source: no secrets, so no env vars (external-data.md X1). */
+export function swarmJsonFor(
   source: ConfigSource,
   convexUrl: string,
   key?: string,
 ): string {
-  const { config } = mergeCodecastConfig(null, {
+  const { config } = mergeSwarmConfig(null, {
     name: source.name,
     source: { id: source.id, workspace: source.workspace },
     ingestKey: key,
     endpoint: ingestEndpoint(convexUrl),
   });
-  return formatCodecastConfig(config);
+  return formatSwarmConfig(config);
 }
 
 const VITE_RELEASE_EXPRESSION = ["import", "meta", "env", "VITE_RELEASE"].join(
   ".",
 );
 
-/** The ways to send from a product: codecast.json read by the analytics package, or any HTTP client. */
+/** The ways to send from a product: swarm.json read by the analytics package, or any HTTP client. */
 export function sourceSnippets(
   key: string,
   convexUrl: string,
@@ -482,16 +482,16 @@ export function sourceSnippets(
 ): { config: string; sdk: string; curl: string } {
   const endpoint = ingestEndpoint(convexUrl);
   const config = source
-    ? codecastJsonFor(source, convexUrl, key)
-    : formatCodecastConfig({ ingestKey: key, sources: {} });
+    ? swarmJsonFor(source, convexUrl, key)
+    : formatSwarmConfig({ ingestKey: key, sources: {} });
   const sdk = [
-    `// codecast.json, committed beside this file (the key is write-only, safe to ship)`,
-    `import codecastJson from "./codecast.json";`,
-    `import { createCodecastSink } from "@platform/analytics/codecast";`,
+    `// swarm.json, committed beside this file (the key is write-only, safe to ship)`,
+    `import swarmJson from "./swarm.json";`,
+    `import { createSwarmSink } from "@platform/analytics/swarm";`,
     ``,
-    `const codecast = createCodecastSink({ config: codecastJson, release: ${VITE_RELEASE_EXPRESSION} });`,
+    `const swarm = createSwarmSink({ config: swarmJson, release: ${VITE_RELEASE_EXPRESSION} });`,
     ``,
-    `codecast.captureError(error);`,
+    `swarm.captureError(error);`,
   ].join("\n");
   const curl = [
     `curl -X POST ${endpoint}/${key} \\`,
@@ -501,20 +501,20 @@ export function sourceSnippets(
   return { config, sdk, curl };
 }
 
-/** What an app connector commits and runs so codecast's signed calls are accepted, with no secret anywhere. */
+/** What an app connector commits and runs so swarm's signed calls are accepted, with no secret anywhere. */
 export function appSourceSnippets(
   source: ConfigSource,
   convexUrl: string,
 ): { config: string; verify: string } {
   const verify = [
-    `import codecastJson from "./codecast.json";`,
-    `import { createCodecastVerifier } from "@platform/analytics/codecast-verify";`,
+    `import swarmJson from "./swarm.json";`,
+    `import { createSwarmVerifier } from "@platform/analytics/swarm-verify";`,
     ``,
-    `const verifier = createCodecastVerifier({ config: codecastJson });`,
+    `const verifier = createSwarmVerifier({ config: swarmJson });`,
     ``,
-    `// Before every /codecast/* route (a Fetch Request; verifyParts takes method, path, body and headers):`,
+    `// Before every /swarm/* route (a Fetch Request; verifyParts takes method, path, body and headers):`,
     `const result = await verifier.verify(request);`,
     `if (!result.ok) return new Response(result.error, { status: 401 });`,
   ].join("\n");
-  return { config: codecastJsonFor(source, convexUrl), verify };
+  return { config: swarmJsonFor(source, convexUrl), verify };
 }

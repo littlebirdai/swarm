@@ -324,7 +324,7 @@ async function seed() {
     ) =>
       ctx.db.insert("external_events", {
         team_id: team,
-        source: "codecast",
+        source: "swarm",
         repository: REPO,
         kind,
         title: kind,
@@ -673,7 +673,7 @@ describe("a week of Littlebird-sized days", () => {
       } as any);
       await ctx.db.insert("external_events", {
         team_id: team,
-        source: "codecast",
+        source: "swarm",
         repository: REPO,
         kind: "deploy",
         title: "deploy",

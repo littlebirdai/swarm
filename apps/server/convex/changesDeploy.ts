@@ -122,7 +122,7 @@ export const markDeploy = mutation({
     team_id: v.optional(v.id("teams")),
     // Files under the surface's sources that went out uncommitted with the sha.
     dirty: v.optional(v.number()),
-    // The deploy (dp-N) this mark finishes: a deploy codecast asked for, whose path now says what went out.
+    // The deploy (dp-N) this mark finishes: a deploy swarm asked for, whose path now says what went out.
     deploy: v.optional(v.string()),
     // The hostname of the machine that pushed.
     machine: v.optional(v.string()),
@@ -261,7 +261,7 @@ export const markDeploy = mutation({
 
     const now = Date.now();
     const eventId = await recordExternalEvent(ctx, {
-      source: "codecast",
+      source: "swarm",
       team_id: teamId,
       repository,
       kind: "deploy",

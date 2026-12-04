@@ -1,5 +1,5 @@
 // The app connector contract (docs/architecture/external-data.md X8): the
-// manifest a product serves at <base_url>/codecast/manifest, the subset of
+// manifest a product serves at <base_url>/swarm/manifest, the subset of
 // JSON Schema its readers and actions declare their input with, how a call
 // becomes a request, when an action may run, and how a watched reader's rows
 // become ingest items. Convex runs the calls (convex/sources/app.ts); the CLI
@@ -259,7 +259,7 @@ export interface AppManifest {
   readers: AppReader[];
   actions: AppAction[];
   watches: AppWatch[];
-  /** The app's own screens codecast may frame (packages/connectors/src/productView.ts), each opened through the `views.token` action. */
+  /** The app's own screens swarm may frame (packages/connectors/src/productView.ts), each opened through the `views.token` action. */
   views: ProductViewDef[];
 }
 
@@ -649,7 +649,7 @@ function headerPart(value: string): string {
 }
 
 /**
- * X-Codecast-Actor: who a call runs for, so the product's own audit names a
+ * X-Swarm-Actor: who a call runs for, so the product's own audit names a
  * person and the session acting for them. "person=<email>; session=<id>".
  */
 export function formatActorHeader(actor: {
@@ -748,7 +748,7 @@ export function grantPagePath(sourceRef: string): string {
 }
 
 /**
- * The one check every write outside codecast passes (X8): an app connector's
+ * The one check every write outside swarm passes (X8): an app connector's
  * `do` and a vendor write such as a Sentry resolve. Null when it may run, else
  * why not. `grantUrl` is where a person grants it, named in the refusal.
  */

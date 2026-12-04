@@ -9,13 +9,13 @@
 //  - main's order: commits.main_at, stamped from each push to the default
 //    branch (stampMainOrder) and backfilled from GitHub.
 //  - live: what runs on each target is its newest live deploy. A deploy is
-//    recorded by its path (deploy.sh, a ship pass, a codecast run), by GitHub
+//    recorded by its path (deploy.sh, a ship pass, a swarm run), by GitHub
 //    for a target that deploys on push (a commit status on main), or by the
 //    target's json reader, polled (pollLiveReaders).
 //  - view: per target its live deploy, what is going out, its recent deploys
 //    and the commits on main after its live sha that touch its paths, each with
 //    the session that wrote it, its tasks and its CI, grouped by session.
-//  - request: deploy a target from codecast (main's head, an earlier deploy's
+//  - request: deploy a target from swarm (main's head, an earlier deploy's
 //    sha, or the target's rollback), run on the publishing machine by the
 //    line-deploy graph.
 
@@ -394,7 +394,7 @@ export async function fillDeployRange(
     await ctx.db.patch(deployId, { ...patch, updated_at: Date.now() });
 }
 
-// ── deploying a target from codecast (DP13) ──────────────────────────────────
+// ── deploying a target from swarm (DP13) ──────────────────────────────────
 
 export const request = mutation({
   args: {
@@ -1141,7 +1141,7 @@ export const assertMember = internalQuery({
 });
 
 /**
- * Record a deploy that went live at a known time from outside any path codecast saw (a release before its target
+ * Record a deploy that went live at a known time from outside any path swarm saw (a release before its target
  * was declared, a replayed payload), as its marker would have.
  *   apps/server/run.sh deployTargets:recordPastDeploy '{"repository":"o/r","target":"desktop","sha":"…","version":"1.1.128","at":1793000000000,"source":"release history"}'
  */
@@ -1194,7 +1194,7 @@ export const correctDeploySha = internalMutation({
     if (!d) throw new Error(`No deploy ${args.deploy}`);
     if (d.trigger !== "outside")
       throw new Error(
-        `${d.short_id} was sent by codecast; its sha is what its path reported`,
+        `${d.short_id} was sent by swarm; its sha is what its path reported`,
       );
     // Its place on main is the corrected sha's: fillDeployRange stamps it again.
     await ctx.db.patch(d._id, {

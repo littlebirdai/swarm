@@ -925,7 +925,7 @@ describe("liveFlows: each problem runs a graph of the flow's family", () => {
     signal_count: 2,
     first_seen: 1,
     last_seen: 1,
-    fingerprints: ["judge:codecast:agent-review:ex-3"],
+    fingerprints: ["judge:swarm:agent-review:ex-3"],
   };
   const tasks = [
     problem("person", "deals", 90),

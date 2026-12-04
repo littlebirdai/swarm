@@ -460,7 +460,7 @@ export async function tellWriters(
   for (const [conversation, mine] of writers) {
     if (skip.has(conversation)) continue;
     const { title, body } = await brief(conversation, mine, "session");
-    const message = formatSessionMessage("codecast", `${title}\n\n${body}`, {
+    const message = formatSessionMessage("swarm", `${title}\n\n${body}`, {
       name: "level sweep",
     });
     const clientId = levelAskClientId({

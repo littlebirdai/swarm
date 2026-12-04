@@ -21236,9 +21236,7 @@ chat
     // Lines posted in these rooms also land in Slack (and Slack's come in).
     const slackMirrors = new Map<string, string>(
       (result.slack_links ?? [])
-        .filter(
-          (l: any) => l.kind !== "dm" && l.direction !== "slack_to_codecast",
-        )
+        .filter((l: any) => l.kind !== "dm" && l.direction !== "slack_to_swarm")
         .map((l: any) => [
           String(l.chat_channel_id),
           l.slack_channel_name ?? l.slack_channel_id,
@@ -21909,13 +21907,13 @@ const chatSlack = chat
 
 const SLACK_DIRECTION_FLAG: Record<string, string> = {
   both: "both",
-  "from-slack": "slack_to_codecast",
-  "to-slack": "codecast_to_slack",
+  "from-slack": "slack_to_swarm",
+  "to-slack": "swarm_to_slack",
 };
 const SLACK_DIRECTION_ARROW: Record<string, string> = {
   both: "⇄",
-  slack_to_codecast: "←",
-  codecast_to_slack: "→",
+  slack_to_swarm: "←",
+  swarm_to_slack: "→",
 };
 
 // Slack is a team feature: every verb here, read or write, names a real team.
@@ -22377,8 +22375,8 @@ chatSlack
       return;
     }
     for (const p of people) {
-      const who = p.codecast_user_id
-        ? `${c.cyan}→ ${p.codecast_user_name ?? p.codecast_user_id}${c.reset} ${c.dim}(${p.mapped_by === "manual" ? "set" : "email"})${c.reset}`
+      const who = p.swarm_user_id
+        ? `${c.cyan}→ ${p.swarm_user_name ?? p.swarm_user_id}${c.reset} ${c.dim}(${p.mapped_by === "manual" ? "set" : "email"})${c.reset}`
         : p.mapped_by === "manual"
           ? `${c.dim}Slack name (set)${c.reset}`
           : `${c.yellow}not matched${c.reset}`;
@@ -22428,7 +22426,7 @@ chatSlack
       return;
     }
     console.log(
-      `${c.green}✓${c.reset} ${person.name} ${c.dim}is now${c.reset} ${out.codecast_user_id ? `a teammate (${teammateRef})` : "shown under their Slack name"}${c.dim}; their past lines are being re-authored${c.reset}`,
+      `${c.green}✓${c.reset} ${person.name} ${c.dim}is now${c.reset} ${out.swarm_user_id ? `a teammate (${teammateRef})` : "shown under their Slack name"}${c.dim}; their past lines are being re-authored${c.reset}`,
     );
   });
 

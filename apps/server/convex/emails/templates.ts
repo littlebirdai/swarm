@@ -1,7 +1,7 @@
-// Every transactional email Codecast sends. The four that every product needs
+// Every transactional email Swarm sends. The four that every product needs
 // — verify, password reset, password changed, welcome — come from
-// @platform/email bound to codecast's BRAND. The three below them are
-// codecast's own: they name codecast products and routes, so they stay here and
+// @platform/email bound to swarm's BRAND. The three below them are
+// swarm's own: they name swarm products and routes, so they stay here and
 // use the same block DSL through the bound renderer.
 //
 // Copy rules: subjects say what happened and name the product; one-time codes
@@ -17,7 +17,7 @@ import {
 import { BRAND, renderEmail, type EmailBlock } from "./render";
 
 // ---------------------------------------------------------------------------
-// Auth — the generic set, with codecast's brand and its own welcome copy
+// Auth — the generic set, with swarm's brand and its own welcome copy
 // ---------------------------------------------------------------------------
 
 const templates = createTemplates(BRAND);
@@ -30,12 +30,12 @@ export function welcome(args: { email: string; name?: string }): RenderedEmail {
   return templates.welcome({
     email: args.email,
     name: args.name,
-    subject: "Welcome to Codecast — your agents, on air",
+    subject: "Welcome to Swarm — your agents, on air",
     preheader:
       "Connect your machine and every coding agent session lands in one inbox.",
     heading: "You're on the air",
     intro:
-      "Codecast is mission control for your coding agents: every Claude Code and Codex session on your machines streams into one live inbox, where you can read, steer, and hand off work from anywhere.",
+      "Swarm is mission control for your coding agents: every Claude Code and Codex session on your machines streams into one live inbox, where you can read, steer, and hand off work from anywhere.",
     blocks: [
       {
         kind: "text",
@@ -83,22 +83,22 @@ export function teamInvite(args: {
       )
     : undefined;
   return renderEmail({
-    subject: `${args.inviterName} invited you to ${args.teamName} on Codecast`,
+    subject: `${args.inviterName} invited you to ${args.teamName} on Swarm`,
     preheader: `Join ${args.teamName} to see your team's coding agents work live.`,
     eyebrow: "team invite",
-    heading: `Join ${args.teamName} on Codecast`,
+    heading: `Join ${args.teamName} on Swarm`,
     blocks: [
       {
         kind: "text",
-        value: `${inviter} invited you to join **${args.teamName}** on Codecast — mission control for your team's coding agents. See teammates' live sessions, search a shared memory of past work, and steer agents together.`,
+        value: `${inviter} invited you to join **${args.teamName}** on Swarm — mission control for your team's coding agents. See teammates' live sessions, search a shared memory of past work, and steer agents together.`,
       },
       { kind: "button", label: "Accept invite", url: args.inviteUrl },
       { kind: "linkFallback", url: args.inviteUrl },
       {
         kind: "note",
         value: expiryDays
-          ? `This invite link expires in ${expiryDays} day${expiryDays === 1 ? "" : "s"}. New to Codecast? The same link lets you create an account first.`
-          : "New to Codecast? The same link lets you create an account first.",
+          ? `This invite link expires in ${expiryDays} day${expiryDays === 1 ? "" : "s"}. New to Swarm? The same link lets you create an account first.`
+          : "New to Swarm? The same link lets you create an account first.",
       },
     ],
     reason: `You received this email because ${args.inviterName} invited you to a team at swarm.littlebird.ai. Not expecting it? You can safely ignore it.`,
@@ -158,7 +158,7 @@ export function notificationDigest(args: {
   }
   blocks.push({
     kind: "button",
-    label: "Open Codecast",
+    label: "Open Swarm",
     url: `${BRAND.url}/inbox`,
   });
   return renderEmail({
@@ -167,7 +167,7 @@ export function notificationDigest(args: {
     eyebrow: "while you were away",
     heading: "Since you've been gone",
     blocks,
-    reason: `You received this because these were waiting unseen in your Codecast inbox. [Email settings](${args.settingsUrl}) · [Unsubscribe](${args.unsubscribeUrl})`,
+    reason: `You received this because these were waiting unseen in your Swarm inbox. [Email settings](${args.settingsUrl}) · [Unsubscribe](${args.unsubscribeUrl})`,
   });
 }
 
@@ -213,7 +213,7 @@ export function passkeyAdded(args: {
   settingsUrl: string;
 }): RenderedEmail {
   return renderEmail({
-    subject: "Touch ID was added to your Codecast account",
+    subject: "Touch ID was added to your Swarm account",
     preheader: "If this was you, no action is needed.",
     eyebrow: "security",
     heading: "Touch ID added",
@@ -221,7 +221,7 @@ export function passkeyAdded(args: {
       {
         kind: "text",
         value:
-          "A passkey was added to your Codecast account. It confirms revealing an Ask first secret, approving its use and switching Ask first off. An account's first passkey starts a day after it was added.",
+          "A passkey was added to your Swarm account. It confirms revealing an Ask first secret, approving its use and switching Ask first off. An account's first passkey starts a day after it was added.",
       },
       {
         kind: "meta",
@@ -250,14 +250,14 @@ export function passkeyRemoved(args: {
   settingsUrl: string;
 }): RenderedEmail {
   return renderEmail({
-    subject: "Touch ID was removed from your Codecast account",
+    subject: "Touch ID was removed from your Swarm account",
     preheader: "If this was you, no action is needed.",
     eyebrow: "security",
     heading: "Touch ID removed",
     blocks: [
       {
         kind: "text",
-        value: "A passkey was removed from your Codecast account.",
+        value: "A passkey was removed from your Swarm account.",
       },
       {
         kind: "meta",
@@ -286,14 +286,14 @@ export function confirmNewEmail(args: {
   expiryMinutes: number;
 }): RenderedEmail {
   return renderEmail({
-    subject: `${args.code} is your Codecast code to change your email`,
-    preheader: `Enter this code to sign in to Codecast as ${args.email}. It expires in ${args.expiryMinutes} minutes.`,
+    subject: `${args.code} is your Swarm code to change your email`,
+    preheader: `Enter this code to sign in to Swarm as ${args.email}. It expires in ${args.expiryMinutes} minutes.`,
     eyebrow: "change your email",
     heading: "Confirm your new address",
     blocks: [
       {
         kind: "text",
-        value: `Enter this code in Settings to make **${args.email}** the address your Codecast account signs in with.`,
+        value: `Enter this code in Settings to make **${args.email}** the address your Swarm account signs in with.`,
       },
       {
         kind: "code",
@@ -306,7 +306,7 @@ export function confirmNewEmail(args: {
           "Didn't ask for this? You can safely ignore this email: nothing changes without the code.",
       },
     ],
-    reason: `You received this because someone signed in to Codecast asked to use ${args.email} as their account email.`,
+    reason: `You received this because someone signed in to Swarm asked to use ${args.email} as their account email.`,
   });
 }
 
@@ -318,7 +318,7 @@ export function emailChanged(args: {
   settingsUrl: string;
 }): RenderedEmail {
   return renderEmail({
-    subject: "Your Codecast sign-in email was changed",
+    subject: "Your Swarm sign-in email was changed",
     preheader: "If this was you, no action is needed.",
     eyebrow: "security",
     heading: "Your sign-in email was changed",
@@ -326,7 +326,7 @@ export function emailChanged(args: {
       {
         kind: "text",
         value:
-          "Your Codecast account now signs in with a different address. Notices go to the new address from here on, and a password sign-in uses it too.",
+          "Your Swarm account now signs in with a different address. Notices go to the new address from here on, and a password sign-in uses it too.",
       },
       {
         kind: "meta",
@@ -343,6 +343,6 @@ export function emailChanged(args: {
       },
       { kind: "button", label: "Review your account", url: args.settingsUrl },
     ],
-    reason: `You received this security notice because ${args.oldEmail} was the sign-in address of a Codecast account until now.`,
+    reason: `You received this security notice because ${args.oldEmail} was the sign-in address of a Swarm account until now.`,
   });
 }

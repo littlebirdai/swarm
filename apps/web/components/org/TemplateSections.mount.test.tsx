@@ -176,7 +176,7 @@ async function verifyTemplateSections() {
     ],
     template: {
       name: "CMO",
-      workspace: "codecast",
+      workspace: "swarm",
       latest_stable: "2.1.0",
       changelog: "## 2.1.0\nThe search-console guide names the owning account.",
     },

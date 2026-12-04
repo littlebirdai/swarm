@@ -112,7 +112,7 @@ describe("ingestEvent", () => {
         subtype: "bot_message",
         channel: SLACK_CH,
         bot_id: "B1",
-        bot_profile: { app_id: "A0CODECAST" },
+        bot_profile: { app_id: "A0SWARM" },
         text: "echo",
         ts: "3",
       },
@@ -322,7 +322,7 @@ describe("applyInboundMessage", () => {
     const ctx = context(ALICE);
     await call(sendMessage, ctx, {
       channel_id: CHANNEL,
-      content: "from codecast",
+      content: "from swarm",
       client_id: "web-1",
     });
     const ours = messages(ctx)[0];
@@ -586,7 +586,7 @@ describe("outbound hooks in chat", () => {
 describe("people mapping", () => {
   test("a hand mapping wins over the email switch, survives a profile refresh, and re-authors past lines", async () => {
     const ctx = context(ALICE);
-    // Carol in Slack has no codecast email match: her line lands under the bridge.
+    // Carol in Slack has no swarm email match: her line lands under the bridge.
     await call(upsertSlackUser, ctx, {
       workspace_id: WS,
       slack_user_id: "UCAROL",
@@ -623,13 +623,13 @@ describe("people mapping", () => {
     await call(mapSlackPerson, ctx, {
       team_id: TEAM,
       slack_user_id: "UCAROL",
-      codecast_user_id: BOB,
+      swarm_user_id: BOB,
     });
     const row = ctx.db._tables.slack_users.find(
       (r: any) => r.slack_user_id === "UCAROL",
     );
     expect(row.mapped_by).toBe("manual");
-    expect(row.codecast_user_id).toBe(BOB);
+    expect(row.swarm_user_id).toBe(BOB);
     expect(scheduledNames(ctx)).toContain("slackSync:reattributeSlackPerson");
     await call(reattributeSlackPerson, ctx, {
       team_id: TEAM,
@@ -676,7 +676,7 @@ describe("people mapping", () => {
         profile: { email: "alice@example.test" },
       },
     });
-    expect(refreshed.codecast_user_id).toBe(BOB);
+    expect(refreshed.swarm_user_id).toBe(BOB);
     expect(refreshed.mapped_by).toBe("manual");
     // The email switch off does not hide a hand mapping.
     await call(updateLink, ctx, {
@@ -696,7 +696,7 @@ describe("people mapping", () => {
     await call(mapSlackPerson, ctx, {
       team_id: TEAM,
       slack_user_id: "UCAROL",
-      codecast_user_id: null,
+      swarm_user_id: null,
     });
     await call(reattributeSlackPerson, ctx, {
       team_id: TEAM,
@@ -736,18 +736,18 @@ describe("people mapping", () => {
       call(mapSlackPerson, bob, {
         team_id: TEAM,
         slack_user_id: "UDAVE",
-        codecast_user_id: ALICE,
+        swarm_user_id: ALICE,
       }),
     ).rejects.toThrow(/admin/);
     await call(mapSlackPerson, bob, {
       team_id: TEAM,
       slack_user_id: "UDAVE",
-      codecast_user_id: BOB,
+      swarm_user_id: BOB,
     });
     await call(mapSlackPerson, bob, {
       team_id: TEAM,
       slack_user_id: "UDAVE",
-      codecast_user_id: null,
+      swarm_user_id: null,
     });
     const people = await call(listSlackPeople, bob, { team_id: TEAM });
     expect(
@@ -757,7 +757,7 @@ describe("people mapping", () => {
 });
 
 describe("Slack-only people as mention targets", () => {
-  test("a handle nobody in codecast answers to resolves to the Slack person, and the outbound copy pages them", async () => {
+  test("a handle nobody in swarm answers to resolves to the Slack person, and the outbound copy pages them", async () => {
     const ctx = context(ALICE);
     await call(upsertSlackUser, ctx, {
       workspace_id: WS,
@@ -941,7 +941,7 @@ describe("Slack-only people as mention targets", () => {
     const row = ctx.db._tables.slack_users.find(
       (r: any) => r.slack_user_id === "UBOB2",
     );
-    expect(row.codecast_user_id).toBe(BOB);
+    expect(row.swarm_user_id).toBe(BOB);
     expect(row.mapped_by).toBe("manual");
     expect(scheduledNames(ctx)).toContain("slackSync:reattributeSlackPerson");
     // A never-seen Slack user gets a row seeded under the teammate's name.
@@ -955,7 +955,7 @@ describe("Slack-only people as mention targets", () => {
       ctx.db._tables.slack_users.find(
         (r: any) => r.slack_user_id === "UALICE2",
       ),
-    ).toMatchObject({ name: "Alice", codecast_user_id: ALICE, fetched_at: 0 });
+    ).toMatchObject({ name: "Alice", swarm_user_id: ALICE, fetched_at: 0 });
   });
 });
 
@@ -1150,7 +1150,7 @@ describe("direct messages", () => {
     await call(mapSlackPerson, ctx, {
       team_id: TEAM,
       slack_user_id: "UDONNA",
-      codecast_user_id: BOB,
+      swarm_user_id: BOB,
     });
     expect(scheduledNames(ctx)).toContain("slackSync:retargetPersonRooms");
     await call(retargetPersonRooms, ctx, {
@@ -1171,7 +1171,7 @@ describe("direct messages", () => {
     await call(mapSlackPerson, ctx, {
       team_id: TEAM,
       slack_user_id: "UDONNA",
-      codecast_user_id: null,
+      swarm_user_id: null,
     });
     const donna2 = ctx.db._tables.slack_users.find(
       (r: any) => r.slack_user_id === "UDONNA",
@@ -1550,12 +1550,12 @@ describe("direct messages", () => {
         .link_ids,
     ).toEqual([]);
   });
-  test("a line codecast posted into a DM as the person is not imported twice when Slack hands it back", async () => {
+  test("a line swarm posted into a DM as the person is not imported twice when Slack hands it back", async () => {
     const ctx = context(ALICE);
     await ctx.db.insert("chat_messages", {
       channel_id: CHANNEL,
       user_id: ALICE,
-      content: "from codecast",
+      content: "from swarm",
       created_at: 5_000,
       updated_at: 5_000,
       external: {
@@ -1570,7 +1570,7 @@ describe("direct messages", () => {
     const r = await call(applyInboundMessage, ctx, {
       link_id: LINK,
       ts: "5000.000001",
-      content: "from codecast",
+      content: "from swarm",
       attachments: [],
       slack_user: "UALICE",
       author_user_id: ALICE,
@@ -1583,7 +1583,7 @@ describe("direct messages", () => {
 describe("Slack mentions coming back", () => {
   // The mirror of the outbound rule: an id Slack sent becomes the handle that
   // person answers to here, and an unmapped person becomes a name that reads
-  // right, links to them in Slack, and can never page a codecast teammate who
+  // right, links to them in Slack, and can never page a swarm teammate who
   // shares it.
   function actionContext(over: Record<string, any[]> = {}) {
     const ctx = context(null, over);

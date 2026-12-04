@@ -207,7 +207,7 @@ describe("placeConversation — fenced by the park's token", () => {
       device_id: "box",
       project_path: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1",
       worktree_name: "cloud-1",
-      worktree_branch: "codecast/cloud-1",
+      worktree_branch: "swarm/cloud-1",
       worktree_path: "/home/ubuntu/work/app/.swarm/worktrees/cloud-1",
       start: false,
       ...extra,
@@ -477,7 +477,7 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
       device_id: "box",
       project_path: ROOT,
       git_root: ROOT,
-      worktree_branch: "codecast/cloud-abc123",
+      worktree_branch: "swarm/cloud-abc123",
       cloud_workspace: "shared",
       start: true,
       ...extra,
@@ -586,7 +586,7 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
       cloud_workspace: "shared",
       cloud_checkout_path: ROOT,
       project_path: ROOT,
-      worktree_branch: "codecast/cloud-abc123",
+      worktree_branch: "swarm/cloud-abc123",
     });
     expect(row.worktree_name).toBeUndefined();
     expect(row.cloud_placement).toBeUndefined();
@@ -600,7 +600,7 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
       project_path: wt,
       git_root: wt,
       worktree_name: "cloud-1",
-      worktree_branch: "codecast/cloud-1",
+      worktree_branch: "swarm/cloud-1",
       worktree_path: wt,
       start: false,
     });
@@ -617,7 +617,7 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
       project_path: wt,
       git_root: wt,
       worktree_name: "cloud-1",
-      worktree_branch: "codecast/cloud-1",
+      worktree_branch: "swarm/cloud-1",
       worktree_path: wt,
       cloud_workspace: "isolated",
       start: false,

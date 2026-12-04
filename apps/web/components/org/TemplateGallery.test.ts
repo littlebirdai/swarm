@@ -16,7 +16,7 @@ import { requiredInputs } from "./orgTemplateSpec";
 // when this workspace can take it, and says why not otherwise.
 const t = (patch: Partial<CatalogTemplate> = {}): CatalogTemplate => ({
   template_id: "growth",
-  workspace: "codecast",
+  workspace: "swarm",
   name: "CMO",
   description: "d",
   latest: { version: "2.0.0", digest: "a".repeat(64) },
@@ -112,7 +112,7 @@ describe("built-in hires", () => {
 });
 
 describe("what a card says a template brings", () => {
-  test("a workspace's own copy of a template replaces Codecast's, as the server reads it", () => {
+  test("a workspace's own copy of a template replaces Swarm's, as the server reads it", () => {
     const own = t({
       workspace: "team:t1",
       latest: { version: "2.0.1", digest: "b".repeat(64) },
@@ -121,7 +121,7 @@ describe("what a card says a template brings", () => {
       visibleCatalog([t(), own, t({ template_id: "on-call" })]).map(
         (x) => `${x.template_id}@${x.workspace}`,
       ),
-    ).toEqual(["growth@team:t1", "on-call@codecast"]);
+    ).toEqual(["growth@team:t1", "on-call@swarm"]);
   });
   test("tools split into commands and skills; answers count only what a hire cannot go without", () => {
     const m = {

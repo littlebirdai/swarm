@@ -1,4 +1,4 @@
-// A session started from codecast has no repo recorded until its agent reports
+// A session started from swarm has no repo recorded until its agent reports
 // one, yet the machine starting it needs the repo to find or clone a checkout
 // (a rented Mac had none of the person's folders, 2026-11-18). getProjectInfo
 // names it from the owner's earlier sessions in the same folder.

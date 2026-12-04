@@ -2946,7 +2946,7 @@ describe("a dissolved problem keeps absorbing its earlier evidence", () => {
     );
     const opened: any = await t.mutation(internal.signals.commit, {
       user_id: userId,
-      signal: { ...finding(T0), fingerprint: "judge:codecast:call" },
+      signal: { ...finding(T0), fingerprint: "judge:swarm:call" },
       workspace: "personal",
     } as any);
     await expect(

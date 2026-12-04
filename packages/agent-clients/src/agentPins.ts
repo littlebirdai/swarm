@@ -23,7 +23,7 @@ const PINS_KNOWN_BEFORE_RECORDING: readonly string[] = [
   "pi",
   "grok",
   "muse",
-  "codecast",
+  "swarm",
 ];
 
 /** The agents a user has pinned: their own list (users.pinned_agents) once

@@ -1,7 +1,7 @@
 // Mail and calendar through Whisk (docs/architecture/hosted-assistant.md,
 // "Mail and calendar go through Whisk"): the person's connection to Whisk,
 // from Connect to Disconnect, and the token the assistant's tools call Whisk
-// with. Codecast holds no Gmail or Calendar token; Whisk's own Google
+// with. Swarm holds no Gmail or Calendar token; Whisk's own Google
 // verification covers both products.
 //
 //   1. getConnectUrl signs a state naming the person and the lane page to
@@ -12,7 +12,7 @@
 //      The state must verify AND name the caller, so a link minted for
 //      someone else cannot bind another person's mailbox here. The code is
 //      traded server to server for an app token (Whisk's POST /apps/token,
-//      with WHISK_APP_SECRET_CODECAST, and the state, which Whisk bound the
+//      with WHISK_APP_SECRET_SWARM, and the state, which Whisk bound the
 //      code to), and the token is stored encrypted.
 //   4. disconnect ends the token at Whisk and deletes the row.
 //
@@ -22,7 +22,7 @@
 // helpers under a key derived from the app secret with its own HKDF info, so
 // rotating the secret means reconnecting, as with Google's client secret.
 //
-// Env: WHISK_APP_SECRET_CODECAST and WHISK_CONVEX_URL (both required), with
+// Env: WHISK_APP_SECRET_SWARM and WHISK_CONVEX_URL (both required), with
 // WHISK_SITE_URL and WHISK_WEB_URL optional (lib/whisk.ts).
 
 import { v } from "convex/values";
@@ -53,7 +53,7 @@ import {
 // keeps this module compiling on either side of it (googleOAuth's precedent).
 const internalApi = internal as any;
 
-const TOKEN_HKDF_INFO = "codecast-whisk-app-token-v1";
+const TOKEN_HKDF_INFO = "swarm-whisk-app-token-v1";
 
 /** The pages a connect may come back to: Settings > Integrations (the
  *  default), /welcome, the main shell's inbox, and the phone lane's

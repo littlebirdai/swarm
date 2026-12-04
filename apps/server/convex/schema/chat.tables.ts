@@ -6,7 +6,7 @@ import { chatAttachmentValidator } from "../lib/chatAttachment";
 
 export const chatTables = {
   // ── Team chat ───────────────────────────────────────────────────────────────
-  // A Slack-shaped chat inside codecast: channels, private channels, DMs, flat
+  // A Slack-shaped chat inside swarm: channels, private channels, DMs, flat
   // threads, mentions, reactions, read state. Five tables, all routed to ONE
   // team.
   //
@@ -55,7 +55,7 @@ export const chatTables = {
     // people in it default to notify level "mentions", agents are capped per
     // day (chat_agent_quota).
     // "community" is the public face of the product: readable by anyone,
-    // signed in or not, and writable by every signed-in codecast user, member
+    // signed in or not, and writable by every signed-in swarm user, member
     // of the routing team or not. Only the one team flagged `community` may
     // hold one (createChannel), and only its admins may open, rename or
     // archive one — every other member of the public is a poster, never a
@@ -224,7 +224,7 @@ export const chatTables = {
     mention_folded: v.optional(v.boolean()),
     // "here" notifies the members who are actually present (user_presence).
     // `@channel` is deliberately absent in v1 — on a team small enough to share
-    // one codecast workspace it is the same blast radius with worse manners.
+    // one swarm workspace it is the same blast radius with worse manners.
     mention_scope: v.optional(v.literal("here")),
     attachments: v.optional(v.array(chatAttachmentValidator)),
     // Push-to-talk. Present only on a walkie burst, which is an ordinary chat
@@ -269,7 +269,7 @@ export const chatTables = {
     // same client_id returns the existing row instead of inserting a twin (and,
     // critically, does not wake the anchor a second time).
     client_id: v.optional(v.string()),
-    // "agent" = this line was typed by a codecast session running as its human
+    // "agent" = this line was typed by a swarm session running as its human
     // host, not by the human. The author is still that human (`user_id`), so it
     // is not `author_kind` — that word is reserved for the anchor's own replies.
     // It exists so the anchor wake path can refuse to run a billed turn on
@@ -343,7 +343,7 @@ export const chatTables = {
     // Slack provenance (slackSync). "inbound": the line was written in Slack and
     // mirrored here; `client_id` is then the derived `slack:<workspace>:<channel>:<ts>`
     // key, so the existing by_channel_client_id index is the lookup for the edit,
-    // delete and reaction events that follow. "outbound": a codecast line the
+    // delete and reaction events that follow. "outbound": a swarm line the
     // bridge posted into Slack; `ts` is stamped after the post and is what stops
     // the echo (the event Slack sends for our own post is dropped by bot identity,
     // and a replay maps to a row we already hold).
@@ -361,7 +361,7 @@ export const chatTables = {
       }),
     ),
     // Who really wrote an inbound Slack line, when the author could not be matched
-    // to a codecast account and `user_id` is the workspace's bridge identity. A
+    // to a swarm account and `user_id` is the workspace's bridge identity. A
     // snapshot at sync time: the UI shows this name and face, never the bridge's.
     external_author: v.optional(externalAuthorValidator),
     // The author kept this line out of the channel's Slack mirror (composer
@@ -430,7 +430,7 @@ export const chatTables = {
     emoji: v.string(),
     created_at: v.number(),
     // A reaction mirrored from Slack: the Slack person who made it. With no
-    // codecast match, `user_id` is the workspace bridge and `external_author`
+    // swarm match, `user_id` is the workspace bridge and `external_author`
     // names the person, so two unmatched people are two reactions, not one.
     slack_user: v.optional(v.string()),
     external_author: v.optional(externalAuthorValidator),

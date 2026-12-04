@@ -63,7 +63,7 @@ export interface EvalsUi {
   SessionPill: ComponentType<{ id: string }>;
 }
 
-/** One section of the area's local nav that a host adds after the shared ones (codecast: the Multiplayer sim). `key` is what evalsSection names its views. */
+/** One section of the area's local nav that a host adds after the shared ones (swarm: the Multiplayer sim). `key` is what evalsSection names its views. */
 /**
  * The sentences that say where a product keeps its runs and freezes. Each
  * product names its own homes; the defaults name none.
@@ -142,7 +142,7 @@ export interface EvalsHost {
   /**
    * The cadence filters the wall and a surface offer beside "all": one of the
    * product's cadences by name, or `named` for batches outside any cadence.
-   * Without it: codecast's, nightly and by hand. Empty draws no filter.
+   * Without it: swarm's, nightly and by hand. Empty draws no filter.
    */
   cadences?: readonly CadenceFilter[];
   /**
@@ -155,29 +155,29 @@ export interface EvalsHost {
   /**
    * What the search box finds that no page has loaded, for the text typed
    * (empty while shorter than three characters): freezes and runs by id
-   * prefix (codecast: GET /search). Without it the box resolves what the
+   * prefix (swarm: GET /search). Without it the box resolves what the
    * pages loaded.
    */
   useSearchIndex?(query: string): { freezes: Array<{ id: string; name: string }>; runs?: Array<{ id: string; surface: string; freezeName: string | null }> } | null;
   /**
-   * One file a rep rendered, read by run id (codecast: GET /run/:id/file).
+   * One file a rep rendered, read by run id (swarm: GET /run/:id/file).
    * A null id reads nothing. Without it a prompt diff that has only run ids
    * says the files are not kept.
    */
   useRunFile?(runId: string | null, path: string): { text: string | null; loading: boolean };
   /**
-   * A kept tree patch by its sha (codecast: GET /patch/:sha): the uncommitted
+   * A kept tree patch by its sha (swarm: GET /patch/:sha): the uncommitted
    * edits a dirty rep ran. Without it a patch says this product keeps none.
    */
   usePatch?(sha: string): { data: PatchView | null; loading: boolean; error: string | null };
   /**
-   * What starts and stops a bisect (codecast: POST /bisect/plan, POST /bisect
+   * What starts and stops a bisect (swarm: POST /bisect/plan, POST /bisect
    * and POST /bisect/:id/stop). A hook, so a host reaches its own client.
    * Without it the bisect pages only read: the free answer shows, with no
    * plan, no Start and no Stop.
    */
   useBisectActions?(): BisectActions;
-  /** Splits a unified diff into its files (codecast: lib/unifiedDiffParser). Without it a commit shows its file list alone. */
+  /** Splits a unified diff into its files (swarm: lib/unifiedDiffParser). Without it a commit shows its file list alone. */
   parseUnifiedDiff?(patch: string, files: string[]): DiffSection[];
   /**
    * How the host reads the session that wrote a commit, from the session
@@ -200,10 +200,10 @@ export interface EvalsHost {
     /**
      * What the page offers to copy. Without it: the run's folder and the
      * replay of its freeze, platform's own fs layout and CLI. A host adds its
-     * own (codecast: rescore), and a product whose runs have neither returns [].
+     * own (swarm: rescore), and a product whose runs have neither returns [].
      */
     commands?(row: RunRowCore, evalsHome: string | null): RunCommand[];
-    /** Drawn at the foot of the Verdict tab, from the host's own fields of the run (codecast: the analyzer grade from `extra`). */
+    /** Drawn at the foot of the Verdict tab, from the host's own fields of the run (swarm: the analyzer grade from `extra`). */
     VerdictFoot?: ComponentType<{ run: RunResponse<any> }>;
   };
   /**

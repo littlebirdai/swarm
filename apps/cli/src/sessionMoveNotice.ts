@@ -98,8 +98,8 @@ export function reorientationNotice(f: ReorientationFacts): string | null {
 
   lines.push(
     f.machineChanged
-      ? `[codecast] This session just moved to a different machine. It now runs on ${f.destination} in ${f.newCwd}${f.oldCwd ? ` (previously ${f.oldCwd})` : ""}.`
-      : `[codecast] This session just moved to a different directory: it now runs in ${f.newCwd}${f.oldCwd ? ` (previously ${f.oldCwd})` : ""}.`,
+      ? `[swarm] This session just moved to a different machine. It now runs on ${f.destination} in ${f.newCwd}${f.oldCwd ? ` (previously ${f.oldCwd})` : ""}.`
+      : `[swarm] This session just moved to a different directory: it now runs in ${f.newCwd}${f.oldCwd ? ` (previously ${f.oldCwd})` : ""}.`,
   );
 
   if (f.verification) {

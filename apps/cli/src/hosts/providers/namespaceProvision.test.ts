@@ -460,7 +460,7 @@ describe("restarting a Namespace host's daemon", () => {
   test("the platform of a host follows its provider's capabilities", () => {
     expect(hostCastPlatform(host)).toBe("devbox");
     expect(hostCastPlatform({ provider: "aws" })).toBe("linux");
-    expect(hostCastPlatform({ provider: "codecast" })).toBe("linux");
+    expect(hostCastPlatform({ provider: "swarm" })).toBe("linux");
     expect(hostCastPlatform({ provider: "scaleway-mac" })).toBe("darwin");
     expect([
       hostHasSystemd(host),

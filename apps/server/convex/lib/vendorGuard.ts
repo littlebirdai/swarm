@@ -1,5 +1,5 @@
 // The vendor guard (HIPAA, plan pl-990): a regulated team's content reaches a
-// third-party vendor only when Codecast holds a BAA with that vendor
+// third-party vendor only when Swarm holds a BAA with that vendor
 // (BAA_COVERED_VENDORS in @swarm/policy/vendorCoverage). Every
 // vendor's chokepoint asks here: lib/anthropic.ts for model calls, lib/openai.ts
 // for OpenAI, the call token and recording paths for LiveKit, callFace for
@@ -42,7 +42,7 @@ export type VendorScope = PolicyScope & {
 const scoped = (scope: VendorScope) =>
   !!(scope.workspace || scope.apiToken || scope.conversationId || scope.row);
 
-/** The scope of work that sends no team's content (a ping, a prompt built only from Codecast's own text). */
+/** The scope of work that sends no team's content (a ping, a prompt built only from Swarm's own text). */
 export const NO_TEAM_CONTENT: VendorScope = Object.freeze({});
 
 type DbCtx = { db: any };

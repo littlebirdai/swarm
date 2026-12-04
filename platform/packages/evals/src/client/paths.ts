@@ -1,9 +1,9 @@
 // Every Evals address under one base, both ways: `parse` reads a location
 // into the view it names, and `href` builds every link. A host mounts the
-// area at its own base (codecast: /evals; union: /admin/evals/v2), so this is
+// area at its own base (swarm: /evals; union: /admin/evals/v2), so this is
 // the only place that knows the sub-paths. Pure: no React, no store.
 //
-// An address may be stored by a host's tab system (codecast persists tabs to
+// An address may be stored by a host's tab system (swarm persists tabs to
 // IndexedDB and syncs them to Convex), so it carries identifiers only: a
 // surface, a freeze id's first 8 characters (the api resolves the prefix),
 // run ids (surface, freeze prefix, seed and stamp), a stamp, a sha, a bisect
@@ -138,7 +138,7 @@ function searchBatches(q: string, known: EvalsSearchKnown): string[] {
   return lower.length >= 8 ? Object.keys(known.batches).filter((b) => !BATCH_RE.test(b) && b.toLowerCase().startsWith(lower)) : [];
 }
 
-/** Whether the batches the area knows are named by when they began (codecast), or by an id (a product's run id). */
+/** Whether the batches the area knows are named by when they began (swarm), or by an id (a product's run id). */
 export const batchesAreStamps = (known: EvalsSearchKnown): boolean => Object.keys(known.batches).every((b) => BATCH_RE.test(b));
 
 /** Every address of the area mounted at `basePath`. */
@@ -266,7 +266,7 @@ export function evalsPaths(basePath: string) {
       return FRAGMENT_RE.test(fragment) ? `${out}#${fragment}` : out;
     },
 
-    /** Where a page that names a surface by a signal's subject opens (codecast's Line page): that surface, else the wall. */
+    /** Where a page that names a surface by a signal's subject opens (swarm's Line page): that surface, else the wall. */
     senseHref(subject: string | null | undefined): string {
       return subject && /^[a-z][a-z0-9-]*$/.test(subject) ? href.surface(subject) : href.home();
     },

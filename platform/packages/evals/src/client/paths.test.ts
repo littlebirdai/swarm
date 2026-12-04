@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { evalsPaths, evalsSection, type EvalsView } from "./paths";
 
-// Codecast's grammar at its own base: every case below is the codecast test, unchanged.
+// Swarm's grammar at its own base: every case below is the swarm test, unchanged.
 const { canonicalPath: evalsCanonicalPath, href: evalsHref, hrefFor: evalsHrefFor, searchTargets: evalsSearchTargets, senseHref: evalsSenseHref, tabLabel: evalsTabLabel, parse: parseEvalsPath } = evalsPaths("/evals");
 
 const at = (href: string) => {

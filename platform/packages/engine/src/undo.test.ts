@@ -33,7 +33,7 @@ const REGISTRY: PlatformConfig["registry"] = {
     dispatchTable: { table: "item_rows", kind: "collection" },
     unprotectedFields: ["comments"],
   },
-  // A second copy of the same server rows (codecast's sessions and conversations).
+  // A second copy of the same server rows (swarm's sessions and conversations).
   twins: {
     persistence: { kind: "collection", key: "twins" },
     localFirst: true,
@@ -1616,7 +1616,7 @@ describe("coalesce and stamps", () => {
   });
 });
 
-// A store that is not local-first (codecast chatChannels, savedViews): its
+// A store that is not local-first (swarm chatChannels, savedViews): its
 // cells are mirrors, and its server half is an inverse that sends the prior
 // fields of the cells it is handed.
 const chanExtra = {
@@ -2091,7 +2091,7 @@ describe("a coalesced run with one call refused", () => {
 });
 
 describe("a coalesced run on a stub row that is rekeyed", () => {
-  // The server row supersedes the stub mid-run (codecast types a new task's
+  // The server row supersedes the stub mid-run (swarm types a new task's
   // title while its client_key rekey lands).
   function rekeyStub(h: ReturnType<typeof makeStore>, stub: string) {
     const engine = createSyncEngine({

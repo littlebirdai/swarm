@@ -325,7 +325,7 @@ export const claimForCli = action({
           review_id: review._id,
           status: "failed",
           error:
-            "its moment's body is not kept in codecast (an agent judge reads a moment its source stores in codecast)",
+            "its moment's body is not kept in swarm (an agent judge reads a moment its source stores in swarm)",
         });
         continue;
       }

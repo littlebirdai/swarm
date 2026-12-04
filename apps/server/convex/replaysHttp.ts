@@ -2,7 +2,7 @@
 // http.ts beside the ingest door (ingestHttp.ts).
 //
 // Sign: the SDK asks for one presigned PUT per gzipped chunk and uploads it
-// straight to the private codecast-replays bucket, so replay bytes never pass
+// straight to the private swarm-replays bucket, so replay bytes never pass
 // through Convex. The key is content addressed
 // (replays/<source>/<replay>/<seq>-<sha256>.json.gz): a chunk already in the
 // bucket answers `exists` with no URL and is not uploaded twice. The PUT is

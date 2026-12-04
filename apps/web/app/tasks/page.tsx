@@ -300,7 +300,7 @@ function TaskCombineDialog({
   );
 }
 
-const COLUMN_DRAG_TYPE = "application/x-codecast-kanban-column";
+const COLUMN_DRAG_TYPE = "application/x-swarm-kanban-column";
 // A column mounts this many cards, then a "Show more" footer: every card holds
 // several store subscriptions, and Done or Backlog can hold thousands.
 const KANBAN_COLUMN_PAGE = 50;

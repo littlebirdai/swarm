@@ -37,15 +37,15 @@ function hostOf(u) {
   }
 }
 
-// Bridge and event names derive from `slug`: codecast → __CODECAST_ELECTRON__,
-// codecast-navigate, __CODECAST_NEW_SESSION. A consumer may override each.
+// Bridge and event names derive from `slug`: swarm → __SWARM_ELECTRON__,
+// swarm-navigate, __SWARM_NEW_SESSION. A consumer may override each.
 function upperSlug(slug) {
   return slug.replace(/[^a-z0-9]/gi, "_").toUpperCase();
 }
 
 // Minimal shortcut settings when the consumer does not inject its own. The
 // real thing (defaults plus the legacy key migration) belongs to @platform/keys;
-// codecast passes that module in `shortcuts.settings`.
+// swarm passes that module in `shortcuts.settings`.
 function plainShortcutSettings(defaults) {
   return {
     DEFAULT_SHORTCUTS: defaults,
@@ -78,7 +78,7 @@ function resolveDesktopConfig(input) {
     if (typeof c[key] !== "string" || !c[key].trim()) fail(`${key} is required`);
   }
   if (!/^[a-z][a-z0-9+.-]*$/i.test(c.protocol)) fail(`protocol "${c.protocol}" is not a valid URL scheme`);
-  if (!/^[a-z0-9]+(\.[a-z0-9-]+)+$/i.test(c.appId)) fail(`appId "${c.appId}" must be reverse DNS (sh.codecast.desktop)`);
+  if (!/^[a-z0-9]+(\.[a-z0-9-]+)+$/i.test(c.appId)) fail(`appId "${c.appId}" must be reverse DNS (ai.littlebird.swarm.desktop)`);
 
   const urls = c.urls || {};
   if (!isHttpsUrl(urls.prod)) fail("urls.prod must be an https URL");
@@ -242,10 +242,10 @@ function resolveDesktopConfig(input) {
       verify: web.verify || "all",
       passthrough,
       // Documents from the live site when online; the copy is the offline
-      // fallback. Default off: Codecast paints from the copy.
+      // fallback. Default off: Swarm paints from the copy.
       preferNetwork: web.preferNetwork === true,
       // Reload the window when a new release lands, instead of telling the
-      // page to ask for Cmd-R. Default off so an in-progress Codecast
+      // page to ask for Cmd-R. Default off so an in-progress Swarm
       // session is not yanked out from under someone.
       reloadOnUpdate: web.reloadOnUpdate === true,
       checkIntervalMs: web.checkIntervalMs ?? 15 * 60 * 1000,

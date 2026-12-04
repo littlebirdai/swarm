@@ -327,7 +327,7 @@ describe('the host seam', () => {
   it("searches what a host's cache already holds after the area mounts again", async () => {
     const went: string[] = [];
     const host = { useNavigate: () => (href: string) => went.push(href) };
-    // A product's own store outlives one mount (codecast's evalsStore): a second mount's load is a cache hit that writes nothing.
+    // A product's own store outlives one mount (swarm's evalsStore): a second mount's load is a cache hit that writes nothing.
     const cache = memoryResourceCache();
     const area = () => (
       <R.EvalsProvider transport={localTransport(rowsOnly())} cache={cache} host={host}>

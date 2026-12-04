@@ -613,7 +613,7 @@ describe("reportInventory", () => {
       await (reportInventory as any)._handler(c, {
         api_token: TOKEN,
         device_id: "dev_a",
-        scope_key: "/Users/ashot/src/codecast",
+        scope_key: "/Users/ashot/src/swarm",
         entries_json: inventory([SKILL]),
       }),
     ).toEqual({ status: "rejected", reason: "invalid_scope_key" });

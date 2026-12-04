@@ -2710,7 +2710,7 @@ export const reaskFromCli = mutation({
   },
 });
 
-/** A landing step's own words for refusing a branch the default branch has moved past ("line: codecast/line-ct-58259
+/** A landing step's own words for refusing a branch the default branch has moved past ("line: swarm/line-ct-58259
  *  is behind origin/main; rebase it first"): the one refusal a rebase answers. */
 export const BEHIND_MAIN = /\S+ is behind (?:origin\/)?\S+?[;,.\s]/;
 
@@ -3161,7 +3161,7 @@ export const repairLineCauseStatus = internalMutation({
 });
 
 // The graph a run ran, for a viewer who may read the run (line-map.md LX5):
-// a project's causes run more than one graph (codecast's line, a repo's own
+// a project's causes run more than one graph (swarm's line, a repo's own
 // such as Union's AgentWatch), each pushed under the user whose daemon ran
 // it, so a teammate reading the project's line reaches the row through the
 // run rather than through ownership. The raw row, the shape workflows.webGet

@@ -1,4 +1,4 @@
-// Ported from codecast packages/cli/src/snippets.rewriteKey.test.ts.
+// Ported from swarm packages/cli/src/snippets.rewriteKey.test.ts.
 //
 // Rewrites are keyed on a CONTENT HASH of the body a binary ships, not on
 // hand-bumped version constants. The constants were wrong in both directions:

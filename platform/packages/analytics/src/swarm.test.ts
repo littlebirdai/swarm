@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import {
-  DEFAULT_CODECAST_INGEST_ENDPOINT,
+  DEFAULT_SWARM_INGEST_ENDPOINT,
   backoffMs,
   classifyStatus,
-  codecastKeysUrl,
-  createCodecastSink,
-  parseCodecastJson,
+  swarmKeysUrl,
+  createSwarmSink,
+  parseSwarmJson,
   resolveSinkTarget,
-  type CodecastSinkConfig,
-} from "./codecast";
+  type SwarmSinkConfig,
+} from "./swarm";
 
 type Sent = { url: string; init: RequestInit; json: any };
 
@@ -59,10 +59,10 @@ const until = async (cond: () => boolean, ms = 3000) => {
   while (!cond() && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
 };
 
-function sinkWith(extra: Partial<CodecastSinkConfig> = {}, statuses: number[] = [], headers: Record<string, string> = {}) {
+function sinkWith(extra: Partial<SwarmSinkConfig> = {}, statuses: number[] = [], headers: Record<string, string> = {}) {
   const d = door(statuses, headers);
   const clock = timers();
-  const sink = createCodecastSink({
+  const sink = createSwarmSink({
     ingestKey: "cc_ing_abc",
     endpoint: "https://ingest.test/cli/ingest",
     release: "1.2.3",
@@ -76,39 +76,39 @@ function sinkWith(extra: Partial<CodecastSinkConfig> = {}, statuses: number[] = 
   return { sink, sent: d.sent, clock };
 }
 
-describe("createCodecastSink", () => {
-  it("defaults to codecast prod and refuses a missing key", () => {
-    const sink = createCodecastSink({ ingestKey: "cc_ing_x", fetch: door().fetch });
-    expect(sink.endpoint).toBe(DEFAULT_CODECAST_INGEST_ENDPOINT);
-    expect(DEFAULT_CODECAST_INGEST_ENDPOINT).toBe("https://convex.codecast.sh/cli/ingest");
+describe("createSwarmSink", () => {
+  it("defaults to swarm prod and refuses a missing key", () => {
+    const sink = createSwarmSink({ ingestKey: "cc_ing_x", fetch: door().fetch });
+    expect(sink.endpoint).toBe(DEFAULT_SWARM_INGEST_ENDPOINT);
+    expect(DEFAULT_SWARM_INGEST_ENDPOINT).toBe("https://convex.swarm.littlebird.ai/cli/ingest");
     sink.close();
-    expect(() => createCodecastSink({ ingestKey: "" })).toThrow();
-    expect(() => createCodecastSink({ ingestKey: "k", endpoint: "ftp://x" })).toThrow();
+    expect(() => createSwarmSink({ ingestKey: "" })).toThrow();
+    expect(() => createSwarmSink({ ingestKey: "k", endpoint: "ftp://x" })).toThrow();
   });
 
-  it("reads its key and door from codecast.json; explicit values win; a bad file is refused", () => {
+  it("reads its key and door from swarm.json; explicit values win; a bad file is refused", () => {
     const file = { endpoint: "https://dev.test/cli/ingest/", ingestKey: "cc_ing_file", sources: { web: { id: "src-1", workspace: "team:t1" } } };
-    const fromFile = createCodecastSink({ config: file, fetch: door().fetch });
+    const fromFile = createSwarmSink({ config: file, fetch: door().fetch });
     expect(fromFile.ingestKey).toBe("cc_ing_file");
     expect(fromFile.endpoint).toBe("https://dev.test/cli/ingest");
     fromFile.close();
-    const explicit = createCodecastSink({ config: file, ingestKey: "cc_ing_env", endpoint: "https://env.test/cli/ingest", fetch: door().fetch });
+    const explicit = createSwarmSink({ config: file, ingestKey: "cc_ing_env", endpoint: "https://env.test/cli/ingest", fetch: door().fetch });
     expect([explicit.ingestKey, explicit.endpoint]).toEqual(["cc_ing_env", "https://env.test/cli/ingest"]);
     explicit.close();
-    expect(() => createCodecastSink({ config: { sources: {} } })).toThrow("ingestKey is required");
-    expect(() => createCodecastSink({ config: { ingestKey: "cc_ing_x", secret: "y" } })).toThrow('unknown key "secret"');
-    expect(resolveSinkTarget({ config: { ingestKey: "cc_ing_x", sources: {} } })).toEqual({ ingestKey: "cc_ing_x", endpoint: DEFAULT_CODECAST_INGEST_ENDPOINT });
-    expect(codecastKeysUrl(file)).toBe("https://dev.test/.well-known/codecast-keys.json");
-    expect(parseCodecastJson({ sources: { a: { id: "4", workspace: "team:t" } } }).ok).toBe(false);
+    expect(() => createSwarmSink({ config: { sources: {} } })).toThrow("ingestKey is required");
+    expect(() => createSwarmSink({ config: { ingestKey: "cc_ing_x", secret: "y" } })).toThrow('unknown key "secret"');
+    expect(resolveSinkTarget({ config: { ingestKey: "cc_ing_x", sources: {} } })).toEqual({ ingestKey: "cc_ing_x", endpoint: DEFAULT_SWARM_INGEST_ENDPOINT });
+    expect(swarmKeysUrl(file)).toBe("https://dev.test/.well-known/swarm-keys.json");
+    expect(parseSwarmJson({ sources: { a: { id: "4", workspace: "team:t" } } }).ok).toBe(false);
   });
 
-  it("reads the replay block of a codecast.json, and refuses a bad one", () => {
-    expect(parseCodecastJson({ sources: {}, replay: { dom: "onError", sampleRate: 0.1 } })).toEqual({ ok: true, config: { sources: {}, replay: { dom: "onError", sampleRate: 0.1 } } });
-    expect(parseCodecastJson({ sources: {} })).toEqual({ ok: true, config: { sources: {} } });
-    const bad = parseCodecastJson({ sources: {}, replay: { dom: "always", sampleRate: 2, extra: 1 } });
+  it("reads the replay block of a swarm.json, and refuses a bad one", () => {
+    expect(parseSwarmJson({ sources: {}, replay: { dom: "onError", sampleRate: 0.1 } })).toEqual({ ok: true, config: { sources: {}, replay: { dom: "onError", sampleRate: 0.1 } } });
+    expect(parseSwarmJson({ sources: {} })).toEqual({ ok: true, config: { sources: {} } });
+    const bad = parseSwarmJson({ sources: {}, replay: { dom: "always", sampleRate: 2, extra: 1 } });
     expect(bad.ok).toBe(false);
     expect(!bad.ok && bad.errors).toEqual(['unknown key "replay.extra"', 'replay.dom must be one of "off", "onError", "sampled"', "replay.sampleRate must be a number from 0 to 1"]);
-    expect(parseCodecastJson({ sources: {}, replay: "on" }).ok).toBe(false);
+    expect(parseSwarmJson({ sources: {}, replay: "on" }).ok).toBe(false);
   });
 
   it("batches items behind a timer and posts the envelope to <endpoint>/<key>", async () => {
@@ -258,10 +258,10 @@ describe("createCodecastSink", () => {
   });
 
   it("signs replay chunks against <endpoint>/<key>/replay-sign", async () => {
-    // The door's answers (codecast replaysHttp.ts): a URL, or exists with a null URL.
+    // The door's answers (swarm replaysHttp.ts): a URL, or exists with a null URL.
     const answers: any[] = [{ key: "k", upload_url: "https://r2.test/put", exists: false }, { key: "k", upload_url: null, exists: true }, "nope"];
     const calls: Array<{ url: string; body: any }> = [];
-    const sink = createCodecastSink({
+    const sink = createSwarmSink({
       ingestKey: "cc_ing_abc",
       endpoint: "https://ingest.test/cli/ingest",
       fetch: (async (url: string, init: RequestInit) => {

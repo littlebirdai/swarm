@@ -12,11 +12,11 @@ export interface MenuItemSpec { label: string; path: string }
 export interface HelpLinkSpec { label: string; url: string }
 
 export interface DesktopConfigInput {
-  /** Window title, menus, the .app bundle name ("Codecast"). */
+  /** Window title, menus, the .app bundle name ("Swarm"). */
   productName: string;
-  /** Reverse DNS bundle id ("sh.codecast.desktop"). */
+  /** Reverse DNS bundle id ("ai.littlebird.swarm.desktop"). */
   appId: string;
-  /** Deep link scheme ("codecast" → codecast://…). */
+  /** Deep link scheme ("swarm" → swarm://…). */
   protocol: string;
   /** Lowercase token that derives the bridge global, event names and env prefix. Defaults to `protocol`. */
   slug?: string;

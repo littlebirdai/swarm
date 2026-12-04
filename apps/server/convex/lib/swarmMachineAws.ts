@@ -1,6 +1,6 @@
 // Cast machines' AWS side: the fixed names, the EC2 calls and the wake
 // target lookup. A leaf (no Convex functions), so cloudWake.ts and
-// castMachines.ts can both import it.
+// swarmMachines.ts can both import it.
 import {
   signEc2Request,
   type AwsWakeCredentials,
@@ -10,7 +10,7 @@ import {
 export const SWARM_MACHINE_REGION = "us-west-2";
 export const SWARM_MACHINE_LAUNCH_TEMPLATE = "cast-user-machine";
 export const SWARM_MACHINE_TAG = {
-  Key: "codecast-role",
+  Key: "swarm-role",
   Value: "cast-user-machine",
 } as const;
 /** Machines running at once, across everyone: 20 t3.small = 40 vCPU. */
@@ -25,13 +25,13 @@ export function castCredentials(): AwsWakeCredentials | null {
 }
 
 /** The wake target for a device, when it is a swarm machine (cloudWake.ts). */
-export async function castMachineWakeHost(
+export async function swarmMachineWakeHost(
   ctx: { db: any },
   ownerUserId: string,
   deviceId: string,
 ): Promise<CloudWakeHost | undefined> {
   const row = await ctx.db
-    .query("cast_machines")
+    .query("swarm_machines")
     .withIndex("by_device", (q: any) =>
       q.eq("user_id", ownerUserId).eq("device_id", deviceId),
     )
@@ -97,7 +97,7 @@ export async function runningCastMachines(
 }
 
 /** Whether one more machine may start; the wake path asks before StartInstances. */
-export async function castMachineCapacityLeft(
+export async function swarmMachineCapacityLeft(
   fetchImpl?: typeof fetch,
 ): Promise<boolean> {
   return (await runningCastMachines(fetchImpl)) < SWARM_MACHINE_MAX_RUNNING;

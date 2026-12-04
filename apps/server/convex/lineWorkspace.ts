@@ -352,7 +352,7 @@ export async function projectRepositories(
 }
 
 /**
- * The deploys codecast knows of for a project (deploys.md): the deploy
+ * The deploys swarm knows of for a project (deploys.md): the deploy
  * objects its line asked for and the ones its deploy markers recorded (`swarm
  * ship mark` on its repositories, its workspace's sources), each with what it
  * carried and what happened after. A deploy nobody records is not here, and
@@ -700,7 +700,7 @@ async function causeOccurrences(
 }
 
 /**
- * Everything a cause has been through, read from codecast's own records (its
+ * Everything a cause has been through, read from swarm's own records (its
  * runs on any graph, their cards, its signals, the project's deploys) and told
  * by the shared derivation the web's timeline uses: the history, the brief a
  * station is handed, and the earlier shipped fixes a new card shows. The

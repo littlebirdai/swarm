@@ -134,7 +134,7 @@ class Server {
   dropsLine = false;
   dropsTrust = false;
   /** Whose row `get` answers with: Codecast's library, or a workspace's own copy. */
-  templateWorkspace = "codecast";
+  templateWorkspace = "swarm";
   constructor(readonly dir: string) {
     this.project = {
       _id: "project-1",
@@ -476,7 +476,7 @@ class Server {
           latest: { version: body.manifest.version, digest: body.digest },
           class: "structure",
           digest: body.digest,
-          as_codecast: !!body.as_codecast,
+          as_swarm: !!body.as_swarm,
           team_id: body.team_id,
           storage_id: body.storage_id,
           changelog: body.changelog,
@@ -1928,7 +1928,7 @@ describe("manifest v2 hires", () => {
     });
     expect(
       await publishTemplate(server.deps, source, { codecast: true }),
-    ).toMatchObject({ as_codecast: true });
+    ).toMatchObject({ as_swarm: true });
     expect(await catalogTemplates(server.deps, { team: "team-1" })).toEqual([
       { template_id: "growth", team_id: "team-1" },
     ]);
@@ -2858,7 +2858,7 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
     expect(
       server.calls.find((c) => c.endpoint === "/cli/org/template/publish")!
         .body,
-    ).toMatchObject({ dry_run: true, as_codecast: true });
+    ).toMatchObject({ dry_run: true, as_swarm: true });
     await expect(
       yankRelease(server.deps, "growth", "2.0.0", { codecast: true }),
     ).rejects.toThrow(/--reason/);
@@ -2872,7 +2872,7 @@ describe("the host step for a hire accepted on the web (org-hire.md H1, H3)", ()
       template_id: "growth",
       version: "2.0.0",
       reason: "posts twice",
-      as_codecast: true,
+      as_swarm: true,
     });
     expect(
       await retireTemplate(server.deps, "growth", {

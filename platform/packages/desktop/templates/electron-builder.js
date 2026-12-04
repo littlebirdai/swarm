@@ -2,13 +2,13 @@
 // `electron-builder.config.js`:
 //
 //   module.exports = require("@platform/desktop/templates/electron-builder")({
-//     appId: "sh.codecast.desktop",
-//     productName: "Codecast",
-//     protocol: "codecast",
-//     publishUrl: "https://dl.codecast.sh/desktop",
+//     appId: "ai.littlebird.swarm.desktop",
+//     productName: "Swarm",
+//     protocol: "swarm",
+//     publishUrl: "https://dl.swarm.littlebird.ai/desktop",
 //     identity: "Ashot Petrosian (WRG9THCK9Q)",
-//     microphoneUsage: "Codecast uses the microphone for team huddles.",
-//     cameraUsage: "Codecast uses the camera for team huddles.",
+//     microphoneUsage: "Swarm uses the microphone for team huddles.",
+//     cameraUsage: "Swarm uses the camera for team huddles.",
 //     files: ["main.js", "assets/icon.png", "assets/trayTemplate.png", "assets/trayTemplate@2x.png"],
 //     extraProtocols: [{ scheme: "mailto", name: "Email address" }],   // a mail app
 //     extraResources: [{ from: "web", to: "web" }],                     // offline copy seed
@@ -20,7 +20,7 @@
 // from the environment (see NOTARIZATION.md) and skips loudly without them.
 //
 // `files` must list every local file main.js requires plus the shell package:
-// a require missing from the asar ships an app that dies at boot (codecast
+// a require missing from the asar ships an app that dies at boot (swarm
 // v1.1.85). The package's own sources are added here so you cannot forget them.
 
 const path = require("path");

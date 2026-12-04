@@ -47,7 +47,7 @@ const transcript: MessageRow[] = [
 ];
 
 describe("history conversion", () => {
-  it("round trips codecast rows through pi messages unchanged", () => {
+  it("round trips swarm rows through pi messages unchanged", () => {
     expect(messagesToRows(rowsToMessages(transcript))).toEqual(transcript);
   });
 
@@ -185,7 +185,7 @@ describe("prepareContext", () => {
 });
 
 describe("MESSAGE_ROW_FIELDS", () => {
-  it("pins the fields a row can carry; codecast's batch writer is checked against this list", () => {
+  it("pins the fields a row can carry; swarm's batch writer is checked against this list", () => {
     expect([...MESSAGE_ROW_FIELDS].sort()).toEqual(
       [
         "api_message_id",

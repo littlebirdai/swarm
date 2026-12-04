@@ -177,7 +177,7 @@ describe("markDeploy", () => {
     expect(tables.external_events).toHaveLength(1);
     expect(tables.external_events[0]).toMatchObject({
       team_id: TEAM,
-      source: "codecast",
+      source: "swarm",
       repository: REPO,
       kind: "deploy",
       actor_user_id: ME,
@@ -292,7 +292,7 @@ describe("markDeploy", () => {
     await expect(mark(tables, { surface: "back end" })).rejects.toThrow(
       "not a surface name",
     );
-    await expect(mark(tables, { repository: "codecast" })).rejects.toThrow(
+    await expect(mark(tables, { repository: "swarm" })).rejects.toThrow(
       "not an owner/name",
     );
     expect(tables.external_events).toHaveLength(0);

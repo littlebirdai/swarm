@@ -106,12 +106,12 @@ async function tellSession(
   clientId: string,
 ): Promise<void> {
   await enqueueServerMessage(ctx, conv, conv.user_id, {
-    content: formatSessionMessage("unknown", text, { name: "codecast" }),
+    content: formatSessionMessage("unknown", text, { name: "swarm" }),
     client_id: clientId,
   });
 }
 
-/** The codecast user a GitHub login names, when the workspace admits them. */
+/** The swarm user a GitHub login names, when the workspace admits them. */
 async function memberByLogin(
   ctx: any,
   login: string | undefined,

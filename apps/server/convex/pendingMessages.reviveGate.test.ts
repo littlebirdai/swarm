@@ -47,7 +47,7 @@ const modules = {
 
 const TOKEN = "revive-gate-test-token";
 
-// A daemon's crash revive is a "continue" codecast types on the person's
+// A daemon's crash revive is a "continue" swarm types on the person's
 // behalf. It goes out only under a recovery mode they chose; a machine that
 // never chose one (the default) gets none, whichever daemon version asks.
 async function setup(recovery: { cc_auto_continue?: boolean }) {

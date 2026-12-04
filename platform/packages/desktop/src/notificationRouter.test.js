@@ -1,4 +1,4 @@
-// Ported from codecast packages/electron/notificationRouter.test.js. Run: bun test
+// Ported from swarm packages/electron/notificationRouter.test.js. Run: bun test
 const { test } = require("bun:test");
 const assert = require("node:assert/strict");
 const {
@@ -116,7 +116,7 @@ test("RecentKeys collapses duplicates inside the TTL and forgets after it", () =
 });
 
 // --- windowBonus and preferredLeader ----------------------------------------
-// The seam for a window that owns the ringer. Codecast's buddy list is the
+// The seam for a window that owns the ringer. Swarm's buddy list is the
 // case: it answers every call and walkie banner wherever the user is looking,
 // and it plays the sounds whether or not it is focused.
 

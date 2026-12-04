@@ -77,10 +77,10 @@ describe("createUpdatePrompt", () => {
     expect(h.shows).toHaveLength(1);
   });
 
-  it("namespaces storage by app, keeping codecast's existing keys", () => {
-    expect(updatePromptKeys("codecast")).toEqual({
-      dismissed: "codecast:update-prompt:dismissed-generation",
-      snoozed: "codecast:update-prompt:stale-snoozed-until",
+  it("namespaces storage by app, keeping swarm's existing keys", () => {
+    expect(updatePromptKeys("swarm")).toEqual({
+      dismissed: "swarm:update-prompt:dismissed-generation",
+      snoozed: "swarm:update-prompt:stale-snoozed-until",
     });
   });
 });

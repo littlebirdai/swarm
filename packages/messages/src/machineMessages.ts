@@ -902,11 +902,11 @@ export function parseScheduledTask(
 
 // The prompt convex/chatWakePrompts.ts buildAnchorWake hands the anchor session when a
 // teammate mentions it in team chat. Plain text, no wrapper tag — the header
-// line is the wire format: `[codecast team chat — #<channel> · team <name>]`,
+// line is the wire format: `[swarm team chat — #<channel> · team <name>]`,
 // or `— a direct message · team <name>]` in a DM. Older wakes carry no team.
 // Groups: 1 = channel name, 2 = the DM phrase, 3 = team name.
 export const CHAT_WAKE_HEADER =
-  /^\[codecast team chat — (?:#([^\]\n]+?)|(a direct message))(?: · team ([^\]\n]+))?\]\n/;
+  /^\[swarm team chat — (?:#([^\]\n]+?)|(a direct message))(?: · team ([^\]\n]+))?\]\n/;
 
 // A mention of a role or session (chat.ts wakeMentionedParties) carries the
 // same wake inside <chat-mention channel=… thread=… from=…>. The wake is the
@@ -1000,7 +1000,7 @@ export function parseUnwrappedSessionReport(
     /^decision sd-\d+ from a session under you: /.test(first) ||
     /^\S.{0,80} assigned you ct-\d+ "/.test(first)
   ) {
-    return { from: "unknown", body: text, name: "codecast" };
+    return { from: "unknown", body: text, name: "swarm" };
   }
   // A worker's name is capitalized ("Backend B follow-up:"); a lowercase
   // opener ("codecast test follow-up: ...") is a person's own prompt.

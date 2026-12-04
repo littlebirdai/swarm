@@ -62,7 +62,7 @@ describe("isUserMessageNoise", () => {
 
   test("drops the CLI's session-move notice (feed regression)", () => {
     const moved =
-      "[codecast] This session just moved to a different machine. It now runs on jb-m5-max in /Users/jasonbenn/code/union-mobile/outreach.";
+      "[swarm] This session just moved to a different machine. It now runs on jb-m5-max in /Users/jasonbenn/code/union-mobile/outreach.";
     expect(isUserMessageNoise(moved)).toBe(true);
   });
 
@@ -84,7 +84,7 @@ describe("isUserMessageNoise", () => {
     ).toBe(true);
     expect(
       isUserMessageNoise(
-        "[codecast team chat — #general]\nSam mentioned you in a thread.",
+        "[swarm team chat — #general]\nSam mentioned you in a thread.",
       ),
     ).toBe(true);
   });

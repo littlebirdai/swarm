@@ -96,7 +96,7 @@ async function authorName(ctx: ReadCtx, userId: Id<"users">): Promise<string> {
 }
 
 /** Leave a note on a task as `userId`, from `by`'s session, signed by `by`'s
- *  person (codecast's for a system write). */
+ *  person (swarm's for a system write). */
 async function noteOn(
   ctx: Ctx,
   userId: Id<"users">,

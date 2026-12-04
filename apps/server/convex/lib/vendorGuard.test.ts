@@ -1,5 +1,5 @@
 // The vendor guard (HIPAA, plan pl-990): a regulated team's content reaches a
-// vendor only once Codecast holds a BAA with it. For each vendor, a regulated
+// vendor only once Swarm holds a BAA with it. For each vendor, a regulated
 // team is refused while the vendor is uncovered and allowed once the list
 // names it, and a team without regulated data is unchanged. The helper is
 // tested with the list passed in; each chokepoint is tested against the real

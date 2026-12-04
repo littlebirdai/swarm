@@ -769,7 +769,7 @@ describe("command groups stay off the boot graph", () => {
       // inbox, read by the daemon's create paths and its repair of leaked rows.
       // 601 on 2026-11-14: imageDownscale.ts and browser/formatBytes.ts, leaves
       // split out so screenshot writers load less, no new code;
-      // browser/codecastMachine.ts, describe/start/stop for a host on codecast's
+      // browser/swarm-machine.ts, describe/start/stop for a host on codecast's
       // account (`swarm cloud`); packages/projects/src/projectContext.ts and
       // tasks/resumeSources.ts, read by stable context (the leaf keeps the task
       // graph's 12 files off this graph). 603 the same day: museTranscript.ts and

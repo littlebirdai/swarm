@@ -1,4 +1,4 @@
-// Managed devices: a company deploys codecast through an MDM.
+// Managed devices: a company deploys swarm through an MDM.
 //
 // A team admin sets the team's policy (teams.policy), mints enrollment tokens
 // (cc_enr_..., only the hash is stored) and downloads a configuration profile
@@ -35,7 +35,7 @@ import { MDM_VENDORS, mdmEmailVariable } from "./lib/mdmVendors";
 
 /**
  * The desktop app, pre-approved for Accessibility (swarm computer) by the
- * profile. Its designated requirement, as `codesign -dr - /Applications/Codecast.app`
+ * profile. Its designated requirement, as `codesign -dr - /Applications/Swarm.app`
  * prints it for the Developer ID build (team WRG9THCK9Q).
  */
 export const SWARM_DESKTOP_ACCESSIBILITY: AccessibilityGrant = {
@@ -317,7 +317,7 @@ export const buildEnrollmentProfile = mutation({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "team";
-    return { filename: `codecast-${slug}.mobileconfig`, mobileconfig };
+    return { filename: `swarm-${slug}.mobileconfig`, mobileconfig };
   },
 });
 

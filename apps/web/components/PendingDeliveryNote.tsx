@@ -22,13 +22,13 @@ import { api } from "@swarm/convex/convex/_generated/api";
 import type { HostWake } from "../hooks/useHostWake";
 
 /** A Cast session waiting on the person's cloud machine to come up for the
- *  first time (convex/castMachines.ts): no device owns it yet, so the steps
+ *  first time (convex/swarmMachines.ts): no device owns it yet, so the steps
  *  come from the machine's own status. */
 function useCastMachineLaunch(
   ownerDeviceId: string | null | undefined,
 ): HostWake | null {
   const { data: machine } = useQueryNoThrow(
-    api.castMachines.mine,
+    api.swarmMachines.mine,
     ownerDeviceId ? "skip" : {},
   );
   if (ownerDeviceId || !machine || machine.status === "none") return null;

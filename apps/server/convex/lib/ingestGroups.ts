@@ -599,7 +599,7 @@ export function overlayBuckets(
  * flood triggers and the line with its history.
  *
  * Statuses: the vendor's resolve and ignore are followed; a local mute sticks
- * (it is codecast's own silence); a group resolved here stays resolved while
+ * (it is swarm's own silence); a group resolved here stays resolved while
  * the vendor shows nothing newer than the resolve, and regresses once it does,
  * the occurrence path's rule.
  */

@@ -1,5 +1,5 @@
 // "While you were away" digest policy: when to email someone about unseen
-// activity. Ported from codecast's emails/digest.ts, with everything the app
+// activity. Ported from swarm's emails/digest.ts, with everything the app
 // owns injected — how to find candidates, load a recipient, build the digest
 // body, persist state, and deliver. This module knows nothing about
 // notification tables, deep links, or Convex.
@@ -208,7 +208,7 @@ export interface DigestSweepHooks<TDigest> {
 /**
  * One sweep tick: find candidates, filter by eligibility, build, mint the
  * unsubscribe token if missing, mark sent, deliver. markSent runs before
- * send, as in codecast: a failed delivery costs one skipped digest, never a
+ * send, as in swarm: a failed delivery costs one skipped digest, never a
  * double send.
  */
 export async function runDigestSweep<TDigest>(

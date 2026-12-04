@@ -1,10 +1,10 @@
 // Cast machines: one cloud machine per person, launched and woken by this
-// backend in codecast's own AWS account, so a person with no CLI can start a
-// session (castMachines.ts). Spliced into schema.ts as `...castMachineTables`.
+// backend in swarm's own AWS account, so a person with no CLI can start a
+// session (swarmMachines.ts). Spliced into schema.ts as `...swarmMachineTables`.
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
-export const castMachineStatus = v.union(
+export const swarmMachineStatus = v.union(
   v.literal("launching"), // waiting to call RunInstances (or retrying it)
   v.literal("waiting_capacity"), // the running cap is full; retried on a timer
   v.literal("booting"), // instance exists, its daemon has not signed in yet
@@ -12,11 +12,11 @@ export const castMachineStatus = v.union(
   v.literal("failed"),
 );
 
-export const castMachineTables = {
-  cast_machines: defineTable({
+export const swarmMachineTables = {
+  swarm_machines: defineTable({
     user_id: v.id("users"),
     region: v.string(),
-    status: castMachineStatus,
+    status: swarmMachineStatus,
     instance_id: v.optional(v.string()),
     device_id: v.optional(v.string()),
     // sha256 of the one-hour setup token the machine's first boot redeems;
@@ -36,10 +36,10 @@ export const castMachineTables = {
     .index("by_proxy_key_hash", ["proxy_key_hash"])
     .index("by_device", ["user_id", "device_id"]),
   // `swarm cloud` machines: a laptop's whole environment moved to a machine in
-  // codecast's account. The laptop reaches it over SSH with the key it sent
-  // at launch, and wakes or stops it through this backend (castCloudEnv.ts),
+  // swarm's account. The laptop reaches it over SSH with the key it sent
+  // at launch, and wakes or stops it through this backend (swarmCloudEnv.ts),
   // since it holds no AWS keys for the account.
-  cast_env_machines: defineTable({
+  swarm_env_machines: defineTable({
     user_id: v.id("users"),
     region: v.string(),
     instance_id: v.optional(v.string()),

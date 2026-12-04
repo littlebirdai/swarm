@@ -1,6 +1,6 @@
-// codecast.json: a product's committed codecast configuration
+// swarm.json: a product's committed swarm configuration
 // (docs/architecture/external-data.md X1, "Committed config"). It replaces
-// every env var a product used to set for codecast:
+// every env var a product used to set for swarm:
 //
 //   {
 //     "endpoint": "https://convex.swarm.littlebird.ai/cli/ingest",   optional; prod when absent
@@ -10,44 +10,44 @@
 //   }
 //
 // `replay` configures the platform replay recorder in the app's browser
-// bundle: `dom` turns on the rrweb DOM capture codecast's player plays
+// bundle: `dom` turns on the rrweb DOM capture swarm's player plays
 // (default off, since it costs main-thread time on every DOM change), and
 // `sampleRate` is the share of sessions recorded from the start (default 0:
 // a recording uploads only when an error is reported).
 //
 // Nothing in it is a secret. The ingest key only writes into one source, and
 // ships in browser bundles by design, like a Sentry DSN. The sources name
-// which codecast sources may call the app (a verifier accepts a signed
-// request only for one of them, codecastSignature.ts).
+// which swarm sources may call the app (a verifier accepts a signed
+// request only for one of them, swarmSignature.ts).
 //
-// `swarm sources add` writes it (mergeCodecastConfig); the platform SDK, the
+// `swarm sources add` writes it (mergeSwarmConfig); the platform SDK, the
 // verifier and Union's client read it. Pure: the readers own their file IO.
 
-import { SWARM_KEYS_PATH } from "./codecastSignature";
+import { SWARM_KEYS_PATH } from "./swarmSignature";
 
-export const SWARM_CONFIG_FILE = "codecast.json";
+export const SWARM_CONFIG_FILE = "swarm.json";
 
-/** Codecast's prod ingest door, when a file names no endpoint. */
+/** Swarm's prod ingest door, when a file names no endpoint. */
 export const DEFAULT_SWARM_ENDPOINT =
   "https://convex.swarm.littlebird.ai/cli/ingest";
 
-export interface CodecastConfigSource {
+export interface SwarmConfigSource {
   id: string;
   workspace: string;
 }
 
-export interface CodecastConfig {
+export interface SwarmConfig {
   endpoint?: string;
   ingestKey?: string;
-  sources: Record<string, CodecastConfigSource>;
-  replay?: CodecastReplayConfig;
+  sources: Record<string, SwarmConfigSource>;
+  replay?: SwarmReplayConfig;
 }
 
 /** The recorder's DOM capture: off, the minute before a reported error, or sampled sessions too. Same list as @platform/analytics. */
 export const REPLAY_DOM_MODES = ["off", "onError", "sampled"] as const;
 export type ReplayDomMode = (typeof REPLAY_DOM_MODES)[number];
 
-export interface CodecastReplayConfig {
+export interface SwarmReplayConfig {
   dom?: ReplayDomMode;
   /** Share of sessions recorded from the start, 0 to 1. */
   sampleRate?: number;
@@ -61,12 +61,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-/** A codecast.json as read, checked, or every problem with it. Unknown keys are refused: a misplaced secret must not ride in quietly. */
-export function parseCodecastConfig(
+/** A swarm.json as read, checked, or every problem with it. Unknown keys are refused: a misplaced secret must not ride in quietly. */
+export function parseSwarmConfig(
   raw: unknown,
-): { ok: true; config: CodecastConfig } | { ok: false; errors: string[] } {
+): { ok: true; config: SwarmConfig } | { ok: false; errors: string[] } {
   if (!isObject(raw))
-    return { ok: false, errors: ["codecast.json is not a JSON object"] };
+    return { ok: false, errors: ["swarm.json is not a JSON object"] };
   const errors: string[] = [];
   for (const key of Object.keys(raw)) {
     if (
@@ -74,13 +74,13 @@ export function parseCodecastConfig(
     )
       errors.push(`unknown key "${key}"`);
   }
-  const config: CodecastConfig = { sources: {} };
+  const config: SwarmConfig = { sources: {} };
   if (raw.replay !== undefined) {
     if (!isObject(raw.replay))
       errors.push('replay must be an object { "dom"?, "sampleRate"? }');
     else {
       const r = raw.replay;
-      const replay: CodecastReplayConfig = {};
+      const replay: SwarmReplayConfig = {};
       for (const key of Object.keys(r))
         if (key !== "dom" && key !== "sampleRate")
           errors.push(`unknown key "replay.${key}"`);
@@ -143,16 +143,16 @@ export function parseCodecastConfig(
  * and the endpoint kept only when it is not prod. Returns what changed, for
  * the command to print.
  */
-export function mergeCodecastConfig(
-  existing: CodecastConfig | null,
+export function mergeSwarmConfig(
+  existing: SwarmConfig | null,
   add: {
     name: string;
-    source: CodecastConfigSource;
+    source: SwarmConfigSource;
     ingestKey?: string;
     endpoint?: string;
   },
-): { config: CodecastConfig; changes: string[] } {
-  const config: CodecastConfig = {
+): { config: SwarmConfig; changes: string[] } {
+  const config: SwarmConfig = {
     ...(existing ?? {}),
     sources: { ...(existing?.sources ?? {}) },
   };
@@ -182,7 +182,7 @@ export function mergeCodecastConfig(
     changes.push(`endpoint = ${endpoint}`);
   }
   // Stable key order: endpoint, ingestKey, sources, replay, so diffs of the committed file stay small.
-  const ordered: CodecastConfig = {
+  const ordered: SwarmConfig = {
     ...(config.endpoint ? { endpoint: config.endpoint } : {}),
     ...(config.ingestKey ? { ingestKey: config.ingestKey } : {}),
     sources: Object.fromEntries(
@@ -195,20 +195,20 @@ export function mergeCodecastConfig(
   return { config: ordered, changes };
 }
 
-export function formatCodecastConfig(config: CodecastConfig): string {
+export function formatSwarmConfig(config: SwarmConfig): string {
   return `${JSON.stringify(config, null, 2)}\n`;
 }
 
 /** The ingest door a config posts to. */
-export function codecastEndpointOf(
-  config: Pick<CodecastConfig, "endpoint"> | null | undefined,
+export function swarmEndpointOf(
+  config: Pick<SwarmConfig, "endpoint"> | null | undefined,
 ): string {
   return (config?.endpoint || DEFAULT_SWARM_ENDPOINT).replace(/\/+$/, "");
 }
 
-/** Where a config's codecast publishes its signing keys: the endpoint's origin. */
-export function codecastKeysUrlOf(
-  config: Pick<CodecastConfig, "endpoint"> | null | undefined,
+/** Where a config's swarm publishes its signing keys: the endpoint's origin. */
+export function swarmKeysUrlOf(
+  config: Pick<SwarmConfig, "endpoint"> | null | undefined,
 ): string {
-  return `${new URL(codecastEndpointOf(config)).origin}${SWARM_KEYS_PATH}`;
+  return `${new URL(swarmEndpointOf(config)).origin}${SWARM_KEYS_PATH}`;
 }

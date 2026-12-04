@@ -1,10 +1,10 @@
 // The app connector (docs/architecture/external-data.md X8): a product
-// declares at <base_url>/codecast/manifest what codecast may read and do, and
+// declares at <base_url>/swarm/manifest what swarm may read and do, and
 // this module calls exactly that and nothing else.
 //
-// - Every request carries codecast's signature (lib/codecastSigning.ts,
-//   @swarm/connectors/codecastSignature), naming the source and its
-//   workspace, so an app verifies codecast with no shared secret. A
+// - Every request carries swarm's signature (lib/swarmSigning.ts,
+//   @swarm/connectors/swarmSignature), naming the source and its
+//   workspace, so an app verifies swarm with no shared secret. A
 //   connection may also hold a bearer secret, for apps that prefer one.
 // - The manifest is fetched with the connection's credential, checked by
 //   parseAppManifest, and cached on the source. It is refetched daily by a
@@ -214,10 +214,10 @@ export async function refreshManifestFor(
   );
   if (!res.ok) {
     const refused = isTokenRefusal(res.status);
-    // A signed connection the app refuses is almost always an app whose codecast.json does not name this source yet.
+    // A signed connection the app refuses is almost always an app whose swarm.json does not name this source yet.
     const why =
       refused && !cred.token
-        ? `; the app must name ${source.short_id} (${source.workspace}) in its codecast.json, then swarm connector refresh`
+        ? `; the app must name ${source.short_id} (${source.workspace}) in its swarm.json, then swarm connector refresh`
         : "";
     return fail(`manifest: ${res.error}${why}`, refused);
   }
@@ -385,7 +385,7 @@ export const recordCall = internalMutation({
   },
 });
 
-/** One call codecast made to an outside service on a person's behalf, as app_calls records it. */
+/** One call swarm made to an outside service on a person's behalf, as app_calls records it. */
 export interface OutsideCall {
   source_id: Id<"event_sources">;
   user_id: Id<"users">;
@@ -983,7 +983,7 @@ export async function pollSourceWatches(
       if (isTokenRefusal(res.status)) {
         refusedBy = cred.token
           ? `the app refused the connection's secret (${res.status}): reconnect the app`
-          : `the app refused codecast's signature (${res.status}): its codecast.json must name ${source.short_id} (${source.workspace})`;
+          : `the app refused swarm's signature (${res.status}): its swarm.json must name ${source.short_id} (${source.workspace})`;
         break;
       }
       continue;

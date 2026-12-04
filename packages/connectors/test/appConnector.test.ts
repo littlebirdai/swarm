@@ -30,7 +30,7 @@ const manifest = {
       name: "history.timeline",
       title: "Timeline",
       method: "GET",
-      path: "/codecast/history/{contact_id}",
+      path: "/swarm/history/{contact_id}",
       input: {
         type: "object",
         properties: {
@@ -40,15 +40,15 @@ const manifest = {
         required: ["contact_id"],
       },
     },
-    { name: "invariants.list", method: "GET", path: "/codecast/invariants" },
-    { name: "jobs.failed", method: "GET", path: "/codecast/jobs/failed" },
+    { name: "invariants.list", method: "GET", path: "/swarm/invariants" },
+    { name: "jobs.failed", method: "GET", path: "/swarm/jobs/failed" },
   ],
   actions: [
     {
       name: "jobs.rerun",
       title: "Rerun a job",
       method: "POST",
-      path: "/codecast/jobs/{id}/rerun",
+      path: "/swarm/jobs/{id}/rerun",
       input: {
         type: "object",
         properties: { id: { type: "string" } },
@@ -57,7 +57,7 @@ const manifest = {
       idempotent: true,
       risk: "low",
     },
-    { name: "jobs.cancel", method: "POST", path: "/codecast/jobs/{id}/cancel" },
+    { name: "jobs.cancel", method: "POST", path: "/swarm/jobs/{id}/cancel" },
   ],
   watches: [
     {
@@ -117,7 +117,7 @@ describe("parseAppManifest", () => {
     ]) {
       expect(isSafeAppPath(path)).toBe(false);
     }
-    expect(isSafeAppPath("/codecast/jobs/{id}/rerun")).toBe(true);
+    expect(isSafeAppPath("/swarm/jobs/{id}/rerun")).toBe(true);
     const bad = parseAppManifest({
       name: "x",
       readers: [
@@ -311,12 +311,12 @@ describe("buildAppRequest", () => {
     expect(
       buildAppRequest(
         "https://api.union.ai/",
-        { method: "GET", path: "/codecast/history/{contact_id}" },
+        { method: "GET", path: "/swarm/history/{contact_id}" },
         { contact_id: "a/b", limit: 5, k: ["x", "y"] },
       ),
     ).toEqual({
       ok: true,
-      url: "https://api.union.ai/codecast/history/a%2Fb?limit=5&k=x&k=y",
+      url: "https://api.union.ai/swarm/history/a%2Fb?limit=5&k=x&k=y",
       method: "GET",
     });
   });

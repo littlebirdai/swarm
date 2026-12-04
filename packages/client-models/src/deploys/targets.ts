@@ -131,7 +131,7 @@ export function sourceWord(d: Pick<TeamDeployRow, "source" | "url">): string {
   const src = d.source ?? "";
   if (src.startsWith("github")) return "GitHub";
   if (src.includes("ship mark") || src === "marker") return "deploy.sh";
-  if (src === "codecast") return "codecast";
+  if (src === "swarm") return "swarm";
   return src;
 }
 

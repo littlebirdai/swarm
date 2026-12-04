@@ -1,5 +1,5 @@
 // The family's design tokens: the one home of the palette, the faces, the
-// shape and the motion that Whisk and codecast's simple lane share, so a
+// shape and the motion that Whisk and swarm's simple lane share, so a
 // person moving between them feels one product. "The reading room": paper
 // warm light, ink warm dark, one vermilion accent spent only where attention
 // goes. Each app maps its own names onto these (Whisk's --m-*, the lane's
@@ -111,5 +111,5 @@ export const MOTION = {
 };
 
 /** Where the dark palette applies: Whisk marks dark as
- *  `html[data-theme="dark"]`, codecast as `html.dark`. */
+ *  `html[data-theme="dark"]`, swarm as `html.dark`. */
 export const DARK_SELECTOR = ':root[data-theme="dark"], :root.dark';

@@ -333,7 +333,7 @@ export async function enqueueCloudSpawn(
   const locals = devices.filter((d: any) => !d.is_remote);
   if (locals.length === 0) {
     throw new Error(
-      "No laptop can prepare the cloud host — run the codecast daemon on a machine that has the repo",
+      "No laptop can prepare the cloud host — run the swarm daemon on a machine that has the repo",
     );
   }
   const online = locals

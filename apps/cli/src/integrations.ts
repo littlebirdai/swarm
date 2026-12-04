@@ -227,7 +227,7 @@ export function registerIntegrationsCommand(
     )
     .option(
       "--signed",
-      "An app connection with no secret: codecast signs every request and the app verifies it against codecast's public keys (codecast.json)",
+      "An app connection with no secret: codecast signs every request and the app verifies it against codecast's public keys (swarm.json)",
     );
   for (const field of TOKEN_FIELDS) {
     // A shared flag (--host) defaults differently per app, so each app's

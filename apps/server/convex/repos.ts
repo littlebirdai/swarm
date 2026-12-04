@@ -1,4 +1,4 @@
-// Browsing a repository from codecast.
+// Browsing a repository from swarm.
 //
 // The source, history and blame pages read from one cache (repo_cache) that is
 // filled from two directions. A team member's daemon fills it from their local
@@ -1486,7 +1486,7 @@ export const repoVisibility = internalQuery({
  * A cache row read with no identity at all.
  *
  * Deliberately joins nothing. Every viewer-facing query below enriches its
- * answer with what codecast knows — sessions, tasks, pull requests — and none
+ * answer with what swarm knows — sessions, tasks, pull requests — and none
  * of that may leave through a route that never asked who is reading.
  */
 export const publicRead = internalQuery({
@@ -1654,7 +1654,7 @@ export const ensureCommitFiles = action({
 
 /**
  * The plain read for a kind: same key rules as its ensure, one line each.
- * Only the two kinds that join codecast's own rows are written out below.
+ * Only the two kinds that join swarm's own rows are written out below.
  */
 function readAction(kind: string) {
   return query({
@@ -1860,7 +1860,7 @@ export const getCompare = readAction("compare");
 export const getSearch = readAction("search");
 
 /**
- * A page of history, with each commit already joined to what codecast knows
+ * A page of history, with each commit already joined to what swarm knows
  * about it: the session that wrote it, the tasks it names, the pull request it
  * belongs to. The page renders links straight from this, with no second pass.
  */
@@ -1933,12 +1933,12 @@ export const getLog = query({
 });
 
 /**
- * A page of pull requests, each joined to what codecast knows about it.
+ * A page of pull requests, each joined to what swarm knows about it.
  *
- * GitHub's own list answers the pull request; the codecast row answers what is
+ * GitHub's own list answers the pull request; the swarm row answers what is
  * happening to it here — which session is shepherding it, what the folded
  * review and checks state is. Both come back in one read, so the page needs no
- * second pass, and a pull request codecast has never seen simply carries none
+ * second pass, and a pull request swarm has never seen simply carries none
  * of it.
  */
 export const getPulls = query({

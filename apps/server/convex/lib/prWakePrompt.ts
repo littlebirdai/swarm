@@ -17,7 +17,7 @@ type PR = Doc<"pull_requests">;
 /**
  * Who wrote a piece of review text, as far as the shepherd can know it.
  * `association` is GitHub's author_association for webhook rows; `teammate`
- * marks a review a codecast user sent through codecast.
+ * marks a review a swarm user sent through swarm.
  */
 type ReviewAuthorship = {
   association?: string;
@@ -177,7 +177,7 @@ function fenceReviewText(
   max: number,
 ): string {
   const standing = line.teammate
-    ? "codecast teammate"
+    ? "swarm teammate"
     : `author_association ${line.association ? inlineForeignText(line.association) : "unknown"}`;
   const text = capForeignText(
     escapeForeignControlChars(body ?? "").trim(),

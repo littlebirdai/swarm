@@ -566,10 +566,10 @@ export function pipelineModel(
   };
 }
 
-/** Who sent a deploy whose steps this flow did not follow: the tool that reported it, when not codecast itself. */
+/** Who sent a deploy whose steps this flow did not follow: the tool that reported it, when not swarm itself. */
 function outsideWords(d: TeamDeployRow): string {
   const who = sourceWord(d);
-  return who && who !== "codecast" ? `by ${who}` : "outside this flow";
+  return who && who !== "swarm" ? `by ${who}` : "outside this flow";
 }
 
 /** One station of a pipeline by id, in whichever lane holds it. */

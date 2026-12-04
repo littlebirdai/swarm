@@ -23,11 +23,11 @@ const resolve = {
 };
 
 describe("slackToMarkdown", () => {
-  test("mapped mention becomes a codecast handle, unmapped becomes guarded bold", () => {
+  test("mapped mention becomes a swarm handle, unmapped becomes guarded bold", () => {
     expect(slackToMarkdown("hi <@U1> and <@U2>", resolve)).toBe(
       "hi @ashot and **@​Jordan Belman**",
     );
-    // A Slack person codecast can open is a link, still outside the mention grammar.
+    // A Slack person swarm can open is a link, still outside the mention grammar.
     expect(slackToMarkdown("<@U3> look", resolve)).toBe(
       "[@​Aivery](/chat?with=kd7) look",
     );

@@ -502,7 +502,7 @@ describe("resumeFailedRunCore (swarm workflow resume)", () => {
       current_node_id: "merge",
     });
     const merged = await ended(
-      "merged codecast/agentwatch-ct-9 into main at 0123456789 (3 of 25 today)",
+      "merged swarm/agentwatch-ct-9 into main at 0123456789 (3 of 25 today)",
     );
     await expect(
       resumeFailedRunCore(merged.ctx, HOST, RUN, "merge"),

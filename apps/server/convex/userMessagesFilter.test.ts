@@ -80,7 +80,7 @@ describe("filterUserMessages", () => {
         _id: "u1",
         role: "user",
         content:
-          "[codecast] Now using Codex (was Claude).\n\nThis session continues here.",
+          "[swarm] Now using Codex (was Claude).\n\nThis session continues here.",
         timestamp: 1,
       }),
       msg({ _id: "u2", role: "user", content: "real question", timestamp: 2 }),
@@ -94,7 +94,7 @@ describe("filterUserMessages", () => {
         _id: "u1",
         role: "user",
         content:
-          "[codecast] Now running on Cloud Linux (was MacBook-Pro-168).\n\nThis session continues here.",
+          "[swarm] Now running on Cloud Linux (was MacBook-Pro-168).\n\nThis session continues here.",
         timestamp: 1,
       }),
       msg({ _id: "u2", role: "user", content: "real question", timestamp: 2 }),

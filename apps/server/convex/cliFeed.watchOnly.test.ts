@@ -34,7 +34,7 @@ async function fixture() {
     });
     const hosted = await db.insert("conversations", {
       ...row("hosted", now - 1),
-      agent_type: "codecast",
+      agent_type: "swarm",
     });
     const cloudPending = await db.insert("conversations", {
       ...row("cloud-pending", now - 2),

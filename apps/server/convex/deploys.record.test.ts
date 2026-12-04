@@ -336,7 +336,7 @@ describe("a deploy.sh push", () => {
     );
   });
 
-  test("a backfilled codecast marker of a sha live earlier is a report, not a fresh push: it lands on that deploy and fires nothing", async () => {
+  test("a backfilled swarm marker of a sha live earlier is a report, not a fresh push: it lands on that deploy and fires nothing", async () => {
     const { t, ids, ship, deploys, live } = await setup();
     await t.run(async (ctx) => {
       await ctx.db.insert("agent_tasks", {
@@ -367,7 +367,7 @@ describe("a deploy.sh push", () => {
     // A marker event of SHA that no deploy holds yet (one recorded before deploys were).
     await t.run(async (ctx) => {
       await ctx.db.insert("external_events", {
-        source: "codecast",
+        source: "swarm",
         team_id: ids.team,
         repository: REPO,
         kind: "deploy",

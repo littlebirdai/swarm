@@ -91,7 +91,7 @@ let lastClip: {
   cut: boolean;
   text: string;
 } | null = null;
-export const CLIP_MIME = "application/x-codecast-sheet";
+export const CLIP_MIME = "application/x-swarm-sheet";
 
 export function selRect(s: Sel): Rect {
   return normRect({
